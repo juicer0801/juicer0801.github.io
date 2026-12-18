@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>基本数据操作 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="这里记录一下基本的数据操作，以后预处理，数据分析都有用。操作其实很 python 并不难，要注意的就是广播机制，最好熟练使用Numpy，Pands等 数据操作的基本对象深度学习中绝大多数数据最终都表示成张量。张量就是多维数组，元素按轴排列：  一个轴：向量，形状如 ((n,))  两个轴：矩阵，形状如 ((m,n))  两个以上轴：统称高阶张量，没有专门数学名称，但形状仍然是一串维度长度   代码">
+<meta property="og:type" content="article">
+<meta property="og:title" content="基本数据操作">
+<meta property="og:url" content="http://example.com/2026/12/18/d2l-2/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="这里记录一下基本的数据操作，以后预处理，数据分析都有用。操作其实很 python 并不难，要注意的就是广播机制，最好熟练使用Numpy，Pands等 数据操作的基本对象深度学习中绝大多数数据最终都表示成张量。张量就是多维数组，元素按轴排列：  一个轴：向量，形状如 ((n,))  两个轴：矩阵，形状如 ((m,n))  两个以上轴：统称高阶张量，没有专门数学名称，但形状仍然是一串维度长度   代码">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-18T04:31:40.000Z">
+<meta property="article:modified_time" content="2026-12-18T12:45:45.256Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="动手学系列，note">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/18/d2l-2/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>基本数据操作</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:40.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T12:45:45.256Z" id="updated"> 2026-12-18</time></div></span><br><span>Word Count: <div class="control">3.9k</div></span><br><span>Read Time: <div class="control">15 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><p>这里记录一下基本的数据操作，以后预处理，数据分析都有用。操作其实很 python 并不难，要注意的就是广播机制，最好熟练使用Numpy，Pands等</p>
+<h3 id="数据操作的基本对象"><a href="#数据操作的基本对象" class="headerlink" title="数据操作的基本对象"></a>数据操作的基本对象</h3><p>深度学习中绝大多数数据最终都表示成张量。张量就是多维数组，元素按轴排列：</p>
+<ul>
+<li><p>一个轴：向量，形状如 ((n,))</p>
+</li>
+<li><p>两个轴：矩阵，形状如 ((m,n))</p>
+</li>
+<li><p>两个以上轴：统称高阶张量，没有专门数学名称，但形状仍然是一串维度长度</p>
+</li>
+</ul>
+<p>代码里用 <code>np</code> 模块创建和操作张量。文本中用的是 MXNet 的 <code>np</code> 和 <code>npx</code>，<code>npx.set_np()</code> 是为了让 MXNet 的张量接口按 NumPy 风格工作。换成 PyTorch 时，概念完全一样，只是 API 叫 <code>torch</code>，不需要这一行。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> mxnet <span class="hljs-keyword">import</span> np, npx<br>npx.set_np()<br></code></pre></td></tr></table></figure>
+<h3 id="创建张量与查看形状"><a href="#创建张量与查看形状" class="headerlink" title="创建张量与查看形状"></a>创建张量与查看形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">x = np.arange(<span class="hljs-number">12</span>)<br></code></pre></td></tr></table></figure>
+<p>生成从 0 到 11 的 12 个整数，默认按浮点数存储，形状是 ((12,))。里面每个数叫元素。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">x.shape<br></code></pre></td></tr></table></figure>
+<p>返回 <code>(12,)</code>，表示沿轴 0 的长度为 12。形状是一个元组，不是单个数字。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">x.size<br></code></pre></td></tr></table></figure>
+<p>返回 12，表示元素总数，等于形状各维相乘。对向量来说，shape 里的长度和 size 数值一样，但概念不同：shape 描述每一维多长，size 描述总共有多少个元素。矩阵里二者就不一样，例如形状 ((3,4)) 的 size 是 12。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X = x.reshape(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br></code></pre></td></tr></table></figure>
+<p>把长度为 12 的向量重新看成 3 行 4 列的矩阵。元素值不变，元素总数不变，只是轴的划分变了。默认按行优先填充：第一行是 0,1,2,3，第二行是 4,5,6,7，第三行是 8,9,10,11。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">x.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">4</span>)<br>x.reshape(<span class="hljs-number">3</span>, -<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p><code>-1</code> 表示这一维长度自动推断。已知总元素数和另一维长度，就能算出这一维。上面两种写法都等价于 <code>reshape(3, 4)</code>。一次 reshape 最多只能有一个 <code>-1</code>，否则无法唯一确定形状。</p>
+<p>reshape 不改变元素值和元素总数，但可能返回新对象、共享底层内存。对共享内存的视图做原地修改，原张量也可能跟着变；初学者先记住“reshape 改的是看待数据的方式，不是数据本身”。</p>
+<h3 id="初始化张量"><a href="#初始化张量" class="headerlink" title="初始化张量"></a>初始化张量</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">np.zeros((<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>))<br>np.ones((<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>))<br></code></pre></td></tr></table></figure>
+<p>创建形状为 ((2,3,4)) 的全 0 或全 1 张量。这里有三个轴：第一轴长度 2，第二轴长度 3，第三轴长度 4，总元素数 (2\times3\times4=24)。打印出来是两层，每层 3 行 4 列。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">np.random.normal(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, size=(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>))<br></code></pre></td></tr></table></figure>
+<p>从均值为 0、标准差为 1 的正态分布中独立采样，生成 ((3,4)) 张量。神经网络参数通常需要随机初始化，不能全 0，否则同一层不同神经元会一直对称、学不出差异。正态初始化是常见做法之一。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">np.array([[<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>, <span class="hljs-number">3</span>], [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>], [<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>]])<br></code></pre></td></tr></table></figure>
+<p>用嵌套 Python 列表直接指定元素。最外层列表对应轴 0，里面每个子列表对应一行。文本输出显示为浮点数，是因为 MXNet 默认张量类型是浮点；不要误以为 <code>np.array</code> 对整数列表一定变成整数，实际 dtype 取决于框架默认设置和列表内容。需要精确控制时显式写 <code>dtype</code>。</p>
+<h3 id="按元素运算"><a href="#按元素运算" class="headerlink" title="按元素运算"></a>按元素运算</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">x = np.array([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">4</span>, <span class="hljs-number">8</span>])<br>y = np.array([<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>])<br>x + y, x - y, x * y, x / y, x ** y<br></code></pre></td></tr></table></figure>
+<p>这些运算符都是按元素作用。设 (x=(1,2,4,8))，(y=(2,2,2,2))，则：</p>
+<ul>
+<li><p>(x+y=(3,4,6,10))，对应位置相加；</p>
+</li>
+<li><p>(x-y=(-1,0,2,6))，对应位置相减；</p>
+</li>
+<li><p>(x*y=(2,4,8,16))，对应位置相乘；</p>
+</li>
+<li><p>(x/y=(0.5,1,2,4))，对应位置相除；</p>
+</li>
+<li><p>(x**y=(1,4,16,64))，对应位置求幂，即 (1^2,2^2,4^2,8^2)。</p>
+</li>
+</ul>
+<p>这里的 <code>*</code> 是逐元素乘法，不是矩阵乘法。矩阵乘法是线性代数运算，后面单独讲。按元素运算要求张量形状相同，或者满足后面要讲的广播规则；这段例子里两边都是 ((4,))，所以直接逐位对应。</p>
+<p>按元素运算的本质是把标量函数推广到每个元素。标量运算 (f(x)) 或者二元运算 (g(x,y)) 本来只处理一个数，作用到张量上就是对每个位置分别算一遍，结果还是同样形状的张量。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">np.exp(x)<br></code></pre></td></tr></table></figure>
+<p>对每个元素取 (e^{x_i})。输入是 ([1,2,4,8])，输出是 ([e^1,e^2,e^4,e^8])，数值约为 <code>[2.718, 7.389, 54.598, 2980.958]</code>。这不是把整个向量当成指数，而是逐元素求指数。</p>
+<h3 id="拼接"><a href="#拼接" class="headerlink" title="拼接"></a>拼接</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">X = np.arange(<span class="hljs-number">12</span>).reshape(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>Y = np.array([[<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>, <span class="hljs-number">3</span>], [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>], [<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>]])<br>np.concatenate([X, Y], axis=<span class="hljs-number">0</span>)<br>np.concatenate([X, Y], axis=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p><code>concatenate</code> 把多个张量沿指定轴接起来。</p>
+<ul>
+<li><p><code>axis=0</code> 沿行方向拼接，相当于上下摞起来。X 是 (3\times4)，Y 也是 (3\times4)，拼完是 (6\times4)。轴 0 长度变成 (3+3=6)，轴 1 长度保持 4。</p>
+</li>
+<li><p><code>axis=1</code> 沿列方向拼接，相当于左右并排。拼完是 (3\times8)。轴 0 长度保持 3，轴 1 长度变成 (4+4=8)。</p>
+</li>
+</ul>
+<p>拼接时，除了被拼接的那个轴，其他轴的长度必须一致。比如两个矩阵按行拼，列数必须相同；按列拼，行数必须相同。否则会报错。</p>
+<h3 id="逻辑比较"><a href="#逻辑比较" class="headerlink" title="逻辑比较"></a>逻辑比较</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X == Y<br></code></pre></td></tr></table></figure>
+<p>逐元素比较，返回布尔张量，形状与 X、Y 相同。对应位置相等则为 <code>True</code>，否则 <code>False</code>。这里的 X 是 0 到 11 排成的 (3\times4)，Y 是给定矩阵，比较结果逐位置给出真假。</p>
+<p>逻辑运算常用于生成掩码，比如筛出满足条件的元素、计算准确率、构造损失里的有效位置。布尔张量本身不是数值张量，参与数值计算时通常要先转成 0/1 浮点，或者用索引操作取出对应元素。</p>
+<h3 id="求和归约"><a href="#求和归约" class="headerlink" title="求和归约"></a>求和归约</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X.<span class="hljs-built_in">sum</span>()<br></code></pre></td></tr></table></figure>
+<p>对 X 的所有元素求和，得到单元素张量，输出是 <code>array(66.)</code>。X 是 0 到 11，总和 (0+1+\cdots+11=66)。</p>
+<p><code>sum()</code> 默认把所有轴都归约掉，输出形状为 <code>()</code> 的单元素张量，不是 Python 的普通 <code>float</code>。很多情况下它可以直接当标量用，但涉及形状、设备、梯度时，要清楚它仍然是张量。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p><code>shape</code> 是每一维的长度元组，<code>size</code> 是元素总数。矩阵里两者数值不同，不要混。</p>
+</li>
+<li><p><code>reshape</code> 只改变轴的划分，不改变元素值和总数。<code>-1</code> 只能出现一次，且总元素数必须能被整除。若两个张量共享内存，改一个可能影响另一个。</p>
+</li>
+<li><p>默认 dtype 随框架而异。MXNet 的 <code>np.arange</code> 和 <code>np.array</code> 常输出浮点，PyTorch 的 <code>torch.arange</code> 默认整数。写代码时不要依赖隐式默认类型，尤其是要拼接、比较、求梯度时，显式指定 <code>dtype</code> 更稳。</p>
+</li>
+<li><p><code>x.size</code> 在 MXNet/NumPy 风格里是属性，返回元素总数；PyTorch 里 <code>x.size()</code> 是方法，返回形状。API 不同，概念别混。</p>
+</li>
+<li><p><code>*</code> 是按元素乘法，不是矩阵乘法。矩阵乘法要用 <code>np.dot</code>、<code>@</code> 等线性代数接口。</p>
+</li>
+<li><p>按元素二元运算要求形状可对齐。文本里都是同形状，后面遇到不同形状会触发广播，不能直接逐位对应。</p>
+</li>
+<li><p><code>concatenate</code> 沿哪个轴拼，哪个轴长度相加，其他轴长度必须一致。<code>axis=0</code> 是上下拼，<code>axis=1</code> 是左右拼；高维张量继续按轴号理解。</p>
+</li>
+<li><p>逻辑比较结果是布尔张量，不是数值张量；参与数值运算前通常要转换类型。</p>
+</li>
+<li><p><code>sum()</code> 返回单元素张量，不是普通 Python 标量。对多维张量还可以指定 <code>axis</code> 只消掉某些轴，不指定就是全部求和。</p>
+</li>
+</ul>
+<h3 id="广播机制"><a href="#广播机制" class="headerlink" title="广播机制"></a>广播机制</h3><p>按元素运算通常要求两个张量形状相同。形状不同时，框架会尝试用广播机制把两者扩展成相同形状，再做逐元素计算。</p>
+<p>规则可以概括为：把两个形状从最右边对齐，逐维比较；每一维要么相等，要么其中一个是 1，要么某一方缺少这一维（视为 1）。满足条件时，该维结果取较大的长度；不满足就报错。</p>
+<p>例子中</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">a = np.arange(<span class="hljs-number">3</span>).reshape(<span class="hljs-number">3</span>, <span class="hljs-number">1</span>)<br>b = np.arange(<span class="hljs-number">2</span>).reshape(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)<br></code></pre></td></tr></table></figure>
+<p><code>a</code> 形状是 ((3,1))，<code>b</code> 形状是 ((1,2))。从右往左看：</p>
+<ul>
+<li><p>最后一维：1 和 2，可以扩展成 2；</p>
+</li>
+<li><p>倒数第二维：3 和 1，可以扩展成 3。</p>
+</li>
+</ul>
+<p>所以结果形状是 ((3,2))。逻辑上，<code>a</code> 沿列方向复制，变成每行两个相同元素；<code>b</code> 沿行方向复制，变成三行。然后逐元素相加：</p>
+<p>[<br>\begin{bmatrix}<br>0\<br>1\<br>2<br>\end{bmatrix}<br>+<br>\begin{bmatrix}<br>0 &amp; 1<br>\end{bmatrix}<br>=<br>\begin{bmatrix}<br>0 &amp; 1\<br>1 &amp; 2\<br>2 &amp; 3<br>\end{bmatrix}<br>]</p>
+<p>具体计算是每个 (a_i) 分别和 0、1 相加：第 0 行得 (0+0,0+1)；第 1 行得 (1+0,1+1)；第 2 行得 (2+0,2+1)。</p>
+<p>广播不是只对矩阵有效。向量加矩阵也可以，例如形状 ((3,4)) 和 ((4,)) 相加时，((4,)) 右对齐后视为 ((1,4))，再扩展成 ((3,4))。长度不为 1 且不相等的维度不能广播，比如 ((3,4)) 和 ((2,4)) 相加会报错，因为第一维 3 和 2 既不相等也没有 1。</p>
+<p>“复制元素”是逻辑上的理解。实际框架通常不会真的分配一块复制后的内存，而是用步长 0 之类的方式重复读取同一个元素，从而省内存。写公式时可以按扩展后的形状理解，写代码时不要以为产生了大量真实副本。</p>
+<h3 id="索引和切片"><a href="#索引和切片" class="headerlink" title="索引和切片"></a>索引和切片</h3><p>张量索引从 0 开始，最后一个元素可以用 -1 访问。切片 <code>start:stop</code> 是左闭右开：包含 <code>start</code>，不包含 <code>stop</code>。</p>
+<p>设 <code>X</code> 是形状 ((3,4)) 的矩阵：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X[-<span class="hljs-number">1</span>]<br></code></pre></td></tr></table></figure>
+<p>取最后一行，结果是 <code>[8., 9., 10., 11.]</code>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X[<span class="hljs-number">1</span>:<span class="hljs-number">3</span>]<br></code></pre></td></tr></table></figure>
+<p>取索引 1 和 2 两行，也就是第二、第三行，结果是</p>
+<p>[<br>\begin{bmatrix}<br>4 &amp; 5 &amp; 6 &amp; 7\<br>8 &amp; 9 &amp; 10 &amp; 11<br>\end{bmatrix}<br>]</p>
+<p>不包含索引 3，因为只有 0、1、2 三行。</p>
+<p>单个元素用两个索引定位：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>] = <span class="hljs-number">9</span><br></code></pre></td></tr></table></figure>
+<p>意思是第 1 行第 2 列，即第二行第三列，把它改成 9。修改后该行变成 <code>[4., 5., 9., 7.]</code>。</p>
+<p>多个元素一起赋值：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X[<span class="hljs-number">0</span>:<span class="hljs-number">2</span>, :] = <span class="hljs-number">12</span><br></code></pre></td></tr></table></figure>
+<p><code>0:2</code> 取第 0、1 行，<code>,</code> 后面的 <code>:</code> 表示这一维全部取，也就是所有列。所以把前两行所有元素都改成 12，第三行不变：</p>
+<p>[<br>\begin{bmatrix}<br>12 &amp; 12 &amp; 12 &amp; 12\<br>12 &amp; 12 &amp; 12 &amp; 12\<br>8 &amp; 9 &amp; 10 &amp; 11<br>\end{bmatrix}<br>]</p>
+<p>这种写法对向量和高维张量同样成立：每个轴给一个索引、切片或冒号，冒号表示该轴全取。</p>
+<h3 id="节省内存"><a href="#节省内存" class="headerlink" title="节省内存"></a>节省内存</h3><p>执行</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">Y = Y + X<br></code></pre></td></tr></table></figure>
+<p>时，Python 先计算 <code>Y + X</code>，为结果分配新内存，再让变量 <code>Y</code> 指向新对象。原来的 <code>Y</code> 指向的内存不再被这个变量引用。用 <code>id(Y)</code> 看对象地址，会发生变化：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">before = <span class="hljs-built_in">id</span>(Y)<br>Y = Y + X<br><span class="hljs-built_in">id</span>(Y) == before   <span class="hljs-comment"># False</span><br></code></pre></td></tr></table></figure>
+<p>这在深度学习里有两个问题。第一，参数可能很多，训练时每步都反复更新，如果每次都分配新内存，开销大。第二，如果别的地方还保存着旧参数的引用，比如优化器、模型副本、某些缓存，它们仍指向旧内存，实际参数已经换对象，代码可能悄悄用错旧值。</p>
+<p>原地更新可以避免换对象。先创建与 <code>Y</code> 同形状的全 0 张量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">Z = np.zeros_like(Y)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;id(Z):&#x27;</span>, <span class="hljs-built_in">id</span>(Z))<br>Z[:] = X + Y<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;id(Z):&#x27;</span>, <span class="hljs-built_in">id</span>(Z))<br></code></pre></td></tr></table></figure>
+<p><code>zeros_like(Y)</code> 按 <code>Y</code> 的形状和类型创建全 0 张量。<code>Z[:] = X + Y</code> 的含义是：右边照常算出 <code>X+Y</code>，但把结果写进 <code>Z</code> 已经占用的内存，而不是让 <code>Z</code> 指向新对象。所以前后 <code>id(Z)</code> 相同。</p>
+<p>更直接的是：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">before = <span class="hljs-built_in">id</span>(X)<br>X += Y<br><span class="hljs-built_in">id</span>(X) == before   <span class="hljs-comment"># True</span><br></code></pre></td></tr></table></figure>
+<p>看过我流畅的python的读者应该知道：</p>
+<p><code>X += Y</code> 是原地加法，尽量把结果写回 <code>X</code> 原来的内存，<code>X</code> 的对象地址不变。前提是 <code>X</code> 和 <code>Y</code> 的形状能对齐且结果形状与 <code>X</code> 一致。若形状不同导致广播后形状变大，就不能原地写回原形状。</p>
+<p><code>X[:] = X + Y</code> 也能把结果写回 <code>X</code>，但它和 <code>X += Y</code> 不完全等价：前者右边仍先算出临时结果，再拷进 <code>X</code>；后者更接近真正的原地运算。两者都要和 <code>X = X + Y</code> 区分，后者一定换新对象。</p>
+<h3 id="转换为其他Python对象"><a href="#转换为其他Python对象" class="headerlink" title="转换为其他Python对象"></a>转换为其他Python对象</h3><p>框架张量和 NumPy 数组之间可以转换。MXNet 里：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">A = X.asnumpy()<br>B = np.array(A)<br><span class="hljs-built_in">type</span>(A), <span class="hljs-built_in">type</span>(B)<br></code></pre></td></tr></table></figure>
+<p><code>A</code> 是 NumPy 的 <code>ndarray</code>，<code>B</code> 又变回 MXNet 的 <code>ndarray</code>。按文本说明，这个转换不共享内存：<code>A</code> 是复制出来的独立数组，改 <code>A</code> 不会改 <code>X</code>，反之亦然。</p>
+<p>不共享内存看起来麻烦，但对 CPU/GPU 计算有好处：框架张量可能在 GPU 上，NumPy 只能在 CPU 上操作。如果共享内存，NumPy 操作可能和框架计算互相干扰，还要停下来等对方。复制一份可以隔离两边。</p>
+<p>单元素张量转 Python 标量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">a = np.array([<span class="hljs-number">3.5</span>])<br>a.item(), <span class="hljs-built_in">float</span>(a), <span class="hljs-built_in">int</span>(a)<br></code></pre></td></tr></table></figure>
+<p>结果是 <code>3.5, 3.5, 3</code>。<code>item()</code> 把只含一个元素的张量转成 Python 标量；<code>float(a)</code> 转浮点数；<code>int(a)</code> 转整数，小数部分直接截断，不是四舍五入。正数 3.5 变 3，负数 -3.5 会变 -3，都是向 0 截断。</p>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>广播从最右边对齐，缺的维视为 1；每一维必须相等或有一个是 1，否则报错。结果形状取各维较大值。不要以为任意两个形状都能相加。</p>
+</li>
+<li><p>广播的“复制”是逻辑行为，实际实现通常不物理复制，但结果张量是新算出来的。需要原地写回时，目标形状必须能容纳结果。</p>
+</li>
+<li><p>切片 <code>start:stop</code> 左闭右开。<code>X[1:3]</code> 是索引 1、2 两行，不是 1、2、3 三行。<code>X[1,2]</code> 是单个元素，<code>X[1:2]</code> 是保留行维度的切片，形状不同。</p>
+</li>
+<li><p>基本切片通常返回共享底层存储的视图，修改切片可能影响原张量。需要独立副本时用 <code>copy()</code>。高级索引（列表索引、布尔掩码）通常返回副本，行为不同。</p>
+</li>
+<li><p><code>Y = Y + X</code> 会换新对象；<code>Y[:] = X + Y</code> 和 <code>Y += X</code> 才是写回原内存。训练中更新参数要特别区分，避免其他引用仍指向旧参数。</p>
+</li>
+<li><p><code>+=</code> 不是永远安全：如果广播导致结果形状和左操作数不同，不能原地扩展原张量。形状不匹配时会报错。</p>
+</li>
+<li><p>文本采用 MXNet，<code>asnumpy()</code> 不共享内存。换到 PyTorch 时，CPU 张量的 <code>.numpy()</code> 可能与张量共享内存，改 NumPy 数组会影响原张量；需要独立副本时用 <code>.cpu().numpy().copy()</code> 或 <code>detach().clone().numpy()</code>。不同框架不能混记。</p>
+</li>
+<li><p>转成 NumPy 或 Python 标量会脱离框架的计算图，不再记录梯度。训练中不要把需要求导的参数随意转出去。</p>
+</li>
+<li><p><code>item()</code>、<code>float()</code>、<code>int()</code> 只适用于单元素张量。多元素张量要先归约或索引到单元素，否则报错。<code>int()</code> 是截断，不是四舍五入。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-3/">← Next 数据预处理</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-1/">导数的基本概念 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E6%93%8D%E4%BD%9C%E7%9A%84%E5%9F%BA%E6%9C%AC%E5%AF%B9%E8%B1%A1"><span class="toc-number">1.</span> <span class="toc-text">数据操作的基本对象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E5%BC%A0%E9%87%8F%E4%B8%8E%E6%9F%A5%E7%9C%8B%E5%BD%A2%E7%8A%B6"><span class="toc-number">2.</span> <span class="toc-text">创建张量与查看形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E5%8C%96%E5%BC%A0%E9%87%8F"><span class="toc-number">3.</span> <span class="toc-text">初始化张量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8C%89%E5%85%83%E7%B4%A0%E8%BF%90%E7%AE%97"><span class="toc-number">4.</span> <span class="toc-text">按元素运算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8B%BC%E6%8E%A5"><span class="toc-number">5.</span> <span class="toc-text">拼接</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%BB%E8%BE%91%E6%AF%94%E8%BE%83"><span class="toc-number">6.</span> <span class="toc-text">逻辑比较</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B1%82%E5%92%8C%E5%BD%92%E7%BA%A6"><span class="toc-number">7.</span> <span class="toc-text">求和归约</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B9%BF%E6%92%AD%E6%9C%BA%E5%88%B6"><span class="toc-number">9.</span> <span class="toc-text">广播机制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B4%A2%E5%BC%95%E5%92%8C%E5%88%87%E7%89%87"><span class="toc-number">10.</span> <span class="toc-text">索引和切片</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%8A%82%E7%9C%81%E5%86%85%E5%AD%98"><span class="toc-number">11.</span> <span class="toc-text">节省内存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AC%E6%8D%A2%E4%B8%BA%E5%85%B6%E4%BB%96Python%E5%AF%B9%E8%B1%A1"><span class="toc-number">12.</span> <span class="toc-text">转换为其他Python对象</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">13.</span> <span class="toc-text">注意</span></a></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

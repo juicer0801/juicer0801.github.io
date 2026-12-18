@@ -1,0 +1,499 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>transformer 融合算子实现 | juicer的工坊</title><meta name="keywords" content="深度学习,transformer"><meta name="description" content="考虑到我的显卡太垃圾，这里干脆把融合算子实现一下，另外语法还是参考流畅的 python2 。我尽量注释。 话不多说上代码1 以下是总结Literal 和 Final用 Literal 把字符串常量收束成有限可选字面量类型，让类型检查器（mypy &#x2F; pyright &#x2F; Pylance）在写代码时就能抓到传错字符串的 bug，而不是等到运行时才报错。 12345678from typing impo">
+<meta property="og:type" content="article">
+<meta property="og:title" content="transformer 融合算子实现">
+<meta property="og:url" content="http://example.com/2026/12/09/kernel/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="考虑到我的显卡太垃圾，这里干脆把融合算子实现一下，另外语法还是参考流畅的 python2 。我尽量注释。 话不多说上代码1 以下是总结Literal 和 Final用 Literal 把字符串常量收束成有限可选字面量类型，让类型检查器（mypy &#x2F; pyright &#x2F; Pylance）在写代码时就能抓到传错字符串的 bug，而不是等到运行时才报错。 12345678from typing impo">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-09T05:59:14.000Z">
+<meta property="article:modified_time" content="2026-12-09T13:33:32.180Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="transformer">
+<meta property="article:tag" content="深度学习">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/09/kernel/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>transformer 融合算子实现</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-09T05:59:14.000Z" id="date"> 2026-12-09</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-09T13:33:32.180Z" id="updated"> 2026-12-09</time></div></span><br><span>Word Count: <div class="control">4.7k</div></span><br><span>Read Time: <div class="control">19 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><p>考虑到我的显卡太垃圾，这里干脆把融合算子实现一下，另外语法还是参考流畅的 python2 。我尽量注释。</p>
+<p>话不多说上代码<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><br></code></pre></td></tr></table></figure></p>
+<h1 id="以下是总结"><a href="#以下是总结" class="headerlink" title="以下是总结"></a>以下是总结</h1><h2 id="Literal-和-Final"><a href="#Literal-和-Final" class="headerlink" title="Literal 和 Final"></a>Literal 和 Final</h2><p>用 <code>Literal</code> 把字符串常量收束成<strong>有限可选字面量类型</strong>，让类型检查器（mypy / pyright / Pylance）在写代码时就能抓到传错字符串的 bug，而不是等到运行时才报错。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> typing <span class="hljs-keyword">import</span> <span class="hljs-type">Literal</span>, Final<br><br>NormKind = <span class="hljs-type">Literal</span>[<span class="hljs-string">&quot;layer&quot;</span>, <span class="hljs-string">&quot;rms&quot;</span>]<br>FFNKind = <span class="hljs-type">Literal</span>[<span class="hljs-string">&quot;relu&quot;</span>, <span class="hljs-string">&quot;swiglu&quot;</span>]<br>PosKind = <span class="hljs-type">Literal</span>[<span class="hljs-string">&quot;sinusoidal&quot;</span>, <span class="hljs-string">&quot;rope&quot;</span>, <span class="hljs-string">&quot;none&quot;</span>]<br>AttnKind = <span class="hljs-type">Literal</span>[<span class="hljs-string">&quot;sdpa&quot;</span>, <span class="hljs-string">&quot;math&quot;</span>, <span class="hljs-string">&quot;flash&quot;</span>]<br><br>_ATTN_KINDS: Final = (<span class="hljs-string">&quot;sdpa&quot;</span>, <span class="hljs-string">&quot;math&quot;</span>, <span class="hljs-string">&quot;flash&quot;</span>)<br></code></pre></td></tr></table></figure>
+<h3 id="Literal"><a href="#Literal" class="headerlink" title="Literal"></a>Literal</h3><p><code>Literal[&quot;a&quot;, &quot;b&quot;]</code> 代表这个类型<strong>只能是这几个固定字符串之一</strong>，不是任意 <code>str</code>。</p>
+<p>对比：</p>
+<ul>
+<li><code>kind: str</code>：随便传 <code>&quot;abc&quot;</code> 类型检查都放行，运行时才判断报错。</li>
+<li><code>kind: AttnKind</code>：只能传 <code>&quot;sdpa&quot;</code> / <code>&quot;math&quot;</code> / <code>&quot;flash&quot;</code>，写错比如 <code>&quot;flsh&quot;</code>，IDE 会标红。</li>
+</ul>
+<p>适合配置类参数：归一化类型、激活函数、位置编码、注意力实现方式这类枚举式选项。</p>
+<h3 id="Final"><a href="#Final" class="headerlink" title="Final"></a>Final</h3><p><code>_ATTN_KINDS: Final = (&quot;sdpa&quot;, &quot;math&quot;, &quot;flash&quot;)</code><br><code>Final</code> 告诉类型检查器：这个变量不要再重新赋值；它是运行时可用的元组，用来遍历、校验输入、做 <code>in</code> 判断。</p>
+<p>写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_attn</span>(<span class="hljs-params">kind: AttnKind</span>):<br>    <span class="hljs-keyword">if</span> kind <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> _ATTN_KINDS:<br>        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;invalid attn kind&quot;</span>)<br>    ...<br></code></pre></td></tr></table></figure>
+<h3 id="注意点"><a href="#注意点" class="headerlink" title="注意点"></a>注意点</h3><ul>
+<li><p><code>Literal</code> 只是<strong>类型层面</strong>，本身不做运行时限制，必须自己加判断；</p>
+</li>
+<li><p>如果你用的是 Python 3.11+，也可以考虑 <code>enum.StrEnum</code>，适合选项比较多、还要方便序列化的场景；这里用 <code>Literal</code> 更轻，函数传参直接写字符串很顺手；</p>
+</li>
+<li><p>命名 <code>*Kind</code> 是工程习惯，表示“种类/变体”。</p>
+</li>
+</ul>
+<h2 id="Protocol-定义协议"><a href="#Protocol-定义协议" class="headerlink" title="Protocol 定义协议"></a>Protocol 定义协议</h2><p>这里用 <code>Protocol</code> 定义了一份叫 <code>Sublayer</code> 的<strong>协议契约</strong>：凡是被当成 <code>Sublayer</code> 的东西，都必须可以被调用（<code>__call__</code>），接收一个 <code>torch.Tensor</code>，返回一个 <code>torch.Tensor</code>。</p>
+<h3 id="拆解"><a href="#拆解" class="headerlink" title="拆解"></a>拆解</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Sublayer</span>(<span class="hljs-title class_ inherited__">Protocol</span>):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, x: torch.Tensor</span>) -&gt; torch.Tensor: ...<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>Protocol</code>：结构鸭子类型，<strong>不需要显式继承</strong>。</p>
+</li>
+<li><p><code>__call__</code>：意味着这个对象是“可调用对象”，比如 <code>nn.Module</code> 实例（PyTorch 模块本身就靠 <code>__call__</code> 触发 forward）、或者自定义可调用类。</p>
+</li>
+<li><p><code>...</code> 在 Protocol 里不是省略运行代码，是<strong>类型签名占位</strong>，不实现逻辑。</p>
+</li>
+</ul>
+<p>只要一个类满足：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">MyAttn</span>:<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__call__</span>(<span class="hljs-params">self, x: torch.Tensor</span>) -&gt; torch.Tensor:<br>        ...<br></code></pre></td></tr></table></figure>
+<p>就算没有写 <code>class MyAttn(Sublayer)</code>，pyright / mypy 也认为它符合 <code>Sublayer</code>。</p>
+<h3 id="实战"><a href="#实战" class="headerlink" title="实战"></a>实战</h3><p>可以用来表示任意一个子层：注意力、FFN 都属于 <code>Sublayer</code>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">add_residual</span>(<span class="hljs-params">x: torch.Tensor, sub: Sublayer</span>) -&gt; torch.Tensor:<br>    <span class="hljs-keyword">return</span> x + sub(x)<br></code></pre></td></tr></table></figure>
+<p>类型检查会保证传进去的 sub 一定是接收张量、输出张量的可调用对象。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ol>
+<li><p><code>nn.Module</code> 本身就自带 <code>__call__</code>，所以 Attention、FFN 模块天然匹配这个协议；</p>
+</li>
+<li><p>这只是静态检查，<strong>运行时不会自动校验签名</strong>；</p>
+</li>
+<li><p>如果换成 ABC 的抽象方法，就要求显式继承并且强制实现。</p>
+</li>
+</ol>
+<h2 id="dataclass-frozen-True-slots-True"><a href="#dataclass-frozen-True-slots-True" class="headerlink" title="@dataclass(frozen=True, slots=True)"></a>@dataclass(frozen=True, slots=True)</h2><p>老生常谈了</p>
+<h3 id="frozen-True"><a href="#frozen-True" class="headerlink" title="frozen=True"></a>frozen=True</h3><ul>
+<li><p>实例<strong>不可变</strong>，构造完之后不能随便修改字段</p>
+</li>
+<li><p>赋值会抛 <code>FrozenInstanceError</code></p>
+</li>
+<li><p>适合放配置、超参，防止代码中途不小心改乱；也可以安全做字典 key</p>
+</li>
+<li><p>注意：只是<strong>表层冻结</strong>，字段里面如果是 list、tensor 这类可变对象，内部依然能改</p>
+</li>
+</ul>
+<h3 id="slots-True（Python-3-7-）"><a href="#slots-True（Python-3-7-）" class="headerlink" title="slots=True（Python 3.7+）"></a>slots=True（Python 3.7+）</h3><ul>
+<li><p>不生成默认的 <code>__dict__</code>，改用 <code>__slots__</code></p>
+</li>
+<li><p>好处：占用内存更小、访问属性更快</p>
+</li>
+<li><p>限制：不能动态给实例新增属性，只能定义时声明的字段</p>
+</li>
+</ul>
+<h3 id="示例"><a href="#示例" class="headerlink" title="示例"></a>示例</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass<br><br><span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span>, slots=<span class="hljs-literal">True</span></span>)</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">TransformerConfig</span>:<br>    norm: NormKind<br>    ffn: FFNKind<br></code></pre></td></tr></table></figure>
+<h3 id="补充"><a href="#补充" class="headerlink" title="补充"></a>补充</h3><ul>
+<li><p><code>frozen</code> 只是运行时保护，类型检查器依然可以辅助校验；</p>
+</li>
+<li><p>如果要给 frozen 实例“改值”，习惯用 <code>dataclasses.replace()</code>，返回新对象而不是原地修改；</p>
+</li>
+<li><p><code>slots</code> + frozen 搭配，在大量配置实例时收益明显，单个配置感知不大。</p>
+</li>
+</ul>
+<h2 id="开关式控制"><a href="#开关式控制" class="headerlink" title="开关式控制"></a>开关式控制</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">softmax: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>          <span class="hljs-comment"># 注意力数学路径融合 softmax</span><br>qk_norm_rope: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>     <span class="hljs-comment"># 每头 RMSNorm + RoPE 融合</span><br>swiglu: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>           <span class="hljs-comment"># SwiGLU 的 gate/up 后处理融合</span><br>flash_attention: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>  <span class="hljs-comment"># FlashAttention 在线 softmax</span><br></code></pre></td></tr></table></figure>
+<p><strong>True</strong> 表示启用该融合算子</p>
+<h2 id="快速判断全开"><a href="#快速判断全开" class="headerlink" title="快速判断全开"></a>快速判断全开</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-meta">@property</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">all_on</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">bool</span>:<br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">all</span>((<span class="hljs-variable language_">self</span>.softmax, <span class="hljs-variable language_">self</span>.qk_norm_rope, <span class="hljs-variable language_">self</span>.swiglu, <span class="hljs-variable language_">self</span>.flash_attention))<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>@property all_on 使得该函数变成属性，调用写法 <code>sw.all_on</code>，不是函数 <code>sw.all_on()</code>。</p>
+</li>
+<li><p>全部开关打开才返回 <code>True</code>，适合快速判断 “全开融合” 分支。</p>
+</li>
+</ul>
+<h2 id="describe"><a href="#describe" class="headerlink" title="describe()"></a><code>describe()</code></h2><p>用来描述当前的融合开关状态，方便打印</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">marks = (<br>    <span class="hljs-string">f&quot;<span class="hljs-subst">&#123;name&#125;</span>=<span class="hljs-subst">&#123;<span class="hljs-string">&#x27;on&#x27;</span> <span class="hljs-keyword">if</span> flag <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;off&#x27;</span>&#125;</span>&quot;</span><br>    <span class="hljs-keyword">for</span> name, flag <span class="hljs-keyword">in</span> (<br>        (<span class="hljs-string">&quot;softmax&quot;</span>, <span class="hljs-variable language_">self</span>.softmax),<br>        (<span class="hljs-string">&quot;norm_rope&quot;</span>, <span class="hljs-variable language_">self</span>.qk_norm_rope),<br>        (<span class="hljs-string">&quot;swiglu&quot;</span>, <span class="hljs-variable language_">self</span>.swiglu),<br>        (<span class="hljs-string">&quot;flash&quot;</span>, <span class="hljs-variable language_">self</span>.flash_attention),<br>    )<br>)<br><span class="hljs-keyword">return</span> <span class="hljs-string">&quot; &quot;</span>.join(marks)<br></code></pre></td></tr></table></figure>
+<p>这里是生成器表达式，不会先建完整列表，惰性产出字符串，更省一点临时内存。</p>
+<p>输出示例：<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">softmax=on norm_rope=on swiglu=on flash=on<br></code></pre></td></tr></table></figure></p>
+<h2 id="基础模型维度"><a href="#基础模型维度" class="headerlink" title="基础模型维度"></a>基础模型维度</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">d_model: <span class="hljs-built_in">int</span> = <span class="hljs-number">512</span>        <span class="hljs-comment"># 模型隐层总维度</span><br>num_heads: <span class="hljs-built_in">int</span> = <span class="hljs-number">8</span>        <span class="hljs-comment"># 注意力头数量</span><br>num_layers: <span class="hljs-built_in">int</span> = <span class="hljs-number">6</span>       <span class="hljs-comment"># Encoder / Decoder 层数</span><br>d_ff: <span class="hljs-built_in">int</span> = <span class="hljs-number">2048</span>           <span class="hljs-comment"># FFN 中间扩张维度</span><br>dropout: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.1</span><br>max_len: <span class="hljs-built_in">int</span> = <span class="hljs-number">5000</span>       <span class="hljs-comment"># 支持的最大序列长度</span><br>eps: <span class="hljs-built_in">float</span> = <span class="hljs-number">1e-6</span>          <span class="hljs-comment"># Norm 的 epsilon，防止除 0</span><br></code></pre></td></tr></table></figure>
+<h2 id="变体选择"><a href="#变体选择" class="headerlink" title="变体选择"></a>变体选择</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">norm: NormKind = <span class="hljs-string">&quot;rms&quot;</span><br>ffn: FFNKind = <span class="hljs-string">&quot;swiglu&quot;</span><br>pos: PosKind = <span class="hljs-string">&quot;rope&quot;</span><br>attn: AttnKind = <span class="hljs-string">&quot;flash&quot;</span><br></code></pre></td></tr></table></figure>
+<p>静态类型层面，Pylance / pyright 会限制只能传规定字符串；<code>__post_init__</code> 再做一层运行时兜底校验，防止从文件加载、json 反序列化闯进来非法值。</p>
+<h2 id="开关类布尔配置"><a href="#开关类布尔配置" class="headerlink" title="开关类布尔配置"></a>开关类布尔配置</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">pre_norm: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>      <span class="hljs-comment"># pre-norm：先归一化再做注意力/FFN，现在的主流</span><br>bias: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">False</span>         <span class="hljs-comment"># 线性层要不要加 bias， 多数 LLM 关掉</span><br>use_qk_norm: <span class="hljs-built_in">bool</span> = <span class="hljs-literal">True</span>   <span class="hljs-comment"># 是否开启 per-head QK Norm</span><br>rope_theta: <span class="hljs-built_in">float</span> = <span class="hljs-number">10000.0</span> <span class="hljs-comment"># RoPE 的基础基数</span><br>init_std: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.02</span>     <span class="hljs-comment"># 权重初始化标准差</span><br></code></pre></td></tr></table></figure>
+<h2 id="嵌套的融合开关——-fusion-的默认值"><a href="#嵌套的融合开关——-fusion-的默认值" class="headerlink" title="嵌套的融合开关—— fusion 的默认值"></a>嵌套的融合开关—— fusion 的默认值</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">fusion: FusionSwitches = field(default_factory=FusionSwitches)<br></code></pre></td></tr></table></figure>
+<p>不能直接写 <code>fusion: FusionSwitches = FusionSwitches()</code>。</p>
+<p><code>default_factory</code> 的意思：<strong>每次新建 TransformerConfig，都生成一个独立新的 FusionSwitches</strong>，避免多个配置实例共享同一个可变对象。</p>
+<h3 id="示例-1"><a href="#示例-1" class="headerlink" title="示例"></a>示例</h3><p>错误写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">fusion: FusionSwitches = FusionSwitches()<br></code></pre></td></tr></table></figure>
+<p>Python 类定义阶段就会把这个 <code>FusionSwitches()</code> 一次性建好，后面所有 <code>TransformerConfig</code> 实例<strong>共享同一个 FusionSwitches 对象</strong>。如果它是可变的，牵一发而动全身。</p>
+<p>正确写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass, field<br><br>fusion: FusionSwitches = field(default_factory=FusionSwitches)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>field(...)</code>：包装这个字段的参数；</p>
+</li>
+<li><p><code>default_factory=FusionSwitches</code>：它接收一个<strong>无参函数/类</strong>；</p>
+</li>
+<li><p>规则：<strong>只有在创建一个新的 <code>TransformerConfig</code> 实例的时候，才调用一次 <code>FusionSwitches()</code>，生成独立的子实例</strong>。</p>
+</li>
+</ul>
+<p>举个直观流程：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">cfg1 = TransformerConfig()  <span class="hljs-comment"># 执行 FusionSwitches() → 开关A</span><br>cfg2 = TransformerConfig()  <span class="hljs-comment"># 再执行 FusionSwitches() → 开关B，和A互不干扰</span><br></code></pre></td></tr></table></figure>
+<p>补充：</p>
+<ol>
+<li><code>default=xxx</code>：直接放一个固定值，类定义时就求值；</li>
+<li><code>default_factory=xxx</code>：延迟求值，实例化的时候才跑构造。</li>
+</ol>
+<h2 id="post-init：构造之后自动校验"><a href="#post-init：构造之后自动校验" class="headerlink" title="post_init：构造之后自动校验"></a><strong>post_init</strong>：构造之后自动校验</h2><p>dataclass 构造完成会自动跑这个函数，把规则集中在这里，而不是散在模型代码里：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.d_model % <span class="hljs-variable language_">self</span>.num_heads:<br>    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;d_model(<span class="hljs-subst">&#123;self.d_model&#125;</span>) 必须被 num_heads(<span class="hljs-subst">&#123;self.num_heads&#125;</span>) 整除&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>多头注意力要求总维度可以平分给各个头。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-number">0.0</span> &lt;= <span class="hljs-variable language_">self</span>.dropout &lt; <span class="hljs-number">1.0</span>:<br>    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;dropout 必须在 [0,1) 内，收到 <span class="hljs-subst">&#123;self.dropout&#125;</span>&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>dropout 概率合法范围。[0,1)内</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.attn <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> _ATTN_KINDS:<br>    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">f&quot;attn 只能是 <span class="hljs-subst">&#123;_ATTN_KINDS&#125;</span>，收到 <span class="hljs-subst">&#123;self.attn!r&#125;</span>&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>运行时校验注意力实现选项，补 Literal 的短板（Literal 只负责静态检查）。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.pos == <span class="hljs-string">&quot;rope&quot;</span> <span class="hljs-keyword">and</span> <span class="hljs-variable language_">self</span>.head_dim % <span class="hljs-number">2</span>:<br>    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;RoPE 要求 head_dim 为偶数&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>RoPE 成对旋转位置，head 维度必须是偶数。</p>
+<h2 id="property-派生属性（计算属性）"><a href="#property-派生属性（计算属性）" class="headerlink" title="@property 派生属性（计算属性）"></a>@property 派生属性（计算属性）</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-meta">@property</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">head_dim</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">int</span>:<br>    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.d_model // <span class="hljs-variable language_">self</span>.num_heads<br></code></pre></td></tr></table></figure>
+<p>这样就不用单独存一份，需要的时候现场算；写法上 <code>cfg.head_dim</code> 和读普通属性一样。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-meta">@property</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">attn_scale</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">float</span>:<br>    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.head_dim ** -<span class="hljs-number">0.5</span><br></code></pre></td></tr></table></figure>
+<p>注意力里 Q 的缩放因子 <script type="math/tex">\frac{1}{\sqrt{d_k}}</script>，也是常用派生量。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-meta">@property</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">uses_kernels</span>(<span class="hljs-params">self</span>) -&gt; <span class="hljs-built_in">bool</span>:<br>    <span class="hljs-keyword">return</span> HAS_TRITON <span class="hljs-keyword">and</span> <span class="hljs-built_in">any</span>(<br>        (<span class="hljs-variable language_">self</span>.softmax, <span class="hljs-variable language_">self</span>.qk_norm_rope, <span class="hljs-variable language_">self</span>.swiglu, <span class="hljs-variable language_">self</span>.flash_attention)<br>    )<br></code></pre></td></tr></table></figure>
+<p>这里代码有个小瑕疵：<code>self.softmax</code> 这些要写成 <code>self.fusion.softmax</code> 才对。</p>
+<h2 id="HAS-TRITON-and-any"><a href="#HAS-TRITON-and-any" class="headerlink" title="HAS_TRITON and any"></a>HAS_TRITON and any</h2><p>含义拆成两条：</p>
+<ol>
+<li><p><code>HAS_TRITON</code>：环境里是否成功导入 Triton；没有 Triton，融合内核全部不可用。</p>
+</li>
+<li><p><code>any(...)</code>：只要任意一个融合开关打开，就代表这份配置计划使用自定义融合内核。</p>
+</li>
+</ol>
+<p>用途：模型初始化的时候可以看这个标记，决定要不要走 Triton 优化分支，否则降级到普通 PyTorch 原生路径。</p>
+<h2 id="判断能否在启动GPU"><a href="#判断能否在启动GPU" class="headerlink" title="判断能否在启动GPU"></a>判断能否在启动GPU</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">_kernel_ready</span>(<span class="hljs-params">x: torch.Tensor</span>) -&gt; <span class="hljs-built_in">bool</span>:<br>    <span class="hljs-keyword">return</span> HAS_TRITON <span class="hljs-keyword">and</span> x.is_cuda<br></code></pre></td></tr></table></figure>
+<p>这是一段 <strong>Triton 手写按行 Softmax 内核</strong>，先给总概括，再逐行拆解，顺带说它和你前面融合开关的关系。</p>
+<h2 id="triton-jit"><a href="#triton-jit" class="headerlink" title="@triton.jit"></a><code>@triton.jit</code></h2><p><code>@triton.jit</code> 标记这是 Triton 内核函数，会被编译成 GPU 二进制。它的逻辑：对输入矩阵<strong>每一行独立做 softmax</strong>，输出同样形状。</p>
+<p>公式：</p>
+<script type="math/tex; mode=display">
+\text{softmax}(x_i)=\frac{e^{x_i-\max(x)}}{\sum e^{x_j-\max(x)}}</script><p>减最大值是为了数值稳定，防止指数爆炸溢出。</p>
+<h2 id="参数说明"><a href="#参数说明" class="headerlink" title="参数说明"></a>参数说明</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">output_ptr, input_ptr<br></code></pre></td></tr></table></figure>
+<p>GPU 上输出、输入张量的内存起始地址（指针）。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">input_row_stride, output_row_stride<br></code></pre></td></tr></table></figure>
+<p><strong>行步长</strong>：一行结束，往下跳到下一行要跨过多少元素。对于普通二维张量，一般等于 <code>n_cols</code>；非连续布局时不一样，用 stride 更通用。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">n_rows, n_cols<br></code></pre></td></tr></table></figure>
+<p>总行数、总列数。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">BLOCK_SIZE: tl.constexpr<br></code></pre></td></tr></table></figure>
+<p>编译期常量。Triton 会把一行切成 BLOCK_SIZE 大小的块来处理；必须是 2 的幂，适合 GPU  warp/block 调度。</p>
+<h2 id="调度：循环分配行"><a href="#调度：循环分配行" class="headerlink" title="调度：循环分配行"></a>调度：循环分配行</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">row_start = tl.program_id(<span class="hljs-number">0</span>)<br>row_step = tl.num_programs(<span class="hljs-number">0</span>)<br><span class="hljs-keyword">for</span> row_idx <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(row_start, n_rows, row_step):<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>tl.program_id(0)</code>：当前这个 program 在第 0 维的编号；</p>
+</li>
+<li><p><code>tl.num_programs(0)</code>：这一维一共启动了多少个 program；</p>
+</li>
+<li><p>这是经典“网格跨步循环”：多个 program 并行分摊所有行，不会重复处理。</p>
+</li>
+</ul>
+<p>每一个 program 负责处理一批行。</p>
+<h3 id="网格跨步循环"><a href="#网格跨步循环" class="headerlink" title="网格跨步循环"></a>网格跨步循环</h3><ul>
+<li><p><code>program</code>：Triton 里的并行执行单元，类似 CUDA 的 thread block。你启动 kernel 的时候会指定在第 0 维放多少个 program。</p>
+</li>
+<li><p><code>tl.program_id(axis)</code>：拿到当前这个 program 在这个维度上的编号，从 0 开始。</p>
+</li>
+<li><p><code>tl.num_programs(axis)</code>：这个维度一共启动了多少个 program。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">row_start = tl.program_id(<span class="hljs-number">0</span>)<br>row_step = tl.num_programs(<span class="hljs-number">0</span>)<br><span class="hljs-keyword">for</span> row_idx <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(row_start, n_rows, row_step):<br></code></pre></td></tr></table></figure>
+<p>举例子：<br>假设你一共启动 <code>4</code> 个 program，也就是 <code>num_programs(0) = 4</code>，总共有 10 行要处理。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>program_id</th>
+<th style="text-align:right">row_start</th>
+<th>拿到的 row_idx</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td style="text-align:right">0</td>
+<td>0, 4, 8</td>
+</tr>
+<tr>
+<td>1</td>
+<td style="text-align:right">1</td>
+<td>1, 5, 9</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">2</td>
+<td>2, 6</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">3</td>
+<td>3, 7</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>循环等价于：<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">从自己的编号开始，每次跳【总 program 数量】这么大一步，直到超过 n_rows。<br></code></pre></td></tr></table></figure></p>
+<h3 id="为什么不是一行对应一个-program"><a href="#为什么不是一行对应一个-program" class="headerlink" title="为什么不是一行对应一个 program"></a>为什么不是一行对应一个 program</h3><p>如果行数很少没问题；但如果行数非常大（上万、几十万行）：</p>
+<ul>
+<li><p>你不想、也不适合启动跟行数一样多的 program；</p>
+</li>
+<li><p>启动固定一批 program，让它们循环承接剩下的工作；</p>
+</li>
+<li><p>硬件调度稳，不容易爆调度开销。</p>
+</li>
+</ul>
+<h2 id="数据流在-softmax-kernel-里"><a href="#数据流在-softmax-kernel-里" class="headerlink" title="数据流在 softmax kernel 里"></a>数据流在 softmax kernel 里</h2><p>每个 program 在循环里拿到一个 <code>row_idx</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">row_ptr = input_ptr + row_idx * input_row_stride<br></code></pre></td></tr></table></figure>
+<p>然后加载这一行、算 softmax、写回这一行。</p>
+<p>多个 program 并行跑，各自处理自己分到的行，互不冲突，因为每行只分配给一个 program。</p>
+<h3 id="示例-2"><a href="#示例-2" class="headerlink" title="示例"></a>示例</h3><ul>
+<li><p><code>input_ptr</code>：整个张量在 GPU 显存里的<strong>起始地址</strong>（第一行第一个元素的位置）</p>
+</li>
+<li><p><code>input_row_stride</code>：<strong>跨一行要跳过多少个元素</strong>（也就是 program 数）</p>
+</li>
+</ul>
+<p><code>row_idx</code> 是当前要处理第几行。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">row_ptr = input_ptr + row_idx * input_row_stride<br></code></pre></td></tr></table></figure>
+<p>含义：<br>跳到第 <code>row_idx</code> 行的起始位置。</p>
+<p>举个例子：<br>每行有 128 个元素，<code>input_row_stride = 128</code></p>
+<ul>
+<li><p><code>row_idx = 0</code> → <code>input_ptr + 0 * 128</code> → 第 0 行开头</p>
+</li>
+<li><p><code>row_idx = 1</code> → <code>input_ptr + 1 * 128</code> → 第 1 行开头</p>
+</li>
+<li><p><code>row_idx = 2</code> → <code>input_ptr + 2 * 128</code> → 第 2 行开头</p>
+</li>
+</ul>
+<h3 id="为什么不用直接乘列数"><a href="#为什么不用直接乘列数" class="headerlink" title="为什么不用直接乘列数"></a>为什么不用直接乘列数</h3><p>正常连续存储的张量，<code>input_row_stride</code> 就等于列数；<br>但张量有可能是切片、转置之后的非连续布局，这时 stride 就不等于列数。<br>用 stride 计算，内核可以兼容更多张量布局，不会出错。</p>
+<p>拿到 <code>row_ptr</code> 之后，再加列偏移：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">row = tl.load(row_ptr + cols, mask=mask, other=-<span class="hljs-built_in">float</span>(<span class="hljs-string">&quot;inf&quot;</span>))<br></code></pre></td></tr></table></figure>
+<p><code>cols</code> 是 <code>[0,1,2,...BLOCK_SIZE-1]</code>，就取出这一行里对应的各个元素。</p>
+<p><code>row_idx * input_row_stride</code> 是“跳过前面所有行”，得到当前行的起点指针。</p>
+<h3 id="还有一种简单的写法"><a href="#还有一种简单的写法" class="headerlink" title="还有一种简单的写法"></a>还有一种简单的写法</h3><p>简单思路：<code>row_idx = tl.program_id(0)</code>，只处理一行。<br>这个写法要求 program 数量 ≥ 行数。行数巨大时，启动开销、调度压力上升。网格跨步循环是更好的通用范式。</p>
+<blockquote>
+<p>编号当起点，总数当步长。</p>
+</blockquote>
+<h2 id="加载一行-掩码"><a href="#加载一行-掩码" class="headerlink" title="加载一行 + 掩码"></a>加载一行 + 掩码</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">cols = tl.arange(<span class="hljs-number">0</span>, BLOCK_SIZE)<br>mask = cols &lt; n_cols<br>row_ptr = input_ptr + row_idx * input_row_stride<br>row = tl.load(row_ptr + cols, mask=mask, other=-<span class="hljs-built_in">float</span>(<span class="hljs-string">&quot;inf&quot;</span>))<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>tl.arange</code> 生成 <code>[0,1,...,BLOCK_SIZE-1]</code>，作为列偏移；</p>
+</li>
+<li><p><code>mask = cols &lt; n_cols</code>：当一行实际长度比 <code>BLOCK_SIZE</code> 小的时候，超出部分屏蔽；</p>
+</li>
+<li><p><code>other=-inf</code>：被 mask 挡住的位置读出来是负无穷，后面求 max、exp 时自动不干扰结果，避免分支。</p>
+</li>
+</ul>
+<h3 id="示例-3"><a href="#示例-3" class="headerlink" title="示例"></a>示例</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">cols = tl.arange(<span class="hljs-number">0</span>, BLOCK_SIZE)<br>mask = cols &lt; n_cols<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>tl.arange(0, BLOCK_SIZE)</code>：在 Triton 内核里生成一组常量偏移，结果是 <code>[0, 1, 2, ..., BLOCK_SIZE - 1]</code>，代表<strong>块内的列偏移</strong>。<br>比如 <code>BLOCK_SIZE = 128</code>，<code>cols</code> 就是 <code>[0, 1, ..., 127]</code>。</p>
+</li>
+<li><p><code>mask = cols &lt; n_cols</code>：比较得到布尔掩码。<br>如果一行实际列数 <code>n_cols</code> 小于 <code>BLOCK_SIZE</code>，后面那些超出真实列的位置就变成 <code>False</code>。</p>
+</li>
+</ul>
+<p>举个例子：<br><code>BLOCK_SIZE = 128</code>，<code>n_cols = 100</code></p>
+<ul>
+<li><code>cols &lt; 100</code>：前 100 个为 True，剩下 28 个为 False。</li>
+</ul>
+<p>后面给 <code>tl.load</code>、<code>tl.store</code> 用：</p>
+<ul>
+<li><p><code>mask=True</code>：正常加载/保存这个位置；</p>
+</li>
+<li><p><code>mask=False</code>：不访问这个显存位置，<code>other=-inf</code> 填充读出来的值。</p>
+</li>
+</ul>
+<p>目的：内核可以固定用一个比较大的 <code>BLOCK_SIZE</code>（通常是 2 的幂，方便 GPU），不用为长短不一的序列单独分支，用掩码安全处理最后不足一块的部分。</p>
+<p><code>cols</code> 是块里面每一列相对于行起点的偏移；<code>mask</code> 标记哪些偏移是有效的、哪些是越界的。</p>
+<h2 id="row-计算"><a href="#row-计算" class="headerlink" title="row 计算"></a>row 计算</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">row = tl.load(row_ptr + cols, mask=mask, other=-<span class="hljs-built_in">float</span>(<span class="hljs-string">&quot;inf&quot;</span>))<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>row_ptr + cols</code>：<code>row_ptr</code> 是本行开头地址，<code>cols</code> 是一组列偏移，相当于一次性算出这一块里所有元素的显存地址。</p>
+</li>
+<li><p><code>tl.load</code>：Triton 的加载指令，从显存读到片上寄存器。</p>
+</li>
+<li><p><code>mask=mask</code>：只有 <code>mask</code> 为 <code>True</code> 的位置才真的去读显存；mask 为 False 的位置<strong>不访问显存</strong>，避免越界报错。</p>
+</li>
+<li><p><code>other=-float(&quot;inf&quot;)</code>：mask 为 False 的位置，给它填充负无穷，而不是读垃圾值。</p>
+</li>
+</ul>
+<h3 id="放到-softmax-里为什么填-inf："><a href="#放到-softmax-里为什么填-inf：" class="headerlink" title="放到 softmax 里为什么填 -inf："></a>放到 softmax 里为什么填 <code>-inf</code>：</h3><p>后面会做 <code>tl.max</code>、<code>tl.exp</code>。负无穷不会成为最大值，<code>exp(-inf)</code> 是 0，不会影响 softmax 的求和结果，相当于把 padding 位置屏蔽掉。</p>
+<p>把这一块有效的列读进来，越界位置直接填负无穷。</p>
+<h2 id="Softmax-计算（留在-SRAM-片上）"><a href="#Softmax-计算（留在-SRAM-片上）" class="headerlink" title="Softmax 计算（留在 SRAM/片上）"></a>Softmax 计算（留在 SRAM/片上）</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">row = row - tl.<span class="hljs-built_in">max</span>(row, axis=<span class="hljs-number">0</span>)<br>num = tl.exp(row)<br>den = tl.<span class="hljs-built_in">sum</span>(num, axis=<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>所有计算都在 GPU 的共享内存/寄存器里，不用反复读写显存，这就是 Triton 内核提速的关键点，也是算子融合的基础。</p>
+<p>这三行就是标准 softmax + 数值稳定技巧，而且全部在 GPU 片上寄存器/共享内存算，不回显存，这是 Triton 内核快的关键。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">row = row - tl.<span class="hljs-built_in">max</span>(row, axis=<span class="hljs-number">0</span>)<br>num = tl.exp(row)<br>den = tl.<span class="hljs-built_in">sum</span>(num, axis=<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<h3 id="第一行：减去该行最大值"><a href="#第一行：减去该行最大值" class="headerlink" title="第一行：减去该行最大值"></a>第一行：减去该行最大值</h3><p><code>tl.max(row, axis=0)</code>：算出这一块里面最大的值。<br>每一个元素都减掉这个最大值：</p>
+<script type="math/tex; mode=display">x_i' = x_i - \max(x)</script><p>原因：<br>如果原来的 <code>x</code> 很大，<code>exp(x)</code> 会直接溢出变成 <code>inf</code>。减最大值之后，最大的元素变成 0，<code>exp(0)=1</code>，其他都 ≤ 1，就不容易溢出。这是 softmax 标配稳定化。</p>
+<h3 id="第二行：指数"><a href="#第二行：指数" class="headerlink" title="第二行：指数"></a>第二行：指数</h3><p><code>num = tl.exp(row)</code>：得到分子部分 <script type="math/tex">e^{x_i'}</script>。</p>
+<h3 id="第三行：求和"><a href="#第三行：求和" class="headerlink" title="第三行：求和"></a>第三行：求和</h3><p><code>den = tl.sum(num, axis=0)</code>：把这一块所有指数结果加起来，作为分母。</p>
+<p><strong>整行 reduction 留在片上</strong>：<br>max、exp、sum 都是在片上运算，不需要把中间结果写回显存，省掉慢的显存读写。</p>
+<p>后面再：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">out = num / den<br></code></pre></td></tr></table></figure><br>就是 softmax 结果。</p>
+<h3 id="补充-1"><a href="#补充-1" class="headerlink" title="补充"></a>补充</h3><p>这个写法假设一行全部放在同一个 block 里；如果序列特别长、一个 BLOCK 放不下，就不能直接一次 sum，要分段规约，那就是 FlashAttention 在线 softmax 要处理的事情了。</p>
+<h3 id="写回输出"><a href="#写回输出" class="headerlink" title="写回输出"></a>写回输出</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">tl.store(output_ptr + row_idx * output_row_stride + cols, num / den, mask=mask)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>output_ptr</code>：输出张量在显存里的起始地址</p>
+</li>
+<li><p><code>row_idx * output_row_stride</code>：偏移到第 <code>row_idx</code> 行的开头</p>
+</li>
+<li><p><code>+ cols</code>：一次性加上一组列偏移，得到这一块所有位置的目标地址</p>
+</li>
+<li><p><code>num / den</code>：softmax 的结果</p>
+</li>
+<li><p><code>mask=mask</code>：只有 <code>True</code> 的位置才写入显存；无效位置不写，防止越界、覆盖别的数据</p>
+</li>
+</ul>
+<p>对应前面的逻辑：<br><code>tl.load</code> 把一行读进来 → 片上算出 softmax → <code>tl.store</code> 把结果写回显存。</p>
+<p>这个内核的前提：一行全部放进一个 block 里处理；超长序列不适合这套一次性 sum 的写法。</p>
+<h2 id="由于是个简易版本还有以下缺点"><a href="#由于是个简易版本还有以下缺点" class="headerlink" title="由于是个简易版本还有以下缺点"></a>由于是个简易版本还有以下缺点</h2><ol>
+<li><p>只支持行方向 softmax；</p>
+</li>
+<li><p><code>BLOCK_SIZE</code> 固定编译，超长序列要拆分逻辑；</p>
+</li>
+<li><p>没有做 FlashAttention 那种在线 softmax（在线 softmax 不需要把整行 exp 全部存下来，适合超大注意力矩阵）。</p>
+</li>
+</ol>
+<h2 id="理解"><a href="#理解" class="headerlink" title="理解"></a>理解</h2><h3 id="1-每个-program-拿到多少任务（多少行）由两件事决定"><a href="#1-每个-program-拿到多少任务（多少行）由两件事决定" class="headerlink" title="1. 每个 program 拿到多少任务（多少行）由两件事决定"></a>1. 每个 program 拿到多少任务（多少行）由两件事决定</h3><p>公式：<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">program_id = p<br>总program数量 = P<br>总行数 = R<br></code></pre></td></tr></table></figure><br>这个 program 负责的行：<code>p, p+P, p+2P, p+3P …</code>，直到 ≥ R。</p>
+<p>每个 program 的任务数量，等于这个序列里元素的个数，数学上大致是：</p>
+<ul>
+<li>有的拿到 <code>ceil(R / P)</code> 行</li>
+<li>有的拿到 <code>floor(R / P)</code> 行</li>
+</ul>
+<p>例子：R = 11 行，P = 4 个 program</p>
+<ul>
+<li>p0：0, 4, 8 → 3 行</li>
+<li>p1：1, 5, 9 → 3 行</li>
+<li>p2：2, 6, 10 → 3 行</li>
+<li>p3：3, 7 → 2 行</li>
+</ul>
+<blockquote>
+<p>同一时刻，四个 program 是并行开工的；但每个 program 内部是串行循环处理自己分到的多行。</p>
+</blockquote>
+<h3 id="2-BLOCK-不是“任务总和”"><a href="#2-BLOCK-不是“任务总和”" class="headerlink" title="2. BLOCK 不是“任务总和”"></a>2. BLOCK 不是“任务总和”</h3><p>在这个 softmax 内核里：</p>
+<ul>
+<li><p><strong>任务 = 一行</strong>（逻辑上要独立算一次 softmax）</p>
+</li>
+<li><p><strong>BLOCK_SIZE = 列方向窗口大小</strong>：处理<strong>单独一行</strong>的时候，一次加载多少列元素。</p>
+</li>
+<li><p>一行内所有列，用这一个 BLOCK 窗口加载；mask 负责切掉超出真实列的部分。</p>
+</li>
+</ul>
+<p>所以区分两层：</p>
+<ul>
+<li><p><strong>program 层面：横向分摊行（任务）</strong>：网格跨步循环，决定这个工人要处理多少行；</p>
+</li>
+<li><p><strong>BLOCK 层面：一行内部的列窗口</strong>：决定读这一行时，一次抓多少列数据进寄存器。</p>
+</li>
+</ul>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">program 0 的工作流（串行）<br>    循环第 1 行 → 用 BLOCK 窗口读这一行全部列 → 算 softmax → 写回<br>    循环第 2 行 → 同样 BLOCK 窗口再读、计算、写回<br>    循环第 3 行 …<br></code></pre></td></tr></table></figure>
+<ul>
+<li>任务数量：由总行数、你启动了多少 program 共同分配；program 内部循环串行做完自己分到的所有行。</li>
+<li>BLOCK 只是处理<strong>单一行时的列窗口</strong>，不是任务总和；一个 program 可以反复拿这个窗口，一行一行处理。</li>
+</ul>
+<p>补充：别的内核（比如 attention tile）会不一样：一个 program 的任务不是“一整行”，而是一小块矩形 tile，BLOCK 同时控制行窗口 + 列窗口。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/11/Transformer2/">← Next Transformer——数理上的理解</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/08/c29/">C++笔记 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BB%A5%E4%B8%8B%E6%98%AF%E6%80%BB%E7%BB%93"><span class="toc-number">1.</span> <span class="toc-text">以下是总结</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Literal-%E5%92%8C-Final"><span class="toc-number">1.1.</span> <span class="toc-text">Literal 和 Final</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Literal"><span class="toc-number">1.1.1.</span> <span class="toc-text">Literal</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Final"><span class="toc-number">1.1.2.</span> <span class="toc-text">Final</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F%E7%82%B9"><span class="toc-number">1.1.3.</span> <span class="toc-text">注意点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Protocol-%E5%AE%9A%E4%B9%89%E5%8D%8F%E8%AE%AE"><span class="toc-number">1.2.</span> <span class="toc-text">Protocol 定义协议</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8B%86%E8%A7%A3"><span class="toc-number">1.2.1.</span> <span class="toc-text">拆解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E6%88%98"><span class="toc-number">1.2.2.</span> <span class="toc-text">实战</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.2.3.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#dataclass-frozen-True-slots-True"><span class="toc-number">1.3.</span> <span class="toc-text">@dataclass(frozen&#x3D;True, slots&#x3D;True)</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#frozen-True"><span class="toc-number">1.3.1.</span> <span class="toc-text">frozen&#x3D;True</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#slots-True%EF%BC%88Python-3-7-%EF%BC%89"><span class="toc-number">1.3.2.</span> <span class="toc-text">slots&#x3D;True（Python 3.7+）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B"><span class="toc-number">1.3.3.</span> <span class="toc-text">示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85"><span class="toc-number">1.3.4.</span> <span class="toc-text">补充</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BC%80%E5%85%B3%E5%BC%8F%E6%8E%A7%E5%88%B6"><span class="toc-number">1.4.</span> <span class="toc-text">开关式控制</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BF%AB%E9%80%9F%E5%88%A4%E6%96%AD%E5%85%A8%E5%BC%80"><span class="toc-number">1.5.</span> <span class="toc-text">快速判断全开</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#describe"><span class="toc-number">1.6.</span> <span class="toc-text">describe()</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80%E6%A8%A1%E5%9E%8B%E7%BB%B4%E5%BA%A6"><span class="toc-number">1.7.</span> <span class="toc-text">基础模型维度</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%98%E4%BD%93%E9%80%89%E6%8B%A9"><span class="toc-number">1.8.</span> <span class="toc-text">变体选择</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BC%80%E5%85%B3%E7%B1%BB%E5%B8%83%E5%B0%94%E9%85%8D%E7%BD%AE"><span class="toc-number">1.9.</span> <span class="toc-text">开关类布尔配置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B5%8C%E5%A5%97%E7%9A%84%E8%9E%8D%E5%90%88%E5%BC%80%E5%85%B3%E2%80%94%E2%80%94-fusion-%E7%9A%84%E9%BB%98%E8%AE%A4%E5%80%BC"><span class="toc-number">1.10.</span> <span class="toc-text">嵌套的融合开关—— fusion 的默认值</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B-1"><span class="toc-number">1.10.1.</span> <span class="toc-text">示例</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#post-init%EF%BC%9A%E6%9E%84%E9%80%A0%E4%B9%8B%E5%90%8E%E8%87%AA%E5%8A%A8%E6%A0%A1%E9%AA%8C"><span class="toc-number">1.11.</span> <span class="toc-text">post_init：构造之后自动校验</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#property-%E6%B4%BE%E7%94%9F%E5%B1%9E%E6%80%A7%EF%BC%88%E8%AE%A1%E7%AE%97%E5%B1%9E%E6%80%A7%EF%BC%89"><span class="toc-number">1.12.</span> <span class="toc-text">@property 派生属性（计算属性）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#HAS-TRITON-and-any"><span class="toc-number">1.13.</span> <span class="toc-text">HAS_TRITON and any</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%A4%E6%96%AD%E8%83%BD%E5%90%A6%E5%9C%A8%E5%90%AF%E5%8A%A8GPU"><span class="toc-number">1.14.</span> <span class="toc-text">判断能否在启动GPU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#triton-jit"><span class="toc-number">1.15.</span> <span class="toc-text">@triton.jit</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E8%AF%B4%E6%98%8E"><span class="toc-number">1.16.</span> <span class="toc-text">参数说明</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%83%E5%BA%A6%EF%BC%9A%E5%BE%AA%E7%8E%AF%E5%88%86%E9%85%8D%E8%A1%8C"><span class="toc-number">1.17.</span> <span class="toc-text">调度：循环分配行</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%91%E6%A0%BC%E8%B7%A8%E6%AD%A5%E5%BE%AA%E7%8E%AF"><span class="toc-number">1.17.1.</span> <span class="toc-text">网格跨步循环</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E6%98%AF%E4%B8%80%E8%A1%8C%E5%AF%B9%E5%BA%94%E4%B8%80%E4%B8%AA-program"><span class="toc-number">1.17.2.</span> <span class="toc-text">为什么不是一行对应一个 program</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E6%B5%81%E5%9C%A8-softmax-kernel-%E9%87%8C"><span class="toc-number">1.18.</span> <span class="toc-text">数据流在 softmax kernel 里</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B-2"><span class="toc-number">1.18.1.</span> <span class="toc-text">示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E7%94%A8%E7%9B%B4%E6%8E%A5%E4%B9%98%E5%88%97%E6%95%B0"><span class="toc-number">1.18.2.</span> <span class="toc-text">为什么不用直接乘列数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%98%E6%9C%89%E4%B8%80%E7%A7%8D%E7%AE%80%E5%8D%95%E7%9A%84%E5%86%99%E6%B3%95"><span class="toc-number">1.18.3.</span> <span class="toc-text">还有一种简单的写法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%A0%E8%BD%BD%E4%B8%80%E8%A1%8C-%E6%8E%A9%E7%A0%81"><span class="toc-number">1.19.</span> <span class="toc-text">加载一行 + 掩码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A4%BA%E4%BE%8B-3"><span class="toc-number">1.19.1.</span> <span class="toc-text">示例</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#row-%E8%AE%A1%E7%AE%97"><span class="toc-number">1.20.</span> <span class="toc-text">row 计算</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%94%BE%E5%88%B0-softmax-%E9%87%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%A1%AB-inf%EF%BC%9A"><span class="toc-number">1.20.1.</span> <span class="toc-text">放到 softmax 里为什么填 -inf：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Softmax-%E8%AE%A1%E7%AE%97%EF%BC%88%E7%95%99%E5%9C%A8-SRAM-%E7%89%87%E4%B8%8A%EF%BC%89"><span class="toc-number">1.21.</span> <span class="toc-text">Softmax 计算（留在 SRAM&#x2F;片上）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E8%A1%8C%EF%BC%9A%E5%87%8F%E5%8E%BB%E8%AF%A5%E8%A1%8C%E6%9C%80%E5%A4%A7%E5%80%BC"><span class="toc-number">1.21.1.</span> <span class="toc-text">第一行：减去该行最大值</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E8%A1%8C%EF%BC%9A%E6%8C%87%E6%95%B0"><span class="toc-number">1.21.2.</span> <span class="toc-text">第二行：指数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E8%A1%8C%EF%BC%9A%E6%B1%82%E5%92%8C"><span class="toc-number">1.21.3.</span> <span class="toc-text">第三行：求和</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85-1"><span class="toc-number">1.21.4.</span> <span class="toc-text">补充</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%99%E5%9B%9E%E8%BE%93%E5%87%BA"><span class="toc-number">1.21.5.</span> <span class="toc-text">写回输出</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%B1%E4%BA%8E%E6%98%AF%E4%B8%AA%E7%AE%80%E6%98%93%E7%89%88%E6%9C%AC%E8%BF%98%E6%9C%89%E4%BB%A5%E4%B8%8B%E7%BC%BA%E7%82%B9"><span class="toc-number">1.22.</span> <span class="toc-text">由于是个简易版本还有以下缺点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%90%86%E8%A7%A3"><span class="toc-number">1.23.</span> <span class="toc-text">理解</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%AF%8F%E4%B8%AA-program-%E6%8B%BF%E5%88%B0%E5%A4%9A%E5%B0%91%E4%BB%BB%E5%8A%A1%EF%BC%88%E5%A4%9A%E5%B0%91%E8%A1%8C%EF%BC%89%E7%94%B1%E4%B8%A4%E4%BB%B6%E4%BA%8B%E5%86%B3%E5%AE%9A"><span class="toc-number">1.23.1.</span> <span class="toc-text">1. 每个 program 拿到多少任务（多少行）由两件事决定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-BLOCK-%E4%B8%8D%E6%98%AF%E2%80%9C%E4%BB%BB%E5%8A%A1%E6%80%BB%E5%92%8C%E2%80%9D"><span class="toc-number">1.23.2.</span> <span class="toc-text">2. BLOCK 不是“任务总和”</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

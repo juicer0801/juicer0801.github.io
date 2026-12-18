@@ -1,0 +1,748 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>线性回归 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="线性回归回归（regression）建模一个或多个自变量与因变量之间的关系，目标是预测连续的数值。房价、股票价格、住院天数、销量预测都是回归问题；预测离散类别属于分类问题。 在机器学习中，给定 (n) 个样本的数据集，第 (i) 个样本的输入特征向量记为 (\mathbf{x}^{(i)}&#x3D;[x_1^{(i)},x_2^{(i)},\dots,x_d^{(i)}]^T\in\mathbb{R}^d">
+<meta property="og:type" content="article">
+<meta property="og:title" content="线性回归">
+<meta property="og:url" content="http://example.com/2026/12/18/d2l-7/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="线性回归回归（regression）建模一个或多个自变量与因变量之间的关系，目标是预测连续的数值。房价、股票价格、住院天数、销量预测都是回归问题；预测离散类别属于分类问题。 在机器学习中，给定 (n) 个样本的数据集，第 (i) 个样本的输入特征向量记为 (\mathbf{x}^{(i)}&#x3D;[x_1^{(i)},x_2^{(i)},\dots,x_d^{(i)}]^T\in\mathbb{R}^d">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-40-46.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-41-19.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-41-36.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-42-08.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-42-08.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-46-25.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-47-52.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-49-32.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-50-25.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-50-25.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-51-28.png">
+<meta property="article:published_time" content="2026-12-18T04:31:54.000Z">
+<meta property="article:modified_time" content="2026-12-18T14:14:20.342Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="动手学系列，note">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-7/Snipaste_2026-12-18_20-40-46.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-7/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>线性回归</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:54.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T14:14:20.342Z" id="updated"> 2026-12-18</time></div></span><br><span>Word Count: <div class="control">13.7k</div></span><br><span>Read Time: <div class="control">55 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><h3 id="线性回归"><a href="#线性回归" class="headerlink" title="线性回归"></a>线性回归</h3><p>回归（regression）建模一个或多个自变量与因变量之间的关系，目标是预测连续的数值。房价、股票价格、住院天数、销量预测都是回归问题；预测离散类别属于分类问题。</p>
+<p>在机器学习中，给定 (n) 个样本的数据集，第 (i) 个样本的输入特征向量记为 (\mathbf{x}^{(i)}=[x_1^{(i)},x_2^{(i)},\dots,x_d^{(i)}]^T\in\mathbb{R}^d)，对应的真实标签（目标）记为 (y^{(i)}\in\mathbb{R})。</p>
+<h4 id="线性模型"><a href="#线性模型" class="headerlink" title="线性模型"></a>线性模型</h4><p>以根据面积和房龄预测房价为例，线性假设写为</p>
+<p>[<br>\text{price} = w<em>{\text{area}}\cdot \text{area} + w</em>{\text{age}}\cdot \text{age} + b<br>]</p>
+<p>其中权重 (w) 衡量每个特征对预测值的影响大小和方向，偏置 (b) 是所有特征取 0 时的基线预测值。即使现实中面积和房龄不可能为 0，偏置仍不可省：没有偏置项时，模型只能表达过原点的超平面，表达能力受限。从几何变换角度，(\mathbf{w}^T\mathbf{x}) 是线性变换（缩放、投影、旋转），加上 (b) 是平移，整体称为仿射变换（affine transformation）。</p>
+<p>写成 (d) 维特征的一般形式：</p>
+<p>[<br>\hat{y} = w_1 x_1 + w_2 x_2 + \dots + w_d x_d + b = \mathbf{w}^T\mathbf{x} + b<br>]</p>
+<p>(\hat{y}) 表示模型的估计值或预测值，与真实观测 (y) 区分开。</p>
+<p>对整个包含 (n) 个样本的数据集，用设计矩阵 (\mathbf{X}\in\mathbb{R}^{n\times d}) 表示特征，每行一个样本，每列一个特征；标签向量 (\mathbf{y}\in\mathbb{R}^n)。批量预测为</p>
+<p>[<br>\hat{\mathbf{y}} = \mathbf{X}\mathbf{w} + b<br>]</p>
+<p>这里 (\mathbf{X}\mathbf{w}) 产生长度为 (n) 的列向量，加标量 (b) 通过广播机制给每个分量都加上 (b)。</p>
+<p>观测数据不可避免带有噪声，即使真实关系是线性的，也无法让每个样本都精确满足 (y^{(i)}=\mathbf{w}^T\mathbf{x}^{(i)}+b)。因此需要：</p>
+<ol>
+<li><p>一个量化模型预测好坏的损失函数；</p>
+</li>
+<li><p>一个根据损失更新参数、让预测更准的优化算法。</p>
+</li>
+</ol>
+<h4 id="损失函数"><a href="#损失函数" class="headerlink" title="损失函数"></a>损失函数</h4><p>平方误差损失（squared error loss）对单个样本定义为</p>
+<p>[<br>l^{(i)}(\mathbf{w},b) = \frac{1}{2}\left(\hat{y}^{(i)} - y^{(i)}\right)^2<br>= \frac{1}{2}\left(\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)}\right)^2<br>]</p>
+<p>系数 (\frac{1}{2}) 是为了求导后平方项产生的 2 与它约掉，方便书写；它不改变最优解的位置。</p>
+<p>平方项让大误差受到更重的惩罚：误差 2 倍，损失变 4 倍；误差 10 倍，损失变 100 倍。</p>
+<p>在整个训练集上的平均损失（经验误差）：</p>
+<p>[<br>L(\mathbf{w},b) = \frac{1}{n}\sum<em>{i=1}^n l^{(i)}(\mathbf{w},b)<br>= \frac{1}{n}\sum</em>{i=1}^n \frac{1}{2}\left(\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)}\right)^2<br>]</p>
+<p>训练目标就是寻找一组参数让总损失最小：</p>
+<p>[<br>\mathbf{w}^<em>,b^</em> = \arg\min_{\mathbf{w},b} L(\mathbf{w},b)<br>]</p>
+<h4 id="解析解"><a href="#解析解" class="headerlink" title="解析解"></a>解析解</h4><p>把偏置吸收进权重向量，在特征矩阵 (\mathbf{X}) 最后一列附加一列全 1，得到 (\tilde{\mathbf{X}}=[\mathbf{X},\mathbf{1}]\in\mathbb{R}^{n\times(d+1)})，参数合并为 (\tilde{\mathbf{w}}=[\mathbf{w};b]\in\mathbb{R}^{d+1})。损失可写成</p>
+<p>[<br>L(\tilde{\mathbf{w}}) = \frac{1}{2n}|\mathbf{y}-\tilde{\mathbf{X}}\tilde{\mathbf{w}}|_2^2<br>= \frac{1}{2n}(\mathbf{y}-\tilde{\mathbf{X}}\tilde{\mathbf{w}})^T(\mathbf{y}-\tilde{\mathbf{X}}\tilde{\mathbf{w}})<br>]</p>
+<p>对 (\tilde{\mathbf{w}}) 求梯度：</p>
+<p>[<br>\nabla_{\tilde{\mathbf{w}}} L = -\frac{1}{n}\tilde{\mathbf{X}}^T(\mathbf{y}-\tilde{\mathbf{X}}\tilde{\mathbf{w}})<br>]</p>
+<p>令梯度为零：</p>
+<p>[<br>\tilde{\mathbf{X}}^T\tilde{\mathbf{X}}\tilde{\mathbf{w}} = \tilde{\mathbf{X}}^T\mathbf{y}<br>]</p>
+<p>当 (\tilde{\mathbf{X}}^T\tilde{\mathbf{X}}) 可逆（满秩）时，解得</p>
+<p>[<br>\tilde{\mathbf{w}}^* = (\tilde{\mathbf{X}}^T\tilde{\mathbf{X}})^{-1}\tilde{\mathbf{X}}^T\mathbf{y}<br>]</p>
+<p>这就是正规方程（normal equation）的解析解。损失是参数的严格凸二次函数，所以这个驻点就是唯一的全局最小点。</p>
+<p>但这只是线性回归这种简单模型的幸运。绝大多数深度学习模型（非线性激活、多层复合、非凸损失）没有闭式解析解，只能迭代优化。而且直接求逆矩阵的复杂度是 (O(d^3))，当特征维度 (d) 很大（百万级参数）时计算和内存都无法承受。</p>
+<h4 id="随机梯度下降（小批量-SGD）"><a href="#随机梯度下降（小批量-SGD）" class="headerlink" title="随机梯度下降（小批量 SGD）"></a>随机梯度下降（小批量 SGD）</h4><p>当无法解析求解时，用梯度下降迭代更新。全批量梯度下降每一步要在整个数据集 (n) 个样本上算损失和梯度，数据量大时太慢。小批量随机梯度下降（minibatch SGD）每次随机抽取固定大小的子集 (\mathcal{B}\subseteq{1,\dots,n})，用这个子集的平均梯度近似整体梯度：</p>
+<p>[<br>(\mathbf{w},b) \leftarrow (\mathbf{w},b) - \frac{\eta}{|\mathcal{B}|}\sum<em>{i\in\mathcal{B}}\partial</em>{(\mathbf{w},b)}l^{(i)}(\mathbf{w},b)<br>]</p>
+<p>其中 (\eta&gt;0) 是学习率，(|\mathcal{B}|) 是批量大小（batch size）。</p>
+<p>对平方误差和线性模型，梯度显式算出来：</p>
+<p>单个样本损失对 (\mathbf{w}) 求导：</p>
+<p>[<br>\partial_{\mathbf{w}} l^{(i)} = \frac{1}{2}\cdot 2(\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)})\cdot \mathbf{x}^{(i)}<br>= (\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)})\mathbf{x}^{(i)}<br>]</p>
+<p>对 (b) 求导：</p>
+<p>[<br>\partial_b l^{(i)} = \mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)}<br>]</p>
+<p>代入更新公式：</p>
+<p>[<br>\mathbf{w} \leftarrow \mathbf{w} - \frac{\eta}{|\mathcal{B}|}\sum_{i\in\mathcal{B}}<br>\mathbf{x}^{(i)}(\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)})<br>]</p>
+<p>[<br>b \leftarrow b - \frac{\eta}{|\mathcal{B}|}\sum_{i\in\mathcal{B}}<br>(\mathbf{w}^T\mathbf{x}^{(i)}+b-y^{(i)})<br>]</p>
+<p>直观含义：预测值比真实值大时，误差为正，参数沿负方向减小；预测值偏小时，误差为负，参数反向增大。每次修正幅度由误差大小和特征值共同决定。</p>
+<p>学习率 (\eta) 和批量大小 (|\mathcal{B}|) 是超参数（hyperparameter），不是训练学出来的，而是人为设定或根据验证集表现调整的。步长太小收敛极慢，步长太大可能震荡甚至发散。</p>
+<p>训练达到预设迭代次数或收敛条件后得到近似解 (\hat{\mathbf{w}},\hat{b})。迭代法不要求有限步精确到达最优点，只需足够接近。线性回归损失面是凸的碗形，只有一个最小点；深层网络损失面有多个局部极小点和鞍点，但实践中同样不追求训练损失绝对为零，而关注在未见数据上的泛化（generalization）能力。</p>
+<h4 id="模型预测"><a href="#模型预测" class="headerlink" title="模型预测"></a>模型预测</h4><p>训练完成后，给定新样本特征 (\mathbf{x})，用 (\hat{\mathbf{y}}=\mathbf{x}^T\hat{\mathbf{w}}+\hat{b})（或单样本标量形式）计算预测值。严格说，统计学中的“推断（inference）”多指根据样本估计总体参数；深度学习社区常把模型前向算预测叫推断，阅读时注意语境。</p>
+<hr>
+<h3 id="矢量化加速"><a href="#矢量化加速" class="headerlink" title="矢量化加速"></a>矢量化加速</h3><p>训练时一批样本的计算如果用 Python <code>for</code> 循环逐个元素或逐个样本处理，会慢到不可接受。原因在于 Python 解释器执行每条语句有固定开销；循环执行 (10^4) 次就有上万次解释器调度。矢量化把运算交给底层 C++/CUDA 内核，利用 CPU 的 SIMD（单指令多数据）向量指令、多线程和连续内存访问，速度提升几个数量级。</p>
+<p>教材里的 <code>Timer</code> 类用 <code>time.time()</code> 记录起止时间差，提供 <code>start</code>、<code>stop</code>、<code>avg</code>、<code>sum</code>、<code>cumsum</code> 等方法，用于基准测试。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python">n = <span class="hljs-number">10000</span><br>a = torch.ones([n])<br>b = torch.ones([n])<br><br><span class="hljs-comment"># 方式一：Python for 循环，每次只加一个元素</span><br>c = torch.zeros(n)<br>timer = Timer()<br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):<br>    c[i] = a[i] + b[i]<br>timer.stop()   <span class="hljs-comment"># 约 0.16749 秒</span><br><br><span class="hljs-comment"># 方式二：矢量化，一次调用处理整个张量</span><br>timer.start()<br>d = a + b<br>timer.stop()   <span class="hljs-comment"># 约 0.00042 秒</span><br></code></pre></td></tr></table></figure>
+<p>差距达到约 400 倍。而且 <code>n=10000</code> 还很小；放到图像批量、矩阵乘法、百万参数时，未矢量化的代码可能慢上千倍。另外，矢量化减少手写循环下标，降低索引错位等 bug 的概率，同时让代码直接用数学矩阵公式表达，更容易核对正确性。</p>
+<hr>
+<h3 id="正态分布与平方损失"><a href="#正态分布与平方损失" class="headerlink" title="正态分布与平方损失"></a>正态分布与平方损失</h3><p>为什么回归问题默认常用平方误差，而不是其他损失？除了求导方便，还有一个概率论依据。</p>
+<p>若随机变量 (X) 服从均值为 (\mu)、方差为 (\sigma^2) 的正态分布（高斯分布）(\mathcal{N}(\mu,\sigma^2))，概率密度函数为</p>
+<p>[<br>p(x) = \frac{1}{\sqrt{2\pi\sigma^2}}\exp\left(-\frac{1}{2\sigma^2}(x-\mu)^2\right)<br>]</p>
+<p>代码实现：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">normal</span>(<span class="hljs-params">x, mu, sigma</span>):<br>    p = <span class="hljs-number">1</span> / math.sqrt(<span class="hljs-number">2</span> * math.pi * sigma**<span class="hljs-number">2</span>)<br>    <span class="hljs-keyword">return</span> p * np.exp(-<span class="hljs-number">0.5</span> / sigma**<span class="hljs-number">2</span> * (x - mu)**<span class="hljs-number">2</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>改变 (\mu)：整个钟形曲线沿 (x) 轴平移；</p>
+</li>
+<li><p>增大 (\sigma)：曲线变矮变宽，密度峰值下降（因为曲线下总面积必须为 1）。</p>
+</li>
+</ul>
+<p>现在假设线性回归的观测值是在线性预测基础上加高斯噪声产生的：</p>
+<p>[<br>y = \mathbf{w}^T\mathbf{x} + b + \epsilon, \qquad \epsilon \sim \mathcal{N}(0,\sigma^2)<br>]</p>
+<p>即给定输入 (\mathbf{x})，观测到特定 (y) 的似然（条件概率密度）为</p>
+<p>[<br>P(y\mid \mathbf{x}) = \frac{1}{\sqrt{2\pi\sigma^2}}<br>\exp\left(-\frac{1}{2\sigma^2}(y-\mathbf{w}^T\mathbf{x}-b)^2\right)<br>]</p>
+<p>在假设各样本条件独立同分布时，整个数据集的似然是各样本似然的乘积：</p>
+<p>[<br>P(\mathbf{y}\mid \mathbf{X}) = \prod_{i=1}^n P(y^{(i)}\mid \mathbf{x}^{(i)})<br>]</p>
+<p>极大似然估计（MLE）寻找让这组观测数据出现概率最大的参数 (\mathbf{w},b)。连乘容易数值下溢，取负对数：</p>
+<p>[<br>-\log P(\mathbf{y}\mid \mathbf{X})<br>= \sum_{i=1}^n \left[<br>\frac{1}{2}\log(2\pi\sigma^2) + \frac{1}{2\sigma^2}(y^{(i)}-\mathbf{w}^T\mathbf{x}^{(i)}-b)^2<br>\right]<br>]</p>
+<p>第一项关于 (\mathbf{w},b) 是常数，最小化时可以扔掉。第二项是常数因子 (\frac{1}{2\sigma^2}) 乘以所有样本残差平方和：</p>
+<p>[<br>\frac{1}{2\sigma^2}\sum_{i=1}^n (y^{(i)}-\mathbf{w}^T\mathbf{x}^{(i)}-b)^2<br>]</p>
+<p>如果 (\sigma) 固定为常数，最小化负对数似然和最小化均方误差完全等价。而且最优解 (\mathbf{w}^<em>,b^</em>) 的形式中不依赖 (\sigma) 的具体数值。</p>
+<p>这个结论解释了两点：</p>
+<ul>
+<li><p>平方误差对应“误差服从正态分布”的假设。若实际噪声有重尾（极端异常值多），平方损失会让模型过度拟合异常点，此时用 (L_1) 损失（对应拉普拉斯分布）更稳健。</p>
+</li>
+<li><p>若把 (\sigma) 也当未知参数一起优化，对 (\sigma) 求导会得到 (\hat{\sigma}^2=\frac{1}{n}\sum (y_i-\hat{y}_i)^2)，即残差均方；但 (\mathbf{w},b) 的解不受影响。所以均方误差既是损失又是最大似然目标。</p>
+</li>
+</ul>
+<hr>
+<h3 id="从线性回归到深度网络"><a href="#从线性回归到深度网络" class="headerlink" title="从线性回归到深度网络"></a>从线性回归到深度网络</h3><p>把线性回归画成计算图：</p>
+<ul>
+<li><p>输入层：(x_1,\dots,x_d) 共 (d) 个输入节点，特征维度为 (d)。输入值是给定的数据，本身不执行计算。</p>
+</li>
+<li><p>输出层：只有一个计算神经元 (o_1=\mathbf{w}^T\mathbf{x}+b)。</p>
+</li>
+<li><p>连接方式：每个输入都与输出相连，这种层叫全连接层（fully-connected layer）或稠密层（dense layer）。每条边上携带权重，节点处做加权求和加偏置。</p>
+</li>
+<li><p>层数：计算层数时不计输入层，所以线性回归是单层神经网络。</p>
+</li>
+</ul>
+<p>虽然线性回归提出于 1795 年，早于现代神经科学，但人工神经元模型（McCulloch-Pitts）借鉴了生物神经元结构：</p>
+<ul>
+<li><p>树突（dendrite）：接收来自其他神经元或传感器的输入 (x_i)；</p>
+</li>
+<li><p>突触（synapse）：连接强度相当于权重 (w_i)，可兴奋或抑制；</p>
+</li>
+<li><p>细胞体/细胞核：汇总加权输入 (y=\sum x_i w_i+b)；</p>
+</li>
+<li><p>轴突（axon）与轴突末梢：将输出传给下一级，生物神经元在轴突起始处会做非线性发放或抑制处理 (\sigma(y))。</p>
+</li>
+</ul>
+<p>不过现代深度学习的主要推动力来自数学、统计学、优化和计算机科学，而不是对生物大脑的逐级复刻。鸟能飞启发了飞机，但现代航空工程不是靠解剖鸟类推进的；神经网络同样如此。</p>
+<h3 id="小结脉络"><a href="#小结脉络" class="headerlink" title="小结脉络"></a>小结脉络</h3><p>机器学习模型的四要素：数据（特征+标签）、模型（函数形式）、损失函数（衡量预测与真实差距）、优化算法（更新参数）。</p>
+<p>对线性回归：</p>
+<ul>
+<li><p>模型：(\hat{y}=\mathbf{w}^T\mathbf{x}+b)，批量形式 (\hat{\mathbf{y}}=\mathbf{X}\mathbf{w}+b)；</p>
+</li>
+<li><p>损失：平方误差均值的 (\frac{1}{2})；</p>
+</li>
+<li><p>优化：解析解 ((\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y})（小规模），或小批量 SGD（通用）；</p>
+</li>
+<li><p>概率解释：高斯噪声下的极大似然估计等价于最小二乘；</p>
+</li>
+<li><p>结构解释：单层全连接神经网络；</p>
+</li>
+<li><p>工程实现：矢量化运算代替循环。</p>
+</li>
+</ul>
+<hr>
+<h3 id="练习解析"><a href="#练习解析" class="headerlink" title="练习解析"></a>练习解析</h3><h4 id="练习-1：最小化-sum-i-1-n-x-i-b-2"><a href="#练习-1：最小化-sum-i-1-n-x-i-b-2" class="headerlink" title="练习 1：最小化 (\sum_{i=1}^n (x_i - b)^2)"></a>练习 1：最小化 (\sum_{i=1}^n (x_i - b)^2)</h4><ol>
+<li><p><strong>解析解</strong>：<br>令 (f(b)=\sum<em>{i=1}^n (x_i-b)^2)。求导：<br>[<br>f’(b) = \sum</em>{i=1}^n -2(x<em>i-b) = -2\sum</em>{i=1}^n x<em>i + 2nb<br>]<br>令 (f’(b)=0)：<br>[<br>2nb = 2\sum</em>{i=1}^n x<em>i \implies b^* = \frac{1}{n}\sum</em>{i=1}^n x_i = \bar{x}<br>]<br>二阶导数 (f’’(b)=2n&gt;0)，说明确实是极小值点。最优常数就是样本均值。</p>
+</li>
+<li><p><strong>与正态分布的关系</strong>：<br>若假设 (x<em>1,\dots,x_n) 独立来自 (\mathcal{N}(\mu,\sigma^2))，对数似然为<br>[<br>\log L(\mu,\sigma^2) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum</em>{i=1}^n (x_i-\mu)^2<br>]<br>给定 (\sigma) 时，关于 (\mu) 最大化对数似然等价于最小化 (\sum (x_i-\mu)^2)。所以最优解 (b^*=\bar{x}) 就是 (\mu) 的极大似然估计；同时求 (\sigma) 得到 (\hat{\sigma}^2=\frac{1}{n}\sum (x_i-\bar{x})^2)。这也说明平方误差估计的是条件均值/分布均值；若误差服从拉普拉斯分布，最小化绝对值之和得到的是中位数。</p>
+</li>
+</ol>
+<h4 id="练习-2：带矩阵形式的线性回归解析解推导"><a href="#练习-2：带矩阵形式的线性回归解析解推导" class="headerlink" title="练习 2：带矩阵形式的线性回归解析解推导"></a>练习 2：带矩阵形式的线性回归解析解推导</h4><ol>
+<li><p><strong>矩阵向量表示</strong>：<br>忽略偏置（或已在 (\mathbf{X}) 中附加全 1 列，此时 (\mathbf{w}) 合并了 (b)）。优化问题：<br>[<br>\min_{\mathbf{w}\in\mathbb{R}^d} L(\mathbf{w}) = \frac{1}{2n}|\mathbf{y}-\mathbf{X}\mathbf{w}|_2^2<br>= \frac{1}{2n}(\mathbf{y}-\mathbf{X}\mathbf{w})^T(\mathbf{y}-\mathbf{X}\mathbf{w})<br>]</p>
+</li>
+<li><p><strong>计算梯度</strong>：<br>展开：<br>[<br>L(\mathbf{w}) = \frac{1}{2n}\left(\mathbf{y}^T\mathbf{y} - \mathbf{y}^T\mathbf{X}\mathbf{w} - \mathbf{w}^T\mathbf{X}^T\mathbf{y} + \mathbf{w}^T\mathbf{X}^T\mathbf{X}\mathbf{w}\right)<br>]<br>由于 (\mathbf{y}^T\mathbf{X}\mathbf{w}) 是标量，等于其转置 (\mathbf{w}^T\mathbf{X}^T\mathbf{y})，合并中间两项得<br>[<br>L(\mathbf{w}) = \frac{1}{2n}\left(\mathbf{y}^T\mathbf{y} - 2\mathbf{w}^T\mathbf{X}^T\mathbf{y} + \mathbf{w}^T\mathbf{X}^T\mathbf{X}\mathbf{w}\right)<br>]<br>对 (\mathbf{w}) 求梯度：<br>[<br>\nabla_{\mathbf{w}} L = \frac{1}{2n}\left(-2\mathbf{X}^T\mathbf{y} + 2\mathbf{X}^T\mathbf{X}\mathbf{w}\right)<br>= \frac{1}{n}\left(\mathbf{X}^T\mathbf{X}\mathbf{w} - \mathbf{X}^T\mathbf{y}\right)<br>]</p>
+</li>
+<li><p><strong>令梯度为 0 求解</strong>：<br>[<br>\mathbf{X}^T\mathbf{X}\mathbf{w} = \mathbf{X}^T\mathbf{y}<br>]<br>当 (\mathbf{X}^T\mathbf{X}) 可逆时，<br>[<br>\mathbf{w}^* = (\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}<br>]</p>
+</li>
+<li><p><strong>何时比 SGD 更好，何时失效</strong>：</p>
+<ul>
+<li><p><strong>解析解更好</strong>：数据规模小且特征维度不高（(n,d) 小），矩阵求逆 (O(d^3)) 很快；需要精确解，不希望调学习率、批量大小、迭代轮数；希望复现确定结果。</p>
+</li>
+<li><p><strong>解析解失效/劣于 SGD</strong>：</p>
+<ul>
+<li><p>(\mathbf{X}^T\mathbf{X}) 奇异或病态：特征之间高度共线，或者样本数 (n&lt;d)（欠定），不可逆或数值极不稳定。此时需要正则化（岭回归加 (\lambda\mathbf{I})）或迭代法。</p>
+</li>
+<li><p>(d) 非常大（比如 (10^6) 维参数）：(d\times d) 矩阵存不下，(O(d^3)) 计算不可行。</p>
+</li>
+<li><p>(n) 很大：虽然 SGD 也要读数据，但解析解还要一次性构建/运算大矩阵求逆；且流式数据无法预先拿到全部 (\mathbf{X})。</p>
+</li>
+<li><p>模型不是平方损失的线性模型：比如加上非线性激活、分类交叉熵、深度网络，根本不存在解析闭式公式，只能迭代。</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<h4 id="练习-3：拉普拉斯噪声与绝对误差"><a href="#练习-3：拉普拉斯噪声与绝对误差" class="headerlink" title="练习 3：拉普拉斯噪声与绝对误差"></a>练习 3：拉普拉斯噪声与绝对误差</h4><p>噪声密度 (p(\epsilon)=\frac{1}{2}\exp(-|\epsilon|))（均值为 0，尺度参数为 1 的拉普拉斯分布）。</p>
+<ol>
+<li><p><strong>负对数似然</strong>：<br>给定 (\mathbf{x})，(y=\mathbf{w}^T\mathbf{x}+b+\epsilon)，残差 (e=y-\mathbf{w}^T\mathbf{x}-b) 服从该分布：<br>[<br>P(y\mid \mathbf{x}) = \frac{1}{2}\exp\left(-|y-\mathbf{w}^T\mathbf{x}-b|\right)<br>]<br>所有样本负对数似然：<br>[<br>-\log P(\mathbf{y}\mid \mathbf{X})<br>= \sum<em>{i=1}^n \left[|y^{(i)}-\mathbf{w}^T\mathbf{x}^{(i)}-b| + \log 2\right]<br>= \sum</em>{i=1}^n |e_i| + n\log 2<br>]<br>常数 (n\log 2) 不影响优化，目标就是最小化绝对值残差和（(L_1) 损失 / MAE），等价于最小绝对偏差（LAD）回归。</p>
+</li>
+<li><p><strong>解析解</strong>：<br>最小化 (\sum_i |y_i - \mathbf{w}^T\mathbf{x}_i - b|) 没有像最小二乘那样统一的 ((\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}) 闭式矩阵公式。它可以转化为线性规划（LP）求解，或者通过设定残差阈值用迭代重加权最小二乘（IRLS）逼近。只有在没有特征、只估常数 (b) 时才有闭式解：(b^*=\operatorname{median}(y_1,\dots,y_n))，即样本中位数，因为绝对偏差之和在中位数处最小。</p>
+</li>
+<li><p><strong>SGD 算法及问题</strong>：<br>绝对值函数在残差 (e=0) 处不可导，需要使用亚导数（次梯度）：<br>[<br>\partial |e| = \operatorname{sign}(e) =<br>\begin{cases}<br>1, &amp; e&gt;0\<br>-1, &amp; e&lt;0\<br>[-1,1], &amp; e=0<br>\end{cases}<br>]<br>更新规则（取次梯度 (\operatorname{sign})）：<br>[<br>\mathbf{w} \leftarrow \mathbf{w} - \frac{\eta}{|\mathcal{B}|}\sum<em>{i\in\mathcal{B}}\operatorname{sign}(e^{(i)})\mathbf{x}^{(i)}<br>]<br>[<br>b \leftarrow b - \frac{\eta}{|\mathcal{B}|}\sum</em>{i\in\mathcal{B}}\operatorname{sign}(e^{(i)})<br>]</p>
+<p><strong>可能出现的问题</strong>：</p>
+<ul>
+<li><p>在残差接近 0 时，(\operatorname{sign}(e)) 不连续地跳变，梯度大小始终是 1（而不是像平方损失那样误差越小梯度越小）。参数更新步长不会随误差减小而自动收缩，导致在最优解附近来回震荡，无法精确收敛到驻点，停在最优解周围一个宽度与学习率成正比的小区间内。</p>
+</li>
+<li><p>小批量采样噪声也会让平均值跨越 0，产生抖动。</p>
+</li>
+</ul>
+<p><strong>解决办法</strong>：</p>
+<ul>
+<li><p><strong>衰减学习率</strong>：如 (\eta_t = \eta_0 / \sqrt{t}) 或 (1/(t+\tau))，让步长随迭代逐渐变小，满足随机次梯度收敛条件，震荡幅度趋于 0。</p>
+</li>
+<li><p><strong>平滑近似（Huber 损失）</strong>：小残差时用平方，大残差时用线性：<br>[<br>L_\delta(e) =<br>\begin{cases}<br>\frac{1}{2\delta}e^2, &amp; |e|\le \delta\<br>|e|-\frac{\delta}{2}, &amp; |e|&gt;\delta<br>\end{cases}<br>]<br>既保留对大异常值的稳健性，又在 0 附近光滑可导，梯度随误差线性缩小，SGD 能平稳收敛。</p>
+</li>
+<li><strong>近端梯度法（Proximal GD）</strong> 或 <strong>坐标下降</strong> 等凸优化专门算法处理 (L_1) 结构。</li>
+</ul>
+</li>
+</ol>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>权重向量和偏置必须同时更新；偏置不可忽略，除非确认所有输入都是中心化的且目标均值确实为 0。</p>
+</li>
+<li><p>损失里的 (1/2) 只是常数缩放，不影响最优参数，但写梯度推导和代码时别漏掉系数导致学习率等效差 2 倍。</p>
+</li>
+<li><p>解析解公式 ((\mathbf{X}^T\mathbf{X})^{-1}\mathbf{X}^T\mathbf{y}) 只在 (\mathbf{X}^T\mathbf{X}) 可逆时成立；实际中特征相关或维数大于样本数时要用 <code>torch.linalg.lstsq</code> 或伪逆（最小二乘最小范数解），或加 (L_2) 正则项。</p>
+</li>
+<li><p>小批量 SGD 的梯度是随机估计，方差与批量大小成反比；增大 batch size 梯度更稳但内存和单步计算增大，且不一定线性等价于增大学习率，需要配合调参。</p>
+</li>
+<li><p>验证集只用来选超参数和早停，不能拿来算更新梯度；训练集上损失最小不代表泛化最好，复杂模型会过拟合。</p>
+</li>
+<li><p>矢量化快是因为底层用编译语言和并行硬件，不代表内存复杂度也降低。矢量化会同时生成中间张量，超大 batch 时可能爆显存，需要分批梯度累积。</p>
+</li>
+<li><p>高斯噪声对应 MSE，拉普拉斯噪声对应 MAE；残差分布重尾或有离群点时 MSE 会被大异常值主导，考虑用 Huber 或 MAE；但 MAE 在 0 附近不可导，用次梯度或平滑版本。</p>
+</li>
+<li><p>极大似然推导中，常数 (\sigma) 的假设是“已知且固定”；若 (\sigma) 随样本变化，平方误差的等价性就破坏。</p>
+</li>
+<li><p>线性回归是单层网络，但“层数不计输入层”；全连接层中每个输入与每个输出相连，参数数量对输入 (d) 输出 (m) 的层是 (d\times m + m)。</p>
+</li>
+<li><p><code>Timer</code> 用 <code>time.time()</code> 测的是墙上时钟，单次很短的测量（如 0.00042s）受系统调度抖动影响，做基准测试应多次重复取平均并预热缓存。</p>
+</li>
+<li><p>过拟合、泛化问题在深度模型中更突出，线性回归如果特征数接近样本数且共线也会过拟合，可用验证集或交叉验证加正则化（岭/Lasso）控制</p>
+</li>
+</ul>
+<h3 id="3-2-线性回归的从零开始实现"><a href="#3-2-线性回归的从零开始实现" class="headerlink" title="3.2 线性回归的从零开始实现"></a>3.2 线性回归的从零开始实现</h3><p>从零实现的目的不是排斥框架，而是把训练循环拆开看清四件事：数据怎样进来、模型怎样算输出、损失怎样度量、梯度怎样更新参数。后续使用高级 API 时，这些步骤会被封装起来，但训练出问题（不收敛、nan、梯度不更新）仍然要回到这几步排查。</p>
+<p>导入依赖：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> random<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br></code></pre></td></tr></table></figure>
+<p><code>random</code> 用于打乱样本索引；<code>torch</code> 提供张量与自动微分；<code>d2l</code> 是本书的辅助工具包，主要封装画图和计时，不参与模型计算本身。</p>
+<hr>
+<h3 id="3-2-1-生成数据集"><a href="#3-2-1-生成数据集" class="headerlink" title="3.2.1 生成数据集"></a>3.2.1 生成数据集</h3><p>为了能检验学到的参数是否正确，先用已知参数生成带高斯噪声的合成数据。真实模型：</p>
+<p>[<br>\mathbf{w} = [2, -3.4]^\top, \qquad b = 4.2<br>]</p>
+<p>[<br>\mathbf{y} = \mathbf{X}\mathbf{w} + b + \epsilon, \qquad \epsilon \sim \mathcal{N}(0, 0.01^2)<br>]</p>
+<p>这里 (1000) 个样本，每个样本 2 个特征。特征从标准正态分布 (\mathcal{N}(0,1)) 采样，标签在线性组合基础上加标准差为 (0.01) 的小噪声。噪声很小，所以数据点基本落在平面附近，便于观察。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">synthetic_data</span>(<span class="hljs-params">w, b, num_examples</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;生成y=Xw+b+噪声&quot;&quot;&quot;</span><br>    <span class="hljs-comment"># X: (num_examples, len(w))，从标准正态采样</span><br>    X = torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, (num_examples, <span class="hljs-built_in">len</span>(w)))<br>    <span class="hljs-comment"># 矩阵乘向量再加偏置标量；w 形状 (2,)，X@w 形状 (num_examples,)</span><br>    y = torch.matmul(X, w) + b<br>    <span class="hljs-comment"># 原地加上均值为0、标准差0.01的高斯噪声，形状与y相同</span><br>    y += torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">0.01</span>, y.shape)<br>    <span class="hljs-comment"># 标签整理成列向量 (num_examples, 1)，和后面预测形状保持一致</span><br>    <span class="hljs-keyword">return</span> X, y.reshape((-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>))<br><br>true_w = torch.tensor([<span class="hljs-number">2</span>, -<span class="hljs-number">3.4</span>])<br>true_b = <span class="hljs-number">4.2</span><br>features, labels = synthetic_data(true_w, true_b, <span class="hljs-number">1000</span>)<br></code></pre></td></tr></table></figure>
+<p>逐行看：</p>
+<ul>
+<li><p><code>torch.normal(0, 1, shape)</code>：均值为 0、标准差为 1 的正态采样。注意 PyTorch 这个重载的第二个参数是标准差，不是方差。</p>
+</li>
+<li><p><code>torch.matmul(X, w)</code>：当 <code>X</code> 是 ((1000,2))，<code>w</code> 是 ((2,))，结果为 ((1000,)) 的一维向量。批量矩阵乘向量就是每行与 <code>w</code> 做点积。</p>
+</li>
+<li><p><code>y += ...</code>：原地加法。这里 <code>y</code> 不参与求导，不会触发自动微分的原地操作限制。</p>
+</li>
+<li><p><code>reshape((-1, 1))</code>：变成 ((1000,1)) 的列向量。为什么标签要加一维？后续 <code>X</code> 的一个小批量是 ((B,2))，预测输出是 ((B,1))；标签保持 ((B,1)) 时，逐元素误差不会发生跨批次广播。若标签是 ((B,)) 而预测是 ((B,1))，PyTorch 广播会得到 ((B,B)) 的矩阵，这是一个很隐蔽的 bug。</p>
+</li>
+</ul>
+<p><code>features[0]</code> 形状 ((2,))，<code>labels[0]</code> 形状 ((1,))。画 <code>features[:, 1]</code> 与 <code>labels</code> 的散点图可见明显负相关，与权重 (-3.4) 对应。另一特征与标签也有线性关系。</p>
+<hr>
+<h3 id="3-2-2-读取数据集"><a href="#3-2-2-读取数据集" class="headerlink" title="3.2.2 读取数据集"></a>3.2.2 读取数据集</h3><p>训练时不能一次把所有样本喂进去，也不能每步只看一个样本，而是小批量。需要先把样本顺序打乱，再按批量切分。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">data_iter</span>(<span class="hljs-params">batch_size, features, labels</span>):<br>    num_examples = <span class="hljs-built_in">len</span>(features)<br>    indices = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(num_examples))<br>    <span class="hljs-comment"># 每个 epoch 开始时随机打乱样本顺序，避免模型学到样本排列带来的伪规律</span><br>    random.shuffle(indices)<br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">0</span>, num_examples, batch_size):<br>        <span class="hljs-comment"># 最后一批可能不足 batch_size，用 min 截断，防止越界</span><br>        batch_indices = torch.tensor(<br>            indices[i: <span class="hljs-built_in">min</span>(i + batch_size, num_examples)])<br>        <span class="hljs-comment"># 用索引张量取出对应样本；yield 让函数变成生成器，按需返回小批量</span><br>        <span class="hljs-keyword">yield</span> features[batch_indices], labels[batch_indices]<br></code></pre></td></tr></table></figure>
+<p>关键点：</p>
+<ul>
+<li><p><code>yield</code>：函数返回生成器，每次 <code>for</code> 迭代才计算下一批，不会一次性构造所有批次列表。打乱发生在第一次进入循环之前。</p>
+</li>
+<li><p>高级索引 <code>features[batch_indices]</code>：按给定行号取出子矩阵，结果是副本，不共享原始张量。形状为 ((B, 2))。</p>
+</li>
+<li><p><code>labels[batch_indices]</code> 形状为 ((B, 1))。</p>
+</li>
+<li><p>最后一批样本数可能小于 <code>batch_size</code>。</p>
+</li>
+</ul>
+<p>取一批看看：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">10</span><br><span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter(batch_size, features, labels):<br>    <span class="hljs-built_in">print</span>(X, <span class="hljs-string">&#x27;\n&#x27;</span>, y)<br>    <span class="hljs-keyword">break</span><br></code></pre></td></tr></table></figure>
+<p><code>X</code> 形状 ((10,2))，<code>y</code> 形状 ((10,1))。把样本大小选为几十到几百，是 GPU 并行利用率与显存之间的折中：批太小硬件跑不满；批太大显存爆掉，且梯度噪声小可能陷入尖锐极小值（不同优化理论有争议，但工程上需调）。</p>
+<p>这个手写 <code>data_iter</code> 只是教学实现。它把全量数据放在内存里、每次高级索引会产生拷贝、打乱和切批依赖 Python 循环。真实框架的 <code>DataLoader</code> 支持多线程/多进程预取、从磁盘流式读取、自动整理最后一批、自定义 <code>collate_fn</code> 拼样本，效率高得多。</p>
+<hr>
+<h3 id="3-2-3-初始化模型参数"><a href="#3-2-3-初始化模型参数" class="headerlink" title="3.2.3 初始化模型参数"></a>3.2.3 初始化模型参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">w = torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">0.01</span>, size=(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>), requires_grad=<span class="hljs-literal">True</span>)<br>b = torch.zeros(<span class="hljs-number">1</span>, requires_grad=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<p><code>w</code> 用标准差 0.01 的小随机值初始化，形状 ((2,1))，和输入特征数对应；<code>b</code> 初始化为 0，形状 ((1,))。<code>requires_grad=True</code> 告诉 PyTorch 后面所有用到 <code>w</code>、<code>b</code> 的计算都要记录计算图，反向传播时算梯度并填到 <code>.grad</code>。</p>
+<p>这里初始化不是随便选的：</p>
+<ul>
+<li><p>不能设得太大，否则初始预测值远离标签，梯度很大，容易发散；</p>
+</li>
+<li><p>不能太小到全 0 吗？对单层线性回归，权重全 0 也能工作，因为第一轮反传时梯度来自输入 (X) 和误差，非零，参数会被推离原点。但对多层神经网络，隐藏层权重若全 0，同一层所有神经元输出完全相同，反向传播拿到的梯度也完全相同，导致它们始终同步更新，永远打破不了对称性，表达能力退化为一个神经元。所以通用做法是随机初始化。</p>
+</li>
+<li><p>这里标准差取 0.01 是小值；如果输入特征尺度很大，初始化方差还应该按输入维度缩放（Xavier/He 初始化）。</p>
+</li>
+</ul>
+<hr>
+<h3 id="3-2-4-定义模型"><a href="#3-2-4-定义模型" class="headerlink" title="3.2.4 定义模型"></a>3.2.4 定义模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">linreg</span>(<span class="hljs-params">X, w, b</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;线性回归模型&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">return</span> torch.matmul(X, w) + b<br></code></pre></td></tr></table></figure>
+<p>数学上是 (\hat{\mathbf{y}} = \mathbf{X}\mathbf{w} + b)。</p>
+<ul>
+<li><p><code>X</code> 形状 ((B, d))，<code>w</code> 形状 ((d, 1))，<code>matmul</code> 得 ((B, 1))；</p>
+</li>
+<li><p><code>b</code> 形状 ((1,))，与 ((B,1)) 广播相加，每个样本都加上同一个偏置；</p>
+</li>
+<li><p>返回形状 ((B,1))。</p>
+</li>
+</ul>
+<p>为什么要定义成函数？这样训练循环里只用调用 <code>net(X, w, b)</code>，换模型时接口不变。后面用 <code>nn.Module</code> 时，<code>__call__</code> 最终也是做前向计算。</p>
+<hr>
+<h3 id="3-2-5-定义损失函数"><a href="#3-2-5-定义损失函数" class="headerlink" title="3.2.5 定义损失函数"></a>3.2.5 定义损失函数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">squared_loss</span>(<span class="hljs-params">y_hat, y</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;均方损失&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">return</span> (y_hat - y.reshape(y_hat.shape)) ** <span class="hljs-number">2</span> / <span class="hljs-number">2</span><br></code></pre></td></tr></table></figure>
+<p>对每个样本计算 (\frac{1}{2}(\hat{y}_i - y_i)^2)，返回形状与 <code>y_hat</code> 相同的张量，而不是标量。</p>
+<ul>
+<li><p><code>y.reshape(y_hat.shape)</code>：强制对齐形状。即便前面 <code>labels</code> 已经是 ((n,1))，在函数内部重新对齐是一种防御性写法，避免调用者传入 ((B,)) 与 <code>(B,1)</code> 相减触发意外的 ((B,B)) 广播。</p>
+</li>
+<li><p>这里没有除以批量大小，也没有求和。每个元素的损失独立保留；求和在训练循环里通过 <code>l.sum().backward()</code> 隐式做了。为什么不在损失函数里直接求平均？因为求平均后再反传的梯度是平均梯度；而这里 <code>l.sum()</code> 反传得到的是梯度之和，再在 <code>sgd</code> 里除以 <code>batch_size</code>，效果与先平均后求导相同。把归一化放在优化器里，是一种常见拆分方式，但两边必须一致，不能只除一次或除两次。</p>
+</li>
+<li><p><code>/2</code> 常数项与平方求导产生的 2 抵消，简化梯度公式，不影响最优参数。</p>
+</li>
+</ul>
+<p>如果 <code>y_hat</code> 形状 ((B,1))，<code>l</code> 也是 ((B,1))，总共有 (B) 个标量。<code>backward()</code> 默认只能对标量调用，所以训练里必须 <code>l.sum().backward()</code> 或 <code>l.mean().backward()</code>。</p>
+<hr>
+<h3 id="3-2-6-定义优化算法"><a href="#3-2-6-定义优化算法" class="headerlink" title="3.2.6 定义优化算法"></a>3.2.6 定义优化算法</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">sgd</span>(<span class="hljs-params">params, lr, batch_size</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;小批量随机梯度下降&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> params:<br>            param -= lr * param.grad / batch_size<br>            param.grad.zero_()<br></code></pre></td></tr></table></figure>
+<p>逐行解释：</p>
+<ul>
+<li><p><code>params</code> 是包含 <code>w</code>、<code>b</code> 的列表。</p>
+</li>
+<li><p><code>with torch.no_grad():</code>：参数更新本身不需要被记录进计算图。如果不加这一层，<code>param -= ...</code> 会被 PyTorch 追踪为计算操作，造成内存泄漏或梯度图污染；对叶子张量做原地运算且有 <code>requires_grad=True</code> 时，PyTorch 本身也会直接报错 <code>a leaf Variable that requires grad is being used in an in-place operation</code>。所以更新参数必须关梯度追踪。</p>
+</li>
+<li><p><code>param -= lr * param.grad / batch_size</code>：更新公式 (\theta \leftarrow \theta - \eta \cdot \frac{1}{B}\sum<em>{i=1}^B \nabla</em>\theta l_i)。注意这里 <code>param.grad</code> 是在整个小批量的损失求和后反传得到的，因此是梯度之和，除以 <code>batch_size</code> 得到平均梯度。如果前面损失函数内部已经取了 <code>mean</code>，这里不能再除，否则梯度被缩小了 (B) 倍。</p>
+</li>
+<li><p><code>param.grad.zero_()</code>：PyTorch 的梯度默认累加，反传一次是加一次，不自动清零。每次更新后必须清零，否则下一个小批量的梯度会加到旧梯度上，相当于越更新梯度越大。也可以在每个 batch 反传前清零，效果一样，关键是每次更新前梯度槽里只有当前批次的梯度。实际写代码更常用 <code>optimizer.zero_grad()</code>。</p>
+</li>
+</ul>
+<p>参数形状方面，<code>w</code> ((2,1))，其梯度也是 ((2,1))；<code>b</code> ((1,))，梯度也是 ((1,))。更新后形状不变。<code>param -=</code> 是原地操作，不会生成新的参数对象；这对保持外部引用指向同一组参数很重要。</p>
+<hr>
+<h3 id="3-2-7-训练"><a href="#3-2-7-训练" class="headerlink" title="3.2.7 训练"></a>3.2.7 训练</h3><p>三个超参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">lr = <span class="hljs-number">0.03</span><br>num_epochs = <span class="hljs-number">3</span><br>net = linreg<br>loss = squared_loss<br></code></pre></td></tr></table></figure>
+<p><code>epoch</code> 指完整遍历一遍训练集。这里批量大小 10，1000 个样本，一个 epoch 有 100 次更新，3 个 epoch 共 300 次更新。对这么简单的线性回归，3 轮已经足够。</p>
+<p>训练循环：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter(batch_size, features, labels):<br>        l = loss(net(X, w, b), y)  <span class="hljs-comment"># 形状 (batch_size, 1) 的逐样本损失</span><br>        <span class="hljs-comment"># 求和变标量，再对 w 和 b 反传，计算本批次的梯度</span><br>        l.<span class="hljs-built_in">sum</span>().backward()<br>        sgd([w, b], lr, batch_size)  <span class="hljs-comment"># 清零梯度并原地更新参数</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-comment"># 整个数据集上的平均损失，用来监控训练效果</span><br>        train_l = loss(net(features, w, b), labels)<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;epoch <span class="hljs-subst">&#123;epoch + <span class="hljs-number">1</span>&#125;</span>, loss <span class="hljs-subst">&#123;<span class="hljs-built_in">float</span>(train_l.mean()):f&#125;</span>&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p>注意每个 epoch 结束后：</p>
+<ul>
+<li><p><code>with torch.no_grad()</code> 包裹评估，不构建计算图，省内存也更快；</p>
+</li>
+<li><p>评估用的是全量 <code>features</code>、<code>labels</code>，和优化用的 minibatch 不同；</p>
+</li>
+<li><p><code>float(train_l.mean())</code> 把单元素张量转成 Python 浮点数用于打印，前面章节强调过转出计算图只用于日志，不参与训练。</p>
+</li>
+</ul>
+<p>输出大致：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">epoch 1, loss 0.042790<br>epoch 2, loss 0.000162<br>epoch 3, loss 0.000051<br></code></pre></td></tr></table></figure>
+<p>对比真实参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;w的估计误差: <span class="hljs-subst">&#123;true_w - w.reshape(true_w.shape)&#125;</span>&#x27;</span>)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;b的估计误差: <span class="hljs-subst">&#123;true_b - b&#125;</span>&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p>误差在 (10^{-4}\sim 10^{-5}) 量级。因为噪声标准差 0.01，平方损失的理论残差期望约为 (\sigma^2=0.0001)，训练 3 轮后损失 (0.000051) 与噪声水平吻合，说明模型已经找到接近真实规律的解。</p>
+<p>为什么参数不完全等于真值？有限样本加上随机噪声，最小二乘解本身是带抽样方差的估计量；而且小批量 SGD 有噪声，不会精确停在某个点。机器学习关心的是预测精度和泛化，而不是参数恢复本身，尤其深度网络里同一预测性能往往对应很多组参数（可识别性问题）。</p>
+<hr>
+<h3 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h3><p>从零实现线性回归暴露了深度学习训练的通用骨架：初始化参数 (\to) 抽小批量 (\to) 前向算预测 (\to) 算损失 (\to) 反向传播算梯度 (\to) 按梯度更新并清零 (\to) 监控评估。只用了张量、自动微分和手写优化循环，没有用封装层或复杂优化器。下一阶段用高级 API 时，替换的是接口形式，不变量仍然是这些步骤。</p>
+<h3 id="练习解析-1"><a href="#练习解析-1" class="headerlink" title="练习解析"></a>练习解析</h3><ol>
+<li><p><strong>权重初始化为零会怎样，算法仍有效吗？</strong><br>对这里单层线性回归：如果 <code>w=0, b=0</code>，第一次前向预测全为 0，损失是 (y^2/2)。对 <code>w</code> 的梯度是 (\frac{1}{B}\sum x_i (0 - y_i) \neq 0)（只要标签不全 0 且特征不全 0），所以第一次更新后 <code>w</code> 就变成非零，之后正常收敛。因此算法仍然有效。但对多层神经网络隐藏层权重全 0 会因神经元对称导致所有隐藏单元永远输出相同，梯度相同，无法学出不同特征，这就是为什么深层模型必须随机初始化打破对称。另外，若学习率过大或输入标签都 0，那是其他问题。</p>
+</li>
+<li><p><strong>电压电流关系建模，自动微分能学参数吗？</strong><br>可以。若假设欧姆定律 (U = R I + b)（或纯比例 (U=RI)），它是关于参数 (R,b) 的线性模型，给定 ((I,U)) 数据，可以用平方损失，把 (R,b) 设为 <code>requires_grad=True</code>，自动微分反向传播即可更新。即使不是纯线性，比如灯丝电阻随温度变化是非线性的 (U = f_\theta(I))，只要函数对参数可微，也能用自动微分训练。自动微分本身不关心问题线性与否，只要求计算图里算子和参数可微。</p>
+</li>
+<li><p><strong>基于普朗克定律由光谱能量密度确定温度</strong><br>黑体辐射在波长 (\lambda) 处的光谱辐射本领为<br>[<br>B<em>\lambda(T) = \frac{2hc^2}{\lambda^5}\frac{1}{\exp\left(\frac{hc}{\lambda k_B T}\right)-1}<br>]<br>它是温度 (T) 的非线性函数。给多波长观测 (B</em>\lambda^{\text{obs}})，可以定义预测模型 (B<em>\lambda(T))、损失 (L(T)=\sum</em>\lambda (B<em>\lambda(T)-B</em>\lambda^{\text{obs}})^2)，对 (T) 用自动微分求梯度。需要保证 (T&gt;0)，可以参数化为 (T=\exp(\theta)) 或 (\text{softplus}(\theta))，最后还原。数值上指数可能溢出，用对数变换或稳定实现，也可对 (B_\lambda) 取对数后拟合（维恩近似等）。自动微分可以做；也可用解析非线性最小二乘或网格搜索。单参数问题一维搜索就能解，但自动微分的思路完全成立。</p>
+</li>
+<li><p><strong>计算二阶导数的问题与解决</strong><br>问题：一阶 <code>backward()</code> 默认释放计算图，无法直接再求导；即便保留计算图，对一阶梯度再求导需要把反向过程也纳入计算图（<code>create_graph=True</code>），计算和显存开销远大于一阶；Hessian 矩阵参数平方级，无法显式存；ReLU 等分段线性激活二阶导几乎处处为 0 或在折点不存在，二阶优化信号退化。<br>解决：需要高阶信息时用 <code>torch.autograd.grad(..., create_graph=True)</code> 保留一阶图；不显式构造 Hessian 而计算 Hessian-向量积（HVP）；用近似二阶或一阶方法（L-BFGS、共轭梯度、Adam）；把 ReLU 换平滑激活。大网络一般不直接做二阶。</p>
+</li>
+<li><p><strong>为什么 <code>squared_loss</code> 中需要 <code>reshape</code>？</strong><br>防止形状不一致触发错误广播。若 <code>y_hat</code> 为 ((B,1)) 而 <code>y</code> 为 ((B,))，直接相减按最右维对齐得 ((B,1)) 与 ((B,)) 变成 ((B,1)) 和 ((1,B))，广播成 ((B,B))，损失变成全交叉配对误差，梯度全错但不报错。<code>y.reshape(y_hat.shape)</code> 强制两者同形，退化成逐样本相减。即使前面生成标签时已 reshape，函数内部再对齐一次更鲁棒。</p>
+</li>
+<li><p><strong>不同学习率的变化</strong><br>学习率太小：每步更新幅度小，损失下降很慢，3 轮远远未收敛。学习率合适（如 0.03）：损失快速下降，几轮接近噪声底。学习率过大（如 3 或 10）：参数更新过冲，损失震荡甚至指数发散到 <code>inf</code>/<code>nan</code>。实践中可用学习率范围测试或 warmup、衰减。</p>
+</li>
+<li><p><strong>样本数不能被批量大小整除时 <code>data_iter</code> 行为</strong><br><code>range(0, n, batch_size)</code> 最后一个起点后，切片 <code>indices[i:min(i+batch_size, n)]</code> 自动截断到 <code>n</code>，所以最后一批样本数小于 <code>batch_size</code>，不会越界也不会丢弃剩余样本。但 <code>sgd</code> 中除以的是固定的 <code>batch_size</code> 而不是最后一批实际样本数，因此最后一批的梯度被相对缩小，更新力度偏小。一般影响不大；要严格平均，应把实际批大小传入 <code>sgd</code>，例如 <code>param -= lr * param.grad / len(y)</code>。</p>
+</li>
+</ol>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>标签和预测形状必须对齐成 <code>(B,1)</code>。一边 <code>(B,1)</code> 一边 <code>(B,)</code> 相减会广播成 <code>(B,B)</code>，不报错但结果完全错。</p>
+</li>
+<li><p>损失函数返回逐样本损失张量，<code>backward()</code> 只能对标量调用，所以必须 <code>l.sum()</code> 或 <code>l.mean()</code> 归约。用 <code>sum</code> 再在 <code>sgd</code> 除 <code>batch_size</code>，与用 <code>mean</code> 再在 <code>sgd</code> 不除等价，但不能重复归一化或漏归一化。</p>
+</li>
+<li><p><code>param.grad</code> 是累加的。每次反传后必须清零，否则梯度越积越大，更新步长失控。清零放更新后或下一次反传前都行，但必须保证更新只用本批次梯度。</p>
+</li>
+<li><p><code>with torch.no_grad():</code> 用于参数更新和评估，避免构建无用的计算图。对叶子参数做原地运算且开启梯度追踪会直接报错。</p>
+</li>
+<li><p><code>param -= ...</code> 是原地更新；如果用 <code>param = param - ...</code> 只是让局部变量指向新张量，外层列表里的参数不会变，训练就无效了。写自定义更新时注意这一点。</p>
+</li>
+<li><p><code>torch.normal</code> 的参数顺序是（均值，标准差）。方差和标准差不要搞混，否则噪声尺度差平方倍。</p>
+</li>
+<li><p><code>data_iter</code> 每次调用生成新的生成器并重新打乱；一个 epoch 内不重复取同一批。最后一批样本数可能小于 <code>batch_size</code>。</p>
+</li>
+<li><p><code>random.shuffle</code> 打乱的是索引，不修改特征和标签本身；必须保证特征和标签用同一组 <code>batch_indices</code> 索引，否则样本和标签错配。</p>
+</li>
+<li><p>合成数据里我们知道真实参数，但现实中参数不可恢复或不可唯一识别（特征共线）。评估模型看验证集损失/预测效果，不能只盯参数误差。</p>
+</li>
+<li><p><code>lr</code>、<code>batch_size</code>、<code>num_epochs</code> 是超参数，不在反传里更新；<code>w</code>、<code>b</code> 才是模型参数。训练时监控全量或验证集损失，不要只看最后一批的小批量损失（波动大）。</p>
+</li>
+<li><p>这里 3 个 epoch 够用是问题简单。深层模型、大数据通常需要更多轮次、学习率衰减、早停和正则化，否则会过拟合或发散。</p>
+</li>
+</ul>
+<h3 id="3-3-线性回归的简洁实现"><a href="#3-3-线性回归的简洁实现" class="headerlink" title="3.3 线性回归的简洁实现"></a>3.3 线性回归的简洁实现</h3><p>从零实现里，数据迭代器、网络层参数、损失函数、优化器都是手写的。实际项目中这些通用部件由深度学习框架提供，目的是把重复劳动封装掉，让建模重点放在层结构、损失选择和训练策略上。封装不等于黑盒，前一节拆开写过的每一步在这里都能找到对应 API。</p>
+<h3 id="3-3-1-生成数据集"><a href="#3-3-1-生成数据集" class="headerlink" title="3.3.1 生成数据集"></a>3.3.1 生成数据集</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch.utils <span class="hljs-keyword">import</span> data<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>true_w = torch.tensor([<span class="hljs-number">2</span>, -<span class="hljs-number">3.4</span>])<br>true_b = <span class="hljs-number">4.2</span><br>features, labels = d2l.synthetic_data(true_w, true_b, <span class="hljs-number">1000</span>)<br></code></pre></td></tr></table></figure>
+<p>和 3.2 用的是同一套合成数据公式：(\mathbf{y}=\mathbf{X}\mathbf{w}+b+\epsilon)，1000 个样本、每个样本 2 个特征、噪声标准差 0.01。<code>features</code> 形状 ((1000,2))，<code>labels</code> 形状 ((1000,1))。<code>d2l.synthetic_data</code> 就是把前边手写的生成函数保存进工具包复用。</p>
+<h3 id="3-3-2-读取数据集"><a href="#3-3-2-读取数据集" class="headerlink" title="3.3.2 读取数据集"></a>3.3.2 读取数据集</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">load_array</span>(<span class="hljs-params">data_arrays, batch_size, is_train=<span class="hljs-literal">True</span></span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;构造一个PyTorch数据迭代器&quot;&quot;&quot;</span><br>    dataset = data.TensorDataset(*data_arrays)<br>    <span class="hljs-keyword">return</span> data.DataLoader(dataset, batch_size, shuffle=is_train)<br><br>batch_size = <span class="hljs-number">10</span><br>data_iter = load_array((features, labels), batch_size)<br></code></pre></td></tr></table></figure>
+<p>两件东西：</p>
+<ol>
+<li><p><code>data.TensorDataset(*data_arrays)</code>：把若干个张量按第 0 维打包。传 <code>(features, labels)</code> 后，<code>dataset[i]</code> 返回 <code>(features[i], labels[i])</code> 一个样本对。要求所有张量第 0 维长度相等，也就是样本数一致。<code>*data_arrays</code> 把元组拆开作为多个位置参数传入。</p>
+</li>
+<li><p><code>data.DataLoader(dataset, batch_size, shuffle=is_train)</code>：在数据集外面套一层批量迭代器。<code>shuffle=True</code> 时每个 epoch 重新打乱样本顺序；<code>is_train=False</code>（验证/测试阶段）通常不打乱，保持顺序便于对照结果。</p>
+</li>
+</ol>
+<p><code>DataLoader</code> 相比 3.2 手写 <code>data_iter</code> 的优势：</p>
+<ul>
+<li><p>底层按批组织、减少 Python 循环开销；</p>
+</li>
+<li><p>支持 <code>num_workers</code> 多进程并行加载、<code>pin_memory</code> 锁页内存加速 GPU 传输；</p>
+</li>
+<li><p>自动处理最后一批不满的情况，默认 <code>drop_last=False</code> 保留尾巴；</p>
+</li>
+<li><p>支持自定义 <code>collate_fn</code>、采样器 <code>sampler</code>。</p>
+</li>
+</ul>
+<p>验证：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">next</span>(<span class="hljs-built_in">iter</span>(data_iter))<br></code></pre></td></tr></table></figure>
+<p><code>iter(data_iter)</code> 构造 Python 迭代器，<code>next()</code> 取第一个小批量，得到 <code>(X, y)</code>：<code>X</code> 形状 ((10,2))，<code>y</code> 形状 ((10,1))。注意 <code>DataLoader</code> 本身是可迭代对象，每次 <code>for X, y in data_iter</code> 会触发一次完整遍历；训练循环里每个 epoch 用同一个 <code>data_iter</code> 对象即可，<code>shuffle=True</code> 会在每轮重新打乱顺序。</p>
+<h3 id="3-3-3-定义模型"><a href="#3-3-3-定义模型" class="headerlink" title="3.3.3 定义模型"></a>3.3.3 定义模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>))<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>nn.Linear(2, 1)</code>：全连接层，输入特征数 2，输出特征数 1。内部维护两个参数：</p>
+<ul>
+<li><p><code>weight</code> 形状 <code>(1, 2)</code>，按 PyTorch 约定是 <code>(out_features, in_features)</code>；</p>
+</li>
+<li><p><code>bias</code> 形状 <code>(1,)</code>。</p>
+</li>
+</ul>
+</li>
+<li><p>前向计算等价于<br>[<br>\mathbf{y} = \mathbf{X}\mathbf{W}^T + \mathbf{b}<br>]<br>其中 (\mathbf{W}\in\mathbb{R}^{1\times 2})。和 3.2 从零实现里的 (\mathbf{w}\in\mathbb{R}^{2\times 1}) 相比，只是转置关系，数学上是同一个线性模型：每个输出维度对输入向量做加权和再加偏置。</p>
+</li>
+<li><p><code>nn.Sequential</code>：把多个层按顺序串联成容器。输入依次流过每层，前一层的输出自动喂给下一层。这里只有一层，本身不必套 <code>Sequential</code>，但后面多层网络都会用这种容器，先统一写法。</p>
+</li>
+<li><p>调用 <code>net(X)</code> 时，<code>nn.Module</code> 的 <code>__call__</code> 会触发 <code>forward</code>，同时完成钩子执行、计算图记录等逻辑。不要在外部直接调 <code>net.forward(X)</code>，虽然结果一样，但会跳过一些模块级机制。</p>
+</li>
+</ul>
+<p>补充：<code>nn.Linear</code> 初始化时默认对权重和偏置使用 Kaiming uniform 初始化。这个默认值对浅层模型通常无害，但这里仍显式覆盖成小方差正态和零偏置，保持与 3.2 设定一致。</p>
+<h3 id="3-3-4-初始化模型参数"><a href="#3-3-4-初始化模型参数" class="headerlink" title="3.3.4 初始化模型参数"></a>3.3.4 初始化模型参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">net[<span class="hljs-number">0</span>].weight.data.normal_(<span class="hljs-number">0</span>, <span class="hljs-number">0.01</span>)<br>net[<span class="hljs-number">0</span>].bias.data.fill_(<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net[0]</code>：<code>Sequential</code> 支持下标索引，取第一个子模块，也就是 <code>nn.Linear(2, 1)</code>。</p>
+</li>
+<li><p><code>.weight</code>、<code>.bias</code>：是 <code>nn.Parameter</code> 对象，属于模型参数。</p>
+</li>
+<li><p><code>.data</code>：返回参数底层张量的一个视图，detach 掉计算图关联。在 <code>with torch.no_grad()</code> 外直接对 <code>nn.Parameter</code> 做原地修改会被 autograd 记录/报警，<code>.data</code> 绕开追踪。现代 PyTorch 更推荐：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    net[<span class="hljs-number">0</span>].weight.normal_(<span class="hljs-number">0</span>, <span class="hljs-number">0.01</span>)<br>    net[<span class="hljs-number">0</span>].bias.fill_(<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>或者 <code>nn.init.normal_(net[0].weight, mean=0, std=0.01)</code>、<code>nn.init.zeros_(net[0].bias)</code>。<code>.data</code> 的副作用是绕过版本计数，理论上可能影响保存/加载或 autograd 校验；只在初始化阶段改一次通常没问题，但了解 <code>torch.no_grad()</code> 的写法更稳。</p>
+</li>
+<li>末尾带下划线的方法 <code>normal_</code>、<code>fill_</code> 表示原地（in-place）操作：直接修改存储，不返回新张量。这里 <code>net[0].bias.data.fill_(0)</code> 屏幕上显示 <code>tensor([0.])</code> 是方法返回值，实际参数也被改成 0。</li>
+</ul>
+<h3 id="3-3-5-定义损失函数"><a href="#3-3-5-定义损失函数" class="headerlink" title="3.3.5 定义损失函数"></a>3.3.5 定义损失函数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = nn.MSELoss()<br></code></pre></td></tr></table></figure>
+<p><code>MSELoss</code> 计算均方误差：</p>
+<p>[<br>\frac{1}{N}\sum_{i=1}^N (\hat{y}_i - y_i)^2<br>]</p>
+<p>默认 <code>reduction=&#39;mean&#39;</code>，返回所有元素的平均值，是一个标量。也可以传 <code>reduction=&#39;sum&#39;</code>（只求和）或 <code>&#39;none&#39;</code>（保留逐元素张量）。</p>
+<p>和 3.2 从零实现有两点差异：</p>
+<ol>
+<li><p><strong>形状</strong>：<code>MSELoss</code> 自动广播对齐，若预测 <code>(B,1)</code> 和标签 <code>(B,1)</code> 相同形状，直接逐元素相减；它内部不要求手动 <code>reshape</code>，但仍然要保证二者样本维对齐，否则 <code>(B,1)</code> 与 <code>(B,)</code> 会广播成 <code>(B,B)</code>。</p>
+</li>
+<li><p><strong>系数 1/2</strong>：从零实现里写了 <code>/2</code>，这里没有。因此同样参数和误差下，<code>MSELoss</code> 的梯度是从零实现版本的 2 倍，损失数值也是 2 倍。这里理论噪声底为 (\sigma^2=0.01^2=0.0001)，所以训练后损失接近 <code>0.0001</code>（如 0.000103），正好印证没有 <code>/2</code>。</p>
+</li>
+</ol>
+<p><code>reduction=&#39;mean&#39;</code> 已经除以元素总数 (B\times 1)，因此反向传播得到的梯度已经是平均梯度，后续优化器 <code>step</code> 直接乘负学习率即可，不需要再除 <code>batch_size</code>。</p>
+<h3 id="3-3-6-定义优化算法"><a href="#3-3-6-定义优化算法" class="headerlink" title="3.3.6 定义优化算法"></a>3.3.6 定义优化算法</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">trainer = torch.optim.SGD(net.parameters(), lr=<span class="hljs-number">0.03</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net.parameters()</code>：返回模型所有可训练参数（这里是 <code>weight</code>、<code>bias</code> 两个 <code>Parameter</code>）的迭代器。优化器会持有对它们的引用，后续 <code>step()</code> 原地修改这些参数。参数必须直接或间接注册到 <code>Module</code> 里，<code>parameters()</code> 才能找到；如果自己用普通张量定义却没注册，优化器就管不到。</p>
+</li>
+<li><p><code>torch.optim.SGD(params, lr=..., momentum=0, weight_decay=0, ...)</code>：封装小批量随机梯度下降更新<br>[<br>\theta \leftarrow \theta - \eta \cdot g<em>\theta<br>]<br>其中 (g</em>\theta) 就是 <code>param.grad</code> 里的值，已经由损失函数 <code>reduction=&#39;mean&#39;</code> 算成平均梯度。</p>
+</li>
+<li>优化器同样管着梯度清零、状态管理、与参数更新相关的原地逻辑。后面换成 <code>Adam</code>、<code>RMSprop</code>、带动量的 <code>SGD</code> 只需改这一行，训练循环结构不变。</li>
+</ul>
+<h3 id="3-3-7-训练"><a href="#3-3-7-训练" class="headerlink" title="3.3.7 训练"></a>3.3.7 训练</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">num_epochs = <span class="hljs-number">3</span><br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter:<br>        l = loss(net(X), y)      <span class="hljs-comment"># 前向计算 + 平均平方误差，l 是标量</span><br>        trainer.zero_grad()      <span class="hljs-comment"># 清除上一步残留梯度</span><br>        l.backward()             <span class="hljs-comment"># 反向传播，把梯度填进各 param.grad</span><br>        trainer.step()           <span class="hljs-comment"># 按 param.grad 原地更新参数</span><br>    l = loss(net(features), labels)  <span class="hljs-comment"># 每个 epoch 结束在全量数据上评估</span><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;epoch <span class="hljs-subst">&#123;epoch + <span class="hljs-number">1</span>&#125;</span>, loss <span class="hljs-subst">&#123;l:f&#125;</span>&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p>循环内四步对应从零实现：</p>
+<ul>
+<li><p><code>net(X)</code> 代替 <code>linreg(X, w, b)</code>；</p>
+</li>
+<li><p><code>loss(...)</code> 代替 <code>squared_loss(...)</code> 并自带归约成标量；</p>
+</li>
+<li><p><code>l.backward()</code> 代替 <code>l.sum().backward()</code>；</p>
+</li>
+<li><p><code>trainer.zero_grad()</code> + <code>trainer.step()</code> 代替 <code>sgd([w, b], lr, batch_size)</code>。</p>
+</li>
+</ul>
+<p>顺序上 <code>zero_grad()</code> 放在 <code>backward()</code> 前或后都行，只要保证<strong>本次更新前清零、更新后不会把旧梯度带到下一轮</strong>。常见写法是放在循环最开头清零，逻辑更直观：先清空上批累积 → 前向/算损失 → 反传 → 更新。这里放在 <code>l = loss(...)</code> 之后也能工作，因为算损失本身不写 <code>.grad</code>。但如果中途有多次反传，零放的位置就影响结果。</p>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">epoch 1, loss 0.000248<br>epoch 2, loss 0.000103<br>epoch 3, loss 0.000103<br></code></pre></td></tr></table></figure>
+<p>两轮后已经降到噪声底 (\sigma^2)，第三轮不再明显下降。</p>
+<p>比较参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">w = net[<span class="hljs-number">0</span>].weight.data<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;w的估计误差: &#x27;</span>, true_w - w.reshape(true_w.shape))<br>b = net[<span class="hljs-number">0</span>].bias.data<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;b的估计误差: &#x27;</span>, true_b - b)<br></code></pre></td></tr></table></figure>
+<p>注意 <code>net[0].weight.data</code> 形状是 <code>(1, 2)</code>，<code>true_w</code> 形状是 <code>(2,)</code>，<code>w.reshape(true_w.shape)</code> 把它压成一维与 <code>true_w</code> 对齐。因为 <code>nn.Linear</code> 权重是转置存放的，用 <code>reshape</code> 展平后元素顺序正好和 <code>true_w</code> 对应；若是更高维权重，需要更谨慎地跟踪存储布局而不是随意 <code>reshape</code>。</p>
+<p>误差在 (10^{-3}) 量级。比 3.2 从零实现略大但很正常，因为这里损失没有 <code>/2</code>、学习率动态、小批量 SGD 本身随机性都影响最终停在的最优点附近位置。参数误差小只是合成数据已知真值时的验证手段；实际训练看验证集损失和预测指标，因为多组参数可能给出几乎相同的预测。</p>
+<p>补充：评估那一行 <code>l = loss(net(features), labels)</code> 没有包 <code>torch.no_grad()</code>。它只算前向、不反传，会构建计算图后随着 <code>l</code> 覆盖被释放，结果正确但额外占用内存和时间。严格写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    l = loss(net(features), labels)<br></code></pre></td></tr></table></figure>
+<p>模型参数带 <code>requires_grad=True</code>，前向运算默认会记录计算图；推理/监控只需要数值，关掉梯度追踪更规范，也能防止忘记 <code>detach</code> 导致显存持续增长。</p>
+<h3 id="小结-1"><a href="#小结-1" class="headerlink" title="小结"></a>小结</h3><p>PyTorch 高级 API 与从零实现的对应关系：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>从零实现</th>
+<th>高级 API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据批量读取</td>
+<td>手写 <code>data_iter</code> 生成器</td>
+<td><code>TensorDataset</code> + <code>DataLoader</code></td>
+</tr>
+<tr>
+<td>模型参数与计算</td>
+<td>手动定义 <code>w, b</code> 与 <code>linreg</code></td>
+<td><code>nn.Linear</code> + <code>nn.Sequential</code></td>
+</tr>
+<tr>
+<td>参数初始化</td>
+<td><code>torch.normal</code> / <code>torch.zeros</code> 直接赋值</td>
+<td><code>.data.normal_()</code> / <code>fill_()</code> 或 <code>nn.init</code></td>
+</tr>
+<tr>
+<td>损失函数</td>
+<td>手写 <code>squared_loss</code> 逐样本</td>
+<td><code>nn.MSELoss</code> 自动归约</td>
+</tr>
+<tr>
+<td>优化器</td>
+<td>手写 <code>sgd</code> 循环、手动清零</td>
+<td><code>torch.optim.SGD</code> 的 <code>zero_grad</code> / <code>step</code></td>
+</tr>
+<tr>
+<td>自动微分</td>
+<td>相同</td>
+<td>相同</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>data</code> 模块负责数据管道，<code>nn</code> 模块负责网络层与损失，<code>torch.optim</code> 负责参数更新。带下划线结尾的方法表示原地替换参数值，初始化参数时常用。</p>
+<h3 id="练习解析-2"><a href="#练习解析-2" class="headerlink" title="练习解析"></a>练习解析</h3><ol>
+<li><p><strong>将小批量的总损失替换为小批量损失的平均值，学习率如何改？</strong><br>从数学上看，若原损失是总和 (L<em>{\text{sum}}=\sum</em>{i=1}^B l<em>i)，梯度是 (\sum \nabla l_i)；换成平均 (L</em>{\text{mean}}=\frac{1}{B}\sum l_i)，梯度缩小为原来的 (1/B)。要让参数更新幅度不变，学习率必须乘以 (B)。<br>如果代码里原本写的是：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">l.<span class="hljs-built_in">sum</span>().backward()<br>param -= lr * param.grad / batch_size<br></code></pre></td></tr></table></figure>
+<p>改成：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">l.mean().backward()<br>param -= lr * param.grad<br></code></pre></td></tr></table></figure>
+<p>那么学习率不用变，因为原来求和后再除 <code>batch_size</code> 本身已经等效平均；若忘了去掉 <code>/ batch_size</code>，梯度会再缩 (1/B)，等效学习率变成 <code>lr / B</code>。<br>在 3.3 简洁实现里，<code>nn.MSELoss()</code> 默认就是平均，不存在这个问题；若手动改成 <code>reduction=&#39;sum&#39;</code>，则梯度放大 (B) 倍，学习率要除以 (B) 或保留显式 <code>/ batch_size</code> 才和原来等效。</p>
+</li>
+<li><p><strong>框架提供哪些损失函数和初始化方法？用 Huber 损失替换原损失</strong></p>
+<p>常见损失函数：</p>
+<ul>
+<li><p>回归：<code>nn.MSELoss</code>、<code>nn.L1Loss</code>（MAE）、<code>nn.SmoothL1Loss</code>、<code>nn.HuberLoss</code>；</p>
+</li>
+<li><p>分类：<code>nn.CrossEntropyLoss</code>（内部含 log_softmax 与 NLL）、<code>nn.NLLLoss</code>、<code>nn.BCELoss</code>、<code>nn.BCEWithLogitsLoss</code>；</p>
+</li>
+<li><p>其他：<code>nn.KLDivLoss</code>、<code>nn.CosineEmbeddingLoss</code>、<code>nn.TripletMarginLoss</code>、<code>nn.MarginRankingLoss</code> 等。</p>
+</li>
+</ul>
+<p>常见初始化方法（<code>torch.nn.init</code>）：</p>
+<ul>
+<li><p><code>zeros_</code>、<code>ones_</code>、<code>constant_</code>；</p>
+</li>
+<li><p><code>normal_</code>、<code>uniform_</code>；</p>
+</li>
+<li><p><code>xavier_uniform_</code>、<code>xavier_normal_</code>（适合 tanh/sigmoid 类饱和激活，保持前反向方差）；</p>
+</li>
+<li><p><code>kaiming_uniform_</code>、<code>kaiming_normal_</code>（适合 ReLU 族，保持前向方差）；</p>
+</li>
+<li><p><code>orthogonal_</code>（正交初始化，适合 RNN 等需要保持范数的场景）；</p>
+</li>
+<li><p><code>sparse_</code>。</p>
+</li>
+</ul>
+<p>Huber 损失替换：</p>
+<p>截图给的定义是：<br>[<br>l(y,y’) =<br>\begin{cases}<br>|y-y’|-\frac{\sigma}{2}, &amp; |y-y’|&gt;\sigma\<br>\frac{1}{2\sigma}(y-y’)^2, &amp; \text{其它}<br>\end{cases}<br>]</p>
+<p>注意 PyTorch <code>nn.HuberLoss(delta=σ)</code> 的实现是：<br>[<br>l(x) =<br>\begin{cases}<br>\delta\left(|x|-\frac{1}{2}\delta\right), &amp; |x|&gt;\delta\<br>\frac{1}{2}x^2, &amp; |x|\le \delta<br>\end{cases}<br>]<br>与课件差一个 (1/\sigma) 缩放（对常数 (\sigma) 只相当于整体缩放损失和学习率）。</p>
+<p>直接用框架版本：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = nn.HuberLoss(delta=<span class="hljs-number">0.1</span>)  <span class="hljs-comment"># 比如 σ=0.1，默认 reduction=&#x27;mean&#x27;</span><br></code></pre></td></tr></table></figure>
+<p>若要严格匹配课件缩放，可写自定义函数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">huber_loss</span>(<span class="hljs-params">y_hat, y, sigma</span>):<br>    diff = torch.<span class="hljs-built_in">abs</span>(y_hat - y)<br>    <span class="hljs-keyword">return</span> torch.where(diff &gt; sigma, diff - sigma / <span class="hljs-number">2</span>, diff ** <span class="hljs-number">2</span> / (<span class="hljs-number">2</span> * sigma)).mean()<br></code></pre></td></tr></table></figure>
+<p>训练循环把 <code>loss(net(X), y)</code> 换成 <code>huber_loss(net(X), y, sigma)</code> 即可。Huber 在残差小时像平方损失（梯度随误差减小），残差大时像绝对值损失（梯度有界为 1 或缩放常数），对异常值更稳健，且 0 附近光滑，避免 L1 在驻点震荡。</p>
+</li>
+<li><p><strong>如何访问线性回归的梯度？</strong><br>反向传播后、清零前，直接读参数的 <code>.grad</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">l = loss(net(X), y)<br>trainer.zero_grad()<br>l.backward()<br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].weight.grad)  <span class="hljs-comment"># 形状 (1, 2)</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].bias.grad)    <span class="hljs-comment"># 形状 (1,)</span><br></code></pre></td></tr></table></figure>
+<p><code>nn.Linear</code> 的权重梯度形状和 <code>weight</code> 相同 <code>(1,2)</code>，偏置梯度形状 <code>(1,)</code>。<br>也可以在任意张量上通过 <code>torch.autograd.grad(l, (net[0].weight, net[0].bias))</code> 取梯度，不写入 <code>.grad</code>，适用于不想污染梯度槽或求高阶导的场景。<br>注意：</p>
+<ul>
+<li><p><code>trainer.zero_grad()</code> 会清零或置 <code>None</code>，清零后读不到上一轮梯度；</p>
+</li>
+<li><p><code>trainer.step()</code> 只更新参数，不清零梯度，所以 <code>step()</code> 之后没清零前仍可读；</p>
+</li>
+<li><p>若用了梯度裁剪，最好在 <code>step()</code> 前裁剪并查看裁剪前范数用于监控。</p>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p><code>nn.Linear(in_features, out_features)</code> 的权重形状是 <code>(out_features, in_features)</code>，前向是 <code>X @ W^T + b</code>；与从零实现手动设的 <code>(in_features, 1)</code> 差转置。验证参数时要 reshape 对齐形状，不要以为元素顺序能随意拼。</p>
+</li>
+<li><p><code>nn.MSELoss</code> 默认 <code>reduction=&#39;mean&#39;</code>，而且没有从零实现里的 <code>/2</code>。比较损失数值时记得这个因子，否则会误以为简洁实现更好。</p>
+</li>
+<li><p><code>zero_grad</code> 必须在优化器 <code>step</code> 之前调用；梯度默认累加，不清零会越积越大导致更新爆炸。清零放循环开头或反传前都行，但一轮内多次反传时放开头会把本轮多次反传累积保留，要看需求。</p>
+</li>
+<li><p><code>.data</code> 绕开 autograd 追踪，初始化参数时可工作，但现代写法优先用 <code>with torch.no_grad():</code> 或 <code>nn.init.xxx_</code>，避免潜在版本计数问题和 <code>.detach()</code> 混淆。</p>
+</li>
+<li><p><code>net.parameters()</code> 返回的是迭代器，且持有参数引用；如果在优化器创建后把 <code>net</code> 里某些参数重新赋值为新对象，优化器可能还在更新旧参数。常用模块层直接原地修改或在建优化器前完成结构变更。</p>
+</li>
+<li><p><code>TensorDataset</code> 要求所有输入张量第 0 维长度一致；长度不匹配会在取样本或批处理时出错，不是悄悄截断。</p>
+</li>
+<li><p><code>DataLoader</code> 最后一批默认保留，样本数可能小于 <code>batch_size</code>；使用 <code>mean</code> 归约时对最后一批也按实际元素数平均，不会偏大或偏小。手写实现若固定除 <code>batch_size</code> 则有偏差。</p>
+</li>
+<li><p>评估时用 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code>，避免构建无用的计算图；训练循环里 <code>trainer.step()</code> 本身在 <code>torch.no_grad()</code> 内部执行，不需要手动再包。</p>
+</li>
+<li><p>不要依赖框架初始化默认值就认为不用管。默认初始化对浅层简单模型够用，但深层网络必须按激活函数和维度选 Xavier/Kaiming 等方案，否则容易梯度消失/爆炸。</p>
+</li>
+<li><p><code>load_array</code> 用 <code>is_train</code> 控制打乱；验证/测试阶段设 <code>False</code> 保证顺序一致、结果可复现，但批处理本身仍保持高效。</p>
+</li>
+<li><p>损失返回标量才能无参调用 <code>.backward()</code>；如果换成 <code>reduction=&#39;none&#39;</code> 得到逐样本张量，必须再 <code>.sum()</code> 或 <code>.mean()</code> 归约，否则 PyTorch 报错要求传 <code>gradient</code> 参数。</p>
+</li>
+</ul>
+<h1 id="课件讲解"><a href="#课件讲解" class="headerlink" title="课件讲解"></a>课件讲解</h1 class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-40-46.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-40-46.png" class="" title="导图"> 
+<img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-41-19.png" class="" title="房价预测"> 
+<blockquote>
+<p>以后会经常看见这个议题的,桀桀桀</p>
+</blockquote class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-41-36.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-41-36.png" class="" title="一个简化的模型"> 
+<img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-42-08.png" class="" title="线性模型" class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-42-08.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-42-08.png" class="" title="线性模型"> 
+<img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-46-25.png" class="" title="神经网络源于神经科学"> 
+<blockquote>
+<p>即使是现在也没探索完全,不过分道扬镳的趋势倒是有一些</p>
+</blockquote class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-47-52.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-47-52.png" class="" title="如何衡量预估的效果好不好"> 
+<blockquote>
+<p>损失函数</p>
+</blockquote class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-49-32.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-49-32.png" class="" title="训练数据"> 
+<img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-50-25.png" class="" title="参数学习" class='item-img' data-src='/2026/12/18/d2l-7/Snipaste_2026-12-18_20-50-25.png'><img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-50-25.png" class="" title="参数学习"> 
+<img src="/2026/12/18/d2l-7/Snipaste_2026-12-18_20-51-28.png" class="" title="总结"> 
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-8/">← Next d2l_8</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-6/">概率论 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92"><span class="toc-number">1.</span> <span class="toc-text">线性回归</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BA%BF%E6%80%A7%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.1.</span> <span class="toc-text">线性模型</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">1.2.</span> <span class="toc-text">损失函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%A7%A3%E6%9E%90%E8%A7%A3"><span class="toc-number">1.3.</span> <span class="toc-text">解析解</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9A%8F%E6%9C%BA%E6%A2%AF%E5%BA%A6%E4%B8%8B%E9%99%8D%EF%BC%88%E5%B0%8F%E6%89%B9%E9%87%8F-SGD%EF%BC%89"><span class="toc-number">1.4.</span> <span class="toc-text">随机梯度下降（小批量 SGD）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%A8%A1%E5%9E%8B%E9%A2%84%E6%B5%8B"><span class="toc-number">1.5.</span> <span class="toc-text">模型预测</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%9F%A2%E9%87%8F%E5%8C%96%E5%8A%A0%E9%80%9F"><span class="toc-number">2.</span> <span class="toc-text">矢量化加速</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E6%80%81%E5%88%86%E5%B8%83%E4%B8%8E%E5%B9%B3%E6%96%B9%E6%8D%9F%E5%A4%B1"><span class="toc-number">3.</span> <span class="toc-text">正态分布与平方损失</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92%E5%88%B0%E6%B7%B1%E5%BA%A6%E7%BD%91%E7%BB%9C"><span class="toc-number">4.</span> <span class="toc-text">从线性回归到深度网络</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93%E8%84%89%E7%BB%9C"><span class="toc-number">5.</span> <span class="toc-text">小结脉络</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90"><span class="toc-number">6.</span> <span class="toc-text">练习解析</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%9C%80%E5%B0%8F%E5%8C%96-sum-i-1-n-x-i-b-2"><span class="toc-number">6.1.</span> <span class="toc-text">练习 1：最小化 (\sum_{i&#x3D;1}^n (x_i - b)^2)</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E5%B8%A6%E7%9F%A9%E9%98%B5%E5%BD%A2%E5%BC%8F%E7%9A%84%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92%E8%A7%A3%E6%9E%90%E8%A7%A3%E6%8E%A8%E5%AF%BC"><span class="toc-number">6.2.</span> <span class="toc-text">练习 2：带矩阵形式的线性回归解析解推导</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E6%8B%89%E6%99%AE%E6%8B%89%E6%96%AF%E5%99%AA%E5%A3%B0%E4%B8%8E%E7%BB%9D%E5%AF%B9%E8%AF%AF%E5%B7%AE"><span class="toc-number">6.3.</span> <span class="toc-text">练习 3：拉普拉斯噪声与绝对误差</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">7.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92%E7%9A%84%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%A7%8B%E5%AE%9E%E7%8E%B0"><span class="toc-number">8.</span> <span class="toc-text">3.2 线性回归的从零开始实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-1-%E7%94%9F%E6%88%90%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">9.</span> <span class="toc-text">3.2.1 生成数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-2-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">10.</span> <span class="toc-text">3.2.2 读取数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-3-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">11.</span> <span class="toc-text">3.2.3 初始化模型参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-4-%E5%AE%9A%E4%B9%89%E6%A8%A1%E5%9E%8B"><span class="toc-number">12.</span> <span class="toc-text">3.2.4 定义模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-5-%E5%AE%9A%E4%B9%89%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">13.</span> <span class="toc-text">3.2.5 定义损失函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-6-%E5%AE%9A%E4%B9%89%E4%BC%98%E5%8C%96%E7%AE%97%E6%B3%95"><span class="toc-number">14.</span> <span class="toc-text">3.2.6 定义优化算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-7-%E8%AE%AD%E7%BB%83"><span class="toc-number">15.</span> <span class="toc-text">3.2.7 训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">16.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-1"><span class="toc-number">17.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">18.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92%E7%9A%84%E7%AE%80%E6%B4%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">19.</span> <span class="toc-text">3.3 线性回归的简洁实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-1-%E7%94%9F%E6%88%90%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">20.</span> <span class="toc-text">3.3.1 生成数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-2-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">21.</span> <span class="toc-text">3.3.2 读取数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-3-%E5%AE%9A%E4%B9%89%E6%A8%A1%E5%9E%8B"><span class="toc-number">22.</span> <span class="toc-text">3.3.3 定义模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-4-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">23.</span> <span class="toc-text">3.3.4 初始化模型参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-5-%E5%AE%9A%E4%B9%89%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">24.</span> <span class="toc-text">3.3.5 定义损失函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-6-%E5%AE%9A%E4%B9%89%E4%BC%98%E5%8C%96%E7%AE%97%E6%B3%95"><span class="toc-number">25.</span> <span class="toc-text">3.3.6 定义优化算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-7-%E8%AE%AD%E7%BB%83"><span class="toc-number">26.</span> <span class="toc-text">3.3.7 训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">27.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-2"><span class="toc-number">28.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">29.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E8%AE%B2%E8%A7%A3"><span class="toc-number">30.</span> <span class="toc-text">课件讲解</span></a></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

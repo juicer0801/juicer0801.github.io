@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>导数和微分 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="2.4 导数和微分导数的定义与数值求导导数是描述函数变化率的工具。对 (f:\mathbb{R}\to\mathbb{R})，在点 (x) 处的导数为 [f’(x) &#x3D; \lim_{h\to 0} \frac{f(x+h)-f(x)}{h}] 它衡量 (x) 发生极小增量 (h) 时，函数值 (f(x)) 的瞬时变化速率。若这个极限在 (a) 点存在，就称 (f) 在 (a) 处可微。区间内每点都">
+<meta property="og:type" content="article">
+<meta property="og:title" content="导数和微分">
+<meta property="og:url" content="http://example.com/2026/12/18/d2l-5/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="2.4 导数和微分导数的定义与数值求导导数是描述函数变化率的工具。对 (f:\mathbb{R}\to\mathbb{R})，在点 (x) 处的导数为 [f’(x) &#x3D; \lim_{h\to 0} \frac{f(x+h)-f(x)}{h}] 它衡量 (x) 发生极小增量 (h) 时，函数值 (f(x)) 的瞬时变化速率。若这个极限在 (a) 点存在，就称 (f) 在 (a) 处可微。区间内每点都">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_17-54-22.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-55-02.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-55-02.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-57-05.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-08.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-29.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-54.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-00-26.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-01-52.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-02-21.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-02-21.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-03-05.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-03-05.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_19-04-31.png">
+<meta property="article:published_time" content="2026-12-18T04:31:48.000Z">
+<meta property="article:modified_time" content="2026-12-18T12:44:36.614Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="动手学系列，note">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-5/Snipaste_2026-12-18_17-54-22.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-5/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>导数和微分</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:48.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T12:44:36.614Z" id="updated"> 2026-12-18</time></div></span><br><span>Word Count: <div class="control">6.1k</div></span><br><span>Read Time: <div class="control">24 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><h3 id="2-4-导数和微分"><a href="#2-4-导数和微分" class="headerlink" title="2.4 导数和微分"></a>2.4 导数和微分</h3><h4 id="导数的定义与数值求导"><a href="#导数的定义与数值求导" class="headerlink" title="导数的定义与数值求导"></a>导数的定义与数值求导</h4><p>导数是描述函数变化率的工具。对 (f:\mathbb{R}\to\mathbb{R})，在点 (x) 处的导数为</p>
+<p>[<br>f’(x) = \lim_{h\to 0} \frac{f(x+h)-f(x)}{h}<br>]</p>
+<p>它衡量 (x) 发生极小增量 (h) 时，函数值 (f(x)) 的瞬时变化速率。若这个极限在 (a) 点存在，就称 (f) 在 (a) 处可微。区间内每点都可微，则在该区间可微。</p>
+<p>几何意义是曲线 (y=f(x)) 在点 (x) 处切线的斜率。</p>
+<p>教材用数值实验计算 (u=f(x)=3x^2-4x) 在 (x=1) 附近的差商：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">f</span>(<span class="hljs-params">x</span>):<br>    <span class="hljs-keyword">return</span> <span class="hljs-number">3</span> * x ** <span class="hljs-number">2</span> - <span class="hljs-number">4</span> * x<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">numerical_lim</span>(<span class="hljs-params">f, x, h</span>):<br>    <span class="hljs-keyword">return</span> (f(x + h) - f(x)) / h<br><br>h = <span class="hljs-number">0.1</span><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>):<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;h=<span class="hljs-subst">&#123;h:<span class="hljs-number">.5</span>f&#125;</span>, numerical limit=<span class="hljs-subst">&#123;numerical_lim(f, <span class="hljs-number">1</span>, h):<span class="hljs-number">.5</span>f&#125;</span>&#x27;</span>)<br>    h *= <span class="hljs-number">0.1</span><br></code></pre></td></tr></table></figure>
+<p>输出会逐步接近 2。当 (h=10^{-5}) 时，差商约为 <code>2.00003</code>。差商是前向差分，它只是一个近似；数学上的导数要 (h\to 0) 的精确极限。实际数值计算中，(h) 太小反而会被浮点数舍入误差干扰，两个非常接近的浮点数相减会损失有效数字。所以数值差分通常取 (10^{-5}\sim 10^{-7}) 左右，或者用中心差分 (\frac{f(x+h)-f(x-h)}{2h})，误差阶数更高。</p>
+<h4 id="导数记号与基本求导法则"><a href="#导数记号与基本求导法则" class="headerlink" title="导数记号与基本求导法则"></a>导数记号与基本求导法则</h4><p>同一导数有多种等价记号：</p>
+<p>[<br>f’(x)=y’=\frac{dy}{dx}=\frac{df}{dx}=\frac{d}{dx}f(x)=Df(x)=D_x f(x)<br>]</p>
+<p>其中 (\frac{d}{dx}) 和 (D) 都是微分算子。</p>
+<p>常见函数求导：</p>
+<ul>
+<li><p>(DC=0)，(C) 为常数；</p>
+</li>
+<li><p>(Dx^n = nx^{n-1})，幂律，(n) 为任意实数（在定义域内）；</p>
+</li>
+<li><p>(De^x = e^x)；</p>
+</li>
+<li><p>(D\ln x = 1/x)，要求 (x&gt;0)。</p>
+</li>
+</ul>
+<p>四则运算法则（(f,g) 可微，(C) 为常数）：</p>
+<ul>
+<li><p>常数倍：(\frac{d}{dx}[Cf(x)] = C\frac{d}{dx}f(x))</p>
+</li>
+<li><p>加法：(\frac{d}{dx}[f(x)+g(x)] = \frac{d}{dx}f(x)+\frac{d}{dx}g(x))</p>
+</li>
+<li><p>乘法：(\frac{d}{dx}[f(x)g(x)] = f(x)\frac{d}{dx}g(x)+g(x)\frac{d}{dx}f(x))</p>
+</li>
+<li><p>除法：(\frac{d}{dx}\left[\frac{f(x)}{g(x)}\right] = \frac{g(x)\frac{d}{dx}f(x)-f(x)\frac{d}{dx}g(x)}{[g(x)]^2})，要求 (g(x)\neq 0)。</p>
+</li>
+</ul>
+<p>用这些法则算例子：</p>
+<p>[<br>u’ = \frac{d}{dx}(3x^2-4x) = 6x-4<br>]</p>
+<p>在 (x=1) 处 (u’=2)，与数值实验一致。函数值 (f(1)=3-4=-1)，切线过点 ((1,-1)) 且斜率 2，方程：</p>
+<p>[<br>y - (-1) = 2(x-1) \implies y=2x-3<br>]</p>
+<p>下面代码段里的 <code>use_svg_display</code>、<code>set_figsize</code>、<code>set_axes</code>、<code>plot</code> 等函数是书中为了方便画图封装的可视化工具，核心作用只是设置坐标轴和按格式把曲线画出来，不属于微积分本身。把 (f(x)) 和 (2x-3) 画在同一张图上，可以看到直线在 (x=1) 处与抛物线相切。<code>#@save</code> 是书里自定义的标记，用于把函数保存到 <code>d2l</code> 包中供后续章节复用。</p>
+<h3 id="2-4-2-偏导数"><a href="#2-4-2-偏导数" class="headerlink" title="2.4.2 偏导数"></a>2.4.2 偏导数</h3><p>多变量函数 (y=f(x_1,x_2,\dots,x_n)) 对第 (i) 个变量的偏导数定义为：</p>
+<p>[<br>\frac{\partial y}{\partial x<em>i} =<br>\lim</em>{h\to 0}<br>\frac{f(x<em>1,\dots,x</em>{i-1},x<em>i+h,x</em>{i+1},\dots,x_n) - f(x_1,\dots,x_i,\dots,x_n)}{h}<br>]</p>
+<p>操作上就是：求对 (x_i) 的偏导时，把其余所有变量 (x_j\ (j\neq i)) 当成常数，只对 (x_i) 用一元函数求导法则。</p>
+<p>等价记号：</p>
+<p>[<br>\frac{\partial y}{\partial x<em>i} = \frac{\partial f}{\partial x_i} = f</em>{x<em>i} = f_i = D_i f = D</em>{x_i} f<br>]</p>
+<p>偏导数衡量的是沿某一个坐标轴方向的局部变化率，其他方向完全固定。</p>
+<h3 id="2-4-3-梯度"><a href="#2-4-3-梯度" class="headerlink" title="2.4.3 梯度"></a>2.4.3 梯度</h3><p>把标量函数 (f:\mathbb{R}^n\to\mathbb{R}) 对所有变量的偏导数组合成一个向量，就是梯度：</p>
+<p>[<br>\nabla_{\mathbf{x}} f(\mathbf{x}) =<br>\begin{bmatrix}<br>\frac{\partial f(\mathbf{x})}{\partial x_1}\<br>\frac{\partial f(\mathbf{x})}{\partial x_2}\<br>\vdots\<br>\frac{\partial f(\mathbf{x})}{\partial x_n}<br>\end{bmatrix}<br>]</p>
+<p>教材中写成 ([\frac{\partial f}{\partial x_1},\dots,\frac{\partial f}{\partial x_n}]^\top)，以列向量形式给出，通常简写为 (\nabla f(\mathbf{x}))。这种“梯度与输入同形（列向量）”的约定叫分母布局，与 PyTorch 自动微分的返回形状一致。</p>
+<p>常用梯度公式：</p>
+<ul>
+<li><p>线性向量函数 (\mathbf{A}\mathbf{x})：教材写 (\nabla<em>{\mathbf{x}}\mathbf{A}\mathbf{x}=\mathbf{A}^\top)。这里要注意，(\mathbf{A}\mathbf{x}) 本身是向量而非标量，这里用的是向量对向量求导的分母布局约定，结果是雅可比矩阵的转置。如果输入是标量函数 (f(\mathbf{x})=\mathbf{a}^\top\mathbf{x})，则 (\nabla</em>{\mathbf{x}}(\mathbf{a}^\top\mathbf{x})=\mathbf{a})。</p>
+</li>
+<li><p>行向量线性函数：对 (\mathbf{A}\in\mathbb{R}^{n\times m})，标量或行向量形式 (\mathbf{x}^\top\mathbf{A}) 的广义导数写作 (\mathbf{A})（按分母布局，(\mathbf{x}^\top\mathbf{A}) 是行向量）。在只取标量时，如果写成 (\mathbf{a}^\top\mathbf{x})，结果向量是 (\mathbf{a})。</p>
+</li>
+<li><p>二次型：(\nabla_{\mathbf{x}}(\mathbf{x}^\top\mathbf{A}\mathbf{x}) = (\mathbf{A}+\mathbf{A}^\top)\mathbf{x})。如果 (\mathbf{A}) 对称，(\mathbf{A}^\top=\mathbf{A})，就简化为 (2\mathbf{A}\mathbf{x})。</p>
+</li>
+<li><p>平方范数：(\nabla<em>{\mathbf{x}}|\mathbf{x}|^2 = \nabla</em>{\mathbf{x}}(\mathbf{x}^\top\mathbf{x}) = 2\mathbf{x})。</p>
+</li>
+<li><p>矩阵平方范数：(\nabla_{\mathbf{X}}|\mathbf{X}|_F^2 = 2\mathbf{X})。</p>
+</li>
+</ul>
+<p>推导二次型公式：令 (f(\mathbf{x})=\mathbf{x}^\top\mathbf{A}\mathbf{x}=\sum<em>{i,j}A</em>{ij}x<em>ix_j)。<br>对 (x_k) 求偏导，乘积项中只有含 (x_k) 的项存活：<br>[<br>\frac{\partial f}{\partial x_k} = \sum_j A</em>{kj}x<em>j + \sum_i A</em>{ik}x_i = (\mathbf{A}\mathbf{x})_k + (\mathbf{A}^\top\mathbf{x})_k<br>]<br>拼回列向量就是 ((\mathbf{A}+\mathbf{A}^\top)\mathbf{x})。这也解释了为什么反对称部分对二次型没有贡献：若 (\mathbf{A}^\top=-\mathbf{A})，则 (\mathbf{A}+\mathbf{A}^\top=0)，梯度为 0，二次型恒为 0。</p>
+<p>注意前面课件用的是分子布局（标量对向量结果写成行向量），而教材 2.4.3 的梯度公式和 PyTorch 都采用分母布局（结果与 (\mathbf{x}) 同形，写成列向量）。两者只差转置，但前后推导和写代码时不能混用。</p>
+<h3 id="2-4-4-链式法则"><a href="#2-4-4-链式法则" class="headerlink" title="2.4.4 链式法则"></a>2.4.4 链式法则</h3 class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_17-54-22.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_17-54-22.png" class="" title="标量&amp;向量的链式法则">
+<img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-55-02.png" class="" title="标量&amp;向量的链式法则例子1" class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_18-55-02.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-55-02.png" class="" title="标量&amp;向量的链式法则例子1">
+<p>单变量复合函数 (y=f(u), u=g(x))：</p>
+<p>[<br>\frac{dy}{dx} = \frac{dy}{du}\frac{du}{dx}<br>]</p>
+<p>多变量复合情形：设 (y=f(u_1,u_2,\dots,u_m))，每个 (u_k=g_k(x_1,x_2,\dots,x_n))。则对某个输入变量 (x_i)：</p>
+<p>[<br>\frac{\partial y}{\partial x<em>i} =<br>\sum</em>{k=1}^m \frac{\partial y}{\partial u_k}\frac{\partial u_k}{\partial x_i}<br>]</p>
+<p>写成向量形式（分母布局）：</p>
+<p>[<br>\nabla<em>{\mathbf{x}} y = \mathbf{J}</em>{\mathbf{u}}(\mathbf{x})^\top \nabla_{\mathbf{u}} y<br>]</p>
+<p>其中 (\mathbf{J}_{\mathbf{u}}(\mathbf{x}) = \frac{\partial \mathbf{u}}{\partial \mathbf{x}}) 是 (m\times n) 雅可比矩阵。它的第 (k) 行第 (i) 列是 (\frac{\partial u_k}{\partial x_i})。反向传播本质上就是沿着计算图，用链式法则把“输出对中间变量”的梯度乘上“中间变量对输入的局部雅可比”，一层层往回传。</p>
+<p>神经网络里 (y) 是标量损失，(\mathbf{x}) 是成千上万的参数，中间有很多层。手写展开链式法则会变成巨大的求和，自动微分解决的就是这件事。</p>
+<h3 id="2-4-练习解析"><a href="#2-4-练习解析" class="headerlink" title="2.4 练习解析"></a>2.4 练习解析</h3><ol>
+<li><p><strong>(y=f(x)=x^3-\frac{1}{x}) 在 (x=1) 处的切线</strong><br>先写成幂函数：(f(x)=x^3-x^{-1})。<br>求导：(f’(x)=3x^2 - (-1)x^{-2}=3x^2+\frac{1}{x^2})。<br>在 (x=1)：(f(1)=1-1=0)，(f’(1)=3+1=4)。<br>切线方程：(y-0=4(x-1))，即 (y=4x-4)。<br>画图时把 <code>np.arange</code> 范围内的 (f(x)) 和 (4x-4) 画在一起即可，注意避开 (x=0) 处的极点。</p>
+</li>
+<li><p><strong>(f(\mathbf{x})=3x_1^2+5e^{x_2}) 的梯度</strong><br>对 (x_1)：(3x_1^2) 导数是 (6x_1)，(5e^{x_2}) 当常数导数为 0。<br>对 (x_2)：(3x_1^2) 当常数，(5e^{x_2}) 导数是 (5e^{x_2})。<br>梯度：<br>[<br>\nabla f(\mathbf{x}) =<br>\begin{bmatrix}<br>6x_1\<br>5e^{x_2}<br>\end{bmatrix}<br>]</p>
+</li>
+<li><p><strong>(f(\mathbf{x})=|\mathbf{x}|_2) 的梯度</strong><br>(|\mathbf{x}|_2=\sqrt{x_1^2+\cdots+x_n^2})。对 (x_i) 求偏导：<br>[<br>\frac{\partial}{\partial x_i}\sqrt{\sum_k x_k^2}<br>= \frac{1}{2\sqrt{\sum_k x_k^2}}\cdot 2x_i<br>= \frac{x_i}{|\mathbf{x}|_2}<br>]<br>所以<br>[<br>\nabla |\mathbf{x}|_2 = \frac{\mathbf{x}}{|\mathbf{x}|_2}, \quad \mathbf{x}\neq 0<br>]<br>在 (\mathbf{x}=0) 处范数不可微，梯度不存在。这也是为什么深度学习更常用平方范数 (|\mathbf{x}|^2)，因为它在原点也光滑且梯度简单为 (2\mathbf{x})。</p>
+</li>
+<li><p><strong>(u=f(x,y,z),\ x=x(a,b),\ y=y(a,b),\ z=z(a,b)) 的链式法则</strong><br>[<br>\frac{\partial u}{\partial a} =<br>\frac{\partial f}{\partial x}\frac{\partial x}{\partial a} +<br>\frac{\partial f}{\partial y}\frac{\partial y}{\partial a} +<br>\frac{\partial f}{\partial z}\frac{\partial z}{\partial a}<br>]<br>[<br>\frac{\partial u}{\partial b} =<br>\frac{\partial f}{\partial x}\frac{\partial x}{\partial b} +<br>\frac{\partial f}{\partial y}\frac{\partial y}{\partial b} +<br>\frac{\partial f}{\partial z}\frac{\partial z}{\partial b}<br>]</p>
+</li>
+</ol>
+<hr>
+<h3 id="2-5-自动微分"><a href="#2-5-自动微分" class="headerlink" title="2.5 自动微分"></a>2.5 自动微分</h3><p>深度学习框架通过自动微分（automatic differentiation, AD）计算导数。它既不是数值差分（近似且误差大，参数多时每个参数都要重新算一遍函数），也不是符号求导（表达式可能指数膨胀），而是把计算过程记录成计算图，再对图应用链式法则精确求值。</p>
+<p>计算图包含两类信息：前向传播时记录数据如何通过一系列算子组合成输出；反向传播时按照链式法则从输出往输入依次计算梯度（向量-雅可比积），并把结果填到每个参数的梯度槽中。</p class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_18-57-05.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-57-05.png" class="" title="自动求导">
+<p>计算图:<br class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-08.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-08.png" class="" title="计算图"></p class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-29.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-29.png" class="" title="计算图">
+<img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_18-58-54.png" class="" title="计算图">
+<p>自动微分的两种模式:<br class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_19-00-26.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-00-26.png" class="" title="自动微分的两种模式"></p>
+<h4 id="2-5-1-一个简单的例子"><a href="#2-5-1-一个简单的例子" class="headerlink" title="2.5.1 一个简单的例子"></a>2.5.1 一个简单的例子</h4><p>求标量函数 (y=2\mathbf{x}^\top\mathbf{x}) 关于列向量 (\mathbf{x}) 的梯度。</p>
+<p>由二次型公式，(\nabla<em>{\mathbf{x}}(\mathbf{x}^\top\mathbf{x})=2\mathbf{x})，再乘系数 2 得 (\nabla</em>{\mathbf{x}} y=4\mathbf{x})。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br>x = torch.arange(<span class="hljs-number">4.0</span>)<br><span class="hljs-comment"># 开启梯度追踪，计算图会记录所有依赖 x 的操作</span><br>x.requires_grad_(<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># x.grad 初始为 None，用来存放后续算出的梯度</span><br>x.grad<br></code></pre></td></tr></table></figure>
+<p>计算 (y)：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># dot 计算内积；前面乘2，得到标量</span><br>y = <span class="hljs-number">2</span> * torch.dot(x, x)<br>y<br><span class="hljs-comment"># tensor(28., grad_fn=&lt;MulBackward0&gt;)</span><br></code></pre></td></tr></table></figure>
+<p><code>x=[0,1,2,3]</code>，内积 (0^2+1^2+2^2+3^2=14)，乘 2 得 28。<code>grad_fn</code> 说明 PyTorch 知道这个标量由什么操作产生，可以往回追溯。</p>
+<p>反向传播：(直接调用<code>backword</code>来计算) </p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">y.backward()<br>x.grad<br><span class="hljs-comment"># tensor([ 0.,  4.,  8., 12.])</span><br></code></pre></td></tr></table></figure>
+<p>和 (4\mathbf{x}) 一致。</p>
+<p>换一个函数 (y=\operatorname{sum}(\mathbf{x}))：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 梯度默认是累加的，计算新函数前必须清零，否则会加上旧梯度</span><br>x.grad.zero_() <span class="hljs-comment"># 梯度清零</span><br>y = x.<span class="hljs-built_in">sum</span>()<br>y.backward()<br>x.grad<br><span class="hljs-comment"># tensor([1., 1., 1., 1.])</span><br></code></pre></td></tr></table></figure>
+<p>带 <code>_</code> 的函数有<code>把什么写进去的意思</code></p>
+<p><code>x.grad</code> 为什么要清零：PyTorch 的 <code>backward()</code> 是累加模式，设计目的是方便一个损失由多个子损失组成时多次反传梯度汇总；但如果一次迭代算完不清零，下一次反向传播会往旧值上继续加，参数更新就错了。训练循环里通常写 <code>optimizer.zero_grad()</code> 或 <code>x.grad.zero_()</code>。</p>
+<p><code>requires_grad</code> 是传播的：只要参与运算的某个输入需要梯度，计算结果默认会带上 <code>grad_fn</code>，也要求梯度。如果对常数不需要求导，就不设 <code>requires_grad</code>。</p>
+<h4 id="2-5-2-非标量变量的反向传播"><a href="#2-5-2-非标量变量的反向传播" class="headerlink" title="2.5.2 非标量变量的反向传播"></a>2.5.2 非标量变量的反向传播</h4 class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_19-01-52.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-01-52.png" class="" title="反向积累">
+<img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-02-21.png" class="" title="反向积累" class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_19-02-21.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-02-21.png" class="" title="反向积累">
+<img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-03-05.png" class="" title="反向积累" class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_19-03-05.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-03-05.png" class="" title="反向积累">
+<p>如果 (y) 不是标量而是向量，(\frac{\partial \mathbf{y}}{\partial \mathbf{x}}) 是雅可比矩阵。但 <code>backward()</code> 默认只能对标量调用；对非标量调用时必须传入 <code>gradient</code> 参数，表示“输出端的初始梯度向量 (\mathbf{v})”，实际计算的是雅可比与 (\mathbf{v}) 的乘积（VJP）：</p>
+<p>[<br>\mathbf{v}^\top \frac{\partial \mathbf{y}}{\partial \mathbf{x}}<br>]</p>
+<p>对应到每个输入分量，就是 (\sum_i v_i \frac{\partial y_i}{\partial x_j})。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">x.grad.zero_()<br>y = x * x          <span class="hljs-comment"># 逐元素平方，y 是向量</span><br><span class="hljs-comment"># 等价写法：y.sum().backward()</span><br><span class="hljs-comment"># 传入全 1 的 gradient 向量，相当于对 y 的所有分量先求和再求导</span><br>y.backward(torch.ones(<span class="hljs-built_in">len</span>(x)))<br>x.grad<br><span class="hljs-comment"># tensor([0., 2., 4., 6.])</span><br></code></pre></td></tr></table></figure>
+<p>因为 (\frac{\partial y_i}{\partial x_i}=2x_i)，且只对角线上有非零项，所以传全 1 得到 (2\mathbf{x})。传其他向量 (\mathbf{v}) 会得到 (2\mathbf{x}\odot\mathbf{v})，也就是给每个输出分量加权后回传。在处理多任务损失加权、每类不同权重时，这个机制直接对应。</p>
+<h4 id="2-5-3-分离计算：detach"><a href="#2-5-3-分离计算：detach" class="headerlink" title="2.5.3 分离计算：detach()"></a>2.5.3 分离计算：<code>detach()</code></h4><p>考虑依赖链：先由 (x) 算出 (y)，再由 (y) 和 (x) 一起算出 (z)。如果只想看 (z) 对 (x) 的梯度，但把 (y) 当作常数、不把 (y) 内部对 (x) 的依赖传回去，就用 <code>detach()</code>：</p>
+<blockquote>
+<p>将某些变量移动到计算图之外 </p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">x.grad.zero_()<br>y = x * x<br>u = y.detach()   <span class="hljs-comment"># u 数值等于 y，但脱离计算图，不再追踪梯度</span><br>z = u * x<br>z.<span class="hljs-built_in">sum</span>().backward()<br>x.grad == u<br><span class="hljs-comment"># tensor([True, True, True, True])</span><br></code></pre></td></tr></table></figure>
+<p>此时 (z=\operatorname{const}\cdot x)，对 (x) 的导数是 (\operatorname{const}=u)，不再包含 (y= x^2) 那条路径。<code>detach</code> 相当于把一条反向边剪断，数值不变但反向传播到此为止。</p>
+<p><code>y</code> 本身的计算图仍保留着，所以如果后面再对 <code>y.sum().backward()</code>，仍能算出 (2x)：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">x.grad.zero_()<br>y.<span class="hljs-built_in">sum</span>().backward()<br>x.grad == <span class="hljs-number">2</span> * x<br><span class="hljs-comment"># tensor([True, True, True, True])</span><br></code></pre></td></tr></table></figure>
+<p><code>detach()</code> 在训练中有几类典型用途：</p>
+<ul>
+<li><p>固定目标网络：强化学习、知识蒸馏里目标输出不回传梯度到目标网络。</p>
+</li>
+<li><p>停止梯度截断：某些模块只做前向参考（比如数据增强的统计量），不希望把梯度传过去。</p>
+</li>
+<li><p>把张量转 NumPy 或做日志记录时避免保留计算图，防止内存泄漏。</p>
+</li>
+<li><p>实现手动参数更新或对比 baseline 时剥离梯度。</p>
+</li>
+</ul>
+<p>注意 <code>.detach()</code> 和 <code>torch.no_grad()</code> 不同：<code>.detach()</code> 产生一个不追踪梯度、但和原张量共享数据的张量，作用在具体张量上；<code>with torch.no_grad():</code> 是上下文管理器，块内所有操作都不构建计算图、不记录梯度，常用于验证/推理阶段、手动参数更新步骤和计算评估指标。</p>
+<h4 id="2-5-4-Python控制流的梯度计算"><a href="#2-5-4-Python控制流的梯度计算" class="headerlink" title="2.5.4 Python控制流的梯度计算"></a>2.5.4 Python控制流的梯度计算</h4><p>自动微分的计算图是动态构建的。函数里有 <code>while</code>、<code>if</code>、Python 循环时，前向执行一遍会根据输入走特定分支，只把实际走过的路径记录成计算图。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">f</span>(<span class="hljs-params">a</span>):<br>    b = a * <span class="hljs-number">2</span><br>    <span class="hljs-keyword">while</span> b.norm() &lt; <span class="hljs-number">1000</span>:<br>        b = b * <span class="hljs-number">2</span><br>    <span class="hljs-keyword">if</span> b.<span class="hljs-built_in">sum</span>() &gt; <span class="hljs-number">0</span>:<br>        c = b<br>    <span class="hljs-keyword">else</span>:<br>        c = <span class="hljs-number">100</span> * b<br>    <span class="hljs-keyword">return</span> c<br><br>a = torch.randn(size=(), requires_grad=<span class="hljs-literal">True</span>)<br>d = f(a)<br>d.backward()<br></code></pre></td></tr></table></figure>
+<p>对任意输入 (a)，在进入循环时，循环次数由 (a) 的值决定（固定在一个常数次），之后 (b) 是 (a) 的常数倍；<code>if</code> 也由数值决定选一支。所以最终 (f(a)=k\cdot a)，其中 (k) 是取决于 (a) 的正常数。局部上它是线性函数，导数就是常数斜率 (k=d/a)。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">a.grad == d / a<br><span class="hljs-comment"># tensor(True)</span><br></code></pre></td></tr></table></figure>
+<p>这个例子说明动态图可以处理任意控制流：条件分支不需要提前编译，每一步按实际 Python 执行记录即可。不过要注意，控制流本身不可导（阶跃变化处不连续或不可微），框架求的是“实际执行路径上”的局部导数，而不是把分支条件本身当作光滑函数求导。如果输入的微小变化会改变分支走向，那么在该点经典导数可能不存在，AD 给出的是当前路径的次梯度/分段线性近似。</p>
+<h3 id="2-5-练习解析"><a href="#2-5-练习解析" class="headerlink" title="2.5 练习解析"></a>2.5 练习解析</h3><ol>
+<li><p><strong>为什么计算二阶导数比一阶导数开销更大？</strong><br>一阶反向传播只需要保留前向计算图和必要的中间激活（或者重计算），代价与前向大致同阶。二阶导数需要求导数的导数，等价于对反向传播过程再建一层计算图（或同时做前向和反向的混合模式）。每次 Hessian-向量积通常需要对一阶梯度再次做自动微分，涉及存储两次图、计算两次反向，代价和内存都显著上升。参数维度为 (n) 时 Hessian 矩阵有 (n^2) 个元素，对现代神经网络参数量（百万到千亿级）完全无法显式存储和计算，所以二阶方法在深度学习中通常只用于小规模、近似方法（如 K-FAC、自然梯度近似、L-BFGS、SAM 等）。</p>
+</li>
+<li><p><strong>运行反向传播后立即再次运行会怎样？</strong><br>PyTorch 默认在一次 <code>backward()</code> 后释放计算图以节省内存。如果立刻再次 <code>backward()</code>，会报类似 <code>RuntimeError: Trying to backward through the graph a second time...</code> 的错误。如果第一次调用时传了 <code>retain_graph=True</code>，图会保留，第二次可以运行，但 <code>x.grad</code> 会累加（变成原来的两倍），除非先清零。所以“多损失分别反传”时要保留图并管理好清零。</p>
+</li>
+<li><p><strong>控制流例子把 (a) 改为随机向量或矩阵会怎样？</strong><br>函数里 <code>b.norm()</code> 和 <code>b.sum() &gt; 0</code> 都能对张量求范数/求和，循环和条件仍能成立。但如果最终 <code>d</code> 不是标量而是向量或矩阵，直接 <code>d.backward()</code> 会报错，需要改成 <code>d.sum().backward()</code> 或传入权重梯度。另外 <code>a.grad == d / a</code> 要求逐元素成立，前提是 <code>a</code> 中没有 0 元素，否则 <code>d/a</code> 会出现 <code>inf</code> 或 <code>nan</code> 且比较结果不精确；矩阵情况下因为缩放因子 (k) 是标量，只要非零元素成立。更一般地，此时函数是 (d = k(a) \odot a) 形式但 (k) 依赖整体范数/和，若循环次数在 (a) 的扰动下不变，则每项缩放倍数可能不同分支？不，这里只乘标量 2，所以整张量每个元素乘同一个标量次数，仍是全局常数倍；梯度仍是与 (a) 形状相同的对应元素缩放，且结果等于 (d/a)。</p>
+</li>
+<li><p><strong>重设控制流梯度例子</strong><br>例如分段二次函数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">g</span>(<span class="hljs-params">a</span>):<br>    b = a * a<br>    <span class="hljs-keyword">if</span> b.<span class="hljs-built_in">sum</span>() &gt; <span class="hljs-number">10</span>:<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">2</span> * b<br>    <span class="hljs-keyword">else</span>:<br>        <span class="hljs-keyword">return</span> b + <span class="hljs-number">1</span><br></code></pre></td></tr></table></figure>
+<p>对单个标量 (a&gt;0) 时：若 (a^2&gt;10)，(g=2a^2)，导数 (4a)；否则 (g=a^2+1)，导数 (2a)。用 <code>autograd</code> 可以对多组输入验证：不跨分界点时梯度符合对应公式；接近分界点处若输入值正好在阈值，会按实际分支返回局部导数。也可以通过 <code>a.grad / a</code> 观察斜率随分支变化。这体现了动态图只对实际路径求导。</p>
+</li>
+<li><p><strong>(f(x)=\sin(x)) 不用 (\cos(x)) 画导数</strong><br>用数值差分：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br>x = np.arange(-<span class="hljs-number">5</span>, <span class="hljs-number">5</span>, <span class="hljs-number">0.1</span>)<br>f = np.sin(x)<br>h = <span class="hljs-number">1e-4</span><br><span class="hljs-comment"># 中心差分近似导数</span><br>df = (np.sin(x + h) - np.sin(x - h)) / (<span class="hljs-number">2</span> * h)<br>plot(x, [f, df], <span class="hljs-string">&#x27;x&#x27;</span>, <span class="hljs-string">&#x27;f(x)&#x27;</span>, legend=[<span class="hljs-string">&#x27;f(x)&#x27;</span>, <span class="hljs-string">&#x27;derivative&#x27;</span>])<br></code></pre></td></tr></table></figure>
+<p>也可以用前向差分 <code>(np.sin(x + h) - np.sin(x)) / h</code>，中心差分精度更高（截断误差 (O(h^2)) 而不是 (O(h))），但要多算一次函数值。画出来会看到导数曲线和余弦曲线重合。</p>
+</li>
+</ol>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>数值差分只是近似，且 (h) 太小会因浮点抵消误差反而变差；自动微分给出的是机器精度级别的精确解析导数（对具体算子按规则计算），两者用途不同。</p>
+</li>
+<li><p>偏导是固定其他变量只动一个；梯度把全部偏导拼成向量。几何上梯度指向函数增长最快方向，负梯度指向下降最快方向。</p>
+</li>
+<li><p>梯度的布局约定必须统一：教材 2.4.3 和 PyTorch 标量对向量梯度通常返回与输入同形的列向量；前面课件用的是行向量分子布局。写公式时先看是行还是列，否则转置和链式矩阵乘法都会出错。</p>
+</li>
+<li><p>标量对向量求导得到向量，向量对向量求导得到矩阵，矩阵对矩阵可能得到高阶张量。只有输出是标量时才能直接 <code>backward()</code> 不传参数；非标量输出要么先 <code>sum()</code> 或 <code>mean()</code> 归约成标量，要么显式传 <code>gradient</code> 参数做加权 VJP。</p>
+</li>
+<li><p><code>requires_grad=True</code> 只对浮点类型张量有效，整数张量不能求导。中间结果默认有 <code>grad_fn</code>，但非叶子张量的 <code>.grad</code> 默认不保存，需要检查或保留时用 <code>retain_grad()</code>。</p>
+</li>
+<li><p>梯度是累加的。每次新的反向传播前要清零。<code>x.grad = None</code> 和 <code>x.grad.zero_()</code> 都能清，但优化器/参数很多时注意释放或置零的内存行为；推理时记得 <code>torch.no_grad()</code> 或 <code>detach()</code>，否则无谓地构建计算图会占显存。</p>
+</li>
+<li><p><code>detach()</code> 切断反向传播但共享底层数据存储；修改 detach 出来的张量可能影响原张量（尽管默认语义在读数据时不会追踪梯度）。需要完全独立副本用 <code>.detach().clone()</code>。</p>
+</li>
+<li><p>控制流（if/while/循环）下自动微分追踪实际执行路径。条件判断本身不可导；如果输入微小扰动会切换分支，该点可能不可微，自动微分只给当前路径的局部导数。训练中避免用依赖参数且不连续跳变的硬条件来选择重要操作，除非有对应的平滑近似或梯度估计方法。</p>
+</li>
+<li><p><code>y.backward()</code> 后释放计算图默认行为，如果想多次反传必须 <code>retain_graph=True</code> 并手动清零梯度；长期保留无用计算图会导致显存泄漏。</p>
+</li>
+</ul>
+<h1 id="课件附件"><a href="#课件附件" class="headerlink" title="课件附件"></a>课件附件</h1 class='item-img' data-src='/2026/12/18/d2l-5/Snipaste_2026-12-18_19-04-31.png'><img src="/2026/12/18/d2l-5/Snipaste_2026-12-18_19-04-31.png" class="" title="复杂度">
+<p>深度学习吃GPU资源的主要原因就是要积累下梯度</p>
+<h1 id="答疑"><a href="#答疑" class="headerlink" title="答疑"></a>答疑</h1><h2 id="问题17：隐式构造和显式构造看起来为啥差不多"><a href="#问题17：隐式构造和显式构造看起来为啥差不多" class="headerlink" title="问题17：隐式构造和显式构造看起来为啥差不多"></a>问题17：隐式构造和显式构造看起来为啥差不多</h2><p>显式构造：<strong>先完整建好整张计算图</strong>（提前定义好运算节点、依赖关系）；隐式构造：<strong>运行代码的时候，边执行边动态生成计算图</strong>。<br>输入输出表达式写出来形式经常一样，所以看着差别不大；本质区别是图的构建时机，静态图（显式）先搭图再跑，动态图（隐式）随执行构建。</p>
+<h2 id="问题18：需要正向和反向都要算一遍吗？"><a href="#问题18：需要正向和反向都要算一遍吗？" class="headerlink" title="问题18：需要正向和反向都要算一遍吗？"></a>问题18：需要正向和反向都要算一遍吗？</h2><p>训练时一般都要：</p>
+<ul>
+<li><p><strong>正向（前向传播）</strong>：计算输出、损失，同时保存反向需要的中间值；</p>
+</li>
+<li><p><strong>反向（反向传播）</strong>：链式法则回传，计算参数梯度。<br>推理阶段只跑正向，不需要反向。</p>
+</li>
+</ul>
+<h2 id="问题19：为什么-PyTorch-会默认累积梯度"><a href="#问题19：为什么-PyTorch-会默认累积梯度" class="headerlink" title="问题19：为什么 PyTorch 会默认累积梯度"></a>问题19：为什么 PyTorch 会默认累积梯度</h2><p>设计初衷：支持<strong>梯度累积（多 batch 累加梯度再更新一次参数）、RNN 序列多次回传</strong>等场景。<br>如果不清零，多次 <code>backward()</code> 的梯度会不断加在一起；所以训练循环里一般要 <code>optimizer.zero_grad()</code> 手动清零。</p>
+<h2 id="问题20：为什么是-0-2-4-6？-x-2-对-x-求导"><a href="#问题20：为什么是-0-2-4-6？-x-2-对-x-求导" class="headerlink" title="问题20：为什么是 0 2 4 6？$x^2$ 对 $x$ 求导"></a>问题20：为什么是 0 2 4 6？$x^2$ 对 $x$ 求导</h2><p>$f(x)=x^2$，导数 $f’(x)=2x$。<br>如果取 $(x=0,1,2,3)$，算出导数就是 $(0,2,4,6)$，和这个序列对应上。</p>
+<h2 id="问题21"><a href="#问题21" class="headerlink" title="问题21"></a>问题21</h2><p>深度学习优化目标是<strong>一个标量损失</strong>（用来做最小化）；数学上框架内部其实可以做向量/矩阵对张量的求导（雅可比），但参数更新需要标量梯度流。<br>不是说向量一定不能求导：<code>backward(v)</code> 可以传入权重向量。常规做法一般会把向量、矩阵 loss 聚合为标量（sum、mean）再反向。</p>
+<h2 id="问题22"><a href="#问题22" class="headerlink" title="问题22"></a>问题22</h2><p>MXNet 脱离 Gluon 高层封装，符号式 <code>sym</code> 本身就支持自动微分：<code>sym.grad()</code> 对符号表达式求梯度；另外老版也可以用 <code>autograd</code> 模块（<code>mx.autograd.record</code>）追踪计算，拿到梯度。核心就是符号求导 + 自动求导记录上下文两条路线。</p>
+<h2 id="问题23"><a href="#问题23" class="headerlink" title="问题23"></a>问题23</h2><p>这个要看老师的授课安排；从知识点对应来说，这套求导理论本身就是为 PyTorch <code>backward()</code> 做铺垫，大概率会给简短代码示例演示。</p>
+<h2 id="问题24"><a href="#问题24" class="headerlink" title="问题24"></a>问题24</h2><p>是的。多个 loss 分别调用 <code>.backward()</code>，默认就是梯度累加。如果不想累加，就要在两次之间 <code>zero_grad</code>；想要合并梯度一起更新，就依次反向、最后一步优化。</p>
+<h2 id="问题25"><a href="#问题25" class="headerlink" title="问题25"></a>问题25</h2><p><code>.grad</code> 不会自动计算。前向只保存计算图和中间结果；只有执行 <code>backward()</code>，框架才沿着计算图反向跑链式法则、算出参数梯度，写入 <code>.grad</code> 属性。不调用 backward，<code>.grad</code> 是空或者 <code>None</code>。</p>
+<h2 id="问题26"><a href="#问题26" class="headerlink" title="问题26"></a>问题26</h2><p>计算图是<strong>有向无环图（DAG）</strong>，不一定是树。树是每个节点只有一个父节点；但计算图允许一个节点被多个分支复用（共享子表达式、权重共享），这时就是 DAG 而不是树。<br>正常前向计算图一般不允许环（循环依赖会无限递归）；RNN 看似有循环，框架内部一般是展开成无环图再求导。</p>
+<h2 id="问题27"><a href="#问题27" class="headerlink" title="问题27"></a>问题27</h2><p>可以。PyTorch、MXNet 底层支持张量对张量求导。<br><code>tensor.backward(grad_tensors)</code> 传入对应权重向量，就能实现向量值函数的雅可比向量积；只是训练时最常用的是标量 loss 反向。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-6/">← Next 概率论</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-4/">线性代数 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E5%AF%BC%E6%95%B0%E5%92%8C%E5%BE%AE%E5%88%86"><span class="toc-number">1.</span> <span class="toc-text">2.4 导数和微分</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%BC%E6%95%B0%E7%9A%84%E5%AE%9A%E4%B9%89%E4%B8%8E%E6%95%B0%E5%80%BC%E6%B1%82%E5%AF%BC"><span class="toc-number">1.1.</span> <span class="toc-text">导数的定义与数值求导</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%BC%E6%95%B0%E8%AE%B0%E5%8F%B7%E4%B8%8E%E5%9F%BA%E6%9C%AC%E6%B1%82%E5%AF%BC%E6%B3%95%E5%88%99"><span class="toc-number">1.2.</span> <span class="toc-text">导数记号与基本求导法则</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-2-%E5%81%8F%E5%AF%BC%E6%95%B0"><span class="toc-number">2.</span> <span class="toc-text">2.4.2 偏导数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-3-%E6%A2%AF%E5%BA%A6"><span class="toc-number">3.</span> <span class="toc-text">2.4.3 梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-4-%E9%93%BE%E5%BC%8F%E6%B3%95%E5%88%99"><span class="toc-number">4.</span> <span class="toc-text">2.4.4 链式法则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90"><span class="toc-number">5.</span> <span class="toc-text">2.4 练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E8%87%AA%E5%8A%A8%E5%BE%AE%E5%88%86"><span class="toc-number">6.</span> <span class="toc-text">2.5 自动微分</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#2-5-1-%E4%B8%80%E4%B8%AA%E7%AE%80%E5%8D%95%E7%9A%84%E4%BE%8B%E5%AD%90"><span class="toc-number">6.1.</span> <span class="toc-text">2.5.1 一个简单的例子</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-5-2-%E9%9D%9E%E6%A0%87%E9%87%8F%E5%8F%98%E9%87%8F%E7%9A%84%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD"><span class="toc-number">6.2.</span> <span class="toc-text">2.5.2 非标量变量的反向传播</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-5-3-%E5%88%86%E7%A6%BB%E8%AE%A1%E7%AE%97%EF%BC%9Adetach"><span class="toc-number">6.3.</span> <span class="toc-text">2.5.3 分离计算：detach()</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-5-4-Python%E6%8E%A7%E5%88%B6%E6%B5%81%E7%9A%84%E6%A2%AF%E5%BA%A6%E8%AE%A1%E7%AE%97"><span class="toc-number">6.4.</span> <span class="toc-text">2.5.4 Python控制流的梯度计算</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90"><span class="toc-number">7.</span> <span class="toc-text">2.5 练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E9%99%84%E4%BB%B6"><span class="toc-number">9.</span> <span class="toc-text">课件附件</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AD%94%E7%96%91"><span class="toc-number">10.</span> <span class="toc-text">答疑</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9817%EF%BC%9A%E9%9A%90%E5%BC%8F%E6%9E%84%E9%80%A0%E5%92%8C%E6%98%BE%E5%BC%8F%E6%9E%84%E9%80%A0%E7%9C%8B%E8%B5%B7%E6%9D%A5%E4%B8%BA%E5%95%A5%E5%B7%AE%E4%B8%8D%E5%A4%9A"><span class="toc-number">10.1.</span> <span class="toc-text">问题17：隐式构造和显式构造看起来为啥差不多</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9818%EF%BC%9A%E9%9C%80%E8%A6%81%E6%AD%A3%E5%90%91%E5%92%8C%E5%8F%8D%E5%90%91%E9%83%BD%E8%A6%81%E7%AE%97%E4%B8%80%E9%81%8D%E5%90%97%EF%BC%9F"><span class="toc-number">10.2.</span> <span class="toc-text">问题18：需要正向和反向都要算一遍吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9819%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-PyTorch-%E4%BC%9A%E9%BB%98%E8%AE%A4%E7%B4%AF%E7%A7%AF%E6%A2%AF%E5%BA%A6"><span class="toc-number">10.3.</span> <span class="toc-text">问题19：为什么 PyTorch 会默认累积梯度</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9820%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF-0-2-4-6%EF%BC%9F-x-2-%E5%AF%B9-x-%E6%B1%82%E5%AF%BC"><span class="toc-number">10.4.</span> <span class="toc-text">问题20：为什么是 0 2 4 6？$x^2$ 对 $x$ 求导</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9821"><span class="toc-number">10.5.</span> <span class="toc-text">问题21</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9822"><span class="toc-number">10.6.</span> <span class="toc-text">问题22</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9823"><span class="toc-number">10.7.</span> <span class="toc-text">问题23</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9824"><span class="toc-number">10.8.</span> <span class="toc-text">问题24</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9825"><span class="toc-number">10.9.</span> <span class="toc-text">问题25</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9826"><span class="toc-number">10.10.</span> <span class="toc-text">问题26</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9827"><span class="toc-number">10.11.</span> <span class="toc-text">问题27</span></a></li></ol></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

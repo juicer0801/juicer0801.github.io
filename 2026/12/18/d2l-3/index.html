@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>数据预处理 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="为什么需要预处理真实数据通常不是整理好的张量，而是 CSV、表格、数据库导出的混合类型数据，里面可能有缺失值、字符串类别、单位不一致等。深度学习模型只能接收数值张量，所以第一步是把原始表格整理成纯数值、无缺失、形状固定的张量。 Python 里常用 pandas 做表格预处理，再把结果转成框架张量。pandas 负责读取、筛选、填充、编码，张量框架负责后续计算。 读取数据集代码先手动创建一个很小的">
+<meta property="og:type" content="article">
+<meta property="og:title" content="数据预处理">
+<meta property="og:url" content="http://example.com/2026/12/18/d2l-3/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="为什么需要预处理真实数据通常不是整理好的张量，而是 CSV、表格、数据库导出的混合类型数据，里面可能有缺失值、字符串类别、单位不一致等。深度学习模型只能接收数值张量，所以第一步是把原始表格整理成纯数值、无缺失、形状固定的张量。 Python 里常用 pandas 做表格预处理，再把结果转成框架张量。pandas 负责读取、筛选、填充、编码，张量框架负责后续计算。 读取数据集代码先手动创建一个很小的">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-18T04:31:43.000Z">
+<meta property="article:modified_time" content="2026-12-18T12:45:17.839Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="动手学系列，note">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/18/d2l-3/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>数据预处理</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:43.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T12:45:17.839Z" id="updated"> 2026-12-18</time></div></span><br><span>Word Count: <div class="control">1.8k</div></span><br><span>Read Time: <div class="control">6 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><h3 id="为什么需要预处理"><a href="#为什么需要预处理" class="headerlink" title="为什么需要预处理"></a>为什么需要预处理</h3><p>真实数据通常不是整理好的张量，而是 CSV、表格、数据库导出的混合类型数据，里面可能有缺失值、字符串类别、单位不一致等。深度学习模型只能接收数值张量，所以第一步是把原始表格整理成纯数值、无缺失、形状固定的张量。</p>
+<p>Python 里常用 pandas 做表格预处理，再把结果转成框架张量。pandas 负责读取、筛选、填充、编码，张量框架负责后续计算。</p>
+<h3 id="读取数据集"><a href="#读取数据集" class="headerlink" title="读取数据集"></a>读取数据集</h3><p>代码先手动创建一个很小的 CSV 文件：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">os.makedirs(os.path.join(<span class="hljs-string">&#x27;..&#x27;</span>, <span class="hljs-string">&#x27;data&#x27;</span>), exist_ok=<span class="hljs-literal">True</span>)<br>data_file = os.path.join(<span class="hljs-string">&#x27;..&#x27;</span>, <span class="hljs-string">&#x27;data&#x27;</span>, <span class="hljs-string">&#x27;house_tiny.csv&#x27;</span>)<br><span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(data_file, <span class="hljs-string">&#x27;w&#x27;</span>) <span class="hljs-keyword">as</span> f:<br>    f.write(<span class="hljs-string">&#x27;NumRooms,Alley,Price\n&#x27;</span>)<br>    f.write(<span class="hljs-string">&#x27;NA,Pave,127500\n&#x27;</span>)<br>    f.write(<span class="hljs-string">&#x27;2,NA,106000\n&#x27;</span>)<br>    f.write(<span class="hljs-string">&#x27;4,NA,178100\n&#x27;</span>)<br>    f.write(<span class="hljs-string">&#x27;NA,NA,140000\n&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>os.makedirs(..., exist_ok=True)</code> 创建目录，目录已存在也不报错。</p>
+</li>
+<li><p><code>os.path.join</code> 拼路径，避免手写斜杠。</p>
+</li>
+<li><p>第一行是列名：<code>NumRooms</code> 房间数，<code>Alley</code> 巷子类型，<code>Price</code> 房价。</p>
+</li>
+<li><p>后面四行是四个样本。</p>
+</li>
+<li><p><code>NA</code> 表示缺失值。CSV 里写字符串 <code>NA</code>，pandas 读取时默认会识别成 <code>NaN</code>。</p>
+</li>
+</ul>
+<p>读取：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> pandas <span class="hljs-keyword">as</span> pd<br>data = pd.read_csv(data_file)<br><span class="hljs-built_in">print</span>(data)<br></code></pre></td></tr></table></figure>
+<p><code>pd.read_csv</code>可以读取csv文件</p>
+<p>得到四行三列的表格。<code>NumRooms</code> 因为有一个缺失，整列被读成浮点数，缺失位置显示 <code>NaN</code>；<code>Alley</code> 是字符串列，其中三行缺失；<code>Price</code> 是数值列，没有缺失。</p>
+<h3 id="处理缺失值"><a href="#处理缺失值" class="headerlink" title="处理缺失值"></a>处理缺失值</h3><p>常见办法有两类：</p>
+<ul>
+<li><p>删除法：直接删掉含缺失值的行或列。（当然有时候直接删除行或列很不理智）</p>
+</li>
+<li><p>插值法：用某个替代值填补缺失。</p>
+</li>
+</ul>
+<p>这里用插值法。先把前两列当输入特征 <code>inputs</code>，最后一列当标签 <code>outputs</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">inputs, outputs = data.iloc[:, <span class="hljs-number">0</span>:<span class="hljs-number">2</span>], data.iloc[:, <span class="hljs-number">2</span>]<br></code></pre></td></tr></table></figure>
+<p><code>iloc</code> 是按位置索引。<code>[:, 0:2]</code> 表示所有行、第 0 列到第 1 列（左闭右开，不含第 2 列），所以取到 <code>NumRooms</code> 和 <code>Alley</code>。<code>data.iloc[:, 2]</code> 取第 2 列，即 <code>Price</code>，是一维 Series。</p>
+<p>然后填数值缺失：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">inputs = inputs.fillna(inputs.mean())<br></code></pre></td></tr></table></figure>
+<p><code>inputs.mean()</code> 计算每一列的均值，但 pandas 默认只对数值列计算，字符串列会被忽略。这里只有 <code>NumRooms</code> 是数值列，它的非缺失值是 2 和 4，均值是 3。因此两个 <code>NaN</code> 被填成 3。</p>
+<p><code>Alley</code> 是字符串列，没有均值，<code>fillna</code> 对它不起作用，所以打印时它仍然是 <code>NaN</code>。这一步只解决了数值列缺失，类别列还没处理。</p>
+<h3 id="类别变量转独热编码"><a href="#类别变量转独热编码" class="headerlink" title="类别变量转独热编码"></a>类别变量转独热编码</h3><p>然而有时候csv里面存的不是数值，而是一些类别或者离散值，这时候怎么处理呢？</p>
+<ul>
+<li>拆开即可，一列：是这个类吗? 0/1 , 又一列是这个类吗？ 0/1，即使是NaN 也可以看成一种类。</li>
+</ul>
+<p><code>Alley</code> 列只有两类值：<code>Pave</code> 和缺失。把缺失也当成一种类别，用独热编码展开：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">inputs = pd.get_dummies(inputs, dummy_na=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<p><code>get_dummies</code> 会把类别列拆成多列 0/1 指示变量。<code>dummy_na=True</code> 表示把 <code>NaN</code> 也单独作为一类。于是 <code>Alley</code> 变成两列：</p>
+<ul>
+<li><p><code>Alley_Pave</code>：原来等于 <code>Pave</code> 时为 1，否则 0；</p>
+</li>
+<li><p><code>Alley_nan</code>：原来是缺失时为 1，否则 0。</p>
+</li>
+</ul>
+<p>数值列 <code>NumRooms</code> 不拆，保持不变。结果三列：<code>NumRooms</code>、<code>Alley_Pave</code>、<code>Alley_nan</code>。</p>
+<p>第一行原本 <code>Alley=Pave</code>，编码为 <code>Alley_Pave=1, Alley_nan=0</code>；其余三行缺失，编码为 <code>0, 1</code>。两列不会同时为 1，也不会同时为 0（在本数据里，因为只有两种可能类别）。</p>
+<h3 id="转换为张量格式"><a href="#转换为张量格式" class="headerlink" title="转换为张量格式"></a>转换为张量格式</h3><p>现在所有列都是数值，可以转成张量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> mxnet <span class="hljs-keyword">import</span> np<br>X, y = np.array(inputs.to_numpy(dtype=<span class="hljs-built_in">float</span>)), np.array(outputs.to_numpy(dtype=<span class="hljs-built_in">float</span>))<br></code></pre></td></tr></table></figure>
+<p><code>inputs.to_numpy(dtype=float)</code> 把 DataFrame 转成 NumPy 浮点数组；<code>outputs.to_numpy(dtype=float)</code> 把标签转成浮点数组；再包成框架张量。</p>
+<p>结果：</p>
+<ul>
+<li><p><code>X</code> 形状 ((4,3))，四行对应四个样本，三列对应 <code>NumRooms</code>、<code>Alley_Pave</code>、<code>Alley_nan</code>。</p>
+</li>
+<li><p><code>y</code> 形状 ((4,))，四个房价。</p>
+</li>
+</ul>
+<p>之后就可以用前面讲过的张量操作，比如切片、广播、矩阵运算。训练时通常就是输入 <code>X</code>、标签 <code>y</code> 配对送进模型。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p><code>NA</code> 能变成 <code>NaN</code> 是 <code>read_csv</code> 的默认缺失值识别规则在起作用；如果原始文件用别的标记表示缺失，要显式指定参数，不能假设都能自动识别。</p>
+</li>
+<li><p><code>fillna(inputs.mean())</code> 只填数值列。字符串列的缺失不会被均值填掉，因为均值对字符串无定义；要单独用众数、固定类别或 <code>get_dummies(dummy_na=True)</code> 等方式处理。</p>
+</li>
+<li><p><code>iloc</code> 按位置取，<code>loc</code> 按标签取。<code>0:2</code> 是左闭右开，取 0、1 两列，不取第 2 列。写多了容易在 <code>loc</code> 上犯左闭右闭或包含终点的错误，两者规则不同。</p>
+</li>
+<li><p>均值填充用到了整列数据。真实项目里，如果后面要划分训练/验证/测试集，均值应只在训练集上算，再用训练集的均值去填验证集、测试集。直接全量算均值会把验证/测试信息漏进训练，造成数据泄漏。这里只是演示小数据集，没划分，所以直接用全表。</p>
+</li>
+<li><p><code>get_dummies</code> 会为每个类别生成一列。类别很多时列数会暴涨；如果保留全部类别列，可能出现多重共线性，线性模型里常加 <code>drop_first=True</code> 去掉一列作基准。神经网络里通常不一定必须去，但要知道维度会变大。</p>
+</li>
+<li><p><code>dummy_na=True</code> 才会给 <code>NaN</code> 单独生成 <code>Alley_nan</code> 列。不写这个参数时，缺失位置会变成所有类别列全 0，模型能区分但语义不同：全 0 表示既不是 <code>Pave</code> 也不是其他已知类别，还是不单独标明缺失，要看任务需要。</p>
+</li>
+<li><p>转张量时显式指定 <code>dtype=float</code>。pandas 里可能出现整数列和浮点列混在一起，或者布尔列，直接转换可能得到不一致类型；模型参数通常是浮点，输入也统一成浮点更稳。</p>
+</li>
+<li><p>转换后张量不再共享 pandas 或 NumPy 的内存。后续改张量不会改原 DataFrame，反过来改 DataFrame 也不会影响已经生成的张量。</p>
+</li>
+<li><p>这里只演示了最基础的缺失值、类别编码。实际数据还要检查异常值、重复行、单位、训练/验证划分和标准化，这些后面章节或实际项目里再处理。</p>
+</li>
+<li><p>深度学习里一般是用 float32</p>
+</li>
+</ul>
+<h1 id="答疑环节"><a href="#答疑环节" class="headerlink" title="答疑环节"></a>答疑环节</h1><ol>
+<li>reshape 和 view</li>
+</ol>
+<blockquote>
+<p>前置知识：浅拷贝与视图，如果你看过我的《流畅的python2》的笔记，相信你可以一眼定真，这两的函数都是通过视图操作数据，本质操作都是内存地址里一个数据。有疑问就跳转，这里不做多的解释了。</p>
+</blockquote>
+<ol>
+<li><p>学习Numpy</p>
+</li>
+<li><p>shape属性可以快速获取维度</p>
+</li>
+<li><p>torch与Numpy的区别</p>
+</li>
+<li><p>tensor与array的区别  -  本质上没什么区别，一个数学，一个计算机。</p>
+</li>
+<li><p>我之前就提示过要改变思维，高维张量的思维转变</p>
+</li>
+<li><p>python的自动垃圾回收装置，引用归0时自动释放，详见《流畅的python2》的笔记</p>
+</li>
+<li><p>替代Numpy的</p>
+</li>
+</ol>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-4/">← Next 线性代数</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-2/">基本数据操作 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E9%A2%84%E5%A4%84%E7%90%86"><span class="toc-number">1.</span> <span class="toc-text">为什么需要预处理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">2.</span> <span class="toc-text">读取数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%84%E7%90%86%E7%BC%BA%E5%A4%B1%E5%80%BC"><span class="toc-number">3.</span> <span class="toc-text">处理缺失值</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B1%BB%E5%88%AB%E5%8F%98%E9%87%8F%E8%BD%AC%E7%8B%AC%E7%83%AD%E7%BC%96%E7%A0%81"><span class="toc-number">4.</span> <span class="toc-text">类别变量转独热编码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AC%E6%8D%A2%E4%B8%BA%E5%BC%A0%E9%87%8F%E6%A0%BC%E5%BC%8F"><span class="toc-number">5.</span> <span class="toc-text">转换为张量格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">6.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AD%94%E7%96%91%E7%8E%AF%E8%8A%82"><span class="toc-number">7.</span> <span class="toc-text">答疑环节</span></a></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

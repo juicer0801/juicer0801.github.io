@@ -1,0 +1,770 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>线性代数 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="标量标量是只有一个数值的量。数学上用普通小写字母表示，比如 (x)、(y)、(a)。(x\in\mathbb{R}) 表示 (x) 是一个实数标量，(\in) 是“属于”的意思。(x,y\in{0,1}) 表示它们只能取 0 或 1。 华氏度转摄氏度的例子： [c&#x3D;\frac{5}{9}(f-32)] 其中 (f)、(c)、(5&#x2F;9)、(32) 都是标量。变量只是表示未知标量值的符号，运算规则就是">
+<meta property="og:type" content="article">
+<meta property="og:title" content="线性代数">
+<meta property="og:url" content="http://example.com/2026/12/18/d2l-4/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="标量标量是只有一个数值的量。数学上用普通小写字母表示，比如 (x)、(y)、(a)。(x\in\mathbb{R}) 表示 (x) 是一个实数标量，(\in) 是“属于”的意思。(x,y\in{0,1}) 表示它们只能取 0 或 1。 华氏度转摄氏度的例子： [c&#x3D;\frac{5}{9}(f-32)] 其中 (f)、(c)、(5&#x2F;9)、(32) 都是标量。变量只是表示未知标量值的符号，运算规则就是">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-49-19.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-50-12.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-50-12.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-51-38.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-52-32.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-53-10.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-53-31.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-29.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-57.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_16-02-30.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_16-03-00.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_16-03-00.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_17-17-21.png">
+<meta property="article:published_time" content="2026-12-18T04:31:45.000Z">
+<meta property="article:modified_time" content="2026-12-18T12:45:29.431Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="动手学系列，note">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-4/Snipaste_2026-12-18_15-49-19.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-4/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: 'confirm'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>线性代数</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:45.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T12:45:29.431Z" id="updated"> 2026-12-18</time></div></span><br><span>Word Count: <div class="control">10.8k</div></span><br><span>Read Time: <div class="control">43 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><h3 id="标量"><a href="#标量" class="headerlink" title="标量"></a>标量</h3><p>标量是只有一个数值的量。数学上用普通小写字母表示，比如 (x)、(y)、(a)。(x\in\mathbb{R}) 表示 (x) 是一个实数标量，(\in) 是“属于”的意思。(x,y\in{0,1}) 表示它们只能取 0 或 1。</p>
+<p>华氏度转摄氏度的例子：</p>
+<p>[<br>c=\frac{5}{9}(f-32)<br>]</p>
+<p>其中 (f)、(c)、(5/9)、(32) 都是标量。变量只是表示未知标量值的符号，运算规则就是普通实数运算。</p>
+<p>代码里标量用只有一个元素的张量表示：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> mxnet <span class="hljs-keyword">import</span> np, npx<br>npx.set_np()<br><br>x = np.array(<span class="hljs-number">3.0</span>)<br>y = np.array(<span class="hljs-number">2.0</span>)<br><br>x + y, x * y, x / y, x ** y<br></code></pre></td></tr></table></figure>
+<p>结果是 <code>array(5.)</code>、<code>array(6.)</code>、<code>array(1.5)</code>、<code>array(9.)</code>。注意它们仍然是 0 维张量，不是 Python 的普通 <code>float</code>。形状是 <code>()</code>，但可以参与加减乘除和幂运算，行为接近标量。</p>
+<h3 id="向量"><a href="#向量" class="headerlink" title="向量"></a>向量</h3><p>向量是一组标量值组成的有序列表。每个标量叫元素或分量。数学上常用粗体小写字母，比如 (\mathbf{x})、(\mathbf{y})。向量可以用来表示一个样本的特征，比如收入、工作年限、违约次数组成的列表。</p class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-49-19.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-49-19.png" class="" title="标量">
+<img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-50-12.png" class="" title="向量" class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-50-12.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-50-12.png" class="" title="向量">
+<img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-51-38.png" class="" title="向量点积与正交">
+<p>代码里用一维张量表示向量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">x = np.arange(<span class="hljs-number">4</span>)<br>x<br></code></pre></td></tr></table></figure>
+<p>得到 <code>array([0., 1., 2., 3.])</code>，形状是 ((4,))。索引从 0 开始：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">x[<span class="hljs-number">3</span>]<br></code></pre></td></tr></table></figure>
+<p>得到 <code>array(3.)</code>，是第 4 个元素，也是单元素张量。</p>
+<p>文献里通常默认向量是列向量。数学上可写成</p>
+<p>[<br>\mathbf{x}=<br>\begin{bmatrix}<br>x_1\<br>x_2\<br>\vdots\<br>x_n<br>\end{bmatrix}<br>]</p>
+<p>其中 (x_i) 是第 (i) 个分量。代码里一维张量没有显式行或列的方向，但参与矩阵运算时会按约定处理。</p>
+<p>向量的长度叫维度，也就是元素个数。若 (\mathbf{x}) 由 (n) 个实数组成，可写 (\mathbf{x}\in\mathbb{R}^n)。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">len</span>(x)      <span class="hljs-comment"># 4</span><br>x.shape     <span class="hljs-comment"># (4,)</span><br></code></pre></td></tr></table></figure>
+<p><code>len(x)</code> 返回第一个轴的长度；对一维向量就是元素个数。<code>shape</code> 返回每一轴长度的元组，一维向量只有一个元素。</p>
+<p>“维度”这个词有歧义：</p>
+<ul>
+<li><p>向量的维度：向量长度，即元素个数，比如 (\mathbb{R}^4) 中的向量维度是 4。</p>
+</li>
+<li><p>张量的维度：张量有几个轴。比如形状 ((2,3,4)) 的张量是三维张量，有 3 个轴；每个轴的维数分别是 2、3、4，也就是该轴长度。</p>
+</li>
+</ul>
+<p>读教材时看上下文区分。</p>
+<h3 id="矩阵"><a href="#矩阵" class="headerlink" title="矩阵"></a>矩阵</h3 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-52-32.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-52-32.png" class="" title="矩阵">
+<img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-53-10.png" class="" title="矩阵乘法">
+<p>矩阵是二维数组，可以看成向量的推广。数学上常用粗体大写字母，比如 (\mathbf{A})、(\mathbf{B})。(\mathbf{A}\in\mathbb{R}^{m\times n}) 表示 (m) 行 (n) 列的实矩阵。元素 (A_{ij}) 位于第 (i) 行第 (j) 列。</p>
+<p>代码里创建形状 ((5,4)) 的矩阵：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">A = np.arange(<span class="hljs-number">20</span>).reshape(<span class="hljs-number">5</span>, <span class="hljs-number">4</span>)<br>A<br></code></pre></td></tr></table></figure>
+<p>得到 5 行 4 列，第一行 <code>0,1,2,3</code>，第二行 <code>4,5,6,7</code>，依此类推，最后一行 <code>16,17,18,19</code>。</p>
+<p>矩阵元素用行索引和列索引访问，例如 (A<em>{ij}) 对应 <code>A[i, j]</code>。行列索引都从 0 开始。数学里有时写 (a</em>{ij}) 或 (A_{ij})，只是元素记号，不是另一个矩阵。</p>
+<p>矩阵转置是把行和列交换。若 (\mathbf{A}\in\mathbb{R}^{m\times n})，转置 (\mathbf{A}^T\in\mathbb{R}^{n\times m})，且</p>
+<p>[<br>(A^T)<em>{ij}=A</em>{ji}<br>]</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">A.T<br></code></pre></td></tr></table></figure>
+<p>原来 ((5,4)) 变成 ((4,5))。第一列变成第一行。</p>
+<p>方阵是行数等于列数的矩阵。对称矩阵是方阵且满足</p>
+<p>[<br>\mathbf{B}=\mathbf{B}^T<br>]</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">B = np.array([[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>], [<span class="hljs-number">2</span>, <span class="hljs-number">0</span>, <span class="hljs-number">4</span>], [<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>]])<br>B == B.T<br></code></pre></td></tr></table></figure>
+<p><code>B == B.T</code> 逐元素比较，返回布尔矩阵，全是 <code>True</code>，说明每个位置和转置对应位置相等。对称矩阵必须方阵；非方阵无法和自身转置相等。</p>
+<p>表格数据里，行通常表示样本，列表示特征。矩阵很适合存这类数据，后面小批量训练也是沿最外层轴取样本。</p>
+<h3 id="张量"><a href="#张量" class="headerlink" title="张量"></a>张量</h3><p>张量是任意数量轴的数组的统称。向量是一阶张量，矩阵是二阶张量，更多轴就是高阶张量。数学里高阶张量常用特殊字体大写字母，比如 (\mathsf{X})，索引类似 (X_{ijk})。</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X = np.arange(<span class="hljs-number">24</span>).reshape(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br></code></pre></td></tr></table></figure>
+<p>形状 ((2,3,4))，有 3 个轴。可以理解成 2 个 (3\times4) 的矩阵叠在一起。元素总数 (2\times3\times4=24)。</p>
+<p>图像常用三维张量表示，轴分别是高度、宽度、通道。通道通常对应红、绿、蓝。视频、批量图像等会用到四维或更高维张量。高阶张量没有像“向量”“矩阵”那样常用的专门数学名称，统称张量即可。</p>
+<p>注意这里的“张量”指代数上的多维数组；深度学习框架里的张量还带有设备、dtype、是否求梯度等属性，但形状和索引规则与这里一致。</p>
+<h3 id="张量算法的基本性质"><a href="#张量算法的基本性质" class="headerlink" title="张量算法的基本性质"></a>张量算法的基本性质</h3><p>按元素一元运算不改变形状。比如对每个元素取指数、取绝对值，输出形状和输入相同。两个同形状张量做按元素二元运算，结果形状也相同。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">A = np.arange(<span class="hljs-number">20</span>).reshape(<span class="hljs-number">5</span>, <span class="hljs-number">4</span>)<br>B = A.copy()<br>A + B<br></code></pre></td></tr></table></figure>
+<p><code>A.copy()</code> 分配新内存，把 A 的值复制给 B。<code>A + B</code> 是逐元素相加，结果仍是 ((5,4))，每个位置是 (A<em>{ij}+B</em>{ij})。如果写 <code>B = A</code>，B 和 A 指向同一块内存，改一个会影响另一个；<code>copy()</code> 才是独立副本。</p>
+<p>两个矩阵逐元素相乘叫 Hadamard 积，记作 (\mathbf{A}\odot\mathbf{B})：</p>
+<p>[<br>(\mathbf{A}\odot\mathbf{B})<em>{ij}=A</em>{ij}B_{ij}<br>]</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">A * B<br></code></pre></td></tr></table></figure>
+<p>这里 <code>*</code> 是逐元素乘法，不是矩阵乘法。结果每个位置是 (A<em>{ij}\times B</em>{ij})。矩阵乘法要用 <code>@</code> 或 <code>np.dot</code> 等，后面线性代数运算再讲。</p>
+<p>标量和张量相加或相乘会广播到每个元素，形状不变：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">a = <span class="hljs-number">2</span><br>X = np.arange(<span class="hljs-number">24</span>).reshape(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>a + X, (a * X).shape<br></code></pre></td></tr></table></figure>
+<p><code>a + X</code> 给每个元素加 2；<code>a * X</code> 给每个元素乘 2，形状仍是 ((2,3,4))。这是广播规则在标量上的特例。</p>
+<h3 id="clone"><a href="#clone" class="headerlink" title="clone"></a>clone</h3><p>给定具有相同形状的任何两个张量，任何按元素二元运算的结果都将是相同形状的张量</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">A = torch.arange(<span class="hljs-number">20</span>, dtype=torch.float32).reshape(<span class="hljs-number">5</span>, <span class="hljs-number">4</span>)<br>B = A.clone()  <span class="hljs-comment"># 通过分配新内存，将A的一个副本分配给B</span><br>A, A + B<br></code></pre></td></tr></table></figure>
+<p>输出：<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">(tensor([[ 0.,  1.,  2.,  3.],<br>         [ 4.,  5.,  6.,  7.],<br>         [ 8.,  9., 10., 11.],<br>         [12., 13., 14., 15.],<br>         [16., 17., 18., 19.]]),<br> tensor([[ 0.,  2.,  4.,  6.],<br>         [ 8., 10., 12., 14.],<br>         [16., 18., 20., 22.],<br>         [24., 26., 28., 30.],<br>         [32., 34., 36., 38.]]))<br></code></pre></td></tr></table></figure></p>
+<ul>
+<li><p><code>clone()</code>：开辟新内存，B 是独立副本，不是视图；</p>
+</li>
+<li><p><code>A+B</code> 是<strong>逐元素相加</strong>，A、B 形状都是 <code>(5,4)</code>，结果张量形状同样 <code>(5,4)</code>。</p>
+</li>
+</ul>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>标量张量形状是 <code>()</code>，不是 <code>(1,)</code>。<code>np.array(3.0)</code> 是 0 维张量；<code>np.array([3.0])</code> 是形状 <code>(1,)</code> 的一维张量。两者有时能参与相同运算，但形状和索引行为不同。</p>
+</li>
+<li><p><code>len(x)</code> 返回第一个轴的长度，不是元素总数。对形状 ((2,3,4)) 的张量，<code>len</code> 返回 2，不是 24；总元素数看 <code>size</code> 或形状各维乘积。</p>
+</li>
+<li><p>“维度”有两种用法：向量维度是长度，张量维度是轴数。不要混着说。</p>
+</li>
+<li><p>矩阵转置交换行和列，形状 ((m,n)) 变 ((n,m))。只有方阵才可能等于自身转置；对称矩阵必须满足方阵和 (B=B^T) 两个条件。</p>
+</li>
+<li><p><code>B == B.T</code> 返回布尔矩阵，不是单个布尔值。判断整体是否对称要看所有元素是否为 True，比如 <code>.all()</code>。</p>
+</li>
+<li><p><code>A * B</code> 是 Hadamard 积，逐元素相乘；不是矩阵乘法。矩阵乘法要求内维匹配，结果形状也不同。</p>
+</li>
+<li><p><code>B = A</code> 是引用赋值，不复制数据；<code>B = A.copy()</code> 才分配新内存。修改 B 时是否影响 A，取决于是否 copy。</p>
+</li>
+<li><p>标量与张量相加、相乘是广播，形状不变；但两个形状不同的张量做运算时要按广播规则检查，不是所有形状都能运算。</p>
+</li>
+<li><p>代码里 <code>np.arange</code> 默认生成浮点数，<code>np.array</code> 带整数也可能因框架默认变成浮点。需要控制类型时显式写 <code>dtype</code>。</p>
+</li>
+<li><p>数学记号 (\mathbf{x}\in\mathbb{R}^n) 中 (n) 是分量个数；矩阵 (\mathbf{A}\in\mathbb{R}^{m\times n}) 中 (m) 是行数、(n) 是列数。读公式时先看清谁表示行、谁表示列。</p>
+</li>
+</ul>
+<h3 id="2-3-6-降维"><a href="#2-3-6-降维" class="headerlink" title="2.3.6 降维"></a>2.3.6 降维</h3><p>对张量元素求和相当于线性代数里的求和符号 (\sum)。长度为 (d) 的向量 (\mathbf{x}) 所有元素之和为</p>
+<p>[<br>\sum_{i=1}^d x_i<br>]</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-comment"># 默认是 int64，这里显式指定 float32，和后面深度学习参数类型保持一致</span><br>x = torch.arange(<span class="hljs-number">4</span>, dtype=torch.float32)<br>x, x.<span class="hljs-built_in">sum</span>()<br><span class="hljs-comment"># (tensor([0., 1., 2., 3.]), tensor(6.))</span><br></code></pre></td></tr></table></figure>
+<p><code>sum()</code> 默认对所有轴求和，结果是 0 维标量张量，形状为 <code>()</code>，不是普通 Python 浮点数。</p>
+<p>对于矩阵 (\mathbf{A}\in\mathbb{R}^{m\times n})，所有元素之和为</p>
+<p>[<br>\sum<em>{i=1}^m \sum</em>{j=1}^n a_{ij}<br>]</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">A = torch.arange(<span class="hljs-number">20</span>, dtype=torch.float32).reshape(<span class="hljs-number">5</span>, <span class="hljs-number">4</span>)<br>A.shape, A.<span class="hljs-built_in">sum</span>()<br><span class="hljs-comment"># (torch.Size([5, 4]), tensor(190.))</span><br></code></pre></td></tr></table></figure>
+<h4 id="沿指定轴求和"><a href="#沿指定轴求和" class="headerlink" title="沿指定轴求和"></a>沿指定轴求和</h4><p><code>sum(axis=...)</code> 决定**消掉哪一个轴。判断规则很简单：指定某个轴，就把那个轴的长度压没了，其他轴长度保留。</p>
+<p>对形状 ((5,4)) 的矩阵：</p>
+<ul>
+<li><p><code>axis=0</code>：沿竖直方向（跨行）求和，5 行被压掉，剩下 4 列各自的列和，结果形状 <code>(4,)</code>。</p>
+</li>
+<li><p><code>axis=1</code>：沿水平方向（跨列）求和，4 列被压掉，剩下 5 行各自的行和，结果形状 <code>(5,)</code>。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">A_sum_axis0 = A.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">0</span>)<br><span class="hljs-comment"># 第0列: 0+4+8+12+16=40; 第1列: 1+5+9+13+17=45; ...</span><br><span class="hljs-comment"># tensor([40., 45., 50., 55.]), shape (4,)</span><br><br>A_sum_axis1 = A.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">1</span>)<br><span class="hljs-comment"># 第0行: 0+1+2+3=6; 第1行: 4+5+6+7=22; ...</span><br><span class="hljs-comment"># tensor([ 6., 22., 38., 54., 70.]), shape (5,)</span><br></code></pre></td></tr></table></figure>
+<p>同时传两个轴：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">A.<span class="hljs-built_in">sum</span>(axis=[<span class="hljs-number">0</span>, <span class="hljs-number">1</span>])  <span class="hljs-comment"># 等同于 A.sum()，结果为 tensor(190.)</span><br></code></pre></td></tr></table></figure>
+<p>多个轴同时降维，相当于先按一个轴压，再按另一个轴压，最终全部压成标量。<br>反正沿着哪个轴求和，那么哪个轴就消失</p>
+<h4 id="平均值"><a href="#平均值" class="headerlink" title="平均值"></a>平均值</h4><p>平均值等于总和除以元素个数：</p>
+<p>[<br>\text{mean}(\mathbf{A}) = \frac{1}{mn}\sum<em>{i=1}^m\sum</em>{j=1}^n a_{ij}<br>]</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">A.mean(), A.<span class="hljs-built_in">sum</span>() / A.numel()<br><span class="hljs-comment"># (tensor(9.5000), tensor(9.5000))</span><br></code></pre></td></tr></table></figure>
+<p><code>numel()</code> 是 number of elements，返回元素总数 (5\times4=20)。</p>
+<p>沿轴求平均也同理：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">A.mean(axis=<span class="hljs-number">0</span>), A.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">0</span>) / A.shape[<span class="hljs-number">0</span>]<br><span class="hljs-comment"># 每列除以行数5：(tensor([8., 9., 10., 11.]), tensor([8., 9., 10., 11.]))</span><br></code></pre></td></tr></table></figure>
+<p>注意 <code>A.mean(axis=0)</code> 内部除以的是该轴长度 (m=5)，不是总元素数 20。<code>A.mean(axis=1)</code> 则每行除以列数 (n=4)。</p>
+<h4 id="非降维求和：keepdims-True"><a href="#非降维求和：keepdims-True" class="headerlink" title="非降维求和：keepdims=True"></a>非降维求和：<code>keepdims=True</code></h4><p>默认 <code>sum</code> 和 <code>mean</code> 会把指定轴删掉，这有时会让后续广播失败。<code>keepdims=True</code> 保留被归约轴，但长度变为 1。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">sum_A = A.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">1</span>, keepdims=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># shape 为 (5, 1)，内容为 [[6.], [22.], [38.], [54.], [70.]]</span><br></code></pre></td></tr></table></figure>
+<p>为什么保持维度有用？看按行归一化：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">A / sum_A<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>A</code> 形状 <code>(5, 4)</code></p>
+</li>
+<li><p><code>sum_A</code> 形状 <code>(5, 1)</code></p>
+</li>
+<li><p>广播从最右对齐：<code>(5, 4)</code> 和 <code>(5, 1)</code>，第 1 维 1 自动扩展成 4，合法，结果形状 <code>(5, 4)</code>。</p>
+</li>
+</ul>
+<p>实际意义是每一行的每个元素除以该行总和，得到每行和为 1 的权重分布：</p>
+<p>[<br>\frac{a<em>{ij}}{\sum</em>{k} a_{ik}}<br>]</p>
+<p>如果不加 <code>keepdims</code>，<code>sum_A</code> 形状是 <code>(5,)</code>。<code>A / sum_A</code> 会把 <code>(5, 4)</code> 和 <code>(5,)</code> 右对齐，看作 <code>(5, 4)</code> 和 <code>(1, 5)</code>，最后一维 4 和 5 不相等且都不是 1，直接报错。要修就得手写 <code>sum_A[:, None]</code> 或 <code>reshape(5, 1)</code>。<code>keepdims=True</code> 就是省掉这个麻烦，同时让代码可读性更好。后面做 softmax、交叉熵、LayerNorm/BatchNorm 时，这种“保留维度再广播”是核心套路。</p>
+<h4 id="累积求和：cumsum"><a href="#累积求和：cumsum" class="headerlink" title="累积求和：cumsum"></a>累积求和：<code>cumsum</code></h4><p><code>cumsum</code> 不是把一个轴压成一个数，而是沿轴逐个累加，输出形状和输入完全一致。它不降维。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">A.cumsum(axis=<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>沿轴 0 从上往下累加：</p>
+<ul>
+<li><p>第 0 行不变：<code>[0, 1, 2, 3]</code></p>
+</li>
+<li><p>第 1 行 = 第 0 行 + 原第 1 行：<code>[4, 6, 8, 10]</code></p>
+</li>
+<li><p>第 2 行 = 上一步 + 原第 2 行：<code>[12, 15, 18, 21]</code></p>
+</li>
+<li><p>第 3 行：<code>[24, 28, 32, 36]</code></p>
+</li>
+<li><p>第 4 行：<code>[40, 45, 50, 55]</code></p>
+</li>
+</ul>
+<p>最后一行正好等于 <code>A.sum(axis=0)</code>。如果写 <code>A.cumsum(axis=1)</code>，就是每行从左往右累加，输出同样是 <code>(5, 4)</code>。</p>
+<h3 id="2-3-7-点积"><a href="#2-3-7-点积" class="headerlink" title="2.3.7 点积"></a>2.3.7 点积</h3><p>给定两个同维向量 (\mathbf{x}, \mathbf{y}\in\mathbb{R}^d)，点积定义为对应位置相乘再全部相加：</p>
+<p>[<br>\mathbf{x}^T\mathbf{y} = \langle \mathbf{x}, \mathbf{y}\rangle = \sum_{i=1}^d x_i y_i<br>]</p>
+<p>结果是标量。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">y = torch.ones(<span class="hljs-number">4</span>, dtype=torch.float32)<br>x, y, torch.dot(x, y)<br><span class="hljs-comment"># (tensor([0., 1., 2., 3.]), tensor([1., 1., 1., 1.]), tensor(6.))</span><br></code></pre></td></tr></table></figure>
+<p>等价写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.<span class="hljs-built_in">sum</span>(x * y)  <span class="hljs-comment"># 先 Hadamard 积，再全部求和，结果 tensor(6.)</span><br></code></pre></td></tr></table></figure>
+<p>点积的用途：</p>
+<ol>
+<li><p><strong>加权和</strong>：(\mathbf{x}^T\mathbf{w}=\sum x_i w_i)。神经网络里一层全连接对单个样本做线性变换，就是输入向量和权重向量做点积再加偏置。</p>
+</li>
+<li><p><strong>加权平均</strong>：若 (w<em>i\ge 0) 且 (\sum</em>{i=1}^d w_i=1)，则 (\mathbf{x}^T\mathbf{w}) 是加权平均。例如三个科目成绩按 0.3、0.5、0.2 权重算总分。注意力机制里对 value 加权求和也是这个结构。</p>
+</li>
+<li><p><strong>余弦相似度</strong>：两个向量方向越接近，点积越大；但长度也会影响点积。除以两边范数后得到夹角余弦：<br>[<br>\cos\theta = \frac{\mathbf{x}^T\mathbf{y}}{|\mathbf{x}||\mathbf{y}|}<br>]<br>取值范围 ([-1, 1])，只反映方向相似度，不受长度影响。推荐系统、语义检索常用。</p>
+</li>
+</ol>
+<p>注意 <code>torch.dot</code> 只接受两个一维张量，且长度必须一样；多维张量点积要用 <code>matmul</code> 或按元素乘再求和。</p>
+<h3 id="2-3-8-矩阵-向量积"><a href="#2-3-8-矩阵-向量积" class="headerlink" title="2.3.8 矩阵-向量积"></a>2.3.8 矩阵-向量积</h3 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-53-31.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-53-31.png" class="" title="矩阵乘法">
+<p>设矩阵 (\mathbf{A}\in\mathbb{R}^{m\times n})，向量 (\mathbf{x}\in\mathbb{R}^n)。把 (\mathbf{A}) 按行写成</p>
+<p>[<br>\mathbf{A} =<br>\begin{bmatrix}<br>\mathbf{a}_1^T\<br>\mathbf{a}_2^T\<br>\vdots\<br>\mathbf{a}_m^T<br>\end{bmatrix}<br>]</p>
+<p>每一行是一个长度为 (n) 的行向量 (\mathbf{a}_i^T)。则矩阵乘向量：</p>
+<p>[<br>\mathbf{A}\mathbf{x} =<br>\begin{bmatrix}<br>\mathbf{a}_1^T\mathbf{x}\<br>\mathbf{a}_2^T\mathbf{x}\<br>\vdots\<br>\mathbf{a}_m^T\mathbf{x}<br>\end{bmatrix}<br>\in\mathbb{R}^m<br>]</p>
+<p>含义：输出向量的第 (i) 个分量，是 (\mathbf{A}) 的第 (i) 行与 (\mathbf{x}) 做点积。所以矩阵-向量积就是 (m) 个点积叠成一个列向量。</p>
+<p>几何与线性变换角度：(\mathbf{A}\mathbf{x}) 把 (n) 维向量 (\mathbf{x}) 映射成 (m) 维向量。矩阵本身代表一种线性变换，可能是旋转、缩放、投影、降维或升维。神经网络的线性层 (\mathbf{W}\mathbf{x}+\mathbf{b}) 就是矩阵-向量积再加偏置，把上一层特征维度变换到下一层维度。</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">A.shape, x.shape, torch.mv(A, x)<br><span class="hljs-comment"># (torch.Size([5, 4]), torch.Size([4]), tensor([14., 38., 62., 86., 110.]))</span><br></code></pre></td></tr></table></figure>
+<p>维度要求：(\mathbf{A}) 的列数（沿轴 1 的长度）必须等于 (\mathbf{x}) 的长度，因为内维要配对消掉：</p>
+<p>[<br>(m \times \underbrace{n}<em>{内维}) \times (\underbrace{n}</em>{内维} \times 1) \to (m \times 1)<br>]</p>
+<p>手算验证第一行：<code>[0,1,2,3]·[0,1,2,3] = 0+1+4+9 = 14</code>；第二行：<code>[4,5,6,7]·[0,1,2,3] = 0+5+12+21 = 38</code>。</p>
+<p>注意 <code>torch.mv</code> 要求第一个参数是二维矩阵、第二个是一维向量；维度对不上会报错。</p>
+<h3 id="2-3-9-矩阵-矩阵乘法"><a href="#2-3-9-矩阵-矩阵乘法" class="headerlink" title="2.3.9 矩阵-矩阵乘法"></a>2.3.9 矩阵-矩阵乘法</h3 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-29.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-29.png" class="" title="矩阵乘矩阵">
+<p>设 (\mathbf{A}\in\mathbb{R}^{n\times k})，(\mathbf{B}\in\mathbb{R}^{k\times m})。把 (\mathbf{A}) 看作 (n) 个行向量 (\mathbf{a}_i^T\in\mathbb{R}^k)，把 (\mathbf{B}) 看作 (m) 个列向量 (\mathbf{b}_j\in\mathbb{R}^k)：</p>
+<p>[<br>\mathbf{A} =<br>\begin{bmatrix}<br>\mathbf{a}_1^T\<br>\vdots\<br>\mathbf{a}_n^T<br>\end{bmatrix},<br>\qquad<br>\mathbf{B} =<br>\begin{bmatrix}<br>\mathbf{b}_1 &amp; \cdots &amp; \mathbf{b}_m<br>\end{bmatrix}<br>]</p>
+<p>乘积 (\mathbf{C}=\mathbf{A}\mathbf{B}\in\mathbb{R}^{n\times m}) 的第 (i) 行第 (j) 列元素：</p>
+<p>[<br>c<em>{ij} = \mathbf{a}_i^T \mathbf{b}_j = \sum</em>{r=1}^k a<em>{ir}b</em>{rj}<br>]</p>
+<p>展开写：</p>
+<p>[<br>\mathbf{A}\mathbf{B} =<br>\begin{bmatrix}<br>\mathbf{a}_1^T\mathbf{b}_1 &amp; \mathbf{a}_1^T\mathbf{b}_2 &amp; \cdots &amp; \mathbf{a}_1^T\mathbf{b}_m\<br>\mathbf{a}_2^T\mathbf{b}_1 &amp; \mathbf{a}_2^T\mathbf{b}_2 &amp; \cdots &amp; \mathbf{a}_2^T\mathbf{b}_m\<br>\vdots &amp; \vdots &amp; \ddots &amp; \vdots\<br>\mathbf{a}_n^T\mathbf{b}_1 &amp; \mathbf{a}_n^T\mathbf{b}_2 &amp; \cdots &amp; \mathbf{a}_n^T\mathbf{b}_m<br>\end{bmatrix}<br>]</p>
+<p>等价理解：</p>
+<ul>
+<li><p><strong>行视角</strong>：(\mathbf{A}) 的第 (i) 行乘上整个 (\mathbf{B})，得到结果矩阵的第 (i) 行。也可看成对 (\mathbf{B}) 的行做 (\mathbf{a}_i) 的线性组合。</p>
+</li>
+<li><p><strong>列视角</strong>：整个 (\mathbf{A}) 乘上 (\mathbf{B}) 的第 (j) 列，得到结果矩阵的第 (j) 列，也就是 (n) 个矩阵-向量积拼在一起。</p>
+</li>
+<li><p><strong>外积视角</strong>（补充）：(\mathbf{A}\mathbf{B}=\sum<em>{r=1}^k \mathbf{a}</em>{:r}\mathbf{b}_{r:})，即 A 的第 (r) 列与 B 的第 (r) 行外积之和。理解反向传播和低秩分解时很有用。</p>
+</li>
+</ul>
+<blockquote>
+<p>我们可以简单地将矩阵乘法看成事执行m次矩阵-向量积，并将结果拼接在一起，形成一个 n x m 的矩阵</p>
+</blockquote>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">B = torch.ones(<span class="hljs-number">4</span>, <span class="hljs-number">3</span>)<br>torch.mm(A, B)<br><span class="hljs-comment"># A 是 (5, 4)，B 是 (4, 3)，结果 (5, 3)</span><br><span class="hljs-comment"># 因为 B 全 1，结果每行是 A 对应行求和后复制3份</span><br><span class="hljs-comment"># tensor([[ 6.,  6.,  6.],</span><br><span class="hljs-comment">#         [22., 22., 22.],</span><br><span class="hljs-comment">#         [38., 38., 38.],</span><br><span class="hljs-comment">#         [54., 54., 54.],</span><br><span class="hljs-comment">#         [70., 70., 70.]])</span><br></code></pre></td></tr></table></figure>
+<p>维度规则：</p>
+<p>[<br>(n \times \underbrace{k}<em>{内维}) \times (\underbrace{k}</em>{内维} \times m) \to (n \times m)<br>]</p>
+<p>内维 (k) 必须相等并消掉；外维 (n, m) 留下。</p>
+<p>补充 API 区别：</p>
+<ul>
+<li><p><code>torch.mm</code>：只支持二维矩阵乘二维矩阵。</p>
+</li>
+<li><p><code>torch.mv</code>：只支持二维矩阵乘一维向量。</p>
+</li>
+<li><p><code>torch.matmul</code> 或 <code>@</code>：更通用，支持高维批量矩阵乘法、广播、矩阵乘向量。日常写模型基本用 <code>@</code> 或 <code>torch.matmul</code>。</p>
+</li>
+<li><p><code>torch.bmm</code>：批量二维矩阵乘。</p>
+</li>
+</ul>
+<p>和 Hadamard 积区分：</p>
+<ul>
+<li><p><code>A * B</code>：要求形状相同（或可广播），逐位置相乘，结果形状同输入。不消内维。</p>
+</li>
+<li><p><code>A @ B</code> / <code>torch.mm</code>：按行和列做点积再求和，消掉内维，结果形状 ((n, m))。</p>
+</li>
+</ul>
+<p>两个矩阵的按元素乘法称为 哈达玛积（Hadamard product）（数学符号 $\odot$）</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">In [<span class="hljs-number">12</span>]: A * B<br></code></pre></td></tr></table></figure>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">Out[12]: tensor([[  0.,   1.,   4.,   9.],<br>                 [ 16.,  25.,  36.,  49.],<br>                 [ 64.,  81., 100., 121.],<br>                 [144., 169., 196., 225.],<br>                 [256., 289., 324., 361.]])<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">In [<span class="hljs-number">13</span>]: a = <span class="hljs-number">2</span><br>         X = torch.arange(<span class="hljs-number">24</span>).reshape(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>         a + X, (a * X).shape<br></code></pre></td></tr></table></figure>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">Out[13]: (tensor([[[ 2,  3,  4,  5],<br>                   [ 6,  7,  8,  9],<br>                   [10, 11, 12, 13]],<br><br>                  [[14, 15, 16, 17],<br>                   [18, 19, 20, 21],<br>                   [22, 23, 24, 25]]]),<br>          torch.Size([2, 3, 4]))<br></code></pre></td></tr></table></figure>
+<h4 id="要点"><a href="#要点" class="headerlink" title="要点"></a>要点</h4><ol>
+<li><p><code>A * B</code>：PyTorch 里是<strong>哈达玛积，逐元素相乘</strong>，不是矩阵乘法；</p>
+</li>
+<li><p>标量和张量做 <code>+</code>、<code>*</code>：利用广播，标量会扩展到和张量一样形状再逐元素运算，输出形状和原张量一致。</p>
+</li>
+</ol>
+<h3 id="2-3-10-范数"><a href="#2-3-10-范数" class="headerlink" title="2.3.10 范数"></a>2.3.10 范数</h3 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-57.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_15-55-57.png" class="" title="范数">
+<p>范数是衡量向量或矩阵“大小”的函数，把向量/矩阵映射成一个非负标量。它不是“维数”，而是长度、距离或能量大小。</p>
+<blockquote>
+<p>L2范数所有元素平方和再开根<br>L1范数就是元素绝对值之和</p>
+</blockquote>
+<p>线性代数定义中，向量范数 (f(\mathbf{x})) 满足四条性质：</p>
+<ol>
+<li><strong>绝对齐次性（缩放性质）</strong>：<br>[<br>f(\alpha \mathbf{x}) = |\alpha| f(\mathbf{x})<br>]<br>把向量放大 (\alpha) 倍，长度放大 (|\alpha|) 倍。负号只影响方向不影响长度，所以取绝对值。</li>
+<li><strong>三角不等式</strong>：<br>[<br>f(\mathbf{x}+\mathbf{y}) \le f(\mathbf{x}) + f(\mathbf{y})<br>]<br>两边走不超过去各走一边之和。欧氏空间两点直线距离最短。</li>
+<li><strong>非负性</strong>：<br>[<br>f(\mathbf{x}) \ge 0<br>]</li>
+<li><strong>正定性</strong>：<br>[<br>f(\mathbf{x}) = 0 \iff \forall i, x_i = 0<br>]<br>只有零向量长度为 0，非零向量长度严格大于 0。</li>
+</ol>
+<h4 id="L-2-范数（欧几里得范数）"><a href="#L-2-范数（欧几里得范数）" class="headerlink" title="(L_2) 范数（欧几里得范数）"></a>(L_2) 范数（欧几里得范数）</h4><p>[<br>|\mathbf{x}|<em>2 = \sqrt{\sum</em>{i=1}^n x_i^2}<br>]</p>
+<p>平方和开根号，就是几何里向量到原点的欧氏距离。平时省略下标写 (|\mathbf{x}|) 默认就是 (L_2) 范数。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">u = torch.tensor([<span class="hljs-number">3.0</span>, -<span class="hljs-number">4.0</span>])<br>torch.norm(u)<br><span class="hljs-comment"># sqrt(3^2 + (-4)^2) = 5</span><br></code></pre></td></tr></table></figure>
+<p>深度学习里更常用 (L_2) 范数的平方 (|\mathbf{x}|_2^2 = \sum x_i^2)。原因：</p>
+<ul>
+<li><p>少了开根号，计算更省；</p>
+</li>
+<li><p>求导更平滑简单：(\frac{\partial}{\partial x_i}\sum x_k^2 = 2x_i)；而 (L_2) 范数在原点 (\sqrt{\sum x_i^2}) 不可导/梯度奇异，且求导多一层分母；</p>
+</li>
+<li><p>平方范数大小排序和范数一致，正则化只要抑制大值，没必要开根。</p>
+</li>
+</ul>
+<h4 id="L-1-范数（曼哈顿范数）"><a href="#L-1-范数（曼哈顿范数）" class="headerlink" title="(L_1) 范数（曼哈顿范数）"></a>(L_1) 范数（曼哈顿范数）</h4><p>[<br>|\mathbf{x}|<em>1 = \sum</em>{i=1}^n |x_i|<br>]</p>
+<p>各分量绝对值之和：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.<span class="hljs-built_in">abs</span>(u).<span class="hljs-built_in">sum</span>()  <span class="hljs-comment"># |3| + |-4| = 7</span><br></code></pre></td></tr></table></figure>
+<p>对比 (L_2)：</p>
+<ul>
+<li><p>(L_1) 对异常值更稳健（鲁棒）。比如某分量从 1 变成 100，(L_1) 线性增长，(L_2) 平方增长，大异常值会主导 (L_2) 整体大小。</p>
+</li>
+<li><p>(L_1) 正则化（Lasso）倾向于把不重要的权重压成 0，产生稀疏解；(L_2) 正则化（Ridge / weight decay）倾向于把权重整体压小但很少精确为 0。</p>
+</li>
+<li><p>(L_1) 在 0 点不可导，需要使用亚导数（前面讲过的次梯度）或平滑近似处理。</p>
+</li>
+</ul>
+<h4 id="L-p-范数"><a href="#L-p-范数" class="headerlink" title="(L_p) 范数"></a>(L_p) 范数</h4><p>[<br>|\mathbf{x}|<em>p = \left(\sum</em>{i=1}^n |x_i|^p\right)^{1/p}, \quad p \ge 1<br>]</p>
+<ul>
+<li><p>(p=1) 是 (L_1)；</p>
+</li>
+<li><p>(p=2) 是 (L_2)；</p>
+</li>
+<li><p>(p\to\infty) 时趋近于最大绝对值 (|\mathbf{x}|_\infty = \max_i |x_i|)（无穷范数/切比雪夫范数）。</p>
+</li>
+</ul>
+<p>(0&lt;p&lt;1) 时不是严格范数（不满足三角不等式），但作为稀疏正则有时会被用到（比如 (L_{0.5})）。(p=0) 的“(L_0) 范数”通常指非零元素个数，不是真范数。</p>
+<h4 id="矩阵的-Frobenius-范数"><a href="#矩阵的-Frobenius-范数" class="headerlink" title="矩阵的 Frobenius 范数"></a>矩阵的 Frobenius 范数</h4><p>对矩阵 (\mathbf{X}\in\mathbb{R}^{m\times n})：</p>
+<p>[<br>|\mathbf{X}|<em>F = \sqrt{\sum</em>{i=1}^m \sum<em>{j=1}^n x</em>{ij}^2}<br>]</p>
+<blockquote>
+<p>所有元素平方和开根号。本质上就是把矩阵拉平成一维向量后的 (L_2) 范数，满足范数全部性质。</p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.norm(torch.ones((<span class="hljs-number">4</span>, <span class="hljs-number">9</span>)))<br><span class="hljs-comment"># 36个1，平方和36，开根号=6</span><br><span class="hljs-comment"># 结果 tensor(6.)</span><br></code></pre></td></tr></table></figure>
+<p><code>torch.norm</code> 默认对矩阵算的就是 Frobenius 范数。</p>
+<h4 id="范数和优化目标"><a href="#范数和优化目标" class="headerlink" title="范数和优化目标"></a>范数和优化目标</h4><p>深度学习的训练目标本质是一个优化问题：</p>
+<ul>
+<li><p><strong>最大化观测数据的概率</strong>（最大似然）；</p>
+</li>
+<li><p><strong>最小化预测值和真实观测值之间的距离</strong>。</p>
+</li>
+</ul>
+<p>距离通常用范数表达：</p>
+<ul>
+<li><p>回归任务均方误差 MSE：(\frac{1}{N}\sum |\hat{y}_i - y_i|_2^2)，本质是平方 (L_2) 距离。</p>
+</li>
+<li><p>回归 MAE：(\sum |\hat{y}_i - y_i|)，是 (L_1) 距离。</p>
+</li>
+<li><p>参数正则化：(L_2) 正则项 (\frac{\lambda}{2}|\mathbf{w}|_2^2) 或 (L_1) 正则项 (\lambda|\mathbf{w}|_1)。</p>
+</li>
+<li><p>度量学习/对比学习：拉近相似样本的距离（用范数），推远不相似样本。</p>
+</li>
+<li><p>梯度裁剪：限制梯度范数 (|\mathbf{g}|_2 \le \text{threshold})，防止梯度爆炸。</p>
+</li>
+</ul>
+<p>“目标函数”除了数据本身，就是模型最核心的组成部分，而它通常写成范数形式。</p>
+<h3 id="2-3-11-关于线性代数的更多信息"><a href="#2-3-11-关于线性代数的更多信息" class="headerlink" title="2.3.11 关于线性代数的更多信息"></a>2.3.11 关于线性代数的更多信息</h3><p>这里只覆盖了阅读和实现绝大多数深度学习模型所需的最小线性代数。后续深入学习会经常遇到：</p>
+<ul>
+<li><p><strong>矩阵分解</strong>：SVD（奇异值分解）、特征值分解、QR 分解。作用是揭示数据低秩结构、降维（PCA）、压缩模型、推荐系统矩阵补全。</p>
+</li>
+<li><p><strong>低秩近似</strong>：用两个小矩阵乘积近似大权重矩阵（LoRA 微调就是这个思想）。</p>
+</li>
+<li><p><strong>张量分解与高维泛化</strong>：把矩阵分解推广到高阶张量（CP 分解、Tucker 分解），用于多维数据分析。</p>
+</li>
+<li><p><strong>二次型与正定性</strong>：Hessian 矩阵、优化收敛分析中常用。</p>
+</li>
+<li><p><strong>矩阵微积分</strong>：前面标量/向量/矩阵求导、雅可比、海森矩阵，结合链式法则构成反向传播的数学基础。</p>
+</li>
+</ul>
+<h3 id="小结与串联"><a href="#小结与串联" class="headerlink" title="小结与串联"></a>小结与串联</h3><p>标量（0 轴）、向量（1 轴）、矩阵（2 轴）、高阶张量（多轴）是数据容器的层级。向量泛化标量，矩阵泛化向量。</p>
+<p>核心运算脉络：</p>
+<ol>
+<li><p><strong>按元素运算与广播</strong>：形状对齐后逐位置计算，不混合不同位置。</p>
+</li>
+<li><p><strong>归约运算（<code>sum</code>/<code>mean</code>/<code>cumsum</code>）</strong>：沿轴汇总，可降维也可保留维度。</p>
+</li>
+<li><p><strong>点积</strong>：对应位置乘再求和，把两个向量压成标量，衡量投影/相似度/加权和。</p>
+</li>
+<li><p><strong>矩阵-向量积</strong>：矩阵的每行和向量做点积，线性变换 (\mathbb{R}^n\to\mathbb{R}^m)。</p>
+</li>
+<li><p><strong>矩阵乘法</strong>：A 的行和 B 的列做点积，复合线性变换 (\mathbb{R}^m \xrightarrow{\mathbf{B}} \mathbb{R}^k \xrightarrow{\mathbf{A}} \mathbb{R}^n)。神经网络的深层堆叠本质就是不断做矩阵乘法加非线性激活。</p>
+</li>
+<li><p><strong>范数</strong>：把向量/矩阵压成非负标量衡量大小，是损失函数、距离度量、正则化、梯度裁剪的数学基础。</p>
+</li>
+</ol>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p><code>axis=0</code> 跨行求和，消掉行数，得列和；<code>axis=1</code> 跨列求和，消掉列数，得行和。不要反着记。可以用“指定哪个轴，哪个轴长度消失”来核对。</p>
+</li>
+<li><p><code>keepdims=True</code> 保留长度为 1 的轴，专门为后续广播准备。<code>A / A.sum(axis=1)</code> 会因 <code>(5,4)</code> 与 <code>(5,)</code> 右对齐成 <code>(1,5)</code> 而报错，必须写成 <code>A / A.sum(axis=1, keepdims=True)</code> 或 <code>A / A.sum(axis=1)[:, None]</code>。</p>
+</li>
+<li><p><code>sum()</code> 和 <code>mean()</code> 返回的是 0 维张量，带梯度和设备信息，不是普通数值。需要 Python 标量时用 <code>.item()</code>，但训练中不要随便转出计算图。</p>
+</li>
+<li><p><code>cumsum</code> 不降维，输出形状和输入相同；最后一项等于沿该轴的总和。</p>
+</li>
+<li><p>点积要求两向量等长；<code>torch.dot</code> 仅限一维。加权平均要求权重非负且和为 1，普通点积不要求。</p>
+</li>
+<li><p>余弦相似度必须除以两个向量的范数；直接比较原始点积会把向量长度也混进去。</p>
+</li>
+<li><p>矩阵乘法内维必须相等，结果取外维。<code>A * B</code> 是 Hadamard 积，要求形状匹配，不是矩阵乘法。</p>
+</li>
+<li><p><code>torch.mm</code> 仅限二维，<code>torch.mv</code> 仅限矩阵乘向量，混合维度或批量乘法用 <code>torch.matmul</code> 或 <code>@</code>。</p>
+</li>
+<li><p>范数正定性要求只有零向量范数为 0；非零向量哪怕元素很小范数也大于 0。若自己写距离度量要注意这一条。</p>
+</li>
+<li><p>深度学习常直接用平方 (L_2) 范数 (|\mathbf{x}|_2^2) 而不是 (L_2) 范数，主要是求导简单且避免原点不可导。</p>
+</li>
+<li><p>(L_1) 对离群值稳健、促稀疏；(L_2) 平方对大误差惩罚重、促权重整体变小。选损失还是正则项要看任务对异常值的敏感度和是否需要稀疏。</p>
+</li>
+<li><p>不要混淆“矩阵范数”“Frobenius 范数”和“向量范数”。<code>torch.norm</code> 对二维张量默认算 Frobenius 范数；若要按行求向量范数需指定 <code>dim</code>。</p>
+</li>
+</ul>
+<h1 id="补充"><a href="#补充" class="headerlink" title="补充"></a>补充</h1><h2 id="特殊矩阵"><a href="#特殊矩阵" class="headerlink" title="特殊矩阵"></a>特殊矩阵</h2 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_16-02-30.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_16-02-30.png" class="" title="特殊矩阵">
+<img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_16-03-00.png" class="" title="特殊矩阵" class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_16-03-00.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_16-03-00.png" class="" title="特殊矩阵">
+<h3 id="特征向量和特征值"><a href="#特征向量和特征值" class="headerlink" title="特征向量和特征值"></a>特征向量和特征值</h3><p>对方阵 (\mathbf{A}\in\mathbb{R}^{n\times n})，如果存在非零向量 (\mathbf{x}\in\mathbb{R}^n) 和标量 (\lambda)，满足</p>
+<p>[<br>\mathbf{A}\mathbf{x} = \lambda \mathbf{x}<br>]</p>
+<p>就称 (\mathbf{x}) 是 (\mathbf{A}) 的一个特征向量，(\lambda) 是对应的特征值。</p>
+<p>直观理解：矩阵乘法 (\mathbf{A}\mathbf{x}) 一般会把向量旋转、拉伸、剪切到某个新方向；但特征向量很特殊，乘完 (\mathbf{A}) 以后方向不偏转，仍然落在原来的直线上，只是长度按 (\lambda) 倍缩放。</p>
+<ul>
+<li><p>(\lambda &gt; 0)：方向不变，长度放大（(&gt;1)）或缩小（(&lt;1)）；</p>
+</li>
+<li><p>(\lambda = 0)：被压成零向量，说明 (\mathbf{A}) 不可逆（有非零向量在零空间里）；</p>
+</li>
+<li><p>(\lambda &lt; 0)：沿原直线反向，长度缩放 (|\lambda|)。</p>
+</li>
+</ul>
+<p>图示中红色箭头经过变换后偏转到别的方向，不是特征向量；绿色箭头变换前后共线，只有长度变化，是特征向量。</p>
+<p>计算上，(\mathbf{A}\mathbf{x}=\lambda \mathbf{x}) 改写为 ((\mathbf{A}-\lambda \mathbf{I})\mathbf{x}=\mathbf{0})。因为 (\mathbf{x}\neq \mathbf{0})，要求矩阵 (\mathbf{A}-\lambda \mathbf{I}) 奇异，即行列式为零：</p>
+<p>[<br>\det(\mathbf{A}-\lambda \mathbf{I})=0<br>]</p>
+<p>解出 (\lambda) 后，再代回求对应的非零 (\mathbf{x})。这是特征多项式方法。</p>
+<p>对称矩阵的性质：实对称矩阵一定存在一组完整的实特征值，并且可以找到相互正交的特征向量作为整个空间的正交基，即</p>
+<p>[<br>\mathbf{A} = \mathbf{Q}\mathbf{\Lambda}\mathbf{Q}^T<br>]</p>
+<p>其中 (\mathbf{Q}) 是正交矩阵，列是单位正交特征向量；(\mathbf{\Lambda}) 是对角矩阵，对角元是特征值。这称为谱分解。</p>
+<p>在深度学习里的应用：</p>
+<ul>
+<li><p><strong>PCA 主成分分析</strong>：数据中心化后求协方差矩阵（对称半正定）。特征向量给出投影方向，特征值大小表示该方向上的方差。取前几个最大特征值对应方向就是降维到主成分。</p>
+</li>
+<li><p><strong>谱范数</strong>：矩阵对向量放大倍数的最大值 (|\mathbf{A}|<em>2 = \max</em>{|\mathbf{x}|=1}|\mathbf{A}\mathbf{x}|<em>2 = \sqrt{\lambda</em>{\max}(\mathbf{A}^T\mathbf{A})})。用于分析梯度爆炸/消失、Lipschitz 常数、谱归一化。</p>
+</li>
+<li><p><strong>Hessian 与优化</strong>：损失函数二阶导矩阵 Hessian 对称，特征值反映各个方向的曲率。正特征值方向像碗底，负特征值方向是鞍点或下坡。共轭梯度、牛顿法都依赖它。</p>
+</li>
+<li><p><strong>图神经网络/拉普拉斯矩阵</strong>：图拉普拉斯矩阵特征分解得到图频域，谱图卷积的基础。</p>
+</li>
+<li><p><strong>注意力矩阵/马尔可夫链</strong>：最大特征值对应的特征向量常与平稳分布有关。</p>
+</li>
+</ul>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>特征向量不能是零向量。零向量乘什么矩阵都得零，会满足方程但对任何 (\lambda) 都成立，没有意义。</p>
+</li>
+<li><p>特征向量不唯一，任意非零倍数 (c\mathbf{x}) 仍是同一特征值的特征向量；通常归一化成单位长度 (|\mathbf{x}|=1)。</p>
+</li>
+<li><p>(\lambda&lt;0) 时向量方向会反过来，所以更准确的说法是“方向所在直线不变/特征空间不变”，而不是严格方向丝毫不差。讲义写“不改变方向”是把正负号看作同一轴线的口语表达。</p>
+</li>
+<li><p>不是所有实矩阵都有实特征值。比如二维旋转 90 度的矩阵 (\begin{bmatrix}0&amp;-1\1&amp;0\end{bmatrix}) 的特征值是 (\pm i)，没有实特征向量。但实对称矩阵一定全部是实特征值，且特征向量可正交化。</p>
+</li>
+<li><p>重根特征值（重复特征值）不一定总有足够多的线性无关特征向量。比如剪切矩阵 (\begin{bmatrix}1&amp;1\0&amp;1\end{bmatrix}) 特征值 1 重复两次，但只有一个线性无关特征向量，不能对角化。对称矩阵不会有这个问题。</p>
+</li>
+</ul>
+<hr>
+<h3 id="对称和反对称"><a href="#对称和反对称" class="headerlink" title="对称和反对称"></a>对称和反对称</h3><p>方阵 (\mathbf{A}) 满足</p>
+<p>[<br>A<em>{ij} = A</em>{ji} \quad \forall i,j \quad \Longleftrightarrow \quad \mathbf{A} = \mathbf{A}^T<br>]</p>
+<p>称为对称矩阵。关于主对角线镜像位置的元素相等，第 (i) 行和第 (i) 列相同。</p>
+<p>满足</p>
+<p>[<br>A<em>{ij} = -A</em>{ji} \quad \forall i,j \quad \Longleftrightarrow \quad \mathbf{A} = -\mathbf{A}^T<br>]</p>
+<p>称为反对称矩阵（斜对称矩阵）。关于主对角线镜像位置符号相反。特别地，对角线元素满足 (A<em>{ii} = -A</em>{ii})，只能是 (A_{ii}=0)。</p>
+<p>任意实方阵都可以分解为一个对称矩阵加一个反对称矩阵：</p>
+<p>[<br>\mathbf{A} = \underbrace{\frac{1}{2}(\mathbf{A}+\mathbf{A}^T)}<em>{\text{对称}} + \underbrace{\frac{1}{2}(\mathbf{A}-\mathbf{A}^T)}</em>{\text{反对称}}<br>]</p>
+<p>性质区别：</p>
+<ul>
+<li><p>实对称矩阵特征值全为实数，特征向量可取正交基。</p>
+</li>
+<li><p>实反对称矩阵特征值要么是 0，要么成对出现纯虚数 (\pm i\theta)，它对应的变换本质是旋转。</p>
+</li>
+<li><p>对称矩阵的例子：协方差矩阵、Gram 矩阵 (\mathbf{X}^T\mathbf{X})、核矩阵、Hessian、图的邻接矩阵（无向图）。</p>
+</li>
+<li><p>反对称矩阵的例子：三维向量的叉乘矩阵 (\mathbf{v}\times \mathbf{w}) 对应的矩阵。</p>
+</li>
+</ul>
+<h3 id="正定"><a href="#正定" class="headerlink" title="正定"></a>正定</h3><p>标准的向量平方范数是</p>
+<p>[<br>|\mathbf{x}|^2 = \mathbf{x}^T\mathbf{x} = \sum_{i=1}^n x_i^2 \ge 0<br>]</p>
+<p>把中间的 (\mathbf{I}) 推广成一般方阵 (\mathbf{A})，考虑二次型：</p>
+<p>[<br>\mathbf{x}^T \mathbf{A} \mathbf{x}<br>]</p>
+<p>如果对所有 (\mathbf{x}\neq\mathbf{0}) 都有</p>
+<p>[<br>\mathbf{x}^T\mathbf{A}\mathbf{x} &gt; 0<br>]</p>
+<p>称 (\mathbf{A}) 正定；如果对所有 (\mathbf{x}) 都有</p>
+<p>[<br>\mathbf{x}^T\mathbf{A}\mathbf{x} \ge 0<br>]</p>
+<p>称为半正定。课件里写 (\ge 0) 是把非负二次型统一写出来，严格正定和半正定要区分开。</p>
+<p>为什么只关心对称部分：任意方阵 (\mathbf{A}) 的二次型满足</p>
+<p>[<br>\mathbf{x}^T\mathbf{A}\mathbf{x} = \mathbf{x}^T\mathbf{A}_{\text{sym}}\mathbf{x}<br>]</p>
+<p>因为反对称部分满足 (\mathbf{x}^T\mathbf{A}<em>{\text{anti}}\mathbf{x}=0)。标量转置等于自身，而 ((\mathbf{x}^T\mathbf{A}</em>{\text{anti}}\mathbf{x})^T = -\mathbf{x}^T\mathbf{A}_{\text{anti}}\mathbf{x})，只能是 0。所以讨论正定性时通常先默认 (\mathbf{A}) 对称（或直接取对称部分）。</p>
+<p>对称矩阵正定的等价判断：</p>
+<ol>
+<li><p>所有特征值 (\lambda_i &gt; 0)；</p>
+</li>
+<li><p>所有顺序主子式 (&gt;0)（Sylvester 准则）；</p>
+</li>
+<li><p>能做 Cholesky 分解 (\mathbf{A}=\mathbf{L}\mathbf{L}^T)，(\mathbf{L}) 可逆下三角；</p>
+</li>
+<li><p>存在满秩矩阵 (\mathbf{B}) 使 (\mathbf{A}=\mathbf{B}^T\mathbf{B})。</p>
+</li>
+</ol>
+<p>几何上：(\mathbf{x}^T\mathbf{A}\mathbf{x}=1) 定义了一个椭圆（高维为椭球），正定保证它是封闭有界的，而不是双曲线或退化。</p>
+<p>深度学习中的用处：</p>
+<ul>
+<li><p>协方差矩阵、核矩阵天然半正定。</p>
+</li>
+<li><p>最优化的二阶条件：局部极小点处 Hessian 半正定；严格极小点附近正定。牛顿法要求 Hessian 正定，否则会往错误方向走，所以常用阻尼/正则化 (\mathbf{H}+\lambda\mathbf{I}) 把特征值抬成正数。</p>
+</li>
+<li><p>距离度量学习：想让 (|\mathbf{x}-\mathbf{y}|_{\mathbf{A}}^2=(\mathbf{x}-\mathbf{y})^T\mathbf{A}(\mathbf{x}-\mathbf{y})) 是合法马氏距离，(\mathbf{A}) 必须半正定。</p>
+</li>
+<li><p>核方法：核函数合法当且仅当核矩阵半正定。</p>
+</li>
+</ul>
+<h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>对称和反对称都必须是方阵；非方阵没法比较 (A<em>{ij}) 和 (A</em>{ji})。</p>
+</li>
+<li><p>反对称矩阵主对角线全是 0，不要以为还能有非零对角线元素。</p>
+</li>
+<li><p>正定要求对所有非零 (\mathbf{x}) 严格 (&gt;0)，不能有某些非零方向让二次型等于 0（否则是半正定）。比如 (\mathbf{A}=\begin{bmatrix}1&amp;0\0&amp;0\end{bmatrix}) 是半正定不是正定，因为 ((0,1)) 方向二次型是 0。</p>
+</li>
+<li><p>(\mathbf{x}^T\mathbf{A}\mathbf{x}) 是标量，不是向量；它只依赖 (\mathbf{A}) 的对称部分，所以如果题目给一个非对称矩阵问正定性，先对称化再判断。</p>
+</li>
+<li><p>正定和“所有元素为正”完全无关，矩阵元素可以为负，只要二次型恒正即可（例如 (\begin{bmatrix}2&amp;-1\-1&amp;2\end{bmatrix})）。</p>
+</li>
+</ul>
+<hr>
+<h3 id="正交矩阵"><a href="#正交矩阵" class="headerlink" title="正交矩阵"></a>正交矩阵</h3><p>方阵 (\mathbf{U}\in\mathbb{R}^{n\times n}) 满足所有行向量两两正交，且每行都是单位长度，即</p>
+<p>[<br>\sum<em>{j} U</em>{ij} U<em>{kj} = \delta</em>{ik} =<br>\begin{cases}<br>1, &amp; i=k\<br>0, &amp; i\neq k<br>\end{cases}<br>]</p>
+<p>写成矩阵形式就是</p>
+<p>[<br>\mathbf{U}\mathbf{U}^T = \mathbf{I}<br>]</p>
+<p>对有限维方阵，这也等价于</p>
+<p>[<br>\mathbf{U}^T\mathbf{U} = \mathbf{I}, \qquad \mathbf{U}^{-1} = \mathbf{U}^T<br>]</p>
+<p>即正交矩阵的逆就是它的转置。列向量同样构成一组标准正交基。</p>
+<p>正交变换保持内积、长度和夹角：</p>
+<p>[<br>|\mathbf{U}\mathbf{x}|_2^2 = \mathbf{x}^T\mathbf{U}^T\mathbf{U}\mathbf{x} = \mathbf{x}^T\mathbf{x} = |\mathbf{x}|_2^2<br>]</p>
+<p>[<br>\langle \mathbf{U}\mathbf{x}, \mathbf{U}\mathbf{y}\rangle = \mathbf{x}^T\mathbf{U}^T\mathbf{U}\mathbf{y} = \mathbf{x}^T\mathbf{y}<br>]</p>
+<p>几何上代表旋转、反射或者它们的组合，不拉伸不压缩。行列式只能是 (\pm 1)：(+1) 是纯旋转（特殊正交群 (SO(n))），(-1) 包含镜像翻转。</p>
+<p>数值与深度学习意义：</p>
+<ul>
+<li><p>条件数为 1，是最好的数值稳定性变换之一，计算时不会放大误差。</p>
+</li>
+<li><p>正交初始化：让每一层线性映射保持信号方差，缓解深层网络梯度消失/爆炸（如正交 RNN、Orthogonal Weight Initialization）。</p>
+</li>
+<li><p>QR 分解：把矩阵拆成正交矩阵 (\mathbf{Q}) 和上三角矩阵 (\mathbf{R})，数值线性代数核心算法，也用于 Householder 变换。</p>
+</li>
+<li><p>旋转位置编码 RoPE、注意力里的正交约束、风格迁移中的 Gram 矩阵处理等都有正交思想。</p>
+</li>
+</ul>
+<h3 id="置换矩阵"><a href="#置换矩阵" class="headerlink" title="置换矩阵"></a>置换矩阵</h3><p>置换矩阵 (\mathbf{P}\in\mathbb{R}^{n\times n}) 的定义：</p>
+<p>[<br>P_{ij} = 1 \iff j = \pi(i)<br>]</p>
+<p>其余位置为 0，其中 (\pi) 是 ({1,\dots,n}) 上的一个排列（每个索引恰好映射一次）。</p>
+<p>结构：每一行恰好一个 1，每一列也恰好一个 1，其余全是 0。</p>
+<p>作用：</p>
+<ul>
+<li><p>左乘向量 (\mathbf{P}\mathbf{x})：按排列 (\pi) 重新排布 (\mathbf{x}) 的元素，不改变任何数值大小。</p>
+</li>
+<li><p>左乘矩阵 (\mathbf{P}\mathbf{A})：只交换 (\mathbf{A}) 的行顺序（行置换）。</p>
+</li>
+<li><p>右乘矩阵 (\mathbf{A}\mathbf{P})：交换 (\mathbf{A}) 的列顺序（列置换）。</p>
+</li>
+</ul>
+<p>置换矩阵一定是正交矩阵：行之间显然正交，每个行向量长度都是 (\sqrt{1^2}=1)，所以</p>
+<p>[<br>\mathbf{P}\mathbf{P}^T = \mathbf{P}^T\mathbf{P} = \mathbf{I}, \qquad \mathbf{P}^{-1} = \mathbf{P}^T<br>]</p>
+<p>逆置换就是转置，把元素排回原位。</p>
+<p>深度学习与数据处理中的对应：</p>
+<ul>
+<li><p>张量维度重排：PyTorch 的 <code>permute</code>、<code>transpose</code> 本质上是沿指定轴的置换（如把图像 NCHW 转成 NHWC）。</p>
+</li>
+<li><p>数据打乱/采样：随机排列索引再取 batch，是索引置换思想，但通常是索引操作而非显式构造大矩阵（构造 (N\times N) 矩阵太浪费内存）。</p>
+</li>
+<li><p>图神经网络、模型剪枝中按重要性重排通道。</p>
+</li>
+</ul>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>正交矩阵必须是方阵。经常有人说“列向量两两正交”，但如果没有单位长度或者不是方阵，那只是正交列/正交系，不是严格的正交矩阵。</p>
+</li>
+<li><p>(\mathbf{U}\mathbf{U}^T=\mathbf{I}) 对方阵同时意味着 (\mathbf{U}^T\mathbf{U}=\mathbf{I})；对非方阵（高瘦/矮胖）只能得到一边单位阵，另一边是投影矩阵，不叫正交矩阵。</p>
+</li>
+<li><p>正交矩阵的转置不是行列式转置那种无关紧要的操作；在这里 (\mathbf{U}^T=\mathbf{U}^{-1})，直接用转置代替求逆，非常高效。</p>
+</li>
+<li><p>置换矩阵一定是正交矩阵，但正交矩阵不一定是置换矩阵。一般旋转矩阵元素是连续的三角函数值，不是 0/1。</p>
+</li>
+<li><p>置换矩阵作用在左边和右边含义不同：左乘换行，右乘换列，写代码和推公式时别弄反。</p>
+</li>
+<li><p>不要把矩阵的“正交”和向量的“正定”混在一起：正交矩阵满足 (\mathbf{U}^T\mathbf{U}=\mathbf{I}) 是满秩可逆；正定矩阵满足二次型恒正，两者是不同的分类。</p>
+</li>
+</ul>
+<h1 id="沐神的补充"><a href="#沐神的补充" class="headerlink" title="沐神的补充"></a>沐神的补充</h1><h2 id="沿轴操作"><a href="#沿轴操作" class="headerlink" title="沿轴操作"></a>沿轴操作</h2 class='item-img' data-src='/2026/12/18/d2l-4/Snipaste_2026-12-18_17-17-21.png'><img src="/2026/12/18/d2l-4/Snipaste_2026-12-18_17-17-21.png" class="" title="珍贵手稿">
+<h2 id="解答"><a href="#解答" class="headerlink" title="解答"></a>解答</h2><h3 id="问题1：这么转换有什么负面影响嘛？比如数值变得稀疏"><a href="#问题1：这么转换有什么负面影响嘛？比如数值变得稀疏" class="headerlink" title="问题1：这么转换有什么负面影响嘛？比如数值变得稀疏"></a>问题1：这么转换有什么负面影响嘛？比如数值变得稀疏</h3><p>要看是哪一种转换：</p>
+<ul>
+<li><p>若把离散特征 one-hot：确实会变稀疏，占用更多内存；如果维度爆炸，计算变慢。</p>
+</li>
+<li><p>类型转换（如 float → int）：可能截断、精度丢失。</p>
+</li>
+<li><p>形状重塑 <code>reshape</code>：本身不改数值，只是改变视图，不会变稀疏，但如果底层内存不连续会有性能开销。</p>
+</li>
+<li><p>稀疏转稠密：大量填充 0，内存暴涨。</p>
+</li>
+</ul>
+<p>一句话：<strong>稀疏化、精度损失、内存上涨、引入分布偏移都是常见负面效果。</strong></p>
+<h3 id="问题2：为什么深度学习要用张量来表示？"><a href="#问题2：为什么深度学习要用张量来表示？" class="headerlink" title="问题2：为什么深度学习要用张量来表示？"></a>问题2：为什么深度学习要用张量来表示？</h3><ol>
+<li><p>统一表达：标量（0维）、向量（1维）、矩阵（2维）、图像/批量样本（3/4 维）都能用一套结构描述。</p>
+</li>
+<li><p>适合 GPU 批量并行计算，内存排布连续，运算快。</p>
+</li>
+<li><p>PyTorch 张量自带自动微分（autograd），方便反向传播。</p>
+</li>
+<li><p>可以方便实现广播、切片、矩阵运算等线性代数操作。</p>
+</li>
+</ol>
+<h3 id="问题3：copy-与-clone-的区别（是关于内存吗？）"><a href="#问题3：copy-与-clone-的区别（是关于内存吗？）" class="headerlink" title="问题3：copy 与 clone 的区别（是关于内存吗？）"></a>问题3：copy 与 clone 的区别（是关于内存吗？）</h3><ul>
+<li><p><code>clone()</code>：新建一份张量，分配新内存；<strong>保留计算图梯度</strong>，常用于要继续反向传播的副本。</p>
+</li>
+<li><p><code>copy_()</code>（in-place 复制）：把值拷贝到已有张量的内存里，不新建张量对象。</p>
+</li>
+<li><p>注意：视图（view）不是 copy/clone，共享底层内存，改一个会影响另一个。<br>简单记：<code>clone</code> 分配新内存、带梯度追踪；<code>copy_</code> 填充到目标已有内存。</p>
+</li>
+</ul>
+<h3 id="问题4：对哪一维求和就是消除哪一维可以这么理解吗？"><a href="#问题4：对哪一维求和就是消除哪一维可以这么理解吗？" class="headerlink" title="问题4：对哪一维求和就是消除哪一维可以这么理解吗？"></a>问题4：对哪一维求和就是消除哪一维可以这么理解吗？</h3><p>大体可以这么理解，但有个特殊参数：</p>
+<ul>
+<li><p><code>keepdim=False</code>（默认）：求和的维度消失，“消除”；</p>
+</li>
+<li><p><code>keepdim=True</code>：该维度保留，长度变成 1，没有消除。</p>
+</li>
+</ul>
+<p>例：<code>shape [2,3].sum(dim=0)</code> 默认得到 <code>[3]</code>；<code>keepdim=True</code> 得到 <code>[1,3]</code>。</p>
+<h3 id="问题5：torch-不区分行向量和列向量吗？"><a href="#问题5：torch-不区分行向量和列向量吗？" class="headerlink" title="问题5：torch 不区分行向量和列向量吗？"></a>问题5：torch 不区分行向量和列向量吗？</h3><p>不完全对：</p>
+<ul>
+<li><p>一维张量 <code>shape=(d,)</code>：从存储上不区分行/列；数学上习惯当成列向量；</p>
+</li>
+<li><p>二维张量 <code>shape=(1, d)</code> 是行向量，<code>shape=(d, 1)</code> 是列向量；矩阵乘法时形状差异会直接影响结果。</p>
+</li>
+</ul>
+<p>也就是：<strong>一维没有行/列区分；二维是严格区分的。</strong></p>
+<h3 id="问题6：sum-axis-0-1-怎么求？"><a href="#问题6：sum-axis-0-1-怎么求？" class="headerlink" title="问题6：sum(axis=[0,1]) 怎么求？"></a>问题6：sum(axis=[0,1]) 怎么求？</h3><p><code>axis</code> 在 torch 里一般写作 <code>dim</code>，<code>sum(dim=[0,1])</code>：同时沿着第 0、第 1 两个维度求和，把这两个维度一起规约掉。<br>示例：<code>(2,3,4).sum(dim=[0,1])</code> → 结果 shape <code>(4,)</code>。<br>如果加上 <code>keepdim=True</code>，输出 shape 是 <code>(1,1,4)</code>。</p>
+<h3 id="问题7：torch-中-L1，L2-正则项要怎么加入？"><a href="#问题7：torch-中-L1，L2-正则项要怎么加入？" class="headerlink" title="问题7：torch 中 L1，L2 正则项要怎么加入？"></a>问题7：torch 中 L1，L2 正则项要怎么加入？</h3><ul>
+<li><strong>L2</strong>：优化器参数 <code>weight_decay</code>（SGD、Adam 等都支持，等价 L2 惩罚；AdamW 是解耦版 weight decay）。<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">opt = torch.optim.SGD(model.parameters(), lr=<span class="hljs-number">1e-3</span>, weight_decay=<span class="hljs-number">1e-4</span>)<br></code></pre></td></tr></table></figure></li>
+<li><strong>L1</strong>：优化器没有内置，要手动加到 loss 上：<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">l1_lambda = <span class="hljs-number">1e-4</span><br>l1_reg = <span class="hljs-built_in">sum</span>(torch.<span class="hljs-built_in">sum</span>(torch.<span class="hljs-built_in">abs</span>(p)) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> model.parameters())<br>loss = original_loss + l1_lambda * l1_reg<br></code></pre></td></tr></table></figure>
+注意：L1 会趋向把权重压到 0，产生稀疏权重。</li>
+</ul>
+<h3 id="问题-8：稀疏的时候可以把它当成单词做词向量解决吗？"><a href="#问题-8：稀疏的时候可以把它当成单词做词向量解决吗？" class="headerlink" title="问题 8：稀疏的时候可以把它当成单词做词向量解决吗？"></a>问题 8：稀疏的时候可以把它当成单词做词向量解决吗？</h3><ul>
+<li>可以，Embedding 层就是这个思路：把离散类别索引查表映射成低维稠密向量，缓解 one-hot 的稀疏和维度爆炸；但只适合离散类别型特征。</li>
+</ul>
+<h3 id="问题-9：张量的概念，机器学习里和数学有那些主要的区别吗？"><a href="#问题-9：张量的概念，机器学习里和数学有那些主要的区别吗？" class="headerlink" title="问题 9：张量的概念，机器学习里和数学有那些主要的区别吗？"></a>问题 9：张量的概念，机器学习里和数学有那些主要的区别吗？</h3><ul>
+<li><p>数学中的张量是多重线性映射，是抽象几何对象，关注指标变换性质；深度学习里的张量是带梯度、设备信息的多维数值数组，面向计算，不强调协变逆变。</p>
+</li>
+<li><p>机器学习的资料其实就是一个多维数组</p>
+</li>
+</ul>
+<h3 id="问题-10：这门课是不是只讲基于-pytorch-的神经网络算法？学习其它算法可以？"><a href="#问题-10：这门课是不是只讲基于-pytorch-的神经网络算法？学习其它算法可以？" class="headerlink" title="问题 10：这门课是不是只讲基于 pytorch 的神经网络算法？学习其它算法可以？"></a>问题 10：这门课是不是只讲基于 pytorch 的神经网络算法？学习其它算法可以？</h3><ul>
+<li>D2L 不是只讲 PyTorch，PyTorch 只是实现工具，核心是深度学习原理；主线是深度网络，传统机器学习算法不在本书范围内，其他算法需要额外学习。</li>
+</ul>
+<blockquote>
+<p>不变的是变化本身</p>
+</blockquote>
+<h3 id="问题11：请问老师-病理图片的SVS格式和医生勾画的区域XML格式的文件-怎么进行预处理啊？"><a href="#问题11：请问老师-病理图片的SVS格式和医生勾画的区域XML格式的文件-怎么进行预处理啊？" class="headerlink" title="问题11：请问老师 病理图片的SVS格式和医生勾画的区域XML格式的文件 怎么进行预处理啊？"></a>问题11：请问老师 病理图片的SVS格式和医生勾画的区域XML格式的文件 怎么进行预处理啊？</h3><ul>
+<li>SVS 是超大的全切片病理图像，一般用 <code>openslide</code> 读取；XML 存放标注轮廓坐标。流程：①读取 SVS，按层级取合适分辨率；②解析 XML，得到标注多边形；③坐标对齐（SVS 不同层级缩放）；④生成对应掩码；⑤切块（patch）、颜色归一化、过滤空白区域，做成模型可用数据集。</li>
+</ul>
+<h3 id="问题12：稀疏化之后有什么好的解决办法嘛？刚才老师好像提到用“稀疏矩阵”的方法？减小内存？"><a href="#问题12：稀疏化之后有什么好的解决办法嘛？刚才老师好像提到用“稀疏矩阵”的方法？减小内存？" class="headerlink" title="问题12：稀疏化之后有什么好的解决办法嘛？刚才老师好像提到用“稀疏矩阵”的方法？减小内存？"></a>问题12：稀疏化之后有什么好的解决办法嘛？刚才老师好像提到用“稀疏矩阵”的方法？减小内存？</h3><ul>
+<li>方案：①稀疏矩阵存储（CSR/COO 等格式，只保存非零位置和值，降低内存）；②Embedding 查表，把离散索引映射为低维稠密向量；③特征选择，剔除无用维度；④降维（PCA 等）。稀疏矩阵适合直接存稀疏数据，但部分 GPU 运算支持有限。</li>
+</ul>
+<h3 id="问题13：老师后面讲算法的时候可以着重讲一下算法提出的过程的直觉和数学，多了解算法背后的why？"><a href="#问题13：老师后面讲算法的时候可以着重讲一下算法提出的过程的直觉和数学，多了解算法背后的why？" class="headerlink" title="问题13：老师后面讲算法的时候可以着重讲一下算法提出的过程的直觉和数学，多了解算法背后的why？"></a>问题13：老师后面讲算法的时候可以着重讲一下算法提出的过程的直觉和数学，多了解算法背后的why？</h3><ul>
+<li>这个诉求合理。学习算法不能只记公式和调用代码，从问题痛点、直观想法出发，再推导数学，理解“为什么要这么设计”，更容易吃透、迁移。</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-5/">← Next 导数和微分</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-3/">数据预处理 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%87%E9%87%8F"><span class="toc-number">1.</span> <span class="toc-text">标量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%90%91%E9%87%8F"><span class="toc-number">2.</span> <span class="toc-text">向量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%9F%A9%E9%98%B5"><span class="toc-number">3.</span> <span class="toc-text">矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%A0%E9%87%8F"><span class="toc-number">4.</span> <span class="toc-text">张量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%A0%E9%87%8F%E7%AE%97%E6%B3%95%E7%9A%84%E5%9F%BA%E6%9C%AC%E6%80%A7%E8%B4%A8"><span class="toc-number">5.</span> <span class="toc-text">张量算法的基本性质</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#clone"><span class="toc-number">6.</span> <span class="toc-text">clone</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">7.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-6-%E9%99%8D%E7%BB%B4"><span class="toc-number">8.</span> <span class="toc-text">2.3.6 降维</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%B2%BF%E6%8C%87%E5%AE%9A%E8%BD%B4%E6%B1%82%E5%92%8C"><span class="toc-number">8.1.</span> <span class="toc-text">沿指定轴求和</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B9%B3%E5%9D%87%E5%80%BC"><span class="toc-number">8.2.</span> <span class="toc-text">平均值</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%9D%9E%E9%99%8D%E7%BB%B4%E6%B1%82%E5%92%8C%EF%BC%9Akeepdims-True"><span class="toc-number">8.3.</span> <span class="toc-text">非降维求和：keepdims&#x3D;True</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%B4%AF%E7%A7%AF%E6%B1%82%E5%92%8C%EF%BC%9Acumsum"><span class="toc-number">8.4.</span> <span class="toc-text">累积求和：cumsum</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-7-%E7%82%B9%E7%A7%AF"><span class="toc-number">9.</span> <span class="toc-text">2.3.7 点积</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-8-%E7%9F%A9%E9%98%B5-%E5%90%91%E9%87%8F%E7%A7%AF"><span class="toc-number">10.</span> <span class="toc-text">2.3.8 矩阵-向量积</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-9-%E7%9F%A9%E9%98%B5-%E7%9F%A9%E9%98%B5%E4%B9%98%E6%B3%95"><span class="toc-number">11.</span> <span class="toc-text">2.3.9 矩阵-矩阵乘法</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%A6%81%E7%82%B9"><span class="toc-number">11.1.</span> <span class="toc-text">要点</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-10-%E8%8C%83%E6%95%B0"><span class="toc-number">12.</span> <span class="toc-text">2.3.10 范数</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#L-2-%E8%8C%83%E6%95%B0%EF%BC%88%E6%AC%A7%E5%87%A0%E9%87%8C%E5%BE%97%E8%8C%83%E6%95%B0%EF%BC%89"><span class="toc-number">12.1.</span> <span class="toc-text">(L_2) 范数（欧几里得范数）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#L-1-%E8%8C%83%E6%95%B0%EF%BC%88%E6%9B%BC%E5%93%88%E9%A1%BF%E8%8C%83%E6%95%B0%EF%BC%89"><span class="toc-number">12.2.</span> <span class="toc-text">(L_1) 范数（曼哈顿范数）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#L-p-%E8%8C%83%E6%95%B0"><span class="toc-number">12.3.</span> <span class="toc-text">(L_p) 范数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%9F%A9%E9%98%B5%E7%9A%84-Frobenius-%E8%8C%83%E6%95%B0"><span class="toc-number">12.4.</span> <span class="toc-text">矩阵的 Frobenius 范数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%8C%83%E6%95%B0%E5%92%8C%E4%BC%98%E5%8C%96%E7%9B%AE%E6%A0%87"><span class="toc-number">12.5.</span> <span class="toc-text">范数和优化目标</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-11-%E5%85%B3%E4%BA%8E%E7%BA%BF%E6%80%A7%E4%BB%A3%E6%95%B0%E7%9A%84%E6%9B%B4%E5%A4%9A%E4%BF%A1%E6%81%AF"><span class="toc-number">13.</span> <span class="toc-text">2.3.11 关于线性代数的更多信息</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93%E4%B8%8E%E4%B8%B2%E8%81%94"><span class="toc-number">14.</span> <span class="toc-text">小结与串联</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">15.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%A1%A5%E5%85%85"><span class="toc-number">16.</span> <span class="toc-text">补充</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%89%B9%E6%AE%8A%E7%9F%A9%E9%98%B5"><span class="toc-number">16.1.</span> <span class="toc-text">特殊矩阵</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E5%BE%81%E5%90%91%E9%87%8F%E5%92%8C%E7%89%B9%E5%BE%81%E5%80%BC"><span class="toc-number">16.1.1.</span> <span class="toc-text">特征向量和特征值</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">16.1.2.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%B9%E7%A7%B0%E5%92%8C%E5%8F%8D%E5%AF%B9%E7%A7%B0"><span class="toc-number">16.1.3.</span> <span class="toc-text">对称和反对称</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E5%AE%9A"><span class="toc-number">16.1.4.</span> <span class="toc-text">正定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">16.1.5.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E4%BA%A4%E7%9F%A9%E9%98%B5"><span class="toc-number">16.1.6.</span> <span class="toc-text">正交矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%AE%E6%8D%A2%E7%9F%A9%E9%98%B5"><span class="toc-number">16.1.7.</span> <span class="toc-text">置换矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">16.1.8.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%B2%90%E7%A5%9E%E7%9A%84%E8%A1%A5%E5%85%85"><span class="toc-number">17.</span> <span class="toc-text">沐神的补充</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B2%BF%E8%BD%B4%E6%93%8D%E4%BD%9C"><span class="toc-number">17.1.</span> <span class="toc-text">沿轴操作</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E7%AD%94"><span class="toc-number">17.2.</span> <span class="toc-text">解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%981%EF%BC%9A%E8%BF%99%E4%B9%88%E8%BD%AC%E6%8D%A2%E6%9C%89%E4%BB%80%E4%B9%88%E8%B4%9F%E9%9D%A2%E5%BD%B1%E5%93%8D%E5%98%9B%EF%BC%9F%E6%AF%94%E5%A6%82%E6%95%B0%E5%80%BC%E5%8F%98%E5%BE%97%E7%A8%80%E7%96%8F"><span class="toc-number">17.2.1.</span> <span class="toc-text">问题1：这么转换有什么负面影响嘛？比如数值变得稀疏</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%982%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E8%A6%81%E7%94%A8%E5%BC%A0%E9%87%8F%E6%9D%A5%E8%A1%A8%E7%A4%BA%EF%BC%9F"><span class="toc-number">17.2.2.</span> <span class="toc-text">问题2：为什么深度学习要用张量来表示？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%983%EF%BC%9Acopy-%E4%B8%8E-clone-%E7%9A%84%E5%8C%BA%E5%88%AB%EF%BC%88%E6%98%AF%E5%85%B3%E4%BA%8E%E5%86%85%E5%AD%98%E5%90%97%EF%BC%9F%EF%BC%89"><span class="toc-number">17.2.3.</span> <span class="toc-text">问题3：copy 与 clone 的区别（是关于内存吗？）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%984%EF%BC%9A%E5%AF%B9%E5%93%AA%E4%B8%80%E7%BB%B4%E6%B1%82%E5%92%8C%E5%B0%B1%E6%98%AF%E6%B6%88%E9%99%A4%E5%93%AA%E4%B8%80%E7%BB%B4%E5%8F%AF%E4%BB%A5%E8%BF%99%E4%B9%88%E7%90%86%E8%A7%A3%E5%90%97%EF%BC%9F"><span class="toc-number">17.2.4.</span> <span class="toc-text">问题4：对哪一维求和就是消除哪一维可以这么理解吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%985%EF%BC%9Atorch-%E4%B8%8D%E5%8C%BA%E5%88%86%E8%A1%8C%E5%90%91%E9%87%8F%E5%92%8C%E5%88%97%E5%90%91%E9%87%8F%E5%90%97%EF%BC%9F"><span class="toc-number">17.2.5.</span> <span class="toc-text">问题5：torch 不区分行向量和列向量吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%986%EF%BC%9Asum-axis-0-1-%E6%80%8E%E4%B9%88%E6%B1%82%EF%BC%9F"><span class="toc-number">17.2.6.</span> <span class="toc-text">问题6：sum(axis&#x3D;[0,1]) 怎么求？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%987%EF%BC%9Atorch-%E4%B8%AD-L1%EF%BC%8CL2-%E6%AD%A3%E5%88%99%E9%A1%B9%E8%A6%81%E6%80%8E%E4%B9%88%E5%8A%A0%E5%85%A5%EF%BC%9F"><span class="toc-number">17.2.7.</span> <span class="toc-text">问题7：torch 中 L1，L2 正则项要怎么加入？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E7%A8%80%E7%96%8F%E7%9A%84%E6%97%B6%E5%80%99%E5%8F%AF%E4%BB%A5%E6%8A%8A%E5%AE%83%E5%BD%93%E6%88%90%E5%8D%95%E8%AF%8D%E5%81%9A%E8%AF%8D%E5%90%91%E9%87%8F%E8%A7%A3%E5%86%B3%E5%90%97%EF%BC%9F"><span class="toc-number">17.2.8.</span> <span class="toc-text">问题 8：稀疏的时候可以把它当成单词做词向量解决吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E5%BC%A0%E9%87%8F%E7%9A%84%E6%A6%82%E5%BF%B5%EF%BC%8C%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E9%87%8C%E5%92%8C%E6%95%B0%E5%AD%A6%E6%9C%89%E9%82%A3%E4%BA%9B%E4%B8%BB%E8%A6%81%E7%9A%84%E5%8C%BA%E5%88%AB%E5%90%97%EF%BC%9F"><span class="toc-number">17.2.9.</span> <span class="toc-text">问题 9：张量的概念，机器学习里和数学有那些主要的区别吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E8%BF%99%E9%97%A8%E8%AF%BE%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AA%E8%AE%B2%E5%9F%BA%E4%BA%8E-pytorch-%E7%9A%84%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E7%AE%97%E6%B3%95%EF%BC%9F%E5%AD%A6%E4%B9%A0%E5%85%B6%E5%AE%83%E7%AE%97%E6%B3%95%E5%8F%AF%E4%BB%A5%EF%BC%9F"><span class="toc-number">17.2.10.</span> <span class="toc-text">问题 10：这门课是不是只讲基于 pytorch 的神经网络算法？学习其它算法可以？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9811%EF%BC%9A%E8%AF%B7%E9%97%AE%E8%80%81%E5%B8%88-%E7%97%85%E7%90%86%E5%9B%BE%E7%89%87%E7%9A%84SVS%E6%A0%BC%E5%BC%8F%E5%92%8C%E5%8C%BB%E7%94%9F%E5%8B%BE%E7%94%BB%E7%9A%84%E5%8C%BA%E5%9F%9FXML%E6%A0%BC%E5%BC%8F%E7%9A%84%E6%96%87%E4%BB%B6-%E6%80%8E%E4%B9%88%E8%BF%9B%E8%A1%8C%E9%A2%84%E5%A4%84%E7%90%86%E5%95%8A%EF%BC%9F"><span class="toc-number">17.2.11.</span> <span class="toc-text">问题11：请问老师 病理图片的SVS格式和医生勾画的区域XML格式的文件 怎么进行预处理啊？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9812%EF%BC%9A%E7%A8%80%E7%96%8F%E5%8C%96%E4%B9%8B%E5%90%8E%E6%9C%89%E4%BB%80%E4%B9%88%E5%A5%BD%E7%9A%84%E8%A7%A3%E5%86%B3%E5%8A%9E%E6%B3%95%E5%98%9B%EF%BC%9F%E5%88%9A%E6%89%8D%E8%80%81%E5%B8%88%E5%A5%BD%E5%83%8F%E6%8F%90%E5%88%B0%E7%94%A8%E2%80%9C%E7%A8%80%E7%96%8F%E7%9F%A9%E9%98%B5%E2%80%9D%E7%9A%84%E6%96%B9%E6%B3%95%EF%BC%9F%E5%87%8F%E5%B0%8F%E5%86%85%E5%AD%98%EF%BC%9F"><span class="toc-number">17.2.12.</span> <span class="toc-text">问题12：稀疏化之后有什么好的解决办法嘛？刚才老师好像提到用“稀疏矩阵”的方法？减小内存？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9813%EF%BC%9A%E8%80%81%E5%B8%88%E5%90%8E%E9%9D%A2%E8%AE%B2%E7%AE%97%E6%B3%95%E7%9A%84%E6%97%B6%E5%80%99%E5%8F%AF%E4%BB%A5%E7%9D%80%E9%87%8D%E8%AE%B2%E4%B8%80%E4%B8%8B%E7%AE%97%E6%B3%95%E6%8F%90%E5%87%BA%E7%9A%84%E8%BF%87%E7%A8%8B%E7%9A%84%E7%9B%B4%E8%A7%89%E5%92%8C%E6%95%B0%E5%AD%A6%EF%BC%8C%E5%A4%9A%E4%BA%86%E8%A7%A3%E7%AE%97%E6%B3%95%E8%83%8C%E5%90%8E%E7%9A%84why%EF%BC%9F"><span class="toc-number">17.2.13.</span> <span class="toc-text">问题13：老师后面讲算法的时候可以着重讲一下算法提出的过程的直觉和数学，多了解算法背后的why？</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
