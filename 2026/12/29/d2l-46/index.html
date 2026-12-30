@@ -1,0 +1,857 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>全连接卷积神经网络FCN | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.11 全卷积网络原文摘录（节选） 语义分割是对图像中的每个像素分类。全卷积网络（fully convolutional network，FCN）采用卷积神经网络实现从图像像素到像素类别的变换（Long et al, 2015）。与之前图像分类或目标检测中的卷积神经网络不同，全卷积网络将中间层特征图的高和宽变换回输入图像的尺寸，这是通过转置卷积实现的。因此，输出的类别预测与输入图像在像素级别上">
+<meta property="og:type" content="article">
+<meta property="og:title" content="全连接卷积神经网络FCN">
+<meta property="og:url" content="http://example.com/2026/12/29/d2l-46/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.11 全卷积网络原文摘录（节选） 语义分割是对图像中的每个像素分类。全卷积网络（fully convolutional network，FCN）采用卷积神经网络实现从图像像素到像素类别的变换（Long et al, 2015）。与之前图像分类或目标检测中的卷积神经网络不同，全卷积网络将中间层特征图的高和宽变换回输入图像的尺寸，这是通过转置卷积实现的。因此，输出的类别预测与输入图像在像素级别上">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-46/Snipaste_2026-12-30_19-43-58.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-46/Snipaste_2026-12-30_16-22-00.png">
+<meta property="article:published_time" content="2026-12-29T12:21:01.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:49:06.380Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/29/d2l-46/Snipaste_2026-12-30_19-43-58.png"><link rel="canonical" href="http://example.com/2026/12/29/d2l-46/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>全连接卷积神经网络FCN</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-29T12:21:01.000Z" id="date"> 2026-12-29</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:49:06.380Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">9.9k</div></span><br><span>预计阅读时间: <div class="control">39 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-11-全卷积网络"><a href="#13-11-全卷积网络" class="headerlink" title="13.11 全卷积网络"></a>13.11 全卷积网络</h1><h2 id="原文摘录（节选）"><a href="#原文摘录（节选）" class="headerlink" title="原文摘录（节选）"></a>原文摘录（节选）</h2><blockquote>
+<p>语义分割是对图像中的每个像素分类。全卷积网络（fully convolutional network，FCN）采用卷积神经网络实现从图像像素到像素类别的变换（Long et al, 2015）。与之前图像分类或目标检测中的卷积神经网络不同，全卷积网络将中间层特征图的高和宽变换回输入图像的尺寸，这是通过转置卷积实现的。因此，输出的类别预测与输入图像在像素级别上具有一一对应关系：通道维的输出即该位置对应像素的类别预测。</p>
+<p><strong>13.11.1 构造模型</strong></p>
+<p>全卷积网络先使用卷积神经网络抽取图像特征，然后通过 <script type="math/tex">1\times1</script> 卷积层将通道数变换为类别个数，最后通过转置卷积层将特征图的高和宽变换为输入图像的尺寸。因此，模型输出与输入图像的高和宽相同，最终输出通道包含该空间位置像素的类别预测。</p>
+<p>本书使用在 ImageNet 上预训练的 ResNet-18 提取图像特征。ResNet-18 的最后几层包括全局平均汇聚层和全连接层，但全卷积网络不需要它们。</p>
+<p><strong>13.11.2 初始化转置卷积层</strong></p>
+<p>双线性插值（bilinear interpolation）是常用的上采样方法之一，也经常用于初始化转置卷积层。全卷积网络用双线性插值的上采样初始化转置卷积层；对于 <script type="math/tex">1\times1</script> 卷积层，使用 Xavier 初始化参数。</p>
+</blockquote>
+<hr>
+<h2 id="1-FCN-的整体结构"><a href="#1-FCN-的整体结构" class="headerlink" title="1. FCN 的整体结构"></a>1. FCN 的整体结构</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像 (B,3,H,W)<br>  → ResNet-18 卷积层（去掉 avgpool、fc）<br>  → 特征图 (B,512,H/32,W/32)<br>  → 1×1 卷积：512 → 21 类<br>  → 转置卷积：H/32×W/32 → H×W<br>  → 输出 (B,21,H,W)<br></code></pre></td></tr></table></figure>
+<p>关键点：</p>
+<ul>
+<li><p>全卷积：没有全连接层；</p>
+</li>
+<li><p>输出通道是类别数；</p>
+</li>
+<li><p>每个空间位置对应输入图像的一个像素/区域；</p>
+</li>
+<li><p>用转置卷积上采样回原尺寸；</p>
+</li>
+<li><p>输出和输入像素一一对应；</p>
+</li>
+<li><p>每个像素 21 个类别的 logits。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-使用预训练-ResNet-18"><a href="#2-使用预训练-ResNet-18" class="headerlink" title="2. 使用预训练 ResNet-18"></a>2. 使用预训练 ResNet-18</h2><h3 id="2-1-代码"><a href="#2-1-代码" class="headerlink" title="2.1 代码"></a>2.1 代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">pretrained_net = torchvision.models.resnet18(pretrained=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># 加载 ImageNet 预训练 ResNet-18</span><br><span class="hljs-comment"># 现在通常写成：</span><br><span class="hljs-comment"># from torchvision.models import ResNet18_Weights</span><br><span class="hljs-comment"># pretrained_net = torchvision.models.resnet18(</span><br><span class="hljs-comment">#     weights=ResNet18_Weights.IMAGENET1K_V1</span><br><span class="hljs-comment"># )</span><br><br><span class="hljs-built_in">list</span>(pretrained_net.children())[-<span class="hljs-number">3</span>:]<br><span class="hljs-comment"># 查看最后三个子模块：</span><br><span class="hljs-comment"># layer4：最后一个残差 stage</span><br><span class="hljs-comment"># AdaptiveAvgPool2d((1,1))</span><br><span class="hljs-comment"># Linear(512,1000)</span><br></code></pre></td></tr></table></figure>
+<p>ResNet-18 的最后部分：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">layer4<br>AdaptiveAvgPool2d((1,1))<br>Linear(512,1000)<br></code></pre></td></tr></table></figure>
+<p>FCN 不需要全局平均池化和全连接，所以去掉最后两个模块。</p>
+<h3 id="2-2-去掉-avgpool-和-fc"><a href="#2-2-去掉-avgpool-和-fc" class="headerlink" title="2.2 去掉 avgpool 和 fc"></a>2.2 去掉 avgpool 和 fc</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    *<span class="hljs-built_in">list</span>(pretrained_net.children())[:-<span class="hljs-number">2</span>]<br>)<br><span class="hljs-comment"># children() 按顺序返回各子模块</span><br><span class="hljs-comment"># [:-2] 去掉最后两个：AdaptiveAvgPool2d 和 Linear</span><br><span class="hljs-comment"># 保留 conv1、bn1、relu、maxpool、layer1~layer4</span><br><span class="hljs-comment"># * 解包成 Sequential 参数</span><br></code></pre></td></tr></table></figure>
+<p>这样就得到 512 通道的特征提取器：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">320</span>, <span class="hljs-number">480</span>))<br><span class="hljs-comment"># 输入 (B=1,C=3,H=320,W=480)</span><br><br>net(X).shape<br><span class="hljs-comment"># torch.Size([1, 512, 10, 15])</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>ResNet 总 stride 32；</p>
+</li>
+<li><p>320 → 10；</p>
+</li>
+<li><p>480 → 15；</p>
+</li>
+<li><p>输出通道 512；</p>
+</li>
+<li><p>没有 avgpool/fc；</p>
+</li>
+<li><p>特征图空间尺寸为输入的 1/32。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-1×1-卷积与转置卷积"><a href="#3-1×1-卷积与转置卷积" class="headerlink" title="3. 1×1 卷积与转置卷积"></a>3. 1×1 卷积与转置卷积</h2><h3 id="3-1-1×1-卷积：通道数变类别数"><a href="#3-1-1×1-卷积：通道数变类别数" class="headerlink" title="3.1 1×1 卷积：通道数变类别数"></a>3.1 1×1 卷积：通道数变类别数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python">num_classes = <span class="hljs-number">21</span><br><span class="hljs-comment"># Pascal VOC2012：背景 + 20 类 = 21</span><br><br>net.add_module(<br>    <span class="hljs-string">&#x27;final_conv&#x27;</span>,<br>    nn.Conv2d(<span class="hljs-number">512</span>, num_classes, kernel_size=<span class="hljs-number">1</span>)<br>)<br><span class="hljs-comment"># 1×1 卷积：512 → 21</span><br><span class="hljs-comment"># 对每个空间位置的 512 维特征做线性分类</span><br><span class="hljs-comment"># 输出 (B,21,H/32,W/32)</span><br><br>net.add_module(<br>    <span class="hljs-string">&#x27;transpose_conv&#x27;</span>,<br>    nn.ConvTranspose2d(<br>        num_classes, num_classes,<br>        kernel_size=<span class="hljs-number">64</span>,<br>        padding=<span class="hljs-number">16</span>,<br>        stride=<span class="hljs-number">32</span><br>    )<br>)<br><span class="hljs-comment"># 21 通道 → 21 通道</span><br><span class="hljs-comment"># 转置卷积上采样 32 倍</span><br><span class="hljs-comment"># k=64, p=16, s=32</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>1×1</code> 卷积是逐像素线性层：512 维 → 21 类；</p>
+</li>
+<li><p>输出 <code>(B,21,10,15)</code>；</p>
+</li>
+<li><p>转置卷积 21→21，类别通道分别上采样；</p>
+</li>
+<li><p>输出 <code>(B,21,320,480)</code>；</p>
+</li>
+<li><p>1×1 卷积不混合空间位置；</p>
+</li>
+<li><p>转置卷积负责空间尺寸恢复。</p>
+</li>
+</ul>
+<h3 id="3-2-为什么转置卷积参数是-k-64-s-32-p-16"><a href="#3-2-为什么转置卷积参数是-k-64-s-32-p-16" class="headerlink" title="3.2 为什么转置卷积参数是 k=64, s=32, p=16"></a>3.2 为什么转置卷积参数是 k=64, s=32, p=16</h3><p>转置卷积输出尺寸：</p>
+<script type="math/tex; mode=display">
+H_{out}=(H_{in}-1)s-2p+k</script><p>代入：</p>
+<script type="math/tex; mode=display">
+H_{out}=(10-1)\times32 - 2\times16 + 64=320</script><script type="math/tex; mode=display">
+W_{out}=(15-1)\times32 - 2\times16 + 64=480</script><p>规律：</p>
+<ul>
+<li><p>若步幅为 <script type="math/tex">s</script>；</p>
+</li>
+<li><p>填充 <script type="math/tex">p=s/2</script>；</p>
+</li>
+<li><p>卷积核 <script type="math/tex">k=2s</script>；</p>
+</li>
+<li><p>则高宽各放大 <script type="math/tex">s</script> 倍。</p>
+</li>
+</ul>
+<p>这里 <script type="math/tex">s=32</script>，所以 <script type="math/tex">k=64,p=16</script>。</p>
+<p>注意：</p>
+<ul>
+<li><p>大卷积核转置卷积是为了与特征图 stride 对齐；</p>
+</li>
+<li><p>核不一定越大越好；现代常用 bilinear upsample + conv；</p>
+</li>
+<li><p><code>transpose_conv</code> 的权重由 <code>bilinear_kernel</code> 初始化。</p>
+</li>
+</ul>
+<h3 id="3-3-输出形状"><a href="#3-3-输出形状" class="headerlink" title="3.3 输出形状"></a>3.3 输出形状</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">输入：320×480<br>特征图：10×15<br>1x1 卷积后：10×15×21<br>转置卷积后：320×480×21<br></code></pre></td></tr></table></figure>
+<p>最终输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(B, 21, H, W)<br></code></pre></td></tr></table></figure>
+<p>每个位置 21 个类别 logits；<code>argmax</code> 后得到 <code>(B,H,W)</code> 类别图。</p>
+<hr>
+<h2 id="4-全卷积网络没有-skip"><a href="#4-全卷积网络没有-skip" class="headerlink" title="4. 全卷积网络没有 skip"></a>4. 全卷积网络没有 skip</h2><p>这个 FCN 结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">ResNet backbone → 1×1 conv → transposed conv<br></code></pre></td></tr></table></figure>
+<p>没有把浅层高分辨率特征与深层特征相加/拼接。</p>
+<p>结果：</p>
+<ul>
+<li><p>结构简单；</p>
+</li>
+<li><p>上采样后的边界较粗；</p>
+</li>
+<li><p>小目标/细节较弱；</p>
+</li>
+<li><p>原始 FCN 论文用中间层 skip；本书把它放在练习 4。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-双线性插值初始化"><a href="#5-双线性插值初始化" class="headerlink" title="5. 双线性插值初始化"></a>5. 双线性插值初始化</h2><h3 id="5-1-基本思想"><a href="#5-1-基本思想" class="headerlink" title="5.1 基本思想"></a>5.1 基本思想</h3><p>输入图像 I，输出上采样图像 U：</p>
+<ol>
+<li><p>输出像素坐标 <script type="math/tex">(x,y)</script> 映射到输入坐标 <script type="math/tex">(x',y')</script>，<script type="math/tex">x',y'</script> 是实数；</p>
+</li>
+<li><p>找到离 <script type="math/tex">(x',y')</script> 最近的 4 个输入像素；</p>
+</li>
+<li><p>按距离加权得到输出值。</p>
+</li>
+</ol>
+<p>转置卷积可以看成一种上采样卷积；如果卷积核按双线性插值权重设置，就能实现双线性上采样。</p>
+<h3 id="5-2-bilinear-kernel"><a href="#5-2-bilinear-kernel" class="headerlink" title="5.2 bilinear_kernel"></a>5.2 <code>bilinear_kernel</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">bilinear_kernel</span>(<span class="hljs-params">in_channels, out_channels, kernel_size</span>):<br>    factor = (kernel_size + <span class="hljs-number">1</span>) // <span class="hljs-number">2</span><br>    <span class="hljs-comment"># 4→2；64→32；控制三角形宽度</span><br><br>    <span class="hljs-keyword">if</span> kernel_size % <span class="hljs-number">2</span> == <span class="hljs-number">1</span>:<br>        center = factor - <span class="hljs-number">1</span><br>    <span class="hljs-keyword">else</span>:<br>        center = factor - <span class="hljs-number">0.5</span><br>    <span class="hljs-comment"># 奇数核中心是整数；偶数核中心在中间</span><br><br>    og = (<br>        torch.arange(kernel_size).reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>),<br>        torch.arange(kernel_size).reshape(<span class="hljs-number">1</span>, -<span class="hljs-number">1</span>)<br>    )<br>    <span class="hljs-comment"># 两个坐标网格：行、列</span><br><br>    filt = (<br>        (<span class="hljs-number">1</span> - torch.<span class="hljs-built_in">abs</span>(og[<span class="hljs-number">0</span>] - center) / factor) *<br>        (<span class="hljs-number">1</span> - torch.<span class="hljs-built_in">abs</span>(og[<span class="hljs-number">1</span>] - center) / factor)<br>    )<br>    <span class="hljs-comment"># 两个一维三角函数的乘积</span><br>    <span class="hljs-comment"># 这就是双线性插值的二维权重</span><br><br>    weight = torch.zeros(<br>        (in_channels, out_channels,<br>         kernel_size, kernel_size)<br>    )<br>    <span class="hljs-comment"># 转置卷积权重形状：in, out, k, k</span><br><br>    weight[<br>        <span class="hljs-built_in">range</span>(in_channels), <span class="hljs-built_in">range</span>(out_channels), :, :<br>    ] = filt<br>    <span class="hljs-comment"># 只给对角通道赋值：</span><br>    <span class="hljs-comment"># 第 i 个输入通道 → 第 i 个输出通道</span><br>    <span class="hljs-comment"># 每个通道独立上采样</span><br><br>    <span class="hljs-keyword">return</span> weight<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>factor</code> 控制三角形半宽；</p>
+</li>
+<li><p><code>center</code> 是核中心；</p>
+</li>
+<li><p><code>og</code> 构造行列坐标；</p>
+</li>
+<li><p><code>filt</code> 是可分离双线性权重；</p>
+</li>
+<li><p>权重只在 channel 对角线上；</p>
+</li>
+<li><p>输入/输出通道数相同，所以每个通道独立；</p>
+</li>
+<li><p><code>weight[range(...),range(...)]</code> 设置对角线；</p>
+</li>
+<li><p>对 3→3 和 21→21 合适。</p>
+</li>
+</ul>
+<h3 id="5-3-双线性上采样实验"><a href="#5-3-双线性上采样实验" class="headerlink" title="5.3 双线性上采样实验"></a>5.3 双线性上采样实验</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">conv_trans = nn.ConvTranspose2d(<br>    <span class="hljs-number">3</span>, <span class="hljs-number">3</span>,<br>    kernel_size=<span class="hljs-number">4</span>,<br>    padding=<span class="hljs-number">1</span>,<br>    stride=<span class="hljs-number">2</span>,<br>    bias=<span class="hljs-literal">False</span><br>)<br><span class="hljs-comment"># 3通道→3通道</span><br><span class="hljs-comment"># k=4, p=1, s=2：放大2倍</span><br><span class="hljs-comment"># bias=False：纯线性上采样</span><br><br>conv_trans.weight.data.copy_(<br>    bilinear_kernel(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>)<br><span class="hljs-comment"># 用双线性核初始化权重</span><br><span class="hljs-comment"># copy_ 比直接 .data 赋值更规范</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">img = torchvision.transforms.ToTensor()(<br>    d2l.Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&#x27;../img/catdog.jpg&#x27;</span>)<br>)<br><span class="hljs-comment"># 读取图像 → (3,H,W)，值 [0,1]</span><br><br>X = img.unsqueeze(<span class="hljs-number">0</span>)<br><span class="hljs-comment"># (1,3,H,W)</span><br><br>Y = conv_trans(X)<br><span class="hljs-comment"># 转置卷积上采样</span><br><br>out_img = Y[<span class="hljs-number">0</span>].permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>).detach()<br><span class="hljs-comment"># 去掉 batch；CHW→HWC；detach 便于显示</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">input image shape: torch.Size([561, 728, 3])<br>output image shape: torch.Size([1122, 1456, 3])<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>561→1122；</p>
+</li>
+<li><p>728→1456；</p>
+</li>
+<li><p>高宽各放大 2 倍；</p>
+</li>
+<li><p>因为是双线性核初始化，图像看起来平滑；</p>
+</li>
+<li><p>坐标刻度变大，但视觉内容接近原图；</p>
+</li>
+<li><p>这是“初始化为双线性上采样”，不是训练后的语义分割。</p>
+</li>
+</ul>
+<h3 id="5-4-初始化-FCN-的转置卷积"><a href="#5-4-初始化-FCN-的转置卷积" class="headerlink" title="5.4 初始化 FCN 的转置卷积"></a>5.4 初始化 FCN 的转置卷积</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">W = bilinear_kernel(num_classes, num_classes, <span class="hljs-number">64</span>)<br><span class="hljs-comment"># 21→21，k=64 的双线性核</span><br><br>net.transpose_conv.weight.data.copy_(W)<br><span class="hljs-comment"># 把权重设成双线性核</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>只设置了 <code>transpose_conv</code> 的权重；</p>
+</li>
+<li><p>这个层默认有 bias；bias 没有被清零；</p>
+</li>
+<li><p>若要纯双线性上采样，最好 <code>bias=False</code> 或把 bias 置零；</p>
+</li>
+<li><p>1×1 卷积也没有显式 Xavier；书中文字说 Xavier，但代码未写；</p>
+</li>
+<li><p>训练会让权重/偏置继续调整。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-读取数据"><a href="#6-读取数据" class="headerlink" title="6. 读取数据"></a>6. 读取数据</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size, crop_size = <span class="hljs-number">32</span>, (<span class="hljs-number">320</span>, <span class="hljs-number">480</span>)<br><span class="hljs-comment"># batch 32；裁剪高 320、宽 480</span><br><span class="hljs-comment"># 320 和 480 都能被 32 整除</span><br><br>train_iter, test_iter = d2l.load_data_voc(<br>    batch_size, crop_size<br>)<br><span class="hljs-comment"># 使用 13.9 的 VOC 数据管道</span><br><span class="hljs-comment"># 输出 read 1114 examples / read 1078 examples</span><br></code></pre></td></tr></table></figure>
+<p>为什么裁剪尺寸要能被 32 整除：</p>
+<ul>
+<li><p>ResNet 总 stride 32；</p>
+</li>
+<li><p>320/32=10，480/32=15；</p>
+</li>
+<li><p>转置卷积上采样后输出正好 320×480；</p>
+</li>
+<li><p>若不能被 32 整除，输出尺寸与输入可能差几行/列；</p>
+</li>
+<li><p>后续预测需要裁剪/分块/补齐。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-损失函数"><a href="#7-损失函数" class="headerlink" title="7. 损失函数"></a>7. 损失函数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">loss</span>(<span class="hljs-params">inputs, targets</span>):<br>    <span class="hljs-keyword">return</span> F.cross_entropy(<br>        inputs, targets, reduction=<span class="hljs-string">&#x27;none&#x27;</span><br>    ).mean(<span class="hljs-number">1</span>).mean(<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>inputs</code>：模型输出 <code>(B,21,H,W)</code>；</p>
+</li>
+<li><p><code>targets</code>：标签 <code>(B,H,W)</code>；</p>
+</li>
+<li><p><code>F.cross_entropy</code> 默认按通道维做类别交叉熵；</p>
+</li>
+<li><p><code>reduction=&#39;none&#39;</code>：逐像素损失，形状 <code>(B,H,W)</code>；</p>
+</li>
+<li><p><code>.mean(1)</code>：沿 H 平均，<code>(B,W)</code>；</p>
+</li>
+<li><p>再 <code>.mean(1)</code>：沿 W 平均，<code>(B,)</code>；</p>
+</li>
+<li><p>返回每张图的平均像素损失；</p>
+</li>
+<li><p><code>d2l.train_ch13</code> 会再对 batch 平均；</p>
+</li>
+<li><p>没有 <code>ignore_index</code>；</p>
+</li>
+<li><p>没有类别权重；</p>
+</li>
+<li><p>没有 Dice/focal。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>语义分割 loss 是逐像素分类损失；</p>
+</li>
+<li><p>标签 <code>targets</code> 必须是 long；</p>
+</li>
+<li><p>通道维是类别维；</p>
+</li>
+<li><p>背景像素占多数，像素准确率会偏高；</p>
+</li>
+<li><p>真正评价应使用 mIoU，而不仅是像素准确率。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-训练"><a href="#8-训练" class="headerlink" title="8. 训练"></a>8. 训练</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">num_epochs, lr, wd, devices = (<br>    <span class="hljs-number">5</span>, <span class="hljs-number">0.001</span>, <span class="hljs-number">1e-3</span>, d2l.try_all_gpus()<br>)<br><span class="hljs-comment"># 5 个 epoch；lr=0.001；weight_decay=1e-3</span><br><span class="hljs-comment"># 使用所有 GPU；书中是 2 GPU</span><br><br>trainer = torch.optim.SGD(<br>    net.parameters(), lr=lr, weight_decay=wd<br>)<br><span class="hljs-comment"># SGD；所有参数一起训练</span><br><span class="hljs-comment"># 包括预训练 ResNet、1x1 conv、transpose_conv</span><br><br>d2l.train_ch13(<br>    net, train_iter, test_iter,<br>    loss, trainer, num_epochs, devices<br>)<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.443, train acc 0.863, test acc 0.848<br>254.0 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>5 个 epoch；</p>
+</li>
+<li><p>像素级训练/验证准确率 86.3%/84.8%；</p>
+</li>
+<li><p>不是 mIoU；</p>
+</li>
+<li><p>背景占多数，准确率高不代表每类好；</p>
+</li>
+<li><p>全网络微调，没有冻结 backbone；</p>
+</li>
+<li><p>没有数据增广；</p>
+</li>
+<li><p>没有 skip；</p>
+</li>
+<li><p>没有预训练类别映射问题：1×1 conv 新初始化；</p>
+</li>
+<li><p>2 GPU 的 DataParallel；</p>
+</li>
+<li><p>单 GPU 也能跑；</p>
+</li>
+<li><p>训练速度 254 样本/秒（书中 2 GPU）。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-预测"><a href="#9-预测" class="headerlink" title="9. 预测"></a>9. 预测</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">predict</span>(<span class="hljs-params">img</span>):<br>    X = test_iter.dataset.normalize_image(img).unsqueeze(<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># 用测试集的 normalize_image 做 ImageNet 归一化</span><br>    <span class="hljs-comment"># unsqueeze(0) → (1,3,H,W)</span><br><br>    pred = net(X.to(devices[<span class="hljs-number">0</span>])).argmax(dim=<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 前向 → (1,21,H,W)</span><br>    <span class="hljs-comment"># 对类别维 argmax → (1,H,W)</span><br><br>    <span class="hljs-keyword">return</span> pred.reshape(pred.shape[<span class="hljs-number">1</span>], pred.shape[<span class="hljs-number">2</span>])<br>    <span class="hljs-comment"># 去掉 batch → (H,W)</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>img</code> 是 CHW 张量；</p>
+</li>
+<li><p>归一化必须和训练一致；</p>
+</li>
+<li><p><code>argmax(dim=1)</code> 取每个像素最大类别；</p>
+</li>
+<li><p>返回类别 id 图；</p>
+</li>
+<li><p>没有 softmax（argmax 不需要）；</p>
+</li>
+<li><p>没有 <code>torch.no_grad()</code>；现代应加；</p>
+</li>
+<li><p>输入 H/W 需满足 stride 32 对齐；</p>
+</li>
+<li><p>输出与输入尺寸一致。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p><code>test_iter.dataset.normalize_image</code> 是套用 Dataset 里的归一化；</p>
+</li>
+<li><p>若输入不是 VOC 图像，仍可用 ImageNet normalize；</p>
+</li>
+<li><p>模型输出是 logits，不是 probabilities；</p>
+</li>
+<li><p><code>argmax</code> 后是类别索引 0..20；</p>
+</li>
+<li><p>若做置信度，需要 softmax。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-标签颜色可视化"><a href="#10-标签颜色可视化" class="headerlink" title="10. 标签颜色可视化"></a>10. 标签颜色可视化</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">label2image</span>(<span class="hljs-params">pred</span>):<br>    colormap = torch.tensor(<br>        d2l.VOC_COLORMAP, device=devices[<span class="hljs-number">0</span>]<br>    )<br>    <span class="hljs-comment"># (21,3) RGB 颜色表</span><br><br>    X = pred.long()<br>    <span class="hljs-comment"># 类别索引转 long</span><br><br>    <span class="hljs-keyword">return</span> colormap[X, :]<br>    <span class="hljs-comment"># 每个 (H,W) 类别 → (H,W,3) RGB</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>pred</code> 是 <code>(H,W)</code> 类别 id；</p>
+</li>
+<li><p><code>VOC_COLORMAP</code> 是 21×3；</p>
+</li>
+<li><p>用索引取颜色；</p>
+</li>
+<li><p>输出 HWC；</p>
+</li>
+<li><p>用于显示，不用于训练；</p>
+</li>
+<li><p>颜色映射和训练标签一致。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-测试图像预测"><a href="#11-测试图像预测" class="headerlink" title="11. 测试图像预测"></a>11. 测试图像预测</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br></pre></td><td class="code"><pre><code class="hljs python">voc_dir = d2l.download_extract(<br>    <span class="hljs-string">&#x27;voc2012&#x27;</span>, <span class="hljs-string">&#x27;VOCdevkit/VOC2012&#x27;</span><br>)<br><span class="hljs-comment"># 下载/解压 VOC</span><br><br>test_images, test_labels = d2l.read_voc_images(<br>    voc_dir, <span class="hljs-literal">False</span><br>)<br><span class="hljs-comment"># 读取 val 图像和标签</span><br><br>n, imgs = <span class="hljs-number">4</span>, []<br><span class="hljs-comment"># 展示 4 张</span><br><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):<br>    crop_rect = (<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">320</span>, <span class="hljs-number">480</span>)<br>    <span class="hljs-comment"># 从左上角裁剪 320×480</span><br><br>    X = torchvision.transforms.functional.crop(<br>        test_images[i], *crop_rect<br>    )<br>    <span class="hljs-comment"># 图像裁剪</span><br><br>    pred = label2image(predict(X))<br>    <span class="hljs-comment"># 预测 → 类别 → 彩色图</span><br><br>    imgs += [<br>        X.permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>),<br>        pred.cpu(),<br>        torchvision.transforms.functional.crop(<br>            test_labels[i], *crop_rect<br>        ).permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>)<br>    ]<br>    <span class="hljs-comment"># 输入、预测、真实标签</span><br><br>d2l.show_images(<br>    imgs[::<span class="hljs-number">3</span>] + imgs[<span class="hljs-number">1</span>::<span class="hljs-number">3</span>] + imgs[<span class="hljs-number">2</span>::<span class="hljs-number">3</span>],<br>    <span class="hljs-number">3</span>, n, scale=<span class="hljs-number">2</span><br>)<br><span class="hljs-comment"># 三行：输入、预测、标签</span><br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/29/d2l-46/Snipaste_2026-12-30_19-43-58.png'><img src="/2026/12/29/d2l-46/Snipaste_2026-12-30_19-43-58.png" class="" title="预测结果展示">
+<p>代码解释：</p>
+<ul>
+<li><p>测试图像大小不一；</p>
+</li>
+<li><p>模型输出 stride 32，输入必须 32 的倍数；</p>
+</li>
+<li><p>书中从左上角裁 320×480；</p>
+</li>
+<li><p>这不覆盖整张图；</p>
+</li>
+<li><p><code>imgs[::3]</code> 输入；</p>
+</li>
+<li><p><code>imgs[1::3]</code> 预测；</p>
+</li>
+<li><p><code>imgs[2::3]</code> 标签；</p>
+</li>
+<li><p>3×4 显示；</p>
+</li>
+<li><p>预测和标签颜色映射一致；</p>
+</li>
+<li><p>预测边界较粗，符合无 skip 的 FCN。</p>
+</li>
+</ul>
+<h3 id="11-1-完整图像怎么办"><a href="#11-1-完整图像怎么办" class="headerlink" title="11.1 完整图像怎么办"></a>11.1 完整图像怎么办</h3><p>如果输入高/宽不能被 32 整除：</p>
+<ul>
+<li><p>转置卷积输出尺寸可能不等于输入；</p>
+</li>
+<li><p>书中的办法：</p>
+<ul>
+<li><p>截取多块 32 的整数倍区域；</p>
+</li>
+<li><p>覆盖整张图；</p>
+</li>
+<li><p>预测；</p>
+</li>
+<li><p>重叠区域取平均 logits，再 argmax；</p>
+</li>
+</ul>
+</li>
+<li><p>书中为了简化只裁左上角一块；</p>
+</li>
+<li><p>完整预测需要分块/重叠/平均/拼接；</p>
+</li>
+<li><p>现代可 pad 到 32 的倍数，再裁回；</p>
+</li>
+<li><p>也可以 resize 到 32 倍数，再映射回原尺寸；</p>
+</li>
+<li><p>注意平均要在 logits/概率层面，不是 argmax 后平均。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-注意"><a href="#12-注意" class="headerlink" title="12. 注意"></a>12. 注意</h2><ol>
+<li><p><strong>FCN 没有全连接层。</strong> 全卷积；输出是空间类别图；不是分类向量。</p>
+</li>
+<li><p><strong>ResNet18 去掉 avgpool 和 fc。</strong> <code>children()[:-2]</code>；保留 layer4；输出 512 通道、stride 32。</p>
+</li>
+<li><p><strong>1×1 卷积不混合空间。</strong> 它只做通道变换 512→21；空间位置独立。</p>
+</li>
+<li><p><strong>转置卷积负责上采样。</strong> 21→21；k=64, p=16, s=32；高宽放大 32。</p>
+</li>
+<li><p><strong>输出尺寸要对齐。</strong> 输入 320×480 能被 32 整除；否则输出会差几行/列。</p>
+</li>
+<li><p><strong>转置卷积不是反卷积。</strong> 它是可学习上采样；不是卷积逆运算。</p>
+</li>
+<li><p><strong><code>bilinear_kernel</code> 只做通道对角。</strong> 每个通道独立；输入/输出通道数相等时合适；不等时要注意。</p>
+</li>
+<li><p><strong>双线性核初始化让上采样平滑。</strong> 训练可继续调整；不是固定插值。</p>
+</li>
+<li><p><strong>最终 <code>transpose_conv</code> 默认有 bias。</strong> 代码只复制权重，没有清零 bias；严格纯双线性需 <code>bias=False</code> 或零 bias。</p>
+</li>
+<li><p><strong>1×1 卷积初始化文字和代码不完全一致。</strong> 书中说 Xavier；代码没有显式 <code>xavier_uniform_</code>，用的是 PyTorch 默认初始化。需要时可手动加。</p>
+</li>
+<li><p><strong><code>pretrained=True</code> 已弃用。</strong> 现代用 <code>weights=ResNet18_Weights.IMAGENET1K_V1</code>。</p>
+</li>
+<li><p><strong>全网络在训练。</strong> <code>net.parameters()</code> 包含预训练 backbone，没有冻结；5 epoch、lr 1e-3。</p>
+</li>
+<li><p><strong>损失没有 ignore_index。</strong> VOC 的 void/白色边界在 13.9 已被映射成 0；这里没有忽略；现代用 <code>ignore_index=255</code>。</p>
+</li>
+<li><p><strong>像素准确率不是 mIoU。</strong> 背景多，86% 准确率不代表每类好；应该用 mIoU、每类 IoU。</p>
+</li>
+<li><p><strong>Loss 是逐像素 CE。</strong> <code>inputs (B,21,H,W)</code>，<code>targets (B,H,W)</code>；<code>mean(1).mean(1)</code> 得到每图平均。</p>
+</li>
+<li><p><strong>训练只 5 个 epoch。</strong> 结果不是最优；练习 2 让调参。</p>
+</li>
+<li><p><strong>没有数据增广。</strong> 13.9 有随机裁剪；13.11 没有翻转/颜色/多尺度；性能受限。</p>
+</li>
+<li><p><strong>没有 skip connection。</strong> 原始 FCN 用中间层 skip；本书结构没有；边界粗糙；练习 4。</p>
+</li>
+<li><p><strong>没有预训练分割头。</strong> 1×1 和转置卷积新初始化；backbone 预训练。</p>
+</li>
+<li><p><strong><code>predict</code> 没有 <code>torch.no_grad</code>。</strong> 会构建计算图；现代应加。</p>
+</li>
+<li><p><strong><code>pre dict</code> 归一化用 test dataset 方法。</strong> 必须和训练归一化一致；ImageNet mean/std。</p>
+</li>
+<li><p><strong><code>argmax</code> 在类别维。</strong> 不是空间维；输出 <code>(H,W)</code>。</p>
+</li>
+<li><p><strong>测试图像裁剪。</strong> 左上角 320×480 不等于全图；只为演示；完整预测要分块/平均。</p>
+</li>
+<li><p><strong>重叠区域平均 logits。</strong> 书中提到但未实现；不要对 argmax 结果平均。</p>
+</li>
+<li><p><strong>转置卷积棋盘格伪影。</strong> 核重叠不均；双线性初始化/双线性上采样 + 卷积可缓解。</p>
+</li>
+<li><p><strong>1×1 卷积后接转置卷积是类别独立上采样。</strong> 不会有通道混合；这是设计。</p>
+</li>
+<li><p><strong>大 kernel 转置卷积参数量。</strong> 21×21×64×64≈1.8M；不是小数目；但相对 ResNet 11M 可接受。</p>
+</li>
+<li><p><strong>ResNet18 输出 stride 32。</strong> 320×480→10×15；1/32；这是 FCN-32s 类似物。</p>
+</li>
+<li><p><strong>输出通道 21。</strong> 背景 + 20 类；<code>VOC_CLASSES</code> 21；<code>colormap</code> 21。</p>
+</li>
+<li><p><strong>模型没有在测试图上训练。</strong> 只是演示；没有 fine-tune test。</p>
+</li>
+<li><p><strong>单 GPU 可运行。</strong> 书中 2 GPU；代码 <code>try_all_gpus</code>；单 GPU 也能；</p>
+</li>
+<li><p><strong><code>train_ch13</code> 的 accuracy 是像素准确率。</strong> 不是 mIoU；不是检测 mAP。</p>
+</li>
+<li><p><strong>FCN 不是实例分割。</strong> 它输出语义类别；两条狗同类。</p>
+</li>
+<li><p><strong>原始 FCN 的 skip。</strong> pool3/pool4/pool5 融合；FCN-8s/16s/32s；现代 U-Net/DeepLab 类似。</p>
+</li>
+<li><p><strong>现代分割。</strong> U-Net、DeepLabv3+、SegFormer、Mask2Former、SAM；本书 FCN 是入门。</p>
+</li>
+</ol>
+<hr>
+<h2 id="13-练习解答"><a href="#13-练习解答" class="headerlink" title="13. 练习解答"></a>13. 练习解答</h2><h3 id="练习-1：转置卷积改用-Xavier-随机初始化"><a href="#练习-1：转置卷积改用-Xavier-随机初始化" class="headerlink" title="练习 1：转置卷积改用 Xavier 随机初始化"></a>练习 1：转置卷积改用 Xavier 随机初始化</h3><p>影响：</p>
+<ul>
+<li><p>双线性初始化提供平滑的空间先验；</p>
+</li>
+<li><p>Xavier 随机初始化没有空间平滑；</p>
+</li>
+<li><p>初始输出会有随机噪声/棋盘格；</p>
+</li>
+<li><p>训练可能需要更久收敛；</p>
+</li>
+<li><p>如果可训练，最终可能仍能学到上采样核；</p>
+</li>
+<li><p>小数据/少 epoch 时，随机初始化可能更差；</p>
+</li>
+<li><p>1×1 卷积的 Xavier 初始化 vs 转置卷积的 Xavier 要区分；</p>
+</li>
+<li><p>现代常用双线性初始化或 bilinear + conv。</p>
+</li>
+</ul>
+<p>实验：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">nn.init.xavier_uniform_(net.transpose_conv.weight)<br><span class="hljs-comment"># 注意转置卷积权重的形状</span><br></code></pre></td></tr></table></figure>
+<p>比较：</p>
+<ul>
+<li><p>固定双线性初始化；</p>
+</li>
+<li><p>Xavier 初始化；</p>
+</li>
+<li><p>同一 seed/epoch/lr；</p>
+</li>
+<li><p>训练/验证准确率、mIoU、收敛速度、边界质量。</p>
+</li>
+</ul>
+<h3 id="练习-2：调超参数"><a href="#练习-2：调超参数" class="headerlink" title="练习 2：调超参数"></a>练习 2：调超参数</h3><p>可调：</p>
+<ul>
+<li><p>epoch（5 太少）；</p>
+</li>
+<li><p>lr（1e-3）；</p>
+</li>
+<li><p>weight decay；</p>
+</li>
+<li><p>batch size；</p>
+</li>
+<li><p>optimizer（SGD/AdamW）；</p>
+</li>
+<li><p>预训练 backbone 冻结/部分微调；</p>
+</li>
+<li><p>是否加 skip；</p>
+</li>
+<li><p>数据增广（翻转、裁剪、颜色）；</p>
+</li>
+<li><p>输入分辨率；</p>
+</li>
+<li><p>更大的 ResNet/DeepLab；</p>
+</li>
+<li><p>类别权重；</p>
+</li>
+<li><p>ignore index；</p>
+</li>
+<li><p>损失（CE/Dice/focal）；</p>
+</li>
+<li><p>早停；</p>
+</li>
+<li><p>评价 mIoU。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>调参要在验证集，不要看测试；</p>
+</li>
+<li><p>像素准确率和 mIoU 可能不一致；</p>
+</li>
+<li><p>小数据容易过拟合；</p>
+</li>
+<li><p>FCN 无 skip，边界受限；模型结构改进比调参更有效。</p>
+</li>
+</ul>
+<h3 id="练习-3：预测测试图像所有像素"><a href="#练习-3：预测测试图像所有像素" class="headerlink" title="练习 3：预测测试图像所有像素"></a>练习 3：预测测试图像所有像素</h3><p>问题：</p>
+<ul>
+<li><p>输入图像不一定是 32 的倍数；</p>
+</li>
+<li><p>直接整图前向输出尺寸可能不等于输入；</p>
+</li>
+<li><p>书中只裁左上角。</p>
+</li>
+</ul>
+<p>方法：</p>
+<ol>
+<li><p>分块：取 32 的整数倍窗口，覆盖全图，重叠；</p>
+</li>
+<li><p>每块预测；</p>
+</li>
+<li><p>重叠区域对 logits 平均；</p>
+</li>
+<li><p>再 argmax；</p>
+</li>
+<li><p>拼接成全图；</p>
+</li>
+<li><p>或 pad 到 32 倍数，前向后裁回；</p>
+</li>
+<li><p>或 resize 到 32 倍数，预测后 resize 回；</p>
+</li>
+<li><p>现代用全卷积 + 适当 pad。</p>
+</li>
+</ol>
+<p>注意：</p>
+<ul>
+<li><p>平均要在 softmax/logits 上，不要在 argmax 后平均；</p>
+</li>
+<li><p>边缘块可能小于窗口，要 pad/处理；</p>
+</li>
+<li><p>计算量随块数增长；</p>
+</li>
+<li><p>要保证区域并集覆盖全图。</p>
+</li>
+</ul>
+<h3 id="练习-4：原始-FCN-的中间层输出"><a href="#练习-4：原始-FCN-的中间层输出" class="headerlink" title="练习 4：原始 FCN 的中间层输出"></a>练习 4：原始 FCN 的中间层输出</h3><p>原始 FCN（Long et al., 2015）用：</p>
+<ul>
+<li><p>pool3、pool4、pool5 等多层特征；</p>
+</li>
+<li><p>深层语义 + 浅层细节；</p>
+</li>
+<li><p>上采样、相加/融合；</p>
+</li>
+<li><p>FCN-32s、FCN-16s、FCN-8s。</p>
+</li>
+</ul>
+<p>本书版本：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">ResNet layer4 → 1×1 → 转置卷积<br></code></pre></td></tr></table></figure>
+<p>没有 skip，边界粗。</p>
+<p>实现思路：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">深层特征上采样 → 与浅层特征相加 → 再上采样 → 输出<br></code></pre></td></tr></table></figure>
+<p>U-Net：</p>
+<ul>
+<li><p>编码器-解码器；</p>
+</li>
+<li><p>skip connection；</p>
+</li>
+<li><p>拼接浅层特征。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>融合前要匹配分辨率/通道数；</p>
+</li>
+<li><p>相加需要通道相同；</p>
+</li>
+<li><p>拼接后接 1×1 卷积降通道；</p>
+</li>
+<li><p>训练/推理计算量增加；</p>
+</li>
+<li><p>现代 FPN/DeepLab/U-Net 常用 skip/ASPP。</p>
+</li>
+</ul>
+<hr>
+<h2 id="14-现代视角"><a href="#14-现代视角" class="headerlink" title="14. 现代视角"></a>14. 现代视角</h2><ul>
+<li><p><strong>FCN</strong>：全卷积、像素级分类；输出与输入同尺寸。</p>
+</li>
+<li><p><strong>U-Net</strong>：编码器-解码器 + skip；医学图像常用。</p>
+</li>
+<li><p><strong>DeepLabv3+</strong>：空洞卷积、ASPP、解码器。</p>
+</li>
+<li><p><strong>PSPNet</strong>：金字塔池化。</p>
+</li>
+<li><p><strong>HRNet</strong>：保持高分辨率。</p>
+</li>
+<li><p><strong>SegFormer</strong>：Transformer 分割。</p>
+</li>
+<li><p><strong>Mask2Former</strong>：通用分割。</p>
+</li>
+<li><p><strong>SAM</strong>：提示式分割；不是特定类别语义分割。</p>
+</li>
+<li><p><strong>Mask R-CNN</strong>：实例分割。</p>
+</li>
+<li><p><strong>全景分割</strong>：stuff + thing。</p>
+</li>
+<li><p><strong>评价</strong>：mIoU、每类 IoU、pixel acc；不是只有准确率。</p>
+</li>
+<li><p><strong>损失</strong>：CE + ignore_index、Dice、Focal；类别不平衡。</p>
+</li>
+<li><p><strong>数据增广</strong>：图像和 mask 同步；nearest。</p>
+</li>
+<li><p><strong>上采样</strong>：转置卷积、bilinear + conv、PixelShuffle；注意棋盘格。</p>
+</li>
+<li><p><strong>skip/FPN</strong>：恢复细节；原始 FCN 已有 skip。</p>
+</li>
+<li><p><strong>预训练</strong>：ImageNet 分类 backbone；分割头新初始化。</p>
+</li>
+<li><p><strong>现代训练</strong>：BN、AdamW/SGD、cosine、混合精度、DDP。</p>
+</li>
+<li><p><strong>本书代码</strong>：入门 FCN-32s 类似物；没有 skip、ignore、mIoU、增广；适合理解结构。</p>
+</li>
+</ul>
+<hr>
+<h2 id="15-小结"><a href="#15-小结" class="headerlink" title="15. 小结"></a>15. 小结</h2><ul>
+<li><p>FCN 做像素级分类：ResNet18 特征 → 1×1 卷积 512→21 → 转置卷积上采样 32 倍 → <code>(B,21,H,W)</code>。</p>
+</li>
+<li><p>ResNet18 去掉 <code>AdaptiveAvgPool2d</code> 和 <code>Linear</code>；保留 <code>layer4</code>；320×480 输入得 10×15 特征图。</p>
+</li>
+<li><p>转置卷积 k=64, p=16, s=32；输出恢复 320×480；公式 <code>(H-1)s-2p+k</code>。</p>
+</li>
+<li><p>双线性核初始化转置卷积；<code>bilinear_kernel</code> 构造可分离三角权重；每个通道独立；使上采样平滑。</p>
+</li>
+<li><p>1×1 卷积文字说 Xavier，代码未显式；最终转置卷积默认有 bias；严格纯双线性需处理。</p>
+</li>
+<li><p>训练：5 epoch、SGD lr=1e-3、wd=1e-3；像素级 CE；训练 86.3%、测试 84.8%；不是 mIoU。</p>
+</li>
+<li><p>预测：归一化、argmax 通道、输出类别图；颜色映射可视化；测试图裁剪 320×480。</p>
+</li>
+<li><p>无 skip 时边界较粗；原始 FCN 用中间层 skip；现代 U-Net/DeepLab/SegFormer/Mask2Former/SAM。</p>
+</li>
+<li><p>FCN 是语义分割基础：全卷积、1×1 分类、转置卷积上采样、像素级损失。</p>
+</li>
+</ul>
+<h1 id="课件-——-全连接卷积神经网络FCN"><a href="#课件-——-全连接卷积神经网络FCN" class="headerlink" title="课件 —— 全连接卷积神经网络FCN"></a>课件 —— 全连接卷积神经网络FCN</h1 class='item-img' data-src='/2026/12/29/d2l-46/Snipaste_2026-12-30_16-22-00.png'><img src="/2026/12/29/d2l-46/Snipaste_2026-12-30_16-22-00.png" class="" title="全连接卷积神经网络FCN">
+<blockquote>
+<p>这里是去除了CNN的全局平均池化层</p>
+</blockquote>
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-1：只追求精度不考虑速度，推荐什么检测模型？YOLO-v5-和-Cascade-R-CNN-哪个好一些"><a href="#问题-1：只追求精度不考虑速度，推荐什么检测模型？YOLO-v5-和-Cascade-R-CNN-哪个好一些" class="headerlink" title="问题 1：只追求精度不考虑速度，推荐什么检测模型？YOLO v5 和 Cascade R-CNN 哪个好一些"></a>问题 1：只追求精度不考虑速度，推荐什么检测模型？YOLO v5 和 Cascade R-CNN 哪个好一些</h2><p>Cascade R-CNN + Swin-L/ViT 类大骨干（DetectoRS、DINO、Co-DETR 这类 COCO 榜首流派），MMDetection 里现成可配；如今检测的精度上限基本被 DETR 系刷新（DINO、Co-DETR、RTMDet 的加大版），Transformer 端到端去掉 NMS 后处理，大模型大算力下精度领先。单看”拿来就用、精度优先”，DINO/Co-DETR + ResNeSt/Swin 骨干 + 多尺度训练测试（含 TTA，）是当前性价比最高的组合。</p>
+<p>YOLO v5 vs Cascade R-CNN ：<strong>精度导向选 Cascade R-CNN</strong>。结构性原因之前笔记讲过——Cascade R-CNN 是两阶段：先由 RPN 出候选框，再串三个 IoU 阈值递增（0.5→0.6→0.7）的回归头逐级精修，每个头的训练样本都是上一个头的输出框，专治”一个固定 IoU 阈值下高质量框训练样本太少”的问题，定位精度显著更高；YOLO v5 是一阶段网格直回归，赢在速度和工程易用性，精度天花板低于 Cascade。COCO 上同为大力气训练，Cascade R-CNN 系 AP 通常高几个点。如今 YOLO 已到 v8/v11 等，ultralytics 系新版本精度涨了不少，但”一阶段精度低于两阶段大模型”的格局仍然成立——精度上限排序大致是：DETR 系大模型 ≥ Cascade 两阶段 &gt; YOLO 一阶段。</p>
+<h2 id="问题-2：有相似场景的-2-万张图片自己预训练，提升大吗？AutoGluon-能做目标检测吗，能演示吗"><a href="#问题-2：有相似场景的-2-万张图片自己预训练，提升大吗？AutoGluon-能做目标检测吗，能演示吗" class="headerlink" title="问题 2：有相似场景的 2 万张图片自己预训练，提升大吗？AutoGluon 能做目标检测吗，能演示吗"></a>问题 2：有相似场景的 2 万张图片自己预训练，提升大吗？AutoGluon 能做目标检测吗，能演示吗</h2><p>大部分情况下可以</p>
+<p>AutoGluon能做目标检测。AutoGluon 的 MultiModalPredictor 支持目标检测任务（底层调用 MMDetection 的模型，Faster R-CNN/DINO 等），几行代码完成训练和推理：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> autogluon.multimodal <span class="hljs-keyword">import</span> MultiModalPredictor<br>predictor = MultiModalPredictor(problem_type=<span class="hljs-string">&quot;object_detection&quot;</span>)<br>predictor.fit(train_data, hyperparameters=&#123;<span class="hljs-string">&quot;model.mmdet_image_size&quot;</span>: <span class="hljs-number">512</span>&#125;)<br>result = predictor.predict(<span class="hljs-string">&quot;test.jpg&quot;</span>)<br></code></pre></td></tr></table></figure>
+<h2 id="问题-3：网络中间-1×1-卷积把-7×7×512-压缩到-7×7×class-num，512-通道的信息被压到-num-class-个，信息损失不很大吗"><a href="#问题-3：网络中间-1×1-卷积把-7×7×512-压缩到-7×7×class-num，512-通道的信息被压到-num-class-个，信息损失不很大吗" class="headerlink" title="问题 3：网络中间 1×1 卷积把 7×7×512 压缩到 7×7×class_num，512 通道的信息被压到 num_class 个，信息损失不很大吗"></a>问题 3：网络中间 1×1 卷积把 7×7×512 压缩到 7×7×class_num，512 通道的信息被压到 num_class 个，信息损失不很大吗</h2><p><strong>这里不是”压缩丢了信息”，而是”投影出任务需要的判别信息”</strong></p>
+<p>第一，预测头（检测的 cls_predictor 就是这样）的 1×1 卷积作用在监督最直接的位置：它前面是已经消化好的语义特征，它的输出马上要过 sigmoid/softmax 和损失。头不需要”保留信息”，只需要”输出判别值”——512 维特征里与类别判别相关的信息可能本来就集中在少数方向上，投影到 class_num 维是<strong>任务的表示</strong>而非信息的破坏。类比：全连接分类层把 7×7×512 展平后乘一个 512→1000 的矩阵，从来没人担心”压到 1000 维损失大”——分类本来就要的就是 1000 个类别分数。</p>
+<p>第二，信息论的正确担忧应该放在别处：信息瓶颈发生在<strong>下采样和骨干深层</strong>（空间 224→7 那种压缩），那里的损失才是真损失；预测头是网络的末端，损失函数只从这里反向传梯度，如果 512 维特征里的判别信息投影过来不够用，训练信号会逼着骨干把有用的方向挪出来——整网是端到端一起学的，头不是被动压缩方，骨干会主动配合头调整特征。</p>
+<h2 id="问题-4：能不能画图说明一下-padding-怎么起作用的"><a href="#问题-4：能不能画图说明一下-padding-怎么起作用的" class="headerlink" title="问题 4：能不能画图说明一下 padding 怎么起作用的"></a>问题 4：能不能画图说明一下 padding 怎么起作用的</h2><p>padding 的作用用一维画出来比较直观（二维就是横竖各来一遍）。设核 k=3、输入 5 个点、padding p=1：</p>
+<p>不填充时，核窗口只有 3 个合法起点（位置 0、1、2），输出长度 = 5−3+1 = 3——<strong>每卷一层，两头各”吃掉”一个点</strong>，卷多次图就缩没了：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">输入     x  x  x  x  x<br>窗口    [x  x  x]         → 输出①<br>        [x  x  x]         → 输出②<br>        [x  x  x]      → 输出③<br>输出：① ② ③（长度 3）<br></code></pre></td></tr></table></figure>
+<p>填充 1 圈零后，输入变成 7 个点（两头各补一个 0），窗口有 5 个起点，输出长度 = 5+2×1−3+1 = 5：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">输入    0  x  x  x  x  x  0<br>窗口   [0  x  x]            → ①<br>        [x  x  x]           → ②<br>            [x  x  x]        → ③<br>                [x  x  x]     → ④<br>                    [x  x  0]  → ⑤<br>输出：① ② ③ ④ ⑤（长度 5，与输入相同）<br></code></pre></td></tr></table></figure>
+<p>保持尺寸：k=3、p=1（以及通式 p=(k−1)/2，”same padding”）时输出和输入一样大，网络才能堆几十层而不缩没——ResNet 能做 100 层全靠 same padding。</p>
+<p>保住边缘信息：不填充时边缘像素只被窗口扫过一两次，中间像素被扫多次，边缘参与度低；填零后边缘也有完整窗口覆盖，边缘特征的提取就有所改良。</p>
+<p>控制输出的最小尺寸/感受野节奏：配合 stride 决定每层缩多少，这是所有尺寸公式（n′=⌊(n−k+2p+s)/s⌋）里 p 的角色；转置卷积里 p 的记忆作用也源自这里。</p>
+<p>补充：填的是零，所以边缘窗口里”真数据”少一部份，边缘输出主要由核的中间权重产生 ——  padding 会导致（边缘语义略打折），其他方案有 reflect padding（复制边缘而非填零，分割/生成里常用）、复制边缘 padding。</p>
+<h2 id="问题-5：没听懂-padding-16-的由来"><a href="#问题-5：没听懂-padding-16-的由来" class="headerlink" title="问题 5：没听懂 padding 16 的由来"></a>问题 5：没听懂 padding 16 的由来</h2><p>padding 16 出现在”用卷积把特征图尺寸凑成能被整除”的场景，由来是一个除法守恒的算术要求：网络下采样时每过一个 stride=2 的层，尺寸就除一次 2，骨干通常下采样 5 次（2⁵=32）。如果输入尺寸不是 32 的倍数，除到中间会出现取整丢失（比如 300 → 150 → 75 → ⌊75/2⌋=37 → …），导致<strong>特征图各层的尺寸与”原始图除 2ⁿ”对不上</strong>，上采样回去时尺寸差一个像素，skip connection 拼接对不齐（U-Net 常见的 size mismatch 报错）。</p>
+<p>解决办法就是把输入补成 32 的倍数：任何尺寸 n 除 32 的余数 r 在 0~31 之间，补上 32−r 即可。课程里”padding 16”的写法来自一个简单约定——<strong>每边最多填 16</strong>（因为补的总量 32−r ≤ 32，每边摊一半恰好最多 16，r≤16 的情形每边填 16 一定够；r&gt;16 的情形填 16 会补过头一点，输出比输入稍大，最后裁掉即可，”多补再裁”是 FCN 系的固定习惯）。代码里的通用写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">n = x.shape[-<span class="hljs-number">1</span>]<br>pad = (<span class="hljs-number">32</span> - n % <span class="hljs-number">32</span>) % <span class="hljs-number">32</span>   <span class="hljs-comment"># 不够 32 倍数就补，最多 31，FCN 论文常取 16 每边</span><br>x = F.pad(x, (pad//<span class="hljs-number">2</span>, pad - pad//<span class="hljs-number">2</span>, pad//<span class="hljs-number">2</span>, pad - pad//<span class="hljs-number">2</span>))<br>y = net(x)<br>y = y[..., :n, :n]         <span class="hljs-comment"># 输出裁回原尺寸</span><br></code></pre></td></tr></table></figure>
+<p>padding=16 是 FCN/分割前处理的固定习惯：两边各填 16（共 32），保证任何输入都补成 32 倍数（对 n % 32 ∈ [1,31]，补 32−r，当 r&gt;16 时填 16 不够——所以要配合”裁剪输入到 32 倍数”或”填 16 后允许中间取整、最后插值对齐”的变体）。另一个是 DeepLab 的空洞卷积分支：atrous spatial pyramid pooling 里 rate=16 的分支等效需要相应 padding 保持尺寸（rate=r 的空洞卷积等效核尺寸变大 r 倍，padding 同步取 r×((k−1)/2) 才能same——rate 16、k=3 时 padding=16 是工程近似写法）</p>
+<h2 id="问题-6：为什么不用多层小-kernel-的转置卷积，而是直接一层到位"><a href="#问题-6：为什么不用多层小-kernel-的转置卷积，而是直接一层到位" class="headerlink" title="问题 6：为什么不用多层小 kernel 的转置卷积，而是直接一层到位"></a>问题 6：为什么不用多层小 kernel 的转置卷积，而是直接一层到位</h2><p>问题 7 与此同问（转置卷积层为什么只用一层而不是级联），合并回答。</p>
+<p>转置卷积<strong>通常是逐层级联的</strong>（U-Net 解码器每级一个转置卷积，每次放大 2 倍），”一层到位”指的是 FCN 原版论文的做法——从骨干最后的 1/32 特征图用一个 stride=32 的大转置卷积一步放回原尺寸。</p>
+<p>一步到位的缺陷（FCN 的 stride 32 上采样）：放大倍数大，输出只能表达输入每个位置周围的非常粗糙的模式，边界呈 32 像素级的块状；而且从 1/32 特征图直接恢复，细节信息早就丢了，一层大核补不回来——FCN 论文自己就承认这个输出”很粗”，所以才有后续的 FCN-16s/8s（用跳跃连接融合浅层特征后再逐级放大）。</p>
+<p>逐级级联的好处：每次只放大 2 倍，每一级都有机会”边放大边细化”（放大后接卷积融合、接跳跃连接抄近道），细节逐层补回来；每一级是独立可学习的变换，表达能力是若干个温和变换的复合，比一个极端变换更好训练；参数量上，多层 stride 2 小核的参数远少于一层 stride 32 的大核（stride 32 意味着核至少 32 大小才能覆盖，参数和计算都浪费在稀疏的插零之间）。</p>
+<p>大 stride 转置卷积的数学缺陷：stride 越大，输入间插的零越多（s−1 行/列零），核的有效覆盖越稀疏，输出各位置的”被覆盖次数”越不均——棋盘伪影在大 stride 下最严重。</p>
+<h2 id="问题-8：如何通过卷积实现插值"><a href="#问题-8：如何通过卷积实现插值" class="headerlink" title="问题 8：如何通过卷积实现插值"></a>问题 8：如何通过卷积实现插值</h2><p><strong>线性插值（以及最近邻、双线性、双三次）都可以写成固定权重的卷积</strong>，实现上就是”一个不可学习的卷积层”。</p>
+<p>一维最近邻插值 2 倍放大：等价于核为 [1, 1] 的转置卷积（stride 2）——输入每个值”盖章”到相邻两个输出位置，正好是每个值复制两遍。 stride 2、插零、核 [1,1]，就是固定权重的转置卷积。</p>
+<p>一维线性插值 2 倍放大：等价于核为 [1/2, 1, 1/2] 的转置卷积（stride 2）——已知点各占新格点一半权重，中间点是两侧平均。更精确的写法（对齐端点的细节由 padding 方式处理）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">输入   a    b    c        stride 2 插零后<br>      a 0  b 0  c 0<br>核 [1/2, 1, 1/2] 卷积得到<br>      a/2 a b/2 b/2 b c/2 c/2 c   （边界由 padding 修正）<br></code></pre></td></tr></table></figure>
+<p>双线性插值（二维线性）2 倍放大：等价于二维核为外积 [1/2,1,1/2]ᵀ⊗[1/2,1,1/2] 的 3×3 转置卷积（stride 2）——先横后纵各做一次线性，乘出来就是 3×3 权重。双三次是 4×4 核（sinc/Cubic 权重系数 a=−0.5 的那组著名系数）。</p>
+<p>实现代码（PyTorch），关键是 weight 固定、requires_grad=False：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">up = nn.ConvTranspose2d(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, kernel_size=<span class="hljs-number">4</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br><span class="hljs-comment"># 4x4 核按双线性权重填入，做 2 倍放大</span><br><span class="hljs-keyword">with</span> torch.no_grad():<br>    k = torch.tensor([<span class="hljs-number">0.0625</span>, <span class="hljs-number">0.25</span>, <span class="hljs-number">0.375</span>, <span class="hljs-number">0.25</span>, <span class="hljs-number">0.0625</span>])  <span class="hljs-comment"># cubic 系数，示意</span><br><span class="hljs-comment"># 更常用的写法：直接用插值函数</span><br>y = nn.functional.interpolate(x, scale_factor=<span class="hljs-number">2</span>, mode=<span class="hljs-string">&#x27;bilinear&#x27;</span>, align_corners=<span class="hljs-literal">False</span>)<br></code></pre></td></tr></table></figure>
+<p>理解上——插值和转置卷积是一类东西，插值是”权重固定的人造转置卷积”，转置卷积是”权重可学习的插值”，FCN 论文用双线性权重初始化转置卷积（”bilinear upsampling kernels”），让网络从合理的插值起点开始学，收敛快且稳，这是至今仍常用的初始化技巧。</p>
+<h2 id="问题-9：没听懂”双线性插值”的方法"><a href="#问题-9：没听懂”双线性插值”的方法" class="headerlink" title="问题 9：没听懂”双线性插值”的方法"></a>问题 9：没听懂”双线性插值”的方法</h2><p>双线性插值 = 二维上的线性插值，名字的由来就是”做了两次（bi-）线性（linear）”。从一维说起：</p>
+<p>一维线性插值：已知两个点 a（位置 0）和 b（位置 1），求中间位置 0.5 的值——按距离加权平均，权重和距离成反比：距离谁近谁的权重大。位置 t 处的值 = (1−t)·a + t·b。t=0.5 时就是 (a+b)/2。图像放大的本质就是”已知整数格点上的像素值，问小数格点上的值是多少”，线性插值给出的答案是”找最近的两个已知点做距离加权平均”。</p>
+<p>双线性：二维格点上问小数位置 (x, y) 的值，做法是”先横后纵”做三次一维插值：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">已知四角 Q11 ---- Q21<br>      |        |<br>      | (x,y)? |<br>      |        |<br>     Q12 ---- Q22<br><br>第一步：上边两点横向插出 R1 = (1−dx)·Q11 + dx·Q21<br>第二步：下边两点横向插出 R2 = (1−dx)·Q12 + dx·Q22<br>第三步：R1、R2 纵向插出 P = (1−dy)·R1 + dy·R2<br></code></pre></td></tr></table></figure>
+<p>展开后 P 是四个角点各乘一个权重 (1−dx)(1−dy) 之类的乘积权重，四个权重之和为 1——“双线性”就是权重是 x 和 y 两个方向的线性系数相乘。2 倍放大时新格点只有三种情况：正好落在旧格点（原值照抄）、落在边上中点（两点平均）、落在面中心（四点平均），hand-compute 一遍立刻具体化。</p>
+<p>特性与局限：双线性是连续、分段线性的，比最近邻平滑（没有锯齿），但只看 2×2 邻域、一阶导不连续，放大后视觉上”发糊”——它本质是把高频细节抹平的低通式重建；想要更锐利用双三次（bicubic，看 4×4 邻域、拟合更光滑的曲线）。等价视角：双线性放大 = 问题 8 说的那个 3×3 固定核转置卷积。分割任务里作为上采样手段够用，因为放大后还有卷积层负责补充细节——“插值负责几何、卷积负责内容”。</p>
+<h2 id="问题-10：为啥不使用-3-次方插值，插值效果会更好吗"><a href="#问题-10：为啥不使用-3-次方插值，插值效果会更好吗" class="headerlink" title="问题 10：为啥不使用 3 次方插值，插值效果会更好吗"></a>问题 10：为啥不使用 3 次方插值，插值效果会更好吗</h2><p>双三次插值效果确实比双线性略好，但作为网络组件时收益小、代价高，所以主流选双线性。</p>
+<p>效果的差别人眼几乎无感：双三次看 4×4 邻域、用光滑的三次曲线拟合，比双线性锐一点点（高频略保留），在 PSNR/SSIM 上通常只高零点几 dB；且”更锐”在放大倍数大时也可能放大噪声。独立的图像缩放任务（看图、存图）里用 bicubic 没问题，OpenCV/PIL 默认项之一。</p>
+<p>作为网络内部上采样选双线性的理由：计算开销是双线性的数倍（4×4 邻域 16 次加权 vs 2×2 邻域 4 次，大分辨率特征图上很贵）；网络里插值只是过渡件——插值后面紧跟卷积，卷积完全可以把”bicubic 提供的额外光滑性”自己学出来，固定插值再精细也只是初始化质量的一部分，端到端训练后差异被抹平；双三次在边界处的处理更复杂（需要补 2 圈边界），对齐误差更敏感。</p>
+<p>什么场景”高阶插值”真的有价值：评测对比时（缩图看图）、传统超分基线（bicubic 是超分论文的标准退化/对照方法——先 bicubic 缩下去再让网络学回来）、以及无训练条件的轻量部署。</p>
+<p>注意：插值阶数越高 ≠ 越好，三次以上的样条在图像上并没有继续变好，因为图像不是光滑解析函数，纹理的高频结构用大邻域拟合反而过平滑。</p>
+<h2 id="问题-11：初始化对最终有什么影响呢"><a href="#问题-11：初始化对最终有什么影响呢" class="headerlink" title="问题 11：初始化对最终有什么影响呢"></a>问题 11：初始化对最终有什么影响呢</h2><p>初始化决定的是优化起点</p>
+<p>影响一：<strong>能不能训起来</strong>。全零或全同值初始化会让对称的神经元永远输出相同、收到相同梯度，学不出差异（对称性破坏失败）；过大初始化让激活逐层爆炸（sigmoid 饱和、梯度消失），过小则逐层衰减到没有信号。Xavier 初始化（前向方差守恒，适合 tanh/sigmoid）和 Kaiming 初始化（考虑 ReLU 折半效应，方差乘 2，适合 ReLU）就是为”每一层输出方差稳定”设计的——这是本课程前面章节的标准内容，PyTorch 的 Conv2d 默认就是 Kaiming。</p>
+<p>二：<strong>收敛速度和最终精度</strong>。同样能训起来，不同的起点落在损失面的不同位置，好的初始化（配合归一化）让早期梯度健康，收敛快、更不容易卡进差的极小值；坏初始化即使最终训练成功，也常多花数倍迭代。经验上初始化不当下训练 loss 长期不降或 NaN，是最常见的排查项。</p>
+<p>三：<strong>特定结构的初始化有”物理含义”</strong>。转置卷积双线性初始化的意义：把上采样层初始化成”先做一个标准的双线性插值”，网络从一个合理行为出发，只需学修正量——比从随机权重（初始输出是无意义噪声）开始好得多。同类的经典案例：BN 的 γ 初始化为 1、β 为 0（初始等于无归一化）；残差分支最后一层初始化为全零（论文 Zero-init residual，初始时整个残差块等于恒等映射，深层网络训练稳定性的著名技巧）；检测/分割 head 的分类偏置初始化为负值（如 −4.x，使初始置信度约 0.01，匹配正负样本的极端不平衡，focal loss 论文的技巧）。</p>
+<p>四：<strong>预训练初始化（最大的初始化）</strong>。深度学习里最重要的一次”初始化”就是拿 ImageNet/COCO 预训练权重当起点——微调范式，本质上是”初始化决定一切”的极端形式：起点已经接近解，训练只做局部适配。</p>
+<h2 id="问题-12：FCN-和目前-SOTA-的模型相比，后续主要有哪些改进点"><a href="#问题-12：FCN-和目前-SOTA-的模型相比，后续主要有哪些改进点" class="headerlink" title="问题 12：FCN 和目前 SOTA 的模型相比，后续主要有哪些改进点"></a>问题 12：FCN 和目前 SOTA 的模型相比，后续主要有哪些改进点</h2><p>FCN（2015）是语义分割的开山之作（首次全卷积化、端到端逐像素预测）</p>
+<p>一：上下文建模——从”只看局部窗口”到”看全图关系”。FCN 的纯卷积感受野有限，后续路线：DeepLab 系的空洞卷积 + ASPP（多膨胀率并行看多尺度上下文）；PSPNet 的金字塔池化；Non-local/CCNet 引入自注意力；再往后 Transformer 全面接管——SegFormer（层次化 Transformer 编码器 + 轻量 MLP 解码器）、Mask2Former（masked attention），现在的 SOTA 全是注意力/Transformer 骨架，因为分割的关键是”每个像素要知道全局该属于什么”。</p>
+<p>二：解码器与特征融合——从”粗上采样”到”多层级融合”。FCN-32s 一步放大很粗，FCN-16s/8s 自己迈出的半步就是跳跃连接；U-Net 把跳跃连接做成完整范式；FPN 式多尺度融合、BiFPN 加权融合继续精细化；HRNet 干脆全程保持高分辨率表示，从根上回避”压缩再恢复”。解码器趋势：越做越轻（SegFormer 的解码器只有几层 MLP），把复杂度都交给编码器。</p>
+<p>三：边界与细节精度。分割指标 mIoU 对边界像素敏感，后续有 boundary loss、Gated-SCNN（专门的边界流）、SegFix 等边界后处理路线；高分辨率输入+高分辨率表示（HRNet）也是为边界服务。</p>
+<p>四：训练范式与数据。更强的增强（Copy-Paste——把实例抠出来贴到别的图上，分割版的增强神器）、大模型自监督预训练（MAE/DINOv2 特征做分割骨干）、大规模私有数据。SOTA 的很大一部分领先来自”更大的骨干+更强预训练”而非结构巧思。</p>
+<p>五：任务定义的升级——从语义分割到全景分割（panoptic segmentation，PixelFormer/Mask2Former 同时处理”stuff”和”things”，把检测和分割统一成 mask 分类）。Mask2Former 的”把分割统一为 mask 分类问题”是目前最有统治力的范式，DETR 系二分匹配，移植过来，端到端无 NMS。</p>
+<p>回看 FCN ：上面所有改进都建立在 FCN 确立的三个基石上——全卷积化（不要全连接）、编码-解码骨架、跳跃连接（FCN-16s/8s 首创，U-Net 发扬）。结构层面它确实被全面超越，但范式仍是它的范式。</p>
+<h2 id="问题13-李老师，请问如果想导入pre-trained数据，目前的模型是不是要和pre-trained模型一致"><a href="#问题13-李老师，请问如果想导入pre-trained数据，目前的模型是不是要和pre-trained模型一致" class="headerlink" title="问题13 : 李老师，请问如果想导入pre-trained数据，目前的模型是不是要和pre-trained模型一致?"></a>问题13 : 李老师，请问如果想导入pre-trained数据，目前的模型是不是要和pre-trained模型一致?</h2><blockquote>
+<p>至少涉及w的层一致</p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/30/cpp2/">← 下一篇 字符串</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/29/d2l-45/">转置卷积 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-11-%E5%85%A8%E5%8D%B7%E7%A7%AF%E7%BD%91%E7%BB%9C"><span class="toc-number">1.</span> <span class="toc-text">13.11 全卷积网络</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95%EF%BC%88%E8%8A%82%E9%80%89%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录（节选）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-FCN-%E7%9A%84%E6%95%B4%E4%BD%93%E7%BB%93%E6%9E%84"><span class="toc-number">1.2.</span> <span class="toc-text">1. FCN 的整体结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%BD%BF%E7%94%A8%E9%A2%84%E8%AE%AD%E7%BB%83-ResNet-18"><span class="toc-number">1.3.</span> <span class="toc-text">2. 使用预训练 ResNet-18</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E4%BB%A3%E7%A0%81"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E5%8E%BB%E6%8E%89-avgpool-%E5%92%8C-fc"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 去掉 avgpool 和 fc</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-1%C3%971-%E5%8D%B7%E7%A7%AF%E4%B8%8E%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.4.</span> <span class="toc-text">3. 1×1 卷积与转置卷积</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-1%C3%971-%E5%8D%B7%E7%A7%AF%EF%BC%9A%E9%80%9A%E9%81%93%E6%95%B0%E5%8F%98%E7%B1%BB%E5%88%AB%E6%95%B0"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 1×1 卷积：通道数变类别数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%8F%82%E6%95%B0%E6%98%AF-k-64-s-32-p-16"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 为什么转置卷积参数是 k&#x3D;64, s&#x3D;32, p&#x3D;16</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E8%BE%93%E5%87%BA%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 输出形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%85%A8%E5%8D%B7%E7%A7%AF%E7%BD%91%E7%BB%9C%E6%B2%A1%E6%9C%89-skip"><span class="toc-number">1.5.</span> <span class="toc-text">4. 全卷积网络没有 skip</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%8F%8C%E7%BA%BF%E6%80%A7%E6%8F%92%E5%80%BC%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.6.</span> <span class="toc-text">5. 双线性插值初始化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E5%9F%BA%E6%9C%AC%E6%80%9D%E6%83%B3"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 基本思想</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-bilinear-kernel"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 bilinear_kernel</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E5%8F%8C%E7%BA%BF%E6%80%A7%E4%B8%8A%E9%87%87%E6%A0%B7%E5%AE%9E%E9%AA%8C"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 双线性上采样实验</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E5%88%9D%E5%A7%8B%E5%8C%96-FCN-%E7%9A%84%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.6.4.</span> <span class="toc-text">5.4 初始化 FCN 的转置卷积</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE"><span class="toc-number">1.7.</span> <span class="toc-text">6. 读取数据</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">1.8.</span> <span class="toc-text">7. 损失函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.9.</span> <span class="toc-text">8. 训练</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E9%A2%84%E6%B5%8B"><span class="toc-number">1.10.</span> <span class="toc-text">9. 预测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%A0%87%E7%AD%BE%E9%A2%9C%E8%89%B2%E5%8F%AF%E8%A7%86%E5%8C%96"><span class="toc-number">1.11.</span> <span class="toc-text">10. 标签颜色可视化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E6%B5%8B%E8%AF%95%E5%9B%BE%E5%83%8F%E9%A2%84%E6%B5%8B"><span class="toc-number">1.12.</span> <span class="toc-text">11. 测试图像预测</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#11-1-%E5%AE%8C%E6%95%B4%E5%9B%BE%E5%83%8F%E6%80%8E%E4%B9%88%E5%8A%9E"><span class="toc-number">1.12.1.</span> <span class="toc-text">11.1 完整图像怎么办</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.13.</span> <span class="toc-text">12. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.14.</span> <span class="toc-text">13. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E6%94%B9%E7%94%A8-Xavier-%E9%9A%8F%E6%9C%BA%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.14.1.</span> <span class="toc-text">练习 1：转置卷积改用 Xavier 随机初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E8%B0%83%E8%B6%85%E5%8F%82%E6%95%B0"><span class="toc-number">1.14.2.</span> <span class="toc-text">练习 2：调超参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E9%A2%84%E6%B5%8B%E6%B5%8B%E8%AF%95%E5%9B%BE%E5%83%8F%E6%89%80%E6%9C%89%E5%83%8F%E7%B4%A0"><span class="toc-number">1.14.3.</span> <span class="toc-text">练习 3：预测测试图像所有像素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E5%8E%9F%E5%A7%8B-FCN-%E7%9A%84%E4%B8%AD%E9%97%B4%E5%B1%82%E8%BE%93%E5%87%BA"><span class="toc-number">1.14.4.</span> <span class="toc-text">练习 4：原始 FCN 的中间层输出</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.15.</span> <span class="toc-text">14. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.16.</span> <span class="toc-text">15. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%8D%B7%E7%A7%AF%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9CFCN"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 全连接卷积神经网络FCN</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">3.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E5%8F%AA%E8%BF%BD%E6%B1%82%E7%B2%BE%E5%BA%A6%E4%B8%8D%E8%80%83%E8%99%91%E9%80%9F%E5%BA%A6%EF%BC%8C%E6%8E%A8%E8%8D%90%E4%BB%80%E4%B9%88%E6%A3%80%E6%B5%8B%E6%A8%A1%E5%9E%8B%EF%BC%9FYOLO-v5-%E5%92%8C-Cascade-R-CNN-%E5%93%AA%E4%B8%AA%E5%A5%BD%E4%B8%80%E4%BA%9B"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：只追求精度不考虑速度，推荐什么检测模型？YOLO v5 和 Cascade R-CNN 哪个好一些</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9A%E6%9C%89%E7%9B%B8%E4%BC%BC%E5%9C%BA%E6%99%AF%E7%9A%84-2-%E4%B8%87%E5%BC%A0%E5%9B%BE%E7%89%87%E8%87%AA%E5%B7%B1%E9%A2%84%E8%AE%AD%E7%BB%83%EF%BC%8C%E6%8F%90%E5%8D%87%E5%A4%A7%E5%90%97%EF%BC%9FAutoGluon-%E8%83%BD%E5%81%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E5%90%97%EF%BC%8C%E8%83%BD%E6%BC%94%E7%A4%BA%E5%90%97"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：有相似场景的 2 万张图片自己预训练，提升大吗？AutoGluon 能做目标检测吗，能演示吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E7%BD%91%E7%BB%9C%E4%B8%AD%E9%97%B4-1%C3%971-%E5%8D%B7%E7%A7%AF%E6%8A%8A-7%C3%977%C3%97512-%E5%8E%8B%E7%BC%A9%E5%88%B0-7%C3%977%C3%97class-num%EF%BC%8C512-%E9%80%9A%E9%81%93%E7%9A%84%E4%BF%A1%E6%81%AF%E8%A2%AB%E5%8E%8B%E5%88%B0-num-class-%E4%B8%AA%EF%BC%8C%E4%BF%A1%E6%81%AF%E6%8D%9F%E5%A4%B1%E4%B8%8D%E5%BE%88%E5%A4%A7%E5%90%97"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：网络中间 1×1 卷积把 7×7×512 压缩到 7×7×class_num，512 通道的信息被压到 num_class 个，信息损失不很大吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E8%83%BD%E4%B8%8D%E8%83%BD%E7%94%BB%E5%9B%BE%E8%AF%B4%E6%98%8E%E4%B8%80%E4%B8%8B-padding-%E6%80%8E%E4%B9%88%E8%B5%B7%E4%BD%9C%E7%94%A8%E7%9A%84"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：能不能画图说明一下 padding 怎么起作用的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E6%B2%A1%E5%90%AC%E6%87%82-padding-16-%E7%9A%84%E7%94%B1%E6%9D%A5"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：没听懂 padding 16 的由来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E7%94%A8%E5%A4%9A%E5%B1%82%E5%B0%8F-kernel-%E7%9A%84%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%EF%BC%8C%E8%80%8C%E6%98%AF%E7%9B%B4%E6%8E%A5%E4%B8%80%E5%B1%82%E5%88%B0%E4%BD%8D"><span class="toc-number">3.6.</span> <span class="toc-text">问题 6：为什么不用多层小 kernel 的转置卷积，而是直接一层到位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E5%A6%82%E4%BD%95%E9%80%9A%E8%BF%87%E5%8D%B7%E7%A7%AF%E5%AE%9E%E7%8E%B0%E6%8F%92%E5%80%BC"><span class="toc-number">3.7.</span> <span class="toc-text">问题 8：如何通过卷积实现插值</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E6%B2%A1%E5%90%AC%E6%87%82%E2%80%9D%E5%8F%8C%E7%BA%BF%E6%80%A7%E6%8F%92%E5%80%BC%E2%80%9D%E7%9A%84%E6%96%B9%E6%B3%95"><span class="toc-number">3.8.</span> <span class="toc-text">问题 9：没听懂”双线性插值”的方法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E4%B8%BA%E5%95%A5%E4%B8%8D%E4%BD%BF%E7%94%A8-3-%E6%AC%A1%E6%96%B9%E6%8F%92%E5%80%BC%EF%BC%8C%E6%8F%92%E5%80%BC%E6%95%88%E6%9E%9C%E4%BC%9A%E6%9B%B4%E5%A5%BD%E5%90%97"><span class="toc-number">3.9.</span> <span class="toc-text">问题 10：为啥不使用 3 次方插值，插值效果会更好吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E5%88%9D%E5%A7%8B%E5%8C%96%E5%AF%B9%E6%9C%80%E7%BB%88%E6%9C%89%E4%BB%80%E4%B9%88%E5%BD%B1%E5%93%8D%E5%91%A2"><span class="toc-number">3.10.</span> <span class="toc-text">问题 11：初始化对最终有什么影响呢</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9AFCN-%E5%92%8C%E7%9B%AE%E5%89%8D-SOTA-%E7%9A%84%E6%A8%A1%E5%9E%8B%E7%9B%B8%E6%AF%94%EF%BC%8C%E5%90%8E%E7%BB%AD%E4%B8%BB%E8%A6%81%E6%9C%89%E5%93%AA%E4%BA%9B%E6%94%B9%E8%BF%9B%E7%82%B9"><span class="toc-number">3.11.</span> <span class="toc-text">问题 12：FCN 和目前 SOTA 的模型相比，后续主要有哪些改进点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9813-%E6%9D%8E%E8%80%81%E5%B8%88%EF%BC%8C%E8%AF%B7%E9%97%AE%E5%A6%82%E6%9E%9C%E6%83%B3%E5%AF%BC%E5%85%A5pre-trained%E6%95%B0%E6%8D%AE%EF%BC%8C%E7%9B%AE%E5%89%8D%E7%9A%84%E6%A8%A1%E5%9E%8B%E6%98%AF%E4%B8%8D%E6%98%AF%E8%A6%81%E5%92%8Cpre-trained%E6%A8%A1%E5%9E%8B%E4%B8%80%E8%87%B4"><span class="toc-number">3.12.</span> <span class="toc-text">问题13 : 李老师，请问如果想导入pre-trained数据，目前的模型是不是要和pre-trained模型一致?</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

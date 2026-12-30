@@ -1,15 +1,37 @@
-<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>d2l_10 | juicer的工坊</title><meta name="keywords" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts"><meta name="description" content="这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。">
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>模型选择 + 欠拟合和过拟合 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="4.4 模型选择、欠拟合和过拟合4.4 的核心问题是泛化：模型在训练集上拟合得很好，是否意味着它在没见过的新样本上也同样有效。训练误差、泛化误差、模型复杂度、训练集大小、验证集、欠拟合和过拟合，都是围绕这个问题展开的。 书中先看了一个基因与痴呆状态的例子。基因可以在个体层面唯一标识一个人，如果模型足够复杂，它完全可以记住训练集中每个人的基因和他们对应的标签。但部署到新患者时，记住个体没有意义。我们">
 <meta property="og:type" content="article">
-<meta property="og:title" content="d2l_10">
+<meta property="og:title" content="模型选择 + 欠拟合和过拟合">
 <meta property="og:url" content="http://example.com/2026/12/18/d2l-10/index.html">
 <meta property="og:site_name" content="juicer的工坊">
-<meta property="og:description" content="这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。">
+<meta property="og:description" content="4.4 模型选择、欠拟合和过拟合4.4 的核心问题是泛化：模型在训练集上拟合得很好，是否意味着它在没见过的新样本上也同样有效。训练误差、泛化误差、模型复杂度、训练集大小、验证集、欠拟合和过拟合，都是围绕这个问题展开的。 书中先看了一个基因与痴呆状态的例子。基因可以在个体层面唯一标识一个人，如果模型足够复杂，它完全可以记住训练集中每个人的基因和他们对应的标签。但部署到新患者时，记住个体没有意义。我们">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_23-33-51.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_23-38-07.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_23-39-15.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_21-13-35.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_21-14-07.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_21-14-07.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_21-15-28.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-08-05.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_21-49-20.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-12-58.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-13-22.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-13-22.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-14-34.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-02.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-30.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-17-33.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-18-46.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-18-46.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_22-19-23.png">
 <meta property="article:published_time" content="2026-12-18T04:32:03.000Z">
-<meta property="article:modified_time" content="2026-12-18T04:32:03.197Z">
+<meta property="article:modified_time" content="2026-12-30T15:46:50.898Z">
 <meta property="article:author" content="Juicer">
-<meta property="article:tag" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts">
-<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/18/d2l-10/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-10/Snipaste_2026-12-20_23-33-51.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-10/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
   font-family: Bender;
   src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
 }
@@ -21,7 +43,7 @@
   font-family: 'JetBrains Mono';
   src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
 }
-</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
 var page_config = {
   code_fold: null
 };
@@ -62,7 +84,7 @@ if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(
 }</style><style>:root {
  --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
  --light-background: url('/img/bk.jpg');
- --theme-encrypt-confirm: 'confirm'
+ --theme-encrypt-confirm: '确认'
 }</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
 window.mermaid = mermaid;
 code.paintMermaid();
@@ -136,4 +158,977 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
  const script = document.createElement('script');
  script.src = 'https://vercount.one/js';
  document.head.appendChild(script);
-});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>d2l_10</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:32:03.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T04:32:03.197Z" id="updated"> 2026-12-18</time></div></span><br><span>Read Time: <div class="control">1 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-11/">← Next d2l_11</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-9/">d2l_9 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>模型选择 + 欠拟合和过拟合</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-18T04:32:03.000Z" id="date"> 2026-12-18</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:46:50.898Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">9.7k</div></span><br><span>预计阅读时间: <div class="control">35 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="4-4-模型选择、欠拟合和过拟合"><a href="#4-4-模型选择、欠拟合和过拟合" class="headerlink" title="4.4 模型选择、欠拟合和过拟合"></a>4.4 模型选择、欠拟合和过拟合</h1><p>4.4 的核心问题是泛化：模型在训练集上拟合得很好，是否意味着它在没见过的新样本上也同样有效。训练误差、泛化误差、模型复杂度、训练集大小、验证集、欠拟合和过拟合，都是围绕这个问题展开的。</p>
+<p>书中先看了一个基因与痴呆状态的例子。基因可以在个体层面唯一标识一个人，如果模型足够复杂，它完全可以记住训练集中每个人的基因和他们对应的标签。但部署到新患者时，记住个体没有意义。我们要学的是人群层面的规律，而不是“这是鲍勃，我记得他，他有痴呆症”。</p>
+<blockquote>
+<p>原文：作为机器学习科学家，我们的目标是发现模式（pattern）。</p>
+</blockquote>
+<h2 id="4-4-1-训练误差和泛化误差"><a href="#4-4-1-训练误差和泛化误差" class="headerlink" title="4.4.1 训练误差和泛化误差"></a>4.4.1 训练误差和泛化误差</h2><p>训练误差（training error）是模型在训练数据集上计算得到的平均损失，通常记作</p>
+<script type="math/tex; mode=display">
+R_{\mathrm{emp}}(\mathbf{w})
+=
+\frac{1}{n}\sum_{i=1}^{n}\ell\bigl(\mathbf{y}_i,f(\mathbf{x}_i;\mathbf{w})\bigr).</script><p>泛化误差（generalization error）是模型在从同一分布中新抽取的无限多数据样本上的损失的期望：</p>
+<script type="math/tex; mode=display">
+R(\mathbf{w})
+=
+\mathbb{E}_{(\mathbf{x},\mathbf{y})\sim P}
+\left[\ell(\mathbf{y},f(\mathbf{x};\mathbf{w}))\right].</script><blockquote>
+<p>原文：问题在于，我们永远不能准确地计算出泛化误差。</p>
+</blockquote>
+<p>因为真实分布 <script type="math/tex">P</script> 是未知的。实际能做的，是留出一部分没参与训练的数据作为测试集或验证集，用它来估计泛化误差。测试集是随机抽取的、未在训练集中出现过的样本。</p>
+<p>训练误差和泛化误差之间可能存在差距。这个差距可能来自：</p>
+<ul>
+<li><p>模型把训练集里的噪声也记住了，而没有学到真正稳定的规律。</p>
+</li>
+<li><p>训练集样本太少，训练集的偶然特征被当成了规律。</p>
+</li>
+<li><p>模型太复杂，能够拟合训练集，却在新样本上方差很大。</p>
+</li>
+<li><p>训练集和测试集的分布不同，也就是分布偏移。</p>
+</li>
+</ul>
+<p>书里用三个思维实验说明这个问题。</p>
+<h3 id="学生考试"><a href="#学生考试" class="headerlink" title="学生考试"></a>学生考试</h3><p>学生通过做往年试题准备期末考试，往年试题做得好，不能保证真正考试也考得好。一个学生可能把往年答案背下来，另一个学生理解了解题方法。真正考试出现新题时，理解方法的学生通常表现更好。训练集成绩只说明“见过的问题答得怎么样”，不说明“没见过的问题答得怎么样”。</p>
+<h3 id="查表法"><a href="#查表法" class="headerlink" title="查表法"></a>查表法</h3><p>如果输入空间很小而且是离散的，模型可以把所有输入对应的输出存成一张表。但在 28×28 的灰度图上，每个像素有 256 个灰度级，可能的图像数量是</p>
+<script type="math/tex; mode=display">
+256^{784},</script><p>远大于宇宙中的原子数。训练集中只有几万、几百万张图像，不可能覆盖整个输入空间。查表法在训练样本上可以完美，但遇到新图像就无能为力。</p>
+<h3 id="公平硬币"><a href="#公平硬币" class="headerlink" title="公平硬币"></a>公平硬币</h3><p>假设硬币是公平的，正面和反面的概率都是 <script type="math/tex">1/2</script>。考虑样例 <script type="math/tex">\{0,1,1,1,0,1\}</script>，其中 1 表示反面，0 表示正面。这个样本里反面占多数，如果你只看这个样本，预测“反面”的训练误差是 <script type="math/tex">2/6=1/3</script>，而真正的泛化误差是 <script type="math/tex">1/2</script>。</p>
+<p>这不是模型“学会了规律”，而是样本的偶然波动。随着数据量增加，样本中反面比例偏离 <script type="math/tex">1/2</script> 的可能性会下降，训练误差会逐渐接近泛化误差。</p>
+<h3 id="独立同分布假设"><a href="#独立同分布假设" class="headerlink" title="独立同分布假设"></a>独立同分布假设</h3><p>大多数监督学习理论都假设训练数据和测试数据是从同一个分布中独立抽取的：</p>
+<blockquote>
+<p>原文：我们假设训练数据和测试数据都是从相同的分布中独立提取的。这通常被称为独立同分布假设（i.i.d. assumption）。</p>
+</blockquote>
+<p>i.i.d. 有两层含义：</p>
+<ul>
+<li><p><strong>独立</strong>：抽取第 2 个样本和第 3 个样本的相关性，不比第 2 个和第 200 万个样本更强。</p>
+</li>
+<li><p><strong>同分布</strong>：训练集和测试集来自同一个数据分布。</p>
+</li>
+</ul>
+<p>现实中，这个假设经常被违反：</p>
+<ul>
+<li><p>用加州大学旧金山分校医学中心的患者数据训练死亡风险模型，应用到马萨诸塞州综合医院的患者数据上，两个医院的患者人群、编码习惯、设备、就诊流程都可能不同。</p>
+</li>
+<li><p>对微博话题分类，新闻周期会让话题随时间变化，训练集和测试集不再同分布。</p>
+</li>
+<li><p>用人脸数据训练识别系统，训练集是大学生，部署环境是养老院，年龄和人口分布发生偏移。</p>
+</li>
+</ul>
+<p>轻微的分布差异可能不影响模型使用，严重的分布差异会让模型失效。现代机器学习会用领域自适应、分布外检测、鲁棒训练、持续学习等方法处理这类问题，但核心仍是：评估模型时，要尽量在目标分布上评估。</p>
+<h3 id="统计学习理论"><a href="#统计学习理论" class="headerlink" title="统计学习理论"></a>统计学习理论</h3><p>这里涉及两个经典结果：</p>
+<ul>
+<li><p><strong>Glivenko-Cantelli 定理</strong>：随着样本量增加，经验分布会收敛到真实分布。对一个固定的模型来说，训练误差会收敛到泛化误差。</p>
+</li>
+<li><p><strong>Vapnik-Chervonenkis 理论</strong>：研究的是在一个假设类中一致收敛需要多少样本。VC 维衡量假设类的复杂程度；假设类越复杂，需要的样本通常越多。相关的还有 Rademacher 复杂度、PAC 学习框架、margin 理论等。</p>
+</li>
+</ul>
+<p>这些理论提供了最坏情况下的泛化界，但界往往很松。现代深度网络参数量远大于训练样本量，经典 VC 维理论很难解释它们为什么能泛化。这部分理论仍然是机器学习理论中的开放问题，后面会提到双下降、隐式正则化、margin 等现代解释。</p>
+<blockquote>
+<p>原文：能够轻松解释任意事实的模型是复杂的，而表达能力有限但仍能很好地解释数据的模型可能更有现实用途。</p>
+</blockquote>
+<p>这句话和波普尔的可证伪性标准有关：一个好的理论不仅要能解释已有数据，还要能做出可被新数据检验、甚至被推翻的预测。模型如果复杂到对任何数据都能拟合，它就很难被证伪，也很难说明它真正学到了什么。</p>
+<h3 id="模型复杂度"><a href="#模型复杂度" class="headerlink" title="模型复杂度"></a>模型复杂度</h3><p>影响模型复杂度的因素至少包括：</p>
+<ol>
+<li><p><strong>可调整参数的数量</strong>：参数越多，模型能拟合的函数越复杂。</p>
+</li>
+<li><p><strong>参数取值范围</strong>：权重可以取很大的值时，模型函数可能更陡、更灵活。</p>
+</li>
+<li><p><strong>训练样本数量</strong>：数据越少，越容易过拟合；数据越多，越能约束模型。</p>
+</li>
+<li><p><strong>训练迭代次数</strong>：训练时间越长，模型越可能从“欠拟合”走向“过拟合”，所以早停（early stopping）也可以控制复杂度。</p>
+</li>
+<li><p><strong>模型结构</strong>：卷积、注意力、残差连接、归一化等会改变模型的归纳偏置和有效容量。</p>
+</li>
+</ol>
+<p>模型复杂度并不等同于参数数量。一个 20 阶多项式有 21 个参数，但它和 21 个参数的神经网络在函数空间中的复杂度、优化难度、泛化行为可能完全不同。比较不同模型族（比如决策树和神经网络）的复杂度并不容易。</p>
+<blockquote>
+<p>注意：现代深度学习里，参数数量很多并不一定意味着严重过拟合。大模型可以同时有很低的训练误差和不错的测试误差，这与经典“参数越多越容易过拟合”的直觉并不完全一致。但这不意味着可以忽略数据量和正则化；大模型仍然需要大量数据、合适的优化和正则化，才能泛化得好。</p>
+</blockquote>
+<h2 id="4-4-2-模型选择"><a href="#4-4-2-模型选择" class="headerlink" title="4.4.2 模型选择"></a>4.4.2 模型选择</h2><p>模型选择（model selection）是评估几个候选模型，从中选择最终模型的过程。候选模型可以是完全不同的模型族，也可以是同一个模型族中不同的超参数配置。例如，比较 MLP 时，可以改变隐藏层数、隐藏单元数和激活函数。选择依据通常是验证集上的误差。</p>
+<h3 id="验证集"><a href="#验证集" class="headerlink" title="验证集"></a>验证集</h3><p>验证集（validation set）是从训练数据中留出、不参与参数更新的数据，用来选择模型和调节超参数。</p>
+<p>三者的分工：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>数据集</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练集</td>
+<td>更新模型参数</td>
+</tr>
+<tr>
+<td>验证集</td>
+<td>选择模型、调学习率、选轮数、选正则化强度</td>
+</tr>
+<tr>
+<td>测试集</td>
+<td>最终一次评估，估计泛化误差</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>原则上，在确定所有超参数之前，不应该使用测试集。如果你在模型选择过程中反复用测试集比较候选模型，测试集实际上就变成了验证集，你对它的评估会产生乐观偏差。</p>
+<blockquote>
+<p>原文：书中每次实验报告的准确度都是验证集准确度，而不是测试集准确度。</p>
+</blockquote>
+<p>这是书中特别说明的一点：为了教学方便，很多实验把测试集当作验证集来反复使用，所以报告的“测试准确率”并不是严格的、独立的测试准确率。实际项目中，测试集应该只在最后使用一次；如果已经用来调参，就需要重新留出一个全新的测试集。</p>
+<blockquote>
+<p>注意：验证集本身也会被“用旧”。如果你试了几百组超参数，总能碰巧找到一组在验证集上特别好的配置，但这组配置不一定在新数据上好。验证集上的乐观偏差是模型选择中常见的问题，现代做法包括嵌套交叉验证、使用更大的验证集、多次随机种子、贝叶斯优化中的正则化等。</p>
+</blockquote>
+<h3 id="K-折交叉验证"><a href="#K-折交叉验证" class="headerlink" title="K 折交叉验证"></a>K 折交叉验证</h3><p>当训练数据很少，留出一个验证集可能让训练数据更少时，可以用 <script type="math/tex">K</script> 折交叉验证（K-fold cross-validation）：</p>
+<ol>
+<li><p>把原始训练数据分成 <script type="math/tex">K</script> 个互不重叠的子集。</p>
+</li>
+<li><p>做 <script type="math/tex">K</script> 次实验：每次用 <script type="math/tex">K-1</script> 个子集训练，用剩下的 1 个子集验证。</p>
+</li>
+<li><p>把 <script type="math/tex">K</script> 次验证结果取平均，作为模型性能估计。</p>
+</li>
+<li><p>每个样本恰好被用作一次验证。</p>
+</li>
+</ol>
+<p>常见的 <script type="math/tex">K</script> 是 5 或 10；<script type="math/tex">K=n</script> 时是留一交叉验证（leave-one-out），计算量很大。K 折交叉验证不是替代测试集，它只是更稳定地估计验证误差；最后仍然需要一个独立的测试集。</p>
+<p>几种变体：</p>
+<ul>
+<li><p><strong>分层 K 折（Stratified K-Fold）</strong>：每个折中各类别比例与总体接近，适合分类任务和不平衡数据。</p>
+</li>
+<li><p><strong>分组 K 折（Group K-Fold）</strong>：同一患者、同一用户、同一设备的样本不能同时出现在训练折和验证折中，否则会信息泄漏。</p>
+</li>
+<li><p><strong>时间序列切分（TimeSeriesSplit）</strong>：不能随机打乱时间顺序，要用过去预测未来，采用滚动或前向链式切分。</p>
+</li>
+<li><p><strong>嵌套交叉验证（Nested CV）</strong>：外层评估模型性能，内层调超参数，避免用同一份验证集既调参又评估。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：K 折交叉验证假设样本是 i.i.d. 的。对时间序列、分组数据、存在重复样本的数据，直接随机 K 折会造成数据泄漏。生物医学数据、用户行为数据尤其要注意同一患者或同一用户的样本不能跨折。</p>
+</blockquote>
+<h2 id="4-4-3-欠拟合还是过拟合"><a href="#4-4-3-欠拟合还是过拟合" class="headerlink" title="4.4.3 欠拟合还是过拟合"></a>4.4.3 欠拟合还是过拟合</h2><p>比较训练误差和验证误差，可以判断模型大致处在什么状态。</p>
+<h3 id="欠拟合"><a href="#欠拟合" class="headerlink" title="欠拟合"></a>欠拟合</h3><p>训练误差很高，验证误差也很高，两者差距很小。模型连训练集都拟合不好，说明模型太简单、特征不够、优化不充分，或者训练时间不够。典型表现是：</p>
+<ul>
+<li><p>线性模型拟合有明显曲率的数据。</p>
+</li>
+<li><p>网络隐藏单元太少、层数太少。</p>
+</li>
+<li><p>学习率太小、训练轮数太少。</p>
+</li>
+<li><p>正则化太强，把模型压得太死。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：训练误差和验证误差都很严重，但它们之间仅有一点差距。如果模型不能降低训练误差，这可能意味着模型过于简单（即表达能力不足），无法捕获试图学习的模式。</p>
+</blockquote>
+<p>处理方式：</p>
+<ul>
+<li><p>增加模型容量：更多隐藏单元、更多层、更强的特征。</p>
+</li>
+<li><p>训练更久，或者调整学习率。</p>
+</li>
+<li><p>减少过强的正则化。</p>
+</li>
+<li><p>检查数据和特征是否包含足够信息。</p>
+</li>
+<li><p>检查优化器、初始化、归一化是否合适。</p>
+</li>
+</ul>
+<h3 id="过拟合"><a href="#过拟合" class="headerlink" title="过拟合"></a>过拟合</h3><p>训练误差很低，验证误差明显更高，两者差距较大。模型太复杂，把训练集的噪声和偶然特征也学进去了。典型表现是：</p>
+<ul>
+<li><p>多项式阶数太高。</p>
+</li>
+<li><p>隐藏层太宽、层数太多，训练轮数太多。</p>
+</li>
+<li><p>训练数据太少。</p>
+</li>
+<li><p>没有正则化。</p>
+</li>
+<li><p>特征太多，样本太少。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：训练误差明显低于验证误差时要小心，这表明严重的过拟合。</p>
+</blockquote>
+<p>处理方式：</p>
+<ul>
+<li><p>增加训练数据。</p>
+</li>
+<li><p>使用正则化：权重衰减、dropout、早停、数据增强。</p>
+</li>
+<li><p>降低模型容量：减少层数、隐藏单元数，降低多项式阶数。</p>
+</li>
+<li><p>特征选择、降维。</p>
+</li>
+<li><p>使用集成、预训练、迁移学习。</p>
+</li>
+<li><p>对时间序列用滚动验证，对分组数据用分组切分。</p>
+</li>
+</ul>
+<h3 id="过拟合并不总是坏事"><a href="#过拟合并不总是坏事" class="headerlink" title="过拟合并不总是坏事"></a>过拟合并不总是坏事</h3><p>书中特别提醒：</p>
+<blockquote>
+<p>原文：注意，过拟合并不总是一件坏事。特别是在深度学习领域，众所周知，最好的预测模型在训练数据上的表现往往比在保留（验证）数据上好得多。最终，我们通常更关心验证误差，而不是训练误差和验证误差之间的差距。</p>
+</blockquote>
+<p>这句话的意思是：</p>
+<ul>
+<li><p>训练误差低、验证误差也低，即使两者有差距，这个模型可能仍然很好。</p>
+</li>
+<li><p>为了让训练误差和验证误差“看起来接近”而故意削弱模型，可能导致模型整体更差，那是不必要的欠拟合。</p>
+</li>
+<li><p>真正要优化的是验证误差，而不是“训练误差和验证误差的差距”本身。</p>
+</li>
+</ul>
+<p>但如果训练误差很低、验证误差很高，差距很大，仍然说明模型在记忆训练集，需要正则化或更多数据。判断标准不是 gap 必须为零，而是验证误差是否足够低、是否稳定。</p>
+<h3 id="模型复杂度与欠拟合、过拟合的关系"><a href="#模型复杂度与欠拟合、过拟合的关系" class="headerlink" title="模型复杂度与欠拟合、过拟合的关系"></a>模型复杂度与欠拟合、过拟合的关系</h3><p>图 4.4.1 是一个概念图：</p>
+<ul>
+<li><p>横轴是模型复杂度。</p>
+</li>
+<li><p>纵轴是损失。</p>
+</li>
+<li><p>训练损失随复杂度增加而下降。</p>
+</li>
+<li><p>泛化损失呈 U 形：复杂度过低时欠拟合，复杂度过高时过拟合，中间有一个最优复杂度。</p>
+</li>
+<li><p>虚线标出“最佳”位置：左边是欠拟合，右边是过拟合。</p>
+</li>
+</ul>
+<p>可以用偏差—方差分解解释：</p>
+<script type="math/tex; mode=display">
+\mathbb{E}\bigl[(y-\hat{y})^2\bigr]
+=
+\text{Bias}^2(\hat{y})
++
+\text{Var}(\hat{y})
++
+\sigma^2.</script><ul>
+<li><p>简单模型：偏差大、方差小，容易欠拟合。</p>
+</li>
+<li><p>复杂模型：偏差小、方差大，容易过拟合。</p>
+</li>
+<li><p><script type="math/tex">\sigma^2</script> 是数据噪声，属于不可约误差，任何模型都无法消除。</p>
+</li>
+<li><p>增加数据主要降低方差，不太改变偏差和噪声。</p>
+</li>
+</ul>
+<h3 id="数据集大小"><a href="#数据集大小" class="headerlink" title="数据集大小"></a>数据集大小</h3><p>训练样本越少，越容易过拟合。随着数据量增加，泛化误差通常下降。对固定的任务和分布，数据越多，越可以尝试更复杂的模型；数据太少时，简单模型可能更实用。</p>
+<p>现代深度学习依赖大量数据：公开图像数据集可能有一百万张图像，医院系统可能有数十万份医疗记录。数据量不足时，往往需要用正则化、数据增强、迁移学习、自监督预训练等手段弥补。</p>
+<p>但“更多数据”也不是唯一因素。数据的质量、是否带有噪声、是否有偏、是否存在泄漏、是否覆盖目标分布，都会影响泛化。重复样本、训练集和测试集来自同一批患者、预处理时使用了全部数据，都会让评估结果过于乐观。</p>
+<h2 id="4-4-4-多项式回归"><a href="#4-4-4-多项式回归" class="headerlink" title="4.4.4 多项式回归"></a>4.4.4 多项式回归</h2><p>这一节用一个一维多项式回归实验，把“模型复杂度—训练误差—泛化误差”的关系具体化。</p>
+<h3 id="数据生成"><a href="#数据生成" class="headerlink" title="数据生成"></a>数据生成</h3><p>真实函数是一个三次多项式：</p>
+<script type="math/tex; mode=display">
+y = 5 + 1.2x - 3.4\frac{x^2}{2!} + 5.6\frac{x^3}{3!} + \epsilon,
+\qquad
+\epsilon \sim \mathcal{N}(0,0.1^2).</script><p>训练集和测试集各生成 100 个样本。特征用</p>
+<script type="math/tex; mode=display">
+1, x, \frac{x^2}{2!}, \frac{x^3}{3!}, \ldots, \frac{x^{19}}{19!}</script><p>表示，最高到 20 阶。为什么除以 <script type="math/tex">i!</script>？因为 <script type="math/tex">x^i</script> 在 <script type="math/tex">|x|>1</script> 时会迅速变得很大，高阶特征会造成数值尺度差异和优化困难；除以阶乘相当于做一种特征缩放，降低高阶项的增长速度。它不改变“<script type="math/tex">d</script> 阶多项式”这个模型类，只是换了基函数的尺度。</p>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> math<br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>max_degree = <span class="hljs-number">20</span>  <span class="hljs-comment"># 多项式的最大阶数</span><br>n_train, n_test = <span class="hljs-number">100</span>, <span class="hljs-number">100</span>  <span class="hljs-comment"># 训练和测试数据集大小</span><br>true_w = np.zeros(max_degree)  <span class="hljs-comment"># 分配大量的空间</span><br>true_w[<span class="hljs-number">0</span>:<span class="hljs-number">4</span>] = np.array([<span class="hljs-number">5</span>, <span class="hljs-number">1.2</span>, -<span class="hljs-number">3.4</span>, <span class="hljs-number">5.6</span>])  <span class="hljs-comment"># 只有前四个是有值的，其余16维皆为0</span><br><br>features = np.random.normal(size=(n_train + n_test, <span class="hljs-number">1</span>))<br>np.random.shuffle(features)<br><br><span class="hljs-comment"># (200, 1) 和 (1, 20) 广播，得到 (200, 20) 的特征矩阵</span><br>poly_features = np.power(features, np.arange(max_degree).reshape(<span class="hljs-number">1</span>, -<span class="hljs-number">1</span>))<br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(max_degree):<br>    poly_features[:, i] /= math.gamma(i + <span class="hljs-number">1</span>)  <span class="hljs-comment"># gamma(n) = (n-1)!</span><br><br><span class="hljs-comment"># 标签的维度：(n_train + n_test,)</span><br>labels = np.dot(poly_features, true_w)<br>labels += np.random.normal(scale=<span class="hljs-number">0.1</span>, size=labels.shape)<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>max_degree=20</code>：多项式最高阶数为 20，因此每个样本有 20 个特征：<script type="math/tex">x^0, x^1, \ldots, x^{19}</script>。</p>
+</li>
+<li><p><code>n_train, n_test = 100, 100</code>：生成 200 个样本，前 100 个训练，后 100 个测试。</p>
+</li>
+<li><p><code>true_w</code> 长度 20，前 4 个系数是 <script type="math/tex">[5, 1.2, -3.4, 5.6]</script>，其余为 0。也就是说，真实函数只有 4 个非零项，阶数为 3。</p>
+</li>
+<li><p><code>features</code> 是 200 个标准正态随机数，<code>shuffle</code> 打乱顺序。</p>
+</li>
+<li><p><code>np.power(features, np.arange(max_degree).reshape(1, -1))</code>：<code>features</code> 形状 <code>(200,1)</code>，指数形状 <code>(1,20)</code>，广播后得到 <code>(200,20)</code>，第 <script type="math/tex">i</script> 列是 <script type="math/tex">x^i</script>。</p>
+</li>
+<li><p><code>np.math.gamma(i+1)</code> 等于 <script type="math/tex">i!</script>。<code>i=0</code> 时是 <script type="math/tex">0!=1</script>，<code>i=1</code> 时是 <script type="math/tex">1!=1</script>，<code>i=2</code> 时是 <script type="math/tex">2!=2</script>，依次类推。除以 <script type="math/tex">i!</script>，得到 <script type="math/tex">x^i/i!</script>。</p>
+</li>
+<li><p><code>labels = poly_features @ true_w</code>，得到 200 个无噪声标签。</p>
+</li>
+<li><p>加上均值 0、标准差 0.1 的高斯噪声。</p>
+</li>
+</ul>
+<p>转成 PyTorch 张量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">true_w, features, poly_features, labels = [<br>    torch.tensor(x, dtype=torch.float32)<br>    <span class="hljs-keyword">for</span> x <span class="hljs-keyword">in</span> [true_w, features, poly_features, labels]<br>]<br><br>features[:<span class="hljs-number">2</span>], poly_features[:<span class="hljs-number">2</span>, :], labels[:<span class="hljs-number">2</span>]<br></code></pre></td></tr></table></figure>
+<p>注意：<code>true_w</code> 的前 4 个系数对应的是 <script type="math/tex">x^i/i!</script> 这个基，而不是 <script type="math/tex">x^i</script>。如果把特征换成原始 <script type="math/tex">x^i</script>，同样的真实函数在原始基下的系数会变成 <script type="math/tex">[5,1.2,-1.7,0.9333]</script> 左右。特征基不同，参数含义不同，但模型能表示的函数类是相同的。</p>
+<h3 id="训练和测试"><a href="#训练和测试" class="headerlink" title="训练和测试"></a>训练和测试</h3><p>评估函数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_loss</span>(<span class="hljs-params">net, data_iter, loss</span>):<br>    metric = d2l.Accumulator(<span class="hljs-number">2</span>)  <span class="hljs-comment"># 损失的总和, 样本数量</span><br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter:<br>        out = net(X)<br>        y = y.reshape(out.shape)  <span class="hljs-comment"># 让标签形状和输出一致</span><br>        l = loss(out, y)<br>        metric.add(l.<span class="hljs-built_in">sum</span>(), l.numel())<br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>]<br></code></pre></td></tr></table></figure>
+<p><code>evaluate_loss</code> 用 MSE 损失，累加每个 batch 的损失总和和元素个数，最后得到平均 MSE。<code>y.reshape(out.shape)</code> 是为了让标签从 <code>(batch,)</code> 变成 <code>(batch,1)</code>，与 <code>nn.Linear(..., 1)</code> 的输出对齐。</p>
+<p>训练函数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">train_features, test_features, train_labels, test_labels,</span><br><span class="hljs-params">          num_epochs=<span class="hljs-number">400</span></span>):<br>    loss = nn.MSELoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br>    input_shape = train_features.shape[-<span class="hljs-number">1</span>]<br><br>    <span class="hljs-comment"># 不设置偏置，因为多项式特征里已经有常数项 1</span><br>    net = nn.Sequential(nn.Linear(input_shape, <span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>))<br><br>    batch_size = <span class="hljs-built_in">min</span>(<span class="hljs-number">10</span>, train_labels.shape[<span class="hljs-number">0</span>])<br>    train_iter = d2l.load_array((train_features, train_labels.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),<br>                                batch_size)<br>    test_iter = d2l.load_array((test_features, test_labels.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),<br>                               batch_size, is_train=<span class="hljs-literal">False</span>)<br><br>    trainer = torch.optim.SGD(net.parameters(), lr=<span class="hljs-number">0.01</span>)<br>    animator = d2l.Animator(xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, ylabel=<span class="hljs-string">&#x27;loss&#x27;</span>, yscale=<span class="hljs-string">&#x27;log&#x27;</span>,<br>                            xlim=[<span class="hljs-number">1</span>, num_epochs], ylim=[<span class="hljs-number">1e-3</span>, <span class="hljs-number">1e2</span>],<br>                            legend=[<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;test&#x27;</span>])<br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        d2l.train_epoch_ch3(net, train_iter, loss, trainer)<br>        <span class="hljs-keyword">if</span> epoch == <span class="hljs-number">0</span> <span class="hljs-keyword">or</span> (epoch + <span class="hljs-number">1</span>) % <span class="hljs-number">20</span> == <span class="hljs-number">0</span>:<br>            animator.add(epoch + <span class="hljs-number">1</span>,<br>                         (evaluate_loss(net, train_iter, loss),<br>                          evaluate_loss(net, test_iter, loss)))<br><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;weight:&#x27;</span>, net[<span class="hljs-number">0</span>].weight.data.numpy())<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>nn.MSELoss(reduction=&#39;none&#39;)</code>：每个样本一个平方误差，后面的 <code>train_epoch_ch3</code> 用 <code>l.mean()</code> 反向传播，用 <code>l.sum()</code> 做统计。</p>
+</li>
+<li><p><code>input_shape = train_features.shape[-1]</code>：输入特征数，等于所选多项式阶数加 1。</p>
+</li>
+<li><p><code>nn.Linear(input_shape, 1, bias=False)</code>：一个线性层，输出 1 个值。<code>bias=False</code> 是因为多项式特征中已经包含 <script type="math/tex">x^0=1</script>，再设置偏置会有两个常数项，产生冗余。</p>
+</li>
+<li><p><code>batch_size = min(10, train_labels.shape[0])</code>：小批量大小为 10。</p>
+</li>
+<li><p><code>d2l.load_array</code>：把张量包装成迭代器，<code>is_train=False</code> 表示测试集不打乱。</p>
+</li>
+<li><p>优化器是 SGD，学习率 0.01。</p>
+</li>
+<li><p>每 20 个 epoch 记录一次训练和测试损失。</p>
+</li>
+<li><p><code>net[0].weight.data.numpy()</code> 打印权重。<code>.data</code> 是旧写法，现代代码用 <code>net[0].weight.detach().numpy()</code>。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：这里借用了第 3 章的 <code>d2l.train_epoch_ch3</code>。它会顺便计算 <code>accuracy(y_hat, y)</code>，对回归任务来说，这个“准确率”只是比较浮点数是否完全相等，通常没有意义。训练函数忽略了它的返回值，只关心优化器更新。现代代码会为回归任务写专门的训练循环，不计算分类准确率。</p>
+</blockquote>
+<h3 id="三阶多项式：正常拟合"><a href="#三阶多项式：正常拟合" class="headerlink" title="三阶多项式：正常拟合"></a>三阶多项式：正常拟合</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">train(poly_features[:n_train, :<span class="hljs-number">4</span>], poly_features[n_train:, :<span class="hljs-number">4</span>],<br>      labels[:n_train], labels[n_train:])<br></code></pre></td></tr></table></figure>
+<p>这里只取前 4 个特征，也就是 <script type="math/tex">1, x, x^2/2!, x^3/3!</script>，模型与真实函数的阶数相同。训练结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">weight: [[ 5.010476    1.2354498  -3.4229028   5.503297 ]]<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_23-33-51.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_23-33-51.png" class="" title="结果图">
+<p>学到的权重约为 <script type="math/tex">[5.01, 1.24, -3.42, 5.50]</script>，接近真实值 <script type="math/tex">[5, 1.2, -3.4, 5.6]</script>。训练损失和测试损失都降到约 <script type="math/tex">10^{-2}</script> 量级；由于噪声方差是 <script type="math/tex">0.1^2=0.01</script>，这个结果已经接近贝叶斯误差。模型既没有严重欠拟合，也没有明显过拟合。</p>
+<h3 id="线性函数：欠拟合"><a href="#线性函数：欠拟合" class="headerlink" title="线性函数：欠拟合"></a>线性函数：欠拟合</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 只取前两个特征，即 1 和 x</span><br>train(poly_features[:n_train, :<span class="hljs-number">2</span>], poly_features[n_train:, :<span class="hljs-number">2</span>],<br>      labels[:n_train], labels[n_train:])<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_23-38-07.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_23-38-07.png" class="" title="欠拟合结果图">
+<p>线性模型只有 2 个参数，无法表示三次函数的曲率。训练损失和测试损失都比较高，且两者差距不大。这是典型的欠拟合：模型表达能力不足，训练集都拟合不好。</p>
+<p>学到的权重约为 <script type="math/tex">[3.40, 3.99]</script>，这与真实函数的线性部分不匹配；它试图用一条直线去近似三次曲线，只能得到折中的结果。</p>
+<h3 id="高阶多项式：过拟合"><a href="#高阶多项式：过拟合" class="headerlink" title="高阶多项式：过拟合"></a>高阶多项式：过拟合</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 取所有 20 个特征</span><br>train(poly_features[:n_train, :], poly_features[n_train:, :],<br>      labels[:n_train], labels[n_train:], num_epochs=<span class="hljs-number">1500</span>)<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_23-39-15.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_23-39-15.png" class="" title="过拟合结果图">
+<p>20 阶多项式有 20 个参数，训练集只有 100 个样本。训练进行 1500 个 epoch 后，训练损失可以降到较低水平，但测试损失明显更高。打印出来的权重中，前 4 个系数还大致接近真实值，但后面 16 个本该接近 0 的系数出现了较大的非零值，例如 1.22、0.20、0.30 等。这说明模型在用高阶项去拟合训练集中的噪声，而不是真实函数。</p>
+<p>高阶多项式还有一个问题：即使训练集内拟合得很好，在训练数据范围之外外推时也会非常不稳定，稍有扰动就可能产生很大的预测值。</p>
+<h3 id="训练曲线"><a href="#训练曲线" class="headerlink" title="训练曲线"></a>训练曲线</h3><p>三阶模型的训练损失和测试损失曲线几乎重合，都收敛到 <script type="math/tex">10^{-2}</script> 左右。线性模型的曲线在较高的位置趋于平稳，训练和测试损失都很大。20 阶模型的训练损失继续下降，但测试损失保持在较高水平，训练和测试之间出现明显差距。</p>
+<p>这个实验直接对应前面的概念：</p>
+<ul>
+<li><p>训练损失随模型复杂度增加而下降，甚至可以通过高阶多项式逼近 0。</p>
+</li>
+<li><p>测试损失是 U 形的：复杂度过低时欠拟合，复杂度过高时过拟合。</p>
+</li>
+<li><p>最优模型不是训练损失最低的模型，而是验证损失最低的模型。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：图中的“测试损失”在这套代码里实际上起着验证损失的作用。书中反复用这 100 个测试样本比较不同阶数，严格来说测试集参与了模型选择。做自己的实验时，应该从训练集里再分出一个验证集，或者用 K 折交叉验证选择阶数，最后再用单独的测试集评估。</p>
+</blockquote>
+<h3 id="多项式回归的精确解"><a href="#多项式回归的精确解" class="headerlink" title="多项式回归的精确解"></a>多项式回归的精确解</h3><p>多项式回归对参数是线性的，虽然特征是非线性的。给定设计矩阵</p>
+<script type="math/tex; mode=display">
+\mathbf{X}
+=
+\begin{bmatrix}
+1 & x_1 & x_1^2/2! & \cdots & x_1^d/d!\\
+1 & x_2 & x_2^2/2! & \cdots & x_2^d/d!\\
+\vdots & \vdots & \vdots & \ddots & \vdots\\
+1 & x_n & x_n^2/2! & \cdots & x_n^d/d!
+\end{bmatrix}</script><p>和标签向量 <script type="math/tex">\mathbf{y}</script>，最小二乘解满足正规方程</p>
+<script type="math/tex; mode=display">
+\mathbf{X}^{\top}\mathbf{X}\mathbf{w}
+=
+\mathbf{X}^{\top}\mathbf{y}.</script><p>如果 <script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 可逆，则</p>
+<script type="math/tex; mode=display">
+\hat{\mathbf{w}}
+=
+(\mathbf{X}^{\top}\mathbf{X})^{-1}\mathbf{X}^{\top}\mathbf{y}.</script><p>如果不可逆，或者 <script type="math/tex">d+1>n</script>，有无穷多解，可以使用最小范数解（伪逆）。实际计算不要直接求逆，应该用 <code>np.linalg.lstsq</code> 或 <code>torch.linalg.lstsq</code>，它们基于 QR/SVD，数值更稳定。</p>
+<p>高阶多项式的问题之一就是 <script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 的条件数很大，直接求逆会放大数值误差。阶乘缩放、标准化、正交多项式、正则化都能改善条件数。</p>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="双下降"><a href="#双下降" class="headerlink" title="双下降"></a>双下降</h3><p>经典的偏差—方差曲线是 U 形的：模型复杂度增加到一定程度后，测试误差上升。但在现代深度学习中，经常观察到另一种现象：当模型复杂度超过“插值阈值”（模型刚好能完美拟合训练数据的点）后，测试误差可能再次下降，这被称为双下降（double descent）。</p>
+<p>双下降说明：</p>
+<ul>
+<li><p>参数数量并不能完全衡量模型复杂度。</p>
+</li>
+<li><p>最小范数插值解、优化算法、网络架构、数据分布都会影响泛化。</p>
+</li>
+<li><p>过参数化模型可以同时拟合训练数据并泛化，经典 VC 维理论很难解释这一点。</p>
+</li>
+</ul>
+<p>这并不意味着过拟合消失了，也不意味着模型越复杂越好。双下降在很多设置下仍需要合适的数据、初始化、优化器和正则化。书中用 20 阶多项式（20 个参数、100 个样本）还在经典欠参数化区域；如果要看到插值阈值，需要把阶数提高到 99 左右（100 个参数拟合 100 个样本）。再继续增加阶数，配合最小范数最小二乘，才可能观察到双下降的另一侧。</p>
+<h3 id="容量、有效容量和泛化"><a href="#容量、有效容量和泛化" class="headerlink" title="容量、有效容量和泛化"></a>容量、有效容量和泛化</h3><p>现代研究更关注“有效容量”，而不是单纯的参数数量。影响泛化的因素包括：</p>
+<ul>
+<li><p>参数的数量和取值范围。</p>
+</li>
+<li><p>权重的范数、网络的 Lipschitz 常数。</p>
+</li>
+<li><p>网络结构、残差连接、归一化、注意力。</p>
+</li>
+<li><p>优化算法（SGD 的隐式偏置、AdamW 的权重衰减）。</p>
+</li>
+<li><p>数据数量、质量、分布、增强方式。</p>
+</li>
+<li><p>预训练、迁移学习、自监督学习。</p>
+</li>
+<li><p>早停、dropout、数据增强、label smoothing、mixup 等正则化手段。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：模型复杂度由什么构成是一个复杂的问题。一个模型是否能很好地泛化取决于很多因素。</p>
+</blockquote>
+<p>现代深度学习的一个有趣现象是：模型可以记住随机标签，但在真实标签上又能很好地泛化。这说明仅仅用参数数量或训练误差来解释泛化是不够的。相关理论包括 margin、Rademacher 复杂度、PAC-Bayes、算法稳定性、隐式正则化等，但还没有一个统一的理论完全解释深层网络的泛化。</p>
+<h3 id="现代模型选择与评估"><a href="#现代模型选择与评估" class="headerlink" title="现代模型选择与评估"></a>现代模型选择与评估</h3><p>现代实践中，模型选择通常遵循这些原则：</p>
+<ul>
+<li><p>训练集、验证集、测试集严格分开；测试集只在最后使用一次。</p>
+</li>
+<li><p>用验证集调超参数、选轮数、选学习率、选正则化强度。</p>
+</li>
+<li><p>小数据用 K 折交叉验证；时间序列用时间切分；分组数据用分组切分；分类任务用分层切分。</p>
+</li>
+<li><p>超参数很多时使用随机搜索、贝叶斯优化、Hyperband 等，避免网格搜索的组合爆炸。</p>
+</li>
+<li><p>用嵌套交叉验证同时完成“调参”和“性能评估”。</p>
+</li>
+<li><p>多次随机种子，报告均值、标准差或置信区间。</p>
+</li>
+<li><p>避免数据泄漏：归一化、特征选择、缺失值填充等预处理只能在训练折上拟合；检查重复样本、同一患者/用户跨集合、目标泄漏。</p>
+</li>
+<li><p>关注分布偏移：在目标分布上评估，使用 OOD 检测、领域自适应、鲁棒训练。</p>
+</li>
+<li><p>不要用测试集反复调参；如果用了，测试集就变成了验证集，需要新的测试集。</p>
+</li>
+<li><p>警惕基准测试过拟合和测试集污染，尤其是公开数据集。</p>
+</li>
+</ul>
+<p>现代正则化方法除了权重衰减和 dropout，还包括早停、数据增强、label smoothing、mixup、CutMix、集成、预训练、自监督学习等。它们都可能提高训练误差，但能降低泛化误差。选择正则化强度时，仍然要用验证集，不能盲加。</p>
+<h3 id="现代多项式回归工具"><a href="#现代多项式回归工具" class="headerlink" title="现代多项式回归工具"></a>现代多项式回归工具</h3><p>实际做多项式回归时，不需要手写幂次和阶乘。<code>scikit-learn</code> 可以更方便地构造特征、标准化、正则化和交叉验证：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> sklearn.preprocessing <span class="hljs-keyword">import</span> PolynomialFeatures, StandardScaler<br><span class="hljs-keyword">from</span> sklearn.linear_model <span class="hljs-keyword">import</span> Ridge<br><span class="hljs-keyword">from</span> sklearn.pipeline <span class="hljs-keyword">import</span> make_pipeline<br><span class="hljs-keyword">from</span> sklearn.model_selection <span class="hljs-keyword">import</span> cross_val_score, KFold<br><br><span class="hljs-comment"># X 是原始特征，形状 (n, 1)；y 是标签</span><br>model = make_pipeline(<br>    PolynomialFeatures(degree=<span class="hljs-number">20</span>, include_bias=<span class="hljs-literal">True</span>),<br>    StandardScaler(),<br>    Ridge(alpha=<span class="hljs-number">1.0</span>),<br>)<br><br>cv = KFold(n_splits=<span class="hljs-number">5</span>, shuffle=<span class="hljs-literal">True</span>, random_state=<span class="hljs-number">0</span>)<br>scores = cross_val_score(<br>    model, X, y, cv=cv, scoring=<span class="hljs-string">&quot;neg_mean_squared_error&quot;</span>)<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;CV MSE:&quot;</span>, -scores.mean())<br></code></pre></td></tr></table></figure>
+<p><code>Pipeline</code> 把特征构造、标准化、回归串起来，交叉验证时只在训练折上拟合标准化器，避免数据泄漏。<code>Ridge</code> 通过 L2 正则化控制高阶系数的幅度；<code>alpha</code> 可以用验证集或交叉验证选择。对高阶多项式，使用 Legendre、Chebyshev 等正交多项式通常比原始幂次更稳定；<code>numpy.polynomial</code> 提供了这些工具。</p>
+<p>现代深度学习通常不会用多项式特征回归来做图像分类，但这个实验的结论仍然适用：训练损失最低不等于泛化最好，模型复杂度、数据量、正则化和验证方法共同决定泛化性能。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：欠拟合是指模型无法继续减少训练误差。过拟合是指训练误差远小于验证误差。</p>
+<p>原文：由于不能基于训练误差来估计泛化误差，因此简单地最小化训练误差并不一定意味着泛化误差的减小。机器学习模型需要注意防止过拟合，即防止泛化误差过大。</p>
+<p>原文：验证集可以用于模型选择，但不能过于随意地使用它。</p>
+<p>原文：我们应该选择一个复杂度适当的模型，避免使用数量不足的训练样本。</p>
+</blockquote>
+<p>训练误差只能在训练集上衡量拟合程度，不能直接代表泛化能力。泛化误差需要独立数据来估计。模型选择要使用验证集，测试集只用于最后评估；数据很少时用 K 折交叉验证；时间序列和分组数据要用对应的切分方式。</p>
+<p>欠拟合是训练误差和验证误差都高、差距小；过拟合是训练误差低、验证误差高、差距大。过拟合不总是坏事，深度学习模型常常在训练集上表现更好；真正要关注的是验证误差。模型复杂度、数据量、噪声和分布偏移共同决定泛化；现代深度学习中，参数数量与泛化的关系比经典理论更复杂，双下降和隐式正则化是重要的补充视角。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>书中很多实验把测试集当作验证集反复使用，所以报告的“测试准确率”实际上是验证准确率。严格评估应保留独立测试集。</p>
+</li>
+<li><p>验证集不能无限使用。试的模型太多，会过拟合验证集；可以使用嵌套交叉验证和多次随机种子。</p>
+</li>
+<li><p>K 折交叉验证不是万能的。时间序列要用时间切分，分组数据要用分组切分，分类不平衡数据要用分层切分。</p>
+</li>
+<li><p>预处理也会泄漏。标准化、特征选择、缺失值填充、数据增强都只能在训练折上拟合。</p>
+</li>
+<li><p>训练误差低不等于泛化好。泛化误差包含不可约噪声；即使真实模型正确，数据有噪声时泛化误差也不可能为零。</p>
+</li>
+<li><p>多项式阶数越高，训练误差通常越低，但测试误差不一定低。训练损失降到 0 只说明模型记住了训练集。</p>
+</li>
+<li><p>高阶多项式、高次幂特征数值不稳定。阶乘缩放有用，但标准化、正交多项式、正则化和 <code>lstsq</code> 更可靠。</p>
+</li>
+<li><p>不要只凭参数数量判断模型复杂度。现代深度学习中有效容量、数据、优化和正则化同样重要。</p>
+</li>
+<li><p>过拟合不总是坏事。只要验证误差低，训练误差更低本身不是问题；但训练和验证差距过大时，需要检查数据、正则化和模型容量。</p>
+</li>
+<li><p>现代评估除了平均准确率，还应关注分布偏移、子群体性能、校准、鲁棒性和测试集污染。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-这个多项式回归问题可以准确地解出吗？"><a href="#1-这个多项式回归问题可以准确地解出吗？" class="headerlink" title="1. 这个多项式回归问题可以准确地解出吗？"></a>1. 这个多项式回归问题可以准确地解出吗？</h3><p>可以。多项式回归对参数是线性的，给定设计矩阵 <script type="math/tex">\mathbf{X}</script> 和标签 <script type="math/tex">\mathbf{y}</script>，最小化平方误差等价于解正规方程：</p>
+<script type="math/tex; mode=display">
+\mathbf{X}^{\top}\mathbf{X}\mathbf{w}
+=
+\mathbf{X}^{\top}\mathbf{y}.</script><p>若 <script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 可逆，则</p>
+<script type="math/tex; mode=display">
+\hat{\mathbf{w}}
+=
+(\mathbf{X}^{\top}\mathbf{X})^{-1}\mathbf{X}^{\top}\mathbf{y}.</script><p>若不可逆，或者参数数量大于样本数量，则有无穷多解，可以使用伪逆得到最小范数解。实际计算用 <code>np.linalg.lstsq(X, y, rcond=None)</code> 或 <code>torch.linalg.lstsq(X, y)</code>，不要直接求逆。</p>
+<p>几点补充：</p>
+<ul>
+<li><p>当 <script type="math/tex">d+1\le n</script> 且特征列线性无关时，最小二乘解唯一。</p>
+</li>
+<li><p>当 <script type="math/tex">d+1>n</script> 时，方程组欠定，有无穷多解；最小范数解可以通过伪逆或 <code>lstsq</code> 得到。</p>
+</li>
+<li><p>数据有噪声时，即使模型阶数正确，训练损失也不会是 0，而是接近噪声方差。这个实验中噪声方差是 <script type="math/tex">0.01</script>。</p>
+</li>
+<li><p>阶数 99 时，100 个样本、100 个特征，可以插值训练数据，训练损失为 0；但模型记住了噪声，测试误差通常很大。</p>
+</li>
+<li><p>高阶特征矩阵可能病态，条件数很大。阶乘缩放、标准化、正交多项式、正则化、QR/SVD 分解都能改善数值稳定性。</p>
+</li>
+</ul>
+<h3 id="2-考虑多项式的模型选择"><a href="#2-考虑多项式的模型选择" class="headerlink" title="2. 考虑多项式的模型选择"></a>2. 考虑多项式的模型选择</h3><h4 id="2-1-绘制训练损失与模型复杂度的关系图"><a href="#2-1-绘制训练损失与模型复杂度的关系图" class="headerlink" title="2.1 绘制训练损失与模型复杂度的关系图"></a>2.1 绘制训练损失与模型复杂度的关系图</h4><p>训练损失随多项式阶数增加而单调下降。阶数太低时，模型无法表示三次函数的曲率，训练损失高，这是欠拟合。阶数增加后，训练损失下降。由于数据有噪声，训练损失不会轻易降到 0；要让它降到 0，模型必须能插值所有训练点。</p>
+<p>对 100 个训练样本，阶数 <script type="math/tex">d</script> 的多项式有 <script type="math/tex">d+1</script> 个参数（包括常数项）。要拟合 100 个点，需要 <script type="math/tex">d+1\ge 100</script>，即 <script type="math/tex">d\ge 99</script>。所以在这个数据集中，至少需要 99 阶多项式才能把训练损失降到 0（假设 <script type="math/tex">x</script> 互不相同且数值条件允许）。书中的最高阶数是 20，因此不会看到训练损失为 0。</p>
+<p>如果噪声为 0，真实函数是三次多项式，那么 3 阶模型就能把训练损失降到 0；但在有噪声的情况下，3 阶模型只能达到噪声方差附近。</p>
+<h4 id="2-2-绘制测试损失图"><a href="#2-2-绘制测试损失图" class="headerlink" title="2.2 绘制测试损失图"></a>2.2 绘制测试损失图</h4><p>测试损失随阶数呈 U 形：</p>
+<ul>
+<li><p>1 阶、2 阶：欠拟合，测试损失高。</p>
+</li>
+<li><p>3 阶左右：接近真实函数，测试损失最低。</p>
+</li>
+<li><p>20 阶：过拟合，训练损失低，测试损失升高。</p>
+</li>
+<li><p>99 阶：插值训练数据，训练损失接近 0，测试损失通常很高。</p>
+</li>
+</ul>
+<p>在真实函数是三次、数据有噪声的情况下，最优阶数通常是 3 左右；具体选 3 还是 4，需要用验证集或交叉验证判断，不应该直接看测试集。高阶多项式的测试损失可能因为数值不稳定而进一步恶化。</p>
+<h4 id="2-3-生成同样的图，作为数据量的函数"><a href="#2-3-生成同样的图，作为数据量的函数" class="headerlink" title="2.3 生成同样的图，作为数据量的函数"></a>2.3 生成同样的图，作为数据量的函数</h4><p>固定多项式阶数，改变训练样本数量：</p>
+<ul>
+<li><p>数据量增加，测试损失通常下降，训练和测试之间的差距缩小。</p>
+</li>
+<li><p>对固定的高阶模型，数据越多，过拟合越轻；100 个样本时 20 阶模型可能严重过拟合，1000 或 10000 个样本时同样阶数的模型会稳定得多。</p>
+</li>
+<li><p>数据量增加后，最优阶数可能提高：数据越多，越有能力支持更复杂的模型。</p>
+</li>
+<li><p>数据量很小时，应该选择更简单的模型或使用更强的正则化。</p>
+</li>
+</ul>
+<p>从偏差—方差角度看，增加数据主要降低方差，不降低偏差和噪声。对固定真实函数，数据无限多时，测试误差会趋近于噪声方差（这里约 0.01）；模型复杂度选择得当的话，可以接近这个下界。</p>
+<h3 id="3-如果不对多项式特征-x-i-进行标准化（除以-i-），会发生什么？"><a href="#3-如果不对多项式特征-x-i-进行标准化（除以-i-），会发生什么？" class="headerlink" title="3. 如果不对多项式特征 x^i 进行标准化（除以 i!），会发生什么？"></a>3. 如果不对多项式特征 <script type="math/tex">x^i</script> 进行标准化（除以 <script type="math/tex">i!</script>），会发生什么？</h3><p>原始幂次 <script type="math/tex">x^i</script> 的数值尺度会随阶数和 <script type="math/tex">x</script> 的大小剧烈变化：</p>
+<ul>
+<li><p>当 <script type="math/tex">|x|>1</script> 时，高阶项 <script type="math/tex">x^i</script> 增长非常快，可能大到使梯度爆炸、浮点溢出，或让优化被少数大特征主导。</p>
+</li>
+<li><p>当 <script type="math/tex">|x|<1</script> 时，高阶项又非常小，可能下溢或被浮点精度淹没。</p>
+</li>
+<li><p>设计矩阵的列尺度差异很大，条件数变差；正规方程中的 <script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 条件数还会被平方。</p>
+</li>
+<li><p>权重需要取非常小或非常大的值，训练不稳定，收敛慢。</p>
+</li>
+<li><p>高阶多项式的系数难以从数据中恢复，数值误差更容易放大。</p>
+</li>
+</ul>
+<p>解决方法：</p>
+<ul>
+<li><p>对每个特征做标准化（减均值、除标准差），或对输入 <script type="math/tex">x</script> 做中心化和缩放。</p>
+</li>
+<li><p>使用阶乘缩放，像书中那样；这能降低大 <script type="math/tex">x</script> 时高阶项的增长。</p>
+</li>
+<li><p>使用正交多项式基，例如 Legendre、Chebyshev、Hermite，能显著改善条件数。</p>
+</li>
+<li><p>使用正则化（Ridge、Lasso）限制系数大小。</p>
+</li>
+<li><p>使用 <code>lstsq</code>、QR、SVD 等稳定算法，避免直接求逆。</p>
+</li>
+<li><p>降低多项式阶数，或增加数据量。</p>
+</li>
+<li><p>使用 float64 提高数值精度。</p>
+</li>
+<li><p>用早停、梯度裁剪、更好的优化器处理优化问题。</p>
+</li>
+</ul>
+<p>阶乘缩放不是唯一方案，也不一定最优。对 <script type="math/tex">|x|<1</script> 的情况，除以 <script type="math/tex">i!</script> 会让高阶项更小；更好的做法是根据数据范围做标准化，或者直接使用正交多项式。</p>
+<h3 id="4-泛化误差可能为零吗？"><a href="#4-泛化误差可能为零吗？" class="headerlink" title="4. 泛化误差可能为零吗？"></a>4. 泛化误差可能为零吗？</h3><p>在一般情况下，泛化误差不会为零。原因包括：</p>
+<ul>
+<li><p><strong>噪声</strong>：如果标签本身有随机噪声，任何模型都无法预测噪声，泛化误差有一个不可约下界（贝叶斯误差）。这个实验中噪声方差是 <script type="math/tex">0.01</script>，即使知道真实的三次函数，期望测试 MSE 也至少是 <script type="math/tex">0.01</script>。</p>
+</li>
+<li><p><strong>有限数据</strong>：参数估计有方差，训练集不能完全代表真实分布。</p>
+</li>
+<li><p><strong>模型错误设定</strong>：真实函数不在假设空间中，存在近似误差。</p>
+</li>
+<li><p><strong>分布偏移</strong>：测试分布和训练分布不同，泛化误差会额外增加。</p>
+</li>
+<li><p><strong>数值误差和优化不充分</strong>：即使理论上存在好解，实际也未必找到。</p>
+</li>
+</ul>
+<p>只有在理想条件下，泛化误差才可能趋近于零：没有噪声、真实函数属于模型类、有无限多数据、训练分布和测试分布完全相同，并且优化能找到全局最优。这些条件在现实中几乎不成立。</p>
+<p>训练误差可以为零，例如用 99 阶多项式插值 100 个训练点；但这只说明模型记住了训练数据，不代表泛化误差为零。有限的测试集上偶尔出现零错误也不等于泛化误差为零，因为泛化误差是期望值。测试集泄漏或数据重复也可能让表面上的泛化误差为零，但这不是真正的泛化能力。</p>
+<h1 id="课件"><a href="#课件" class="headerlink" title="课件"></a>课件</h1 class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_21-13-35.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_21-13-35.png" class="" title="还款预测">
+<img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_21-14-07.png" class="" title="还款预测" class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_21-14-07.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_21-14-07.png" class="" title="还款预测">
+<hr>
+
+<p>模型选择中的验证数据集与测试数据集</p>
+<blockquote>
+<p>相信我，你会喜欢它的<br>不要轻易相信谷歌的爬下来的数据，他们很可能会和你的训练集重复</p>
+</blockquote>
+<ol>
+<li>为什么需要把数据分开</li>
+</ol>
+<p>训练模型时有一个根本矛盾：我们想选一个“在没见过的数据上表现好”的模型，但只能用手头已有的数据来评估。如果把全部数据都拿来训练，模型的表现评估就失去了公信力——它可能只是把训练数据背下来了（过拟合）。解决办法是把数据按用途切成互不重叠的几份。</p>
+<ol>
+<li>验证数据集（Validation Set）</li>
+</ol>
+<p>用途：评估模型好坏、并据此做各种选择——选超参数（学习率、层数、隐藏单元数、正则化强度）、比较不同模型架构、决定训练到第几轮停止。<br>课件中“拿出 50% 的训练数据”是指数据紧张时的做法；常见比例还有 20%～30%，数据量大时验证集占比可以更小。</p>
+<p>关键纪律：不能和训练数据混在一起。这是最常犯的错误——一旦验证样本出现在训练过程中，验证误差就不再可信，会给出过分乐观的估计。</p>
+<p>一个容易被忽略的事实：只要你反复用验证集做选择，验证集就在被“间接训练”。调参调了几百次之后，验证误差同样会偏低，模型对验证集也过拟合了。所以它评估的公信力会随使用次数下降。</p>
+<ol>
+<li>测试数据集（Test Set）</li>
+</ol>
+<p>用途：只用一次的最终评估，相当于“未来的考试”：<br>房价预测里，你出价之后房子真实的成交价；<br>Kaggle 竞赛中，私有排行榜（Private Leaderboard）用的那部分你从未见过的数据。</p>
+<p>定位：它不参与任何训练、任何调参。一旦你根据测试集结果回头改模型，它事实上就变成了验证集，失去了“模拟真实未来”的意义。<br>测试集严格来说不一定是“已经拿到的数据”——它可能是未来才产生的数据，这正是“未来的考试”这个类比的含义。</p>
+<ol>
+<li><p>两者的关系总结</p>
+<p> 验证集    测试集<br>使用次数    反复使用（每轮调参都用）    原则上只用一次<br>参与决策    是，直接指导模型选择    否，只做最终汇报<br>信任度    会逐渐失真（被间接拟合）    保持公正<br>类比    平时的模拟考    高考</p>
+</li>
+<li><p>三种生成验证集的方式（对应书 4.4 节）</p>
+</li>
+</ol>
+<p>数据足够时，随机切分即可。数据紧张时有两种经典做法，对应书中的内容：</p>
+<p>K 折交叉验证（K-fold cross-validation）：把训练数据分成 K 份不重叠的子集，每次用其中 1 份做验证、其余 K−1 份做训练，跑 K 次取平均。缺点是要训练 K 个模型，计算成本高。</p>
+<p>留一法：K 折的极端情形，每次只留 1 个样本做验证，数据极少时用，成本更高。</p>
+<p>注意</p>
+<p>训练 / 验证 / 测试分布要一致：三份数据应来自同一分布（同一次随机划分）。如果训练集是去年的数据、测试集是今年的数据，验证误差再低也预测不了测试集的表现。</p>
+<p>Kaggle 的公有排行榜（Public Leaderboard）对应“验证集”，私有排行榜对应“测试集”。只盯着公有榜反复提交调参，就是在对公有榜过拟合，最终私有榜成绩往往下滑——这就是验证集失真的现实版演示。</p>
+<p>严格来说，实践中报告的“测试误差”大多是在验证集上反复调参后的结果，真正的泛化误差无法精确计算；书中也明确指出这一点。</p>
+<ol>
+<li>拓展：现代实践的补充</li>
+</ol>
+<p>时间序列数据不能随机切分：必须按时间顺序切（用过去训练、用未来验证），否则会用未来预测过去，评估结果虚高。书成书时对这点强调不多，做金融、销量类数据时必须注意。</p>
+<p>数据泄露（data leakage）：现代机器学习实践里最常被判死刑的错误。例如先对全体数据做归一化再切分——归一化的均值来自了测试样本，属于信息泄露。正确顺序永远是：先切分，所有统计量（均值、方差、词表）只在训练集上计算。<br>书中使用 MXNet/PyTorch 手写划分；现代工具链里 sklearn.</p>
+<p>model_selection.train_test_split、GridSearchCV（内置交叉验证）一行完成，Kaggle 场景也有现成的划分接口，无需手写。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_21-15-28.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_21-15-28.png" class="" title="k则交叉验证">
+<img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-08-05.png" class="" title="图解">
+<p>K 折交叉验证（K-fold Cross-Validation）</p>
+<blockquote>
+<p>每次留一个样本作为验证集，其他作为训练集</p>
+</blockquote>
+<ol>
+<li>解决什么问题</li>
+</ol>
+<p>上一条笔记里说过：验证集被反复用来调参后会逐渐“失真”，而单次随机划分的验证集本身也可能碰巧偏简单或偏难——数据量小时这种随机波动尤其严重。K 折交叉验证的思路是：每一份数据都有机会当一次验证集，把 K 次结果平均，让评估更稳定、也更充分地利用稀缺的数据。</p>
+<p>课件里“没有足够多的数据时使用（这是常态）”是重点：数据充足时随便划个验证集就够了；数据紧张时，舍不得拿一大块数据出来只做验证，交叉验证让每条数据既参与训练又参与评估。</p>
+<ol>
+<li>算法流程</li>
+</ol>
+<p>把训练数据划分成 K 块大小相近、互不重叠的子集（折，fold）。<br>循环 i = 1, …, K：<br>第 i 块作为验证集，其余 K−1 块合并作为训练集；<br>从零开始训练一个模型，在这第 i 块上计算验证误差。<br>报告 K 个验证误差的平均值（有时也报告标准差，反映波动）。</p>
+<p>以 K=5 为例：第 1 轮用第 2~5 块训练、第 1 块验证；第 2 轮换第 2 块验证……5 轮之后每块数据恰好被验证过一次。</p>
+<ol>
+<li>为什么</li>
+</ol>
+<p>评估更稳定：单次划分的验证误差是一个随机变量，K 折平均相当于对“划分方式”这个随机因素做了平均，方差更小。</p>
+<p>数据利用更充分：每条样本都被用于验证一次；每个模型还用了 K−1/K 的数据训练，比单独留 20%~50% 做验证集训练得更充分。</p>
+<p>顺便得到误差估计的置信度：K 个误差的离散程度能告诉你模型性能对数据划分有多敏感。</p>
+<ol>
+<li>代价</li>
+</ol>
+<p>要训练 K 个完整模型。原来训 1 个，现在训 K 个，计算成本变为 K 倍。这是“用算力换数据利用率”的典型交易。K=5 或 10 是精度与成本的折中，也是学术界约定俗成的默认值。</p>
+<p>注意</p>
+<p>K 折只作用于训练数据。测试集必须始终独立在外，一轮都不许碰。</p>
+<p>每一折的训练要完全从零开始，不能把上一折训好的模型接着训——否则第 i 块的数据已经间接影响了模型，验证结果失真。</p>
+<p>划分前应先打乱数据（时间序列除外，见下）。</p>
+<p>K 折交叉验证比较的是“超参数配置”或“模型类型”，不是产出最终模型。选定配置后，通常再用全部训练数据重新训练一次作为交付的模型。</p>
+<ol>
+<li>拓展与现代化</li>
+</ol>
+<p>分层 K 折（Stratified K-fold）：分类任务中类别不平衡时（如正负样本 1:99），随机分折可能导致某些折里正类样本极少。分层抽样保证每折的类别比例与整体一致，是现代默认做法。</p>
+<p>时间序列用 TimeSeriesSplit：带时间顺序的数据不能用随机 K 折（会让模型“看到未来”），必须按时间正向前向验证。</p>
+<p>实战中几乎不用手写：sklearn.model_selection.KFold / StratifiedKFold / cross_val_score 几行搞定；书中手写 k_fold 函数是为了教学理解。</p>
+<p>深度学习中的现实：训练神经网络本身很贵，5 折交叉验证成本高，实践中深度学习调参更常用单次验证集 + 早停；K 折交叉验证在传统机器学习（树模型、SVM）和 Kaggle 表格赛里才是标配。理解它的原理仍然必要，因为 Kaggle 的许多高分方案就是 5 折或 10 折交叉验证 + 模型集成（把 K 个模型预测取平均，顺便还能提升成绩）。</p>
+<ol>
+<li>代码参考<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># sklearn 现代做法：分层 5 折 + 平均精度</span><br><br><span class="hljs-keyword">from</span> sklearn.model_selection <span class="hljs-keyword">import</span> cross_val_score<br><span class="hljs-keyword">from</span> sklearn.ensemble <span class="hljs-keyword">import</span> GradientBoostingClassifier<br><br>scores = cross_val_score(<br>    GradientBoostingClassifier(),   <span class="hljs-comment"># 会被克隆 5 份、各自从零训练</span><br>    X_train, y_train,<br>    cv=<span class="hljs-number">5</span>,                           <span class="hljs-comment"># K=5</span><br>    scoring=<span class="hljs-string">&#x27;accuracy&#x27;</span>,<br>)<br><span class="hljs-built_in">print</span>(scores.mean(), scores.std())  <span class="hljs-comment"># 报告平均与波动</span><br></code></pre></td></tr></table></figure>
+</li>
+</ol>
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_21-49-20.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_21-49-20.png" class="" title="总结">
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-12-58.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-12-58.png" class="" title="图解">
+<img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-13-22.png" class="" title="有趣的表格" class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-13-22.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-13-22.png" class="" title="有趣的表格">
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-14-34.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-14-34.png" class="" title="模型容量的影响">
+<p>欠拟合、过拟合与模型容量</p>
+<ol>
+<li>图的整体含义</li>
+</ol>
+<p>横轴是模型容量（model capacity，即模型的复杂度/表达能力），从左到右由低到高；纵轴是误差。两条曲线：训练误差（模型在训练数据上的误差）和泛化误差（模型在没见过的数据上的误差，实际中用验证误差估计）。</p>
+<blockquote>
+<p>横轴就是不同的模型</p>
+</blockquote>
+<p>这张图是整个统计机器学习的“地图”：所有调参行为本质上都在横轴上左右移动，寻找那个“最优”的容量点。</p>
+<ol>
+<li>三个区域的读法</li>
+</ol>
+<p>欠拟合（underfitting，容量太低）</p>
+<p>两条误差都高，且训练误差和泛化误差差距很小。<br>含义：模型太简单，连训练数据的规律都学不会。比如用线性模型拟合明显弯曲的数据。<br>特征：训练误差降不下去。</p>
+<p>过拟合（overfitting，容量太高）</p>
+<p>训练误差很低，但泛化误差反而回升，两者差距（图中标注的间隙）拉大。<br>含义：模型太强，把训练数据里的噪声、偶然性也当成了规律背下来，这些“假规律”在新数据上不成立。<br>特征：训练误差持续下降，验证误差开始上升。</p>
+<p>最优</p>
+<p>泛化误差曲线的最低点。此时训练误差与泛化误差的间隙小，训练误差也降到了较低水平。</p>
+<ol>
+<li>关键规律：训练误差永远不高于泛化误差</li>
+</ol>
+<p>图上训练误差曲线始终在泛化误差曲线下方。这不是巧合而是定理：模型是在训练数据上拟合出来的，它在见过的样本上表现必然不差于没见过的样本。因此测试误差的期望至少是训练误差，我们能做的最好情况是让两者接近。</p>
+<ol>
+<li>影响过拟合与否的两个核心因素</li>
+</ol>
+<p>模型容量：可学习参数的数量、参数的取值范围。容量大 → 记忆能力强 → 容易过拟合。</p>
+<p>数据量：数据越多，越难被“死记硬背”，同样容量的模型越不容易过拟合。极端情况下数据无限多，过拟合几乎不可能（没有噪声可背，规律会被淹出来）。</p>
+<p>一个有用的思考方向：给定模型，数据少到一定程度，它总能完美记住全部样本（训练误差为 0），此时训练误差失去参考价值，全看泛化误差。</p>
+<ol>
+<li>与前面知识的衔接</li>
+</ol>
+<p>这张图解释了为什么要分验证集：你无法从训练误差判断自己处在图的哪个位置——欠拟合时训练误差高（看得出来），过拟合时训练误差同样在降（看不出来）。只有验证误差能揭示“最优”点在哪。</p>
+<p>也解释了上一页“如何设置隐藏层”：找图上最优点，就是在选横轴上的位置。</p>
+<ol>
+<li>拓展：现代视角的补充</li>
+</ol>
+<p>双下降（double descent）现象：这张经典的 U 形图在深度学习时代被发现并不完整。当模型容量大到远超“完美记住训练集”的临界点后继续增大，泛化误差会再次下降——现代大模型（参数量远大于训练样本数）依然泛化良好，靠的是隐式正则化。书成书时这一现象刚被发现（Belkin et al., 2019），书中未涉及。传统 U 形曲线在小模型、传统机器学习里依然正确，课程阶段按图理解即可。</p>
+<p>容量不是只有“参数个数”一个维度：学习率、训练轮数（训练越久越容易过拟合）、优化器、数据增强都在影响有效容量。所以“控制过拟合”不只是“把网络调小”。</p>
+<p>对抗过拟合的现代武器：权重衰减、Dropout（书后续章节会讲）、数据增强、批归一化、早停（early stopping，验证误差不再下降就停训）。其中早停是实践中最便宜有效的手段，书中正文没有系统介绍，现代框架（如 PyTorch Lightning 的 EarlyStopping 回调）都是标配。</p>
+<ol>
+<li>代码</li>
+</ol>
+<p>用多项式回归（书 4.4 节同款实验）感受容量与误差的关系：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> matplotlib.pyplot <span class="hljs-keyword">as</span> plt<br><span class="hljs-keyword">from</span> sklearn.pipeline <span class="hljs-keyword">import</span> Pipeline<br><span class="hljs-keyword">from</span> sklearn.preprocessing <span class="hljs-keyword">import</span> PolynomialFeatures, StandardScaler<br><span class="hljs-keyword">from</span> sklearn.linear_model <span class="hljs-keyword">import</span> LinearRegression<br><span class="hljs-keyword">from</span> sklearn.model_selection <span class="hljs-keyword">import</span> train_test_split<br><br><span class="hljs-comment"># 生成带噪声的数据：真实规律是一次多项式 y = x + 0.3*sin(x)</span><br>np.random.seed(<span class="hljs-number">0</span>)<br>x = np.sort(np.random.uniform(<span class="hljs-number">0</span>, <span class="hljs-number">10</span>, <span class="hljs-number">200</span>))<br>y = x + <span class="hljs-number">0.3</span> * np.sin(x) + np.random.normal(<span class="hljs-number">0</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">200</span>)<br>x_tr, x_te, y_tr, y_te = train_test_split(x, y, test_size=<span class="hljs-number">0.5</span>, random_state=<span class="hljs-number">0</span>)<br><br>train_err, test_err = [], []<br>degrees = <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, <span class="hljs-number">16</span>)                      <span class="hljs-comment"># 多项式次数 = 模型容量</span><br><br><span class="hljs-keyword">for</span> d <span class="hljs-keyword">in</span> degrees:<br>    model = Pipeline([<br>        (<span class="hljs-string">&#x27;poly&#x27;</span>, PolynomialFeatures(degree=d)),  <span class="hljs-comment"># 特征升维：容量随 d 增大</span><br>        (<span class="hljs-string">&#x27;scale&#x27;</span>, StandardScaler()),<br>        (<span class="hljs-string">&#x27;reg&#x27;</span>, LinearRegression()),<br>    ])<br>    model.fit(x_tr[:, <span class="hljs-literal">None</span>], y_tr)<br>    train_err.append(np.mean((model.predict(x_tr[:, <span class="hljs-literal">None</span>]) - y_tr) ** <span class="hljs-number">2</span>))<br>    test_err.append(np.mean((model.predict(x_te[:, <span class="hljs-literal">None</span>]) - y_te) ** <span class="hljs-number">2</span>))<br><br>plt.plot(degrees, train_err, label=<span class="hljs-string">&#x27;train&#x27;</span>)<br>plt.plot(degrees, test_err, label=<span class="hljs-string">&#x27;test&#x27;</span>)<br>plt.axvline(degrees[<span class="hljs-built_in">int</span>(np.argmin(test_err))], ls=<span class="hljs-string">&#x27;:&#x27;</span>, c=<span class="hljs-string">&#x27;gray&#x27;</span>)  <span class="hljs-comment"># 最优点</span><br>plt.xlabel(<span class="hljs-string">&#x27;model capacity (degree)&#x27;</span>); plt.ylabel(<span class="hljs-string">&#x27;MSE&#x27;</span>); plt.legend()<br>plt.show()<br></code></pre></td></tr></table></figure></p>
+<p>运行后能看到与课件相同的形态：训练误差随次数单调下降，测试误差先降后升，最低点附近就是“最优”容量。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-02.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-02.png" class="" title="估计模型容量">
+<blockquote>
+<p>树模型</p>
+</blockquote>
+<p>模型容量的估计：参数个数与取值范围</p>
+<hr>
+<ol>
+<li>跨种类比较很难</li>
+</ol>
+<p>不同种类的算法（树模型 vs 神经网络）没有一个统一的“容量标尺”能直接比较谁更复杂。决策树靠分裂点数量、神经网络靠参数量，两者的复杂度没法换算成一个共同的数。所以容量这个概念只能在同一种模型类内部做相对比较——这也是上一张图“横轴”无法给出绝对刻度的原因，只能示意性地从低到高。</p>
+<ol>
+<li>给定模型种类后，容量由两个因素决定</li>
+</ol>
+<p>参数的个数：参数越多，模型能表达的函数越多，容量越大。<br>参数值的取值范围：参数允许的数值范围越大，可表达的函数也越多。极端例子：把权重限制在 [−1, 1] 和允许 (−∞, +∞)，前者容量小。训练本身也是影响容量的一部分——学习到某一轮为止，参数实际取到的范围就是当时的有效容量。</p>
+<p>这两条是书 4.4.2 节引用统计学习理论（VC 维）之前的直观表述。严格的理论（VC 维、Rademacher 复杂度）能定量刻画容量，但对神经网络这些界太松，实践中用不上，所以课程只讲直观。</p>
+<ol>
+<li>两个参数量公式的读法</li>
+</ol>
+<p>线性回归 / softmax 回归：<script type="math/tex">d + 1</script></p>
+<p>d 个特征各对应一个权重，加 1 个偏置，就是 d+1 个参数。<br>图中输入 <script type="math/tex">x1…xd</script> 直连唯一的输出 <script type="math/tex">o_1</script>，没有隐藏层。</p>
+<p>单隐藏层多分类感知机：<script type="math/tex">(d+1)m + (m+1)k</script></p>
+<p>设输入维度 d、隐藏单元数 m、输出类别数 k，逐层数参数：</p>
+<p>层    权重    偏置    小计<br>输入 → 隐藏    d × m    m    (d+1)m<br>隐藏 → 输出    m × k    k    (m+1)k<br>合计            <script type="math/tex">(d+1)m + (m+1)k</script></p>
+<p>记忆方法：每一条连接贡献一个权重，每个神经元（隐藏 + 输出）各贡献一个偏置。</p>
+<p>用图中数值验证：d=4, m=5, k=3，参数量 = (4+1)×5 + (5+1)×3 = 25 + 18 = 43。可以看到加一个隐藏层后参数量从“几千个特征的线性模型的几千”跃升为“随宽度和深度乘性增长”——这就是为什么隐藏层的宽窄直接控制容量（呼应上一张图的横轴）。</p>
+<p>注意</p>
+<p>参数量只是容量的粗略代理，不是等价物。两个参数量相同的网络，宽而浅与窄而深的表达能力差异很大；现代实践里“深度”带来的效率提升是参数量公式体现不出来的。</p>
+<p>课件标题中的“树”是老师批注的例子：决策树模型和神经网络分属不同种类，二者无法直接比容量，这正是第 1 点。</p>
+<ol>
+<li>拓展</li>
+</ol>
+<p>现代框架里数参数是一行代码的事：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br>net = nn.Sequential(nn.Flatten(),<br>                    nn.Linear(<span class="hljs-number">784</span>, <span class="hljs-number">256</span>), nn.ReLU(),<br>                    nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>))<br>n_params = <span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters())  <span class="hljs-comment"># 每个参数张量的元素个数求和</span><br><span class="hljs-built_in">print</span>(n_params)   <span class="hljs-comment"># 784*256+256 + 256*10+10 = 203530</span><br></code></pre></td></tr></table></figure></p>
+<p>遗留概念：VC 维是上述直觉的理论化（能被模型“打散”的最大样本数），书正文提到过；但对深度学习几乎无效（神经网络的 VC 维上界过于宽松），现在研究界更关心泛化理论的新工具，入门阶段只需知道结论“参数量 → 容量的粗略单调关系”即可。</p>
+<p>参数量 ≠ 计算量。线性层的参数量是 d×m，前向计算量也约是 d×m 次乘加；但对卷积网络，参数量和计算量（FLOPs）会差很多倍，部署模型时要看的是后者。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-30.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-15-30.png" class="" title="VC维">
+<blockquote>
+<p>能够完美记住的数据集大小</p>
+</blockquote>
+<p>VC 维（Vapnik–Chervonenkis Dimension）</p>
+<hr>
+<ol>
+<li>定义解读</li>
+</ol>
+<p>课件给的是核心思想的通俗版：对一个分类模型，VC 维等于最大的数据集的大小，使得不管这批样本的标号如何给定（正类/负类的任意组合），都存在一个该类模型能把它们完美分开。</p>
+<p>“最大的数据集大小”——VC 维是一个数，衡量模型的表达能力上限；<br>“不管如何给定标号”——所有 <script type="math/tex">2^n</script> 种正负标注方式都要能实现，一个都不能失败；<br>“存在一个模型”——同一类模型里换参数即可，不需要一个固定模型分开所有标注方式。</p>
+<p>这个性质叫“打散”（shatter）：n 个点能被打散，n+1 个不能，VC 维就是 n。</p>
+<ol>
+<li>经典例子：二维平面上的线性分类器</li>
+</ol>
+<p>2 个点：任意标注（同正、同负、一正一负的两种朝向），一条直线都能正确分开 → 能打散 2 个点。</p>
+<p>3 个不共线的点：任何标注方式都能被某条直线分开（三角形三种顶点染色都可行）→ 能打散 3 个点。</p>
+<p>4 个点：存在一种标注（对角同色）没有任何直线能分开 → 打不散 4 个点。</p>
+<p>所以二维线性分类器的 VC 维 = 3。</p>
+<p>通用结论：d 维空间的线性分类器（含偏置）VC 维 = d + 1。注意它恰好等于参数个数——在线性模型上“参数量 ≈ 容量”这个直觉是精确成立的，上一页的铺垫在此接上了。</p>
+<ol>
+<li>VC 维为什么重要：泛化保证</li>
+</ol>
+<p>VC 理论的核心定理（定性表述）：泛化误差与训练误差的差，被一个随 VC 维增大、随样本数 N 减小的量控制。大致关系是：训练数据量 N 需要比 VC 维大若干倍（经验上 10 倍以上），泛化误差保证才有意义。VC 维小 → 需要的数据少 → 模型不容易过拟合；VC 维大 → 容量大、需要更多数据撑住。</p>
+<p>它给了“模型容量影响泛化”这件事第一个严格的数学框架，Vapnik 也凭统计学习理论成为机器学习学科的奠基人之一（支持向量机 SVM 就是这一理论催生的算法，Chervonenkis 是其合作者）。</p>
+<ol>
+<li>VC 维的局限：对深度学习失效</li>
+</ol>
+<p>神经网络的 VC 维大致与其参数量同阶。一个千万参数的网络 VC 维约千万，按 VC 理论需要上亿样本才有泛化保证——但实际上百万样本就训得很好。理论界远远悲观于现实。<br>更反常的是双下降现象：参数量超过样本数（按 VC 理论必然严重过拟合的区域），泛化反而继续变好。现代大模型“参数远多于数据”是常态且工作良好。<br>原因在于 VC 界只看容量、不看训练过程对函数的隐式偏好（SGD、初始化、正则化实际到达的解只是巨大函数空间中很小的一角）。</p>
+<p>结论：VC 维在课程里的地位是“理解容量与泛化关系的理论源头”，不是实用工具。实践中没有人计算模型的 VC 维来做模型选择；选模型仍然靠验证集。理论上的替代进展（Rademacher 复杂度、神经正切核、隐式正则化研究）属于研究前沿，入门阶段了解结论即可。</p>
+<p>注意</p>
+<p>课件定义中的模型是“二分类模型”；多分类情形定义更复杂，课程不涉及。<br>“完美分类”要求对任意标注成立，只对一种标注成立不算打散——这是最容易理解错的地方。</p>
+<ol>
+<li>拓展阅读定位</li>
+</ol>
+<p>书 4.4.2 节只有两段提到 VC 维，是引流性质的内容；想深入可看 Vapnik 的《Statistical Learning Theory》或 Shalev-Shwartz &amp; Ben-David 的《Understanding Machine Learning》（有中译本《机器学习理解的基础》），但均超出本课程要求。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-17-33.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-17-33.png" class="" title="线性分类器的VC维">
+<img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-18-46.png" class="" title="VC维的作用" class='item-img' data-src='/2026/12/18/d2l-10/Snipaste_2026-12-20_22-18-46.png'><img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-18-46.png" class="" title="VC维的作用">
+<img src="/2026/12/18/d2l-10/Snipaste_2026-12-20_22-19-23.png" class="" title="总结">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><p>4-11 课堂问答七则</p>
+<hr>
+<h2 id="问题-1-问题-4：SVM-和神经网络相比，优缺点是什么？SVM-理论上分类效果不错，缺点在哪里？"><a href="#问题-1-问题-4：SVM-和神经网络相比，优缺点是什么？SVM-理论上分类效果不错，缺点在哪里？" class="headerlink" title="问题 1 / 问题 4：SVM 和神经网络相比，优缺点是什么？SVM 理论上分类效果不错，缺点在哪里？"></a>问题 1 / 问题 4：SVM 和神经网络相比，优缺点是什么？SVM 理论上分类效果不错，缺点在哪里？</h2><p>SVM（支持向量机）的优点：有小样本下的理论保证（源自 VC 理论与间隔最大化，上一页刚讲过），决策边界由少数支持向量决定，凸优化求解有全局最优，不太依赖调参，在特征维度高、样本量中小的传统任务上表现稳定。</p>
+<p>缺点（也就是被神经网络取代的原因）：<br>不可扩展：训练开销在样本数上大致是二次到三次方，几十万样本就很吃力；神经网络是线性到略超线性，可随数据量增长持续受益。</p>
+<p>特征工程依赖：SVM 本身是线性模型，靠手工设计核函数和特征获得非线性能力；神经网络端到端自动学特征，这正是深度学习的核心优势。</p>
+<p>无表示学习：图像、语音、文本这类原始信号，SVM 无法从像素/波形/字符直接学到层次化特征，深度网络可以。</p>
+<p>SVM 是“理论漂亮、适合小数据 + 好特征”的模型；数据量大、特征原始、算力充足时，神经网络全面胜出。今天 SVM 仍在小样本、表格类任务和理论研究中使用。</p>
+<blockquote>
+<p>神经网络是一种语言，可编程性好</p>
+</blockquote>
+<h2 id="问题-2：除了权重衰减、Dropout，还有哪些对抗过拟合的技巧？BN、模型剪枝、蒸馏等？"><a href="#问题-2：除了权重衰减、Dropout，还有哪些对抗过拟合的技巧？BN、模型剪枝、蒸馏等？" class="headerlink" title="问题 2：除了权重衰减、Dropout，还有哪些对抗过拟合的技巧？BN、模型剪枝、蒸馏等？"></a>问题 2：除了权重衰减、Dropout，还有哪些对抗过拟合的技巧？BN、模型剪枝、蒸馏等？</h2><p>按“训练时 / 数据层 / 模型层”分类：</p>
+<p>数据层（通常最有效）：数据增强（随机裁剪、翻转、颜色扰动，现代版包括 Mixup、CutMix）、收集更多数据。<br>训练时：早停（验证误差不再下降就停止，最便宜有效）、标签平滑、更小的学习率配合调度器。</p>
+<p>归一化：Batch Normalization（BN）严格说是稳定训练、加速收敛的技术，附带轻微正则化效果（小批量引入的噪声）；后续层归一化（LayerNorm，Transformer 标配）是其演化版本。</p>
+<p>模型层（压缩方向）：剪枝（删掉不重要的权重/通道）、知识蒸馏（用大模型教小模型）、量化。注意这三者主要目标是推理效率和部署，顺带限制容量、缓解过拟合，不是首选的正则化手段。</p>
+<p>现代默认组合：数据增强 + 权重衰减 + 早停，视觉任务加 BN 或其变体。</p>
+<h2 id="问题-3：训练误差是-training-dataset？泛化误差是-testing-dataset？"><a href="#问题-3：训练误差是-training-dataset？泛化误差是-testing-dataset？" class="headerlink" title="问题 3：训练误差是 training dataset？泛化误差是 testing dataset？"></a>问题 3：训练误差是 training dataset？泛化误差是 testing dataset？</h2><p>基本对，但：</p>
+<p>训练误差：模型在训练数据上（参与过训练的样本）的误差。<br>泛化误差：模型在从同一分布新抽取的样本上的误差期望，是个理论量，无法精确计算。</p>
+<p>实践中用从未参与过训练的测试集误差来估计泛化误差。注意：一是评估用的模型是反复按验证集调参选出来的，所以测出的“测试误差”仍略偏乐观；二是严格说测试集要“只用一次”。</p>
+<h2 id="问题-5：训练-测试-验证集的划分比例和标准是什么？比赛时不知道测试集分布，怎么设计验证集？"><a href="#问题-5：训练-测试-验证集的划分比例和标准是什么？比赛时不知道测试集分布，怎么设计验证集？" class="headerlink" title="问题 5：训练/测试/验证集的划分比例和标准是什么？比赛时不知道测试集分布，怎么设计验证集？"></a>问题 5：训练/测试/验证集的划分比例和标准是什么？比赛时不知道测试集分布，怎么设计验证集？</h2><p>常见比例：数据量大（百万级以上）时训练 98%~99% 即可，验证集绝对数量已经足够；中小规模常用 6:2:2 或 8:1:1。数据极少时改用 K 折交叉验证。<br>标准：三份同分布、互不重叠；划分前打乱（时序数据除外）。</p>
+<p>比赛场景：Kaggle 会给一份带标签的训练集和一份不带标签的测试集，你从训练集里切验证集。指导原则：尽量让验证集模拟测试集的构成。观察测试集的公开信息（时间范围、样本来源），如果测试集来自比训练集更新的时间段，就按时间切验证集；如果公有榜反馈和本地验证分数严重不一致，优先怀疑验证集设计不对，而不是模型不行。</p>
+<h2 id="问题-6：不是用-training-set-和-testing-set-来看-overfitting-和-underfitting-吗？"><a href="#问题-6：不是用-training-set-和-testing-set-来看-overfitting-和-underfitting-吗？" class="headerlink" title="问题 6：不是用 training set 和 testing set 来看 overfitting 和 underfitting 吗？"></a>问题 6：不是用 training set 和 testing set 来看 overfitting 和 underfitting 吗？</h2><p>看的是训练曲线和验证曲线的对比，不是测试集：</p>
+<p>欠拟合：训练误差本身高。<br>过拟合：训练误差低但验证误差高、二者间隙大。</p>
+<p>测试集“只用一次”，不能反复拿来观察训练过程——每看一次就相当于用它做了一次选择。所以监控过拟合用的是验证集；测试集只留作最终验收。这位同学的问题在于把“验证集”的职能说成了“测试集”，这是非常常见的叫法混用（很多资料也混用），纪律上必须分清。</p>
+<h2 id="问题-7：时间序列数据，训练集和验证集可能自相关，怎么处理？"><a href="#问题-7：时间序列数据，训练集和验证集可能自相关，怎么处理？" class="headerlink" title="问题 7：时间序列数据，训练集和验证集可能自相关，怎么处理？"></a>问题 7：时间序列数据，训练集和验证集可能自相关，怎么处理？</h2><blockquote>
+<p>时序预测的验证集一般要在测试集时间上的后面</p>
+</blockquote>
+<p>自相关（相邻样本高度相似）会让随机划分泄露信息：验证集里都是和训练集几乎一样的近期样本，分数虚高。处理原则：</p>
+<p>按时间顺序切分：过去训练、未来验证（前向滚动验证：用 1~12 月预测 13 月，再训 1~13 月预测 14 月，滚动下去），sklearn 的 TimeSeriesSplit 实现了这个模式。</p>
+<p>划分边界处留出隔离带（gap），长度至少为特征的回看窗口，防止训练样本“跨窗口看到”验证期。</p>
+<p>特征工程同样要：归一化、趋势统计只能在训练期上计算。</p>
+<p>类似问题也存在于分组数据：同一用户/病人的多条记录必须整体进同一份集合（GroupKFold），道理相同——防的是“验证样本在训练集里有近亲”。</p>
+<h2 id="问题-8：验证集和训练集的数据清洗（如异常值处理）和特征构建（如标准化）是否需要放在一起处理？"><a href="#问题-8：验证集和训练集的数据清洗（如异常值处理）和特征构建（如标准化）是否需要放在一起处理？" class="headerlink" title="问题 8：验证集和训练集的数据清洗（如异常值处理）和特征构建（如标准化）是否需要放在一起处理？"></a>问题 8：验证集和训练集的数据清洗（如异常值处理）和特征构建（如标准化）是否需要放在一起处理？</h2><p>结论：流程在一起跑，统计量只来自训练集。</p>
+<p>数据清洗（异常值处理）</p>
+<p>是否删除异常值属于建模决策，决策依据原则上只能来自训练集。比如“删掉房价超过 3 倍标准差的样本”这个规则，用全体数据定阈值，就把测试分布的信息带进来了。</p>
+<p>实践中的合理顺序：先切分，再在训练集上观察异常情况、定下清洗规则，然后把同一条规则应用到验证集和测试集上。规则可复用，但规则的定义不能参考验证/测试数据。</p>
+<p>纯粹的机械性错误（负房价、日期格式错误）可以直接全局修，这类“错误”不是分布信息。</p>
+<p>特征构建（标准化）</p>
+<p>这是数据泄露的经典高发区。正确做法：</p>
+<p>在训练集上计算统计量（均值、方差、最大最小值）；<br>用这套统计量分别变换训练、验证、测试三份数据；<br>绝不在全体数据上先算统计量再切分。</p>
+<p>scikit-learn 的 fit/transform 接口就是为此设计的：scaler.fit(X_train)，然后对三份各自 transform。先 fit(X_all) 再切分是最常见的错误写法。</p>
+<p>验证集和测试集必须扮演“没见过的数据”——凡是“先看再处理”的步骤（算均值、定阈值、选特征、调超参）都只能用训练集，处理规则可以带过去，“看”这个动作不能。</p>
+<h2 id="问题-9：深度学习训练集一般比较大，K-折交叉验证在深度学习里是不是没什么用？训练成本太高了吧？"><a href="#问题-9：深度学习训练集一般比较大，K-折交叉验证在深度学习里是不是没什么用？训练成本太高了吧？" class="headerlink" title="问题 9：深度学习训练集一般比较大，K 折交叉验证在深度学习里是不是没什么用？训练成本太高了吧？"></a>问题 9：深度学习训练集一般比较大，K 折交叉验证在深度学习里是不是没什么用？训练成本太高了吧？</h2><p>判断基本正确，这正是现代深度学习的现实。 展开：</p>
+<p>成本账：K 折要训练 K 个完整模型，深度模型单次训练动辄数小时到数天，5 折就是 5 倍成本，大模型场景完全不可行。所以深度学习的标准流程是单次验证集划分 + 监控验证误差 + 早停，课程后续的实验也都这么做的。</p>
+<p>但 K 折并没有消失，仍在这些场景使用：<br>Kaggle 表格类比赛：数据规模通常在十万级以内，树模型训练快，5 折交叉验证是标配，而且 K 个模型的预测取平均（集成）还能白拿一点提升，参赛者乐于付出这份成本。</p>
+<p>数据稀缺的深度学习任务：医学影像等几百到几千样本的场景，单次划分的验证结果方差太大，交叉验证反而必要——数据越少，越付不起“划分碰运气”的代价。</p>
+<p>论文报告结果：学术实验为证明结论稳健，小数据集上常用交叉验证取平均。</p>
+<p>折中的现代做法：训练全程监控单次验证集，只在最后汇报结果时补做一次交叉验证；或者用同一验证集但比较多个随机种子取平均（比 K 折便宜，能分离“划分运气”和“训练随机性”）。</p>
+<h2 id="问题-10：为什么-cross-validation-就好呢？它其实也并没有解决数据来源的问题？"><a href="#问题-10：为什么-cross-validation-就好呢？它其实也并没有解决数据来源的问题？" class="headerlink" title="问题 10：为什么 cross validation 就好呢？它其实也并没有解决数据来源的问题？"></a>问题 10：为什么 cross validation 就好呢？它其实也并没有解决数据来源的问题？</h2><p>这个质疑是对的：交叉验证确实不解决数据来源问题，它也没有宣称解决。数据来源决定的是“模型将来用在什么数据上、验证误差能不能代表那时的误差”，这是分布一致性的问题。如果训练数据来自去年、未来数据分布变了（概念漂移），交叉验证分得再细也测不出来，因为它划分的还是同一批旧数据。</p>
+<p>交叉验证解决的是另一个问题：评估的方差。数据少的时候，单次划分的结果非常看运气——划分得巧，验证误差虚低；划分得背，虚高。同一份换不同划分方式，误差能差出好几个百分点，这时单次分数不可信。交叉验证让每一份样本都当一次验证，把“划分运气”平均掉，得到的是同一批数据下更稳定的估计。</p>
+<p>两个问题各自独立、都要满足：数据来源要对（同分布、能代表未来），评估方差要小（划分稳健）。交叉验证只管后者。数据来源错了，交叉验证给出的是“对这批旧数据非常稳定的错误估计”，看起来不错，但其实还是不行。</p>
+<h2 id="问题-11：可以理解为共有训练数据集、验证数据集、测试数据集三种数据集吗？"><a href="#问题-11：可以理解为共有训练数据集、验证数据集、测试数据集三种数据集吗？" class="headerlink" title="问题 11：可以理解为共有训练数据集、验证数据集、测试数据集三种数据集吗？"></a>问题 11：可以理解为共有训练数据集、验证数据集、测试数据集三种数据集吗？</h2><p>可以，这是标准理解。原始数据到手后按用途切成互不重叠的三份，各司其职：</p>
+<p>训练集，供模型学习参数（神经网络的权重就是从这部分学出来的）。</p>
+<p>验证集，供人做决策（选超参数、选模型结构、决定何时停止训练），不参与参数学习，但间接影响模型的最终形态。</p>
+<p>测试集，只做一次最终评估，不参与任何决策。</p>
+<p><strong>注意</strong>：</p>
+<p>一是“三种”是按职能划分的，不是天然存在的三种数据。Kaggle 比赛里测试集是主办方手里那部分你拿不到的数据，你只能在训练集内部再切出验证集。数据极少时没有独立的验证集，用交叉验证轮换充当。</p>
+<p>二是前面笔记里说过的失真问题：验证集用得越频繁，它对模型的间接影响越大，评估越偏乐观。严格的机器学习流程里，三份各自只用“该用的次数”，这个纪律比比例（6:2:2 还是 8:1:1）重要得多。</p>
+<h2 id="问题-12：k-则交叉验证中的-k-怎么确定？有什么方法吗？"><a href="#问题-12：k-则交叉验证中的-k-怎么确定？有什么方法吗？" class="headerlink" title="问题 12：k 则交叉验证中的 k 怎么确定？有什么方法吗？"></a>问题 12：k 则交叉验证中的 k 怎么确定？有什么方法吗？</h2><blockquote>
+<p>经验之谈</p>
+</blockquote>
+<p>没有从数据里算出 k 的公式，k 本身就是在“评估稳定性”和“计算成本”之间做权衡：</p>
+<p>k 越大，每个模型用越多数据训练、验证集越小。好处是训练更充分、评估平均得更细；代价是成本线性上升，而且各折验证集变小后单次评估的噪声反而变大（k=n 的留一法最极端：评估结果几乎无偏，但单次方差大且要训 n 个模型）。</p>
+<p>k 越小（比如 k=2），验证集大、单次评估稳，但每个模型只用了半份数据训练，低估了真实模型的性能，而且只平均了 2 次。</p>
+<p>惯例取 k=5 或 k=10，大量经验表明这两个值在偏差和方差之间折中得不错，也是论文里默认的可比设置。数据量特别大时用 k=3 甚至单次验证；数据特别少时用留一法。</p>
+<p>分类任务用分层 K 折时，k 还要照顾类别数：k 至少别小于少数类的样本占比所能支撑的份数，否则某些折里会缺类别。</p>
+<h2 id="问题-13：模型参数和超参数不一样吗？"><a href="#问题-13：模型参数和超参数不一样吗？" class="headerlink" title="问题 13：模型参数和超参数不一样吗？"></a>问题 13：模型参数和超参数不一样吗？</h2><p>不一样，区分标准是“数值由谁、通过什么方式得到”。</p>
+<p>模型参数（parameter）：训练过程中由优化算法自动学出来的数值。线性回归的权重和偏置、神经网络的全部权重矩阵和偏置向量都是。你不需要也没法手动指定它们的最终值，给数据、给损失函数，梯度下降自己算。</p>
+<p>超参数（hyperparameter）：训练开始前由人选定的数值，控制训练和模型形态。学习率、批量大小、训练轮数、隐藏层数、每层单元数、正则化系数（权重衰减的 λ、Dropout 的丢弃概率）、K 折的 k 都是。它们取什么值决定参数往哪里学、模型有多大。</p>
+<p>两者的选择方式也不同：参数靠梯度下降在训练集上求；超参数靠人在验证集上试——手动调、网格搜索、随机搜索。超参数的调优本质上是“在验证集上做第二层优化”。</p>
+<p>一个容易混淆的例子：神经网络的权重初始化值看起来是“人选的”，但它只是随机抽的起点，最终值仍由训练决定，所以是参数的一部分；而“用哪种初始化分布、方差多大”是超参数。</p>
+<h2 id="问题-14：cross-validation-每块训练时获得的最终模型参数可能是不同的，这时候要怎么说明道理？应该选哪个模型？"><a href="#问题-14：cross-validation-每块训练时获得的最终模型参数可能是不同的，这时候要怎么说明道理？应该选哪个模型？" class="headerlink" title="问题 14：cross validation 每块训练时获得的最终模型参数可能是不同的，这时候要怎么说明道理？应该选哪个模型？"></a>问题 14：cross validation 每块训练时获得的最终模型参数可能是不同的，这时候要怎么说明道理？应该选哪个模型？</h2><p>参数不同是必然的。三个原因：每折的训练子集不同；参数初始化是随机的；数据的划分不同导致优化路径不同。只要各折的验证误差彼此接近（差异在正常波动范围内），参数不同不是问题，说明模型稳定，选哪组参数都差不多，这正是交叉验证想确认的事。</p>
+<p>选模型时选的是“配置”而不是某一折的参数。交叉验证回答的问题是“学习率 0.01 和 0.001 哪个好”“两层还是三层好”，它比较的是超参数配置或模型类型。选定配置后，用全部训练数据重新训练一个最终模型交付，不再用任何一折的模型。</p>
+<p>各折的模型不浪费：实践中常把 K 个模型的预测<strong>取平均</strong>（回归取均值，分类取概率平均），通常比单模型更稳更准，这就是集成。Kaggle 的很多方案正是 5 折模型 ensemble 提交。</p>
+<p>如果各折的验证误差差异很大，需要警惕的不是“选哪折”，而是模型对数据划分太敏感，这通常意味着数据太少、模型容量相对数据过大，或者数据内部有子群差异，应对方向是加正则化、加数据或改用交叉验证更细的评估，而不是挑误差最低的那一折（挑最低就是在对划分运气过拟合）。</p>
+<h2 id="问题-15：老师可以简单说一下-bias-和-error-的区别吗？"><a href="#问题-15：老师可以简单说一下-bias-和-error-的区别吗？" class="headerlink" title="问题 15：老师可以简单说一下 bias 和 error 的区别吗？"></a>问题 15：老师可以简单说一下 bias 和 error 的区别吗？</h2><p>error（误差）是模型预测值和真实值的差距，是一个可以直接度量的量：训练误差、验证误差、测试误差，都是对全部样本损失的平均数。</p>
+<p>bias（偏差）是误差的一个组成部分，是理论概念。回归问题可以分解为：</p>
+<pre><code>泛化误差² ≈ 偏差² + 方差 + 不可约噪声
+</code></pre><p>偏差：用这个模型类去拟合真实规律时，平均而言差多少。来自模型本身的假设太强，比如真实关系是曲线，你用直线去拟合，怎么训练都差一段，这就是偏差大。对应欠拟合。<br>方差：换一批训练数据，学出的模型会变化多大。模型太敏感，数据的细微波动都被学进去，方差大。对应过拟合。<br>不可约噪声：数据本身自带的随机性，任何模型都消不掉。</p>
+<p>所以 error 是“总量”，bias 和 variance 是“分项”。降低偏差通常要加大模型容量（往欠拟合方向走），降低方差要减容量或加正则（往过拟合方向走），容量曲线那张 U 形图就是在这两项之间找平衡点。另外注意语境：编程语言里的 bias 常指偏置（bias term），即线性层里的 b，那是另一个意思，只是中文翻译相同。</p>
+<h2 id="问题-16：所以是出现了-overfitting-或者-underfitting-才需要-hyperparameter-tuning-吗？"><a href="#问题-16：所以是出现了-overfitting-或者-underfitting-才需要-hyperparameter-tuning-吗？" class="headerlink" title="问题 16：所以是出现了 overfitting 或者 underfitting 才需要 hyperparameter tuning 吗？"></a>问题 16：所以是出现了 overfitting 或者 underfitting 才需要 hyperparameter tuning 吗？</h2><blockquote>
+<p>前者是后者的一个指标，但是调参必须先发生，否则无法训练，也就谈不上什么过拟合和欠拟合了</p>
+</blockquote>
+<p>因果反过来了。超参数在任何训练之前就要定下来（学习率为 0 时模型根本没法开始学），所以不是“出了问题才调”，而是“先选超参数，再训练”。</p>
+<p>overfitting / underfitting 是训练之后在验证集上观察到的诊断结果，它们告诉你该往哪个方向调：</p>
+<p>验证误差高、训练误差也高 → 欠拟合 → 加大容量（加深加宽）、减小正则化、训练更久、提高学习率或换优化器。<br>验证误差回升、和训练误差间隙拉大 → 过拟合 → 减小容量、加大权重衰减、加 Dropout、加数据增强、早停。</p>
+<p>所以正确的表述是：调超参数是常态性工作，每一轮调参都用验证误差当反馈；over/underfitting 的判断是调参过程中最主要的诊断依据。诊断和调参是一件事的两面，不是先有病再吃药的关系。</p>
+<h2 id="问题-17：如何有效设计超参数？是不是只能搜索？贝叶斯方法、网格、随机哪个好？"><a href="#问题-17：如何有效设计超参数？是不是只能搜索？贝叶斯方法、网格、随机哪个好？" class="headerlink" title="问题 17：如何有效设计超参数？是不是只能搜索？贝叶斯方法、网格、随机哪个好？"></a>问题 17：如何有效设计超参数？是不是只能搜索？贝叶斯方法、网格、随机哪个好？</h2><blockquote>
+<p>经验之谈</p>
+</blockquote>
+<p>本质上是搜索。超参数和参数不同：参数有梯度可算，超参数与最终误差之间没有可微的关系（学习率改变的是整个训练轨迹，没法求导），所以只能“试了才知道”，区别只在搜索策略。</p>
+<p>三种策略的适用场景：</p>
+<p>网格搜索（grid search）：把每个超参数取几个值，遍历所有组合。缺点是组合数随参数个数指数增长（3 个参数各取 5 个值就是 125 组），而且均匀撒点浪费大。只适合超参数很少（一两个）的情况。</p>
+<blockquote>
+<p>这基本是不可能的,网格搜索要搭配所有超参数组合,且不说有多贵,就是其中一个超参数<code>层数</code>都不可能网格,因为一旦它变大,整个神经网络就会延申至恐怖的深度,这显然是不合理的</p>
+</blockquote>
+<p>随机搜索（random search）：在范围内随机采样。同样的预算下通常比网格好，原因是一个关键发现：重要的超参数只有少数几个，网格把预算浪费在“不重要参数的每个组合”上，随机搜索对重要参数多试了更多不同的值。随机搜索是性价比的默认起点。</p>
+<blockquote>
+<p>就决定是你了</p>
+</blockquote>
+<hr>
+<p>贝叶斯优化（Bayesian optimization）：维护一个“超参数 → 预期性能”的代理模型（通常是高斯过程），每试完一组就更新它，下一组挑“代理模型认为最好或最不确定”的点。它利用了历史结果，比随机搜索更省试验次数，但每次要多花计算来更新代理模型，实现也更复杂。适合单次训练很贵（几小时以上）、试验次数预算很少的场景。</p>
+<p>实用建议：深度学习的超参数有主次之分。学习率（以及学习率调度）几乎总是最重要的，其次是正则化强度和模型容量，批量大小影响较小。合理流程是先随机搜索扫学习率这个主变量，再围绕最优值精调次要参数。实践中用 Optuna（贝叶斯 + 剪枝，剪枝能把训到一半就没希望的组合提前杀掉，省大量算力）或 Ray Tune，网格搜索只有 sklearn 时代的小模型还在用。</p>
+<h2 id="问题-18：二分类问题，实际情况是-1-9-的比例，训练集两种类型的比例应该是-1-1-还是-1-9？"><a href="#问题-18：二分类问题，实际情况是-1-9-的比例，训练集两种类型的比例应该是-1-1-还是-1-9？" class="headerlink" title="问题 18：二分类问题，实际情况是 1/9 的比例，训练集两种类型的比例应该是 1/1 还是 1/9？"></a>问题 18：二分类问题，实际情况是 1/9 的比例，训练集两种类型的比例应该是 1/1 还是 1/9？</h2><p>训练集保持和真实分布一致，即 1/9。</p>
+<p>理由：模型学的是 P(y|x)，训练分布和真实分布不一致会引入偏差——强行均衡到 1/1，模型学到的先验就是错的，预测概率会系统性偏向少数类。评估时验证集也应该保持 1/9，指标才反映真实场景的表现。</p>
+<p>需要处理的是“训练困难”而不是“改比例”。少数类占 10% 时模型容易学成“全预测多数类”就有 90% 准确率，这是损失函数没被少数类的错误推动。对症的做法：</p>
+<p>损失加权（class weight）：少数类样本的损失乘一个更大的权重，等于告诉优化器“漏掉一个少数类代价更高”。sklearn 的 fit(class_weight=’balanced’)、PyTorch 的 nn.CrossEntropyLoss(weight=…) 都是一行配置。</p>
+<p>重采样：对少数类过采样（重复抽取或 SMOTE 这类合成新样本的方法）。改了有效分布，和加权思想类似，但有过拟合风险，加权通常更稳。</p>
+<p>换评估指标：这种场景下准确率没有意义，要看精确率、召回率、F1、PR 曲线或 AUC。这也是现代默认认知：类别不平衡问题的正解是“保分布 + 加权 + 换指标”，而不是重造一个 1/1 的世界。</p>
+<p>确实想要均衡训练的例外场景也存在（比如检测任务里正样本天然极稀疏），但那时评估分布和训练分布要分开管理，属于进阶技巧，入门阶段按“保真实分布”做。</p>
+<h2 id="问题-19：k-折交叉验证的目的是确定超参数吗？然后还要用这个超参数再训练一遍全数据吗？"><a href="#问题-19：k-折交叉验证的目的是确定超参数吗？然后还要用这个超参数再训练一遍全数据吗？" class="headerlink" title="问题 19：k 折交叉验证的目的是确定超参数吗？然后还要用这个超参数再训练一遍全数据吗？"></a>问题 19：k 折交叉验证的目的是确定超参数吗？然后还要用这个超参数再训练一遍全数据吗？</h2><p>是。交叉验证在这里的职能是超参数选择（模型选择）：每个候选配置跑 K 次、取平均验证误差，比较哪个配置好。它也可以只用来评估一个模型的稳定性，但课程语境下主要就是选超参数。</p>
+<p>是的，选定超参数后要用全部训练数据重新训练。理由：交叉验证时每个模型只用 (K−1)/K 的数据，比如 5 折只用了 80%；数据越多模型越好，最终模型没有理由放弃那 20%。之前每一折训出的模型只是“选配置的副产品”，参数本身不作数。流程串起来是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">    for config in 候选超参数:<br>        误差 = kfoldcv(配置, 训练数据)     # 每折从零训练，取平均<br>best_config = 误差最小的配置<br></code></pre></td></tr></table></figure>
+<p>最终模型 = 用 best_config 在全部训练数据上训练     # 交付这一个<br>测试集评估一次，报告结果</p>
+<h2 id="问题-20：所以-validation-出现的误差是什么误差？"><a href="#问题-20：所以-validation-出现的误差是什么误差？" class="headerlink" title="问题 20：所以 validation 出现的误差是什么误差？"></a>问题 20：所以 validation 出现的误差是什么误差？</h2><p>验证误差是模型在验证集上的平均损失，形式上和训练误差、测试误差的算法一样（同一套损失函数对样本求平均），区别在于用的是哪份数据、反映什么。</p>
+<p>它是对泛化误差的一个估计，但不是无偏的估计，原因有两层：</p>
+<p>模型没见过验证集的样本，所以它比训练误差更接近真实泛化能力，这是它存在的意义。</p>
+<p>但模型（或超参数）是被“验证误差低”这个标准反复挑选出来的。选了 100 组超参数，挑验证误差最小的那组——即使大家真实水平相同，纯粹因为运气，也会有一组在自己这折验证集上特别好。挑得越多，这个乐观偏差越大。所以验证误差是“被选择偏差污染的泛化误差估计”，通常略偏乐观。</p>
+<p>这也正是测试集存在的理由：测试集没有参与任何选择，它的误差是对泛化误差更干净的估计。链条是：训练误差选参数，验证误差选超参数和模型（有偏的泛化估计），测试误差最终报告（干净的泛化估计）。验证误差永远不要拿去对外汇报成绩，它只是内部反馈信号。</p>
+<h2 id="问题-21：为什么-SVM-一开始打败了多层感知机，后来深度学习-CNN-又打败了-SVM？"><a href="#问题-21：为什么-SVM-一开始打败了多层感知机，后来深度学习-CNN-又打败了-SVM？" class="headerlink" title="问题 21：为什么 SVM 一开始打败了多层感知机，后来深度学习 CNN 又打败了 SVM？"></a>问题 21：为什么 SVM 一开始打败了多层感知机，后来深度学习 CNN 又打败了 SVM？</h2><p>这段历史的时间线是：1980～90 年代多层感知机（用反向传播训练的早期神经网络）是主流之一，1995 年前后 SVM 兴起并在大量任务上胜出，2000～2012 年 SVM 是机器学习的主流；2012 年 AlexNet 在 ImageNet 上大胜之后，神经网络（尤其 CNN）重新统治了视觉等领域。</p>
+<p>SVM 打败早期多层感知机的原因：</p>
+<p>训练不稳定。当时没有 ReLU、没有好的初始化、没有归一化技术，深层网络用 sigmoid 激活，梯度会逐层衰减（梯度消失），训深了训不动，浅层网络的表达力又不够。</p>
+<p>没有理论保障。90 年代的神经网络训练结果依赖运气，同一配置跑两次结果差很多。SVM 建立在凸优化上，全局最优解唯一且稳定，又有 VC 理论给出的泛化保证，学术界更信任。</p>
+<p>小数据时代。那时可用数据集是几千到几万样本的手写数字、小文本分类。这个规模下手工特征 + SVM 非常强，神经网络“自动学特征”的优势发挥不出来——数据不够，学不出好特征。</p>
+<p>核技巧的成功。SVM 加上核函数就能处理非线性，不用动网络结构调参数，即插即用。</p>
+<p>CNN 打败 SVM 的原因，本质是把上面几条反过来：</p>
+<p>数据爆炸。ImageNet 有百万级标注图像，SVM 的性能随数据增长很快饱和（它的能力上限被手工特征锁死），神经网络的特征学习能力随数据增长持续受益，数据越多优势越大。</p>
+<p>算力革命。GPU 并行计算恰好匹配神经网络的矩阵运算，2012 年前后训练大网络从不可能变成几天可训。SVM 的训练开销随样本数超线性增长，大数据下先撑不住。</p>
+<p>端到端学特征。SVM 的天花板是人工设计的特征（SIFT、HOG 这类），特征设计错了怎么调分类器都没用；CNN 从原始像素直接学出从边缘到纹理到部件到物体逐层抽象的特征，突破了这个天花板。视觉任务上这一条是决定性的。</p>
+<p>训练技术补齐。ReLU 缓解梯度消失、Dropout 和权重衰减控制过拟合、更好的初始化和归一化让深层网络可训，90 年代输掉的理由被逐一消除。</p>
+<p>深层规律：SVM 的优势区间是“小数据 + 好特征 + 中小算力”，神经网络的优度区间是“大数据 + 原始信号 + 大算力”。时代变量（数据量、算力）跨过临界点后，两者的强弱就翻转了。同一个逻辑今天仍在发生：Transformer 取代 CNN/RNN，靠的也是更大算力和数据下更强的可扩展性，而不是在旧基准上更聪明。</p>
+<h2 id="问题-22：所有验证集上的-loss-曲线都是先下降后上升吗？为什么网上大部分的图都是一直下降的？"><a href="#问题-22：所有验证集上的-loss-曲线都是先下降后上升吗？为什么网上大部分的图都是一直下降的？" class="headerlink" title="问题 22：所有验证集上的 loss 曲线都是先下降后上升吗？为什么网上大部分的图都是一直下降的？"></a>问题 22：所有验证集上的 loss 曲线都是先下降后上升吗？为什么网上大部分的图都是一直下降的？</h2><p>不是所有的都先降后升，网上的图也没错，两种形态对应不同情况。</p>
+<p>先降后升是过拟合发生时的验证曲线：训练初期模型在学普适规律，验证损失跟着训练损失一起降；到某个点之后模型开始记忆训练集的噪声，验证损失掉头向上。这条 U 形（或 J 形）曲线的最低点就是“早停”该停的位置，课件曲线是按这个典型过程画的。</p>
+<p>一直下降常见于这几种情形，都不反常：</p>
+<p>训练轮数不够多。很多公开代码只训几十个 epoch，模型还处在“学普适规律”阶段，没到开始记忆噪声的地步，验证曲线自然还在降。曲线一直下降只说明“还没过那个拐点”，不代表拐点不存在。学习率高、数据增强强、正则化重的训练里，拐点会被推迟到很后面甚至几乎不出现。</p>
+<p>大数据 + 小模型（欠拟合方向）：模型容量太小或数据太多，记不住噪声，验证损失单调下降直到收敛，这是健康的形态，深度学习中这才是好事。</p>
+<p>画的是准确率不是损失：准确率饱和后就平在高位，视觉上“一直不涨”，损失曲线则更敏感。</p>
+<p>纵轴范围被压缩：饱和后的微小下降在图上看不出来。</p>
+<p>现代语境的补充：训练大模型或强正则化的网络时，验证损失持续下降几万步很常见，“早停”要配合耐心值（patience，连续多少个 epoch 不改善才停）来用，不能看到一两次不降就停。</p>
+<h2 id="问题-23：模型容量一般指的是什么？"><a href="#问题-23：模型容量一般指的是什么？" class="headerlink" title="问题 23：模型容量一般指的是什么？"></a>问题 23：模型容量一般指的是什么？</h2><p>模型容量指模型能够表达的函数范围的大小，即“模型能拟合出多复杂的规律”的能力上限，是模型复杂度的度量。</p>
+<p>它不是单一指标，不同语境下指代不同的东西：</p>
+<p>参数数量：最常用的代理。参数越多，能表示的函数越多。前面算过线性回归 d+1 个参数、单隐藏层感知机 (d+1)m+(m+1)k 个参数。</p>
+<p>参数取值范围：允许的权重数值越大，可表达的函数集越大。权重衰减正是通过限制取值范围来压容量。</p>
+<p>结构本身：网络深度、宽度、卷积核大小、树的深度和叶子数。两个参数量相同的网络，深而窄通常比浅而宽表达效率更高，所以参数量只是粗略代理，不是精确定义。</p>
+<p>训练中的有效容量：优化算法和训练时长决定参数实际能到达的范围。训 1 轮和训 100 轮，有效容量不同；这也是“训练太久会过拟合”的原因。</p>
+<p>理论上的严格定义是 VC 维（能被打散的最大样本数），实践中没人真的去算它，容量控制都落在具体旋钮上：隐藏层数、单元数、权重衰减系数、Dropout 比例、训练轮数。调这些旋钮，就是在容量曲线的横轴上左右移动，找泛化误差最低点。</p>
+<h2 id="问题-24：随机森林在深度学习中有什么常见应用吗？"><a href="#问题-24：随机森林在深度学习中有什么常见应用吗？" class="headerlink" title="问题 24：随机森林在深度学习中有什么常见应用吗？"></a>问题 24：随机森林在深度学习中有什么常见应用吗？</h2><p>直接作为“深度学习流水线的一部分”的场景不多，随机森林和深度学习更多是分工而不是协作。实际用到的场合：</p>
+<p>特征重要性分析。随机森林天然输出每个特征的重要性分数，在表格数据项目里常用它快速筛特征，再把筛过的特征喂给神经网络。比起神经网络自身的归因方法（梯度 × 输入这类），森林的重要性计算简单直接。</p>
+<p>小数据预研和基线。数据量小（几千条以内）时先跑一个随机森林建立基线，成本低、几乎不用调参；神经网络的性能要明显超过它才值得上深度模型。表格数据的现实是随机森林/梯度提升树经常直接赢下任务，深度模型反而是“试验之后才用”的选项。</p>
+<p>合成数据的伪标签过滤。用深度模型给无标签数据打伪标签时，常用随机森林或梯度提升树对伪标签做二次校验、过滤置信度低的样本，属于工程里的混搭技巧。</p>
+<p>嵌入向量 + 传统模型的组合。这是近年比较实用的方向：用深度模型（预训练网络、自编码器）把原始特征编码成嵌入向量，再用随机森林/逻辑回归在嵌入上做分类。兼顾表示学习和小样本稳健性，在推荐、风控领域常见。</p>
+<p>需要认识的边界：随机森林本身不是可微分模型，不能接进神经网络的端到端训练里，所以不存在“把森林当一层嵌入网络”的常规做法（理论上存在“深度森林”这类研究，代表是周志华团队的 gcForest，试图用森林堆叠替代深度网络，但工业界采用度低，属于非主流路线）。</p>
+<p>实践定位：表格结构化数据上，梯度提升树（XGBoost、LightGBM、CatBoost）通常优于随机森林，现代工作流里“树模型基线”的角色大多由它们承担，随机森林的使用频率比十年前低了。</p>
+<h2 id="问题-25：K-折交叉验证时会训练-K-次，这-K-次训练出来的模型能不能融合起来，会不会比单个模型有更好的表达能力？"><a href="#问题-25：K-折交叉验证时会训练-K-次，这-K-次训练出来的模型能不能融合起来，会不会比单个模型有更好的表达能力？" class="headerlink" title="问题 25：K 折交叉验证时会训练 K 次，这 K 次训练出来的模型能不能融合起来，会不会比单个模型有更好的表达能力？"></a>问题 25：K 折交叉验证时会训练 K 次，这 K 次训练出来的模型能不能融合起来，会不会比单个模型有更好的表达能力？</h2><p>能融合，而且通常真的更好，这就是集成（ensemble）。</p>
+<p>具体做法：K 个模型分别对新样本预测（回归取算术平均，分类取预测概率的平均再定类别），得到一个融合模型。提升的原理不是“表达能力更强”——K 个同构模型能表达的函数空间和单个一样——而是方差削减：每个模型在不同数据子集上训练，犯的错误各不相同（对数据划分的随机扰动敏感方向不同），平均之后各自的偏差互相抵消，预测更稳。类比：K 个评委独立打分取平均，比任何单个评委的打分更可靠。</p>
+<p>融合的前提是模型之间“好而不同”：每个都得训到位，且错误要彼此不相关。K 折的模型天然满足“好”（都训到了 80% 数据），错误相关性取决于数据划分，通常足够低。</p>
+<p>两个注意点：</p>
+<p>集成提升的是稳定性，不纠正系统性偏差。K 个模型如果都学错了同一个规律（数据本身有错、或模型容量不够），平均之后照样错。<br>推理成本是 K 倍，线上部署时要权衡。折衷方案是知识蒸馏：把 K 个模型的平均预测当老师，训一个小模型去模仿，得到“接近集成的精度、单个模型的速度”。这是 Hinton 2015 年蒸馏论文的经典用法。</p>
+<p>顺带一提，随机森林（上一问）本质就是集成的特例：多棵在自助采样数据上训练的树取平均，和 K 折集成的思想同源，都是“bagging”（bootstrap aggregating）。</p>
+<h2 id="问题-26：老师，标号是什么概念？标注吗？"><a href="#问题-26：老师，标号是什么概念？标注吗？" class="headerlink" title="问题 26：老师，标号是什么概念？标注吗？"></a>问题 26：老师，标号是什么概念？标注吗？</h2><p>是同一个意思的两套叫法，语境有细微差别。</p>
+<p>标号/标签（label）：监督学习里每个样本对应的“正确答案”。房价数据里每套房的真实成交价、图像分类里每张图的类别，都是 label。课件说“不管如何给定标号”，指的是样本的正负类别标记 y。</p>
+<p>标注（annotation/labeling）：更常指“打标签”这个动作或其成果——人工为数据添加标签的过程叫标注，标注产生的成果是带标签的数据集。说“标注数据”强调数据是人工标记过的；说“标签”强调那个 y 值本身。</p>
+<p>术语对应关系：样本 x 有多种叫法（输入、特征、观测），标签 y 对应（输出、目标、响应）。中英文都有混用，label 译作标签、标号、标记，见到时按同一个东西理解即可。</p>
+<h2 id="问题-27：拥有无限-VC-维的算法是什么？"><a href="#问题-27：拥有无限-VC-维的算法是什么？" class="headerlink" title="问题 27：拥有无限 VC 维的算法是什么？"></a>问题 27：拥有无限 VC 维的算法是什么？</h2><p>VC 维无限的模型，指能打散任意多有限样本的模型类。典型的几个：</p>
+<p>最近邻分类器（1-NN）：对平面上任意 n 个点、任意标注，最近邻都能完美分开（每个点的最近邻就是它自己，训练精度恒为 100%）。VC 维无穷大。<br>核方法配某些核函数：如高斯核（RBF 核）的 SVM，核诱导的函数空间足够丰富，可以打散任意多的点，VC 维无限。<br>决策树不限制深度：只要允许树一直分裂，每个叶子一个样本，就能记住任意多的标注，VC 维无限。<br>参数化的分段插值：泰勒级数展开到足够高阶、样条插值不限制节点数，同样能拟合任意标注。</p>
+<p>这些例子的共同点：模型的有效复杂度随数据增长而增长，不存在一个固定的“容量上限”。1-NN 和无限制决策树甚至不依赖参数个数——参数量公式对它们失效，这正是上一页“跨种类无法比较容量”的注脚。</p>
+<p>关键认识：VC 维无限不等于“必定过拟合”。高斯核 SVM 和剪枝后的决策树实践表现很好，因为 VC 理论是最坏情形界，实际训练还有正则化（SVM 的间隔最大化、树的剪枝）在控制有效复杂度。1-NN 则是真的会过拟合，它对训练数据零误差，全靠数据本身的光滑性兜底。深度神经网络的 VC 维按参数量有限但巨大，实践同样远好于 VC 界的悲观预测——这门理论的结论方向可信，数值从来不当真。</p>
+<h2 id="问题-28：k-折交叉验证训练出来-k-个模型，最后是选择其中验证误差最小的模型吗？"><a href="#问题-28：k-折交叉验证训练出来-k-个模型，最后是选择其中验证误差最小的模型吗？" class="headerlink" title="问题 28：k 折交叉验证训练出来 k 个模型，最后是选择其中验证误差最小的模型吗？"></a>问题 28：k 折交叉验证训练出来 k 个模型，最后是选择其中验证误差最小的模型吗？</h2><p>也可以。</p>
+<p>但是</p>
+<p>选择的对象是超参数配置，不是某一折的模型。</p>
+<p>流程是：每个候选配置跑 K 折得到 K 个验证误差，取平均作为这个配置的分数；比较所有配置的平均分，选出最好的配置；然后用这个配置在全部训练数据上从头训练一个最终模型。任何一折的模型都不做数，它们各自只见过 (K−1)/K 的数据，本来就不如全数据训练的模型。</p>
+<p>挑“验证误差最低的那一折”还有一个理论问题：那一折的低误差很可能是划分运气（它的验证块恰好简单），挑它等于对划分噪声过拟合，这个选择没有依据。</p>
+<p>K 折模型的正确用途有两个：把 K 个模型的预测平均起来做集成（前面问题 25 讲过，方差削减，效果通常好于单模型）；以及用 K 个误差的离散程度评估配置对数据划分的敏感度。</p>
+<h2 id="问题-29：VC-维衡量模型好坏有点没听懂。为什么输入-2-维，用-3-维就能很好分类？彩色图片是-3-维的，难道用-4-维表示就可以分类所有的图片？"><a href="#问题-29：VC-维衡量模型好坏有点没听懂。为什么输入-2-维，用-3-维就能很好分类？彩色图片是-3-维的，难道用-4-维表示就可以分类所有的图片？" class="headerlink" title="问题 29：VC 维衡量模型好坏有点没听懂。为什么输入 2 维，用 3 维就能很好分类？彩色图片是 3 维的，难道用 4 维表示就可以分类所有的图片？"></a>问题 29：VC 维衡量模型好坏有点没听懂。为什么输入 2 维，用 3 维就能很好分类？彩色图片是 3 维的，难道用 4 维表示就可以分类所有的图片？</h2><blockquote>
+<p>比喻:衡量一个人的记忆能力可以看他最多能背诵圆周率的多少位,这个位数就是VC维</p>
+</blockquote>
+<p>这里混淆了三个不同的“维数”，分开理清。</p>
+<p>VC 维公式里的 d 是什么</p>
+<p>“d 维空间的线性分类器 VC 维等于 d+1”里的 d，指输入特征空间的维数，模型本身并没有升高维数。2 维平面上的直线分类器 VC 维是 3（能打散 3 个点，打不散 4 个点）；3 维空间里的平面分类器 VC 维是 4。这只是说：特征空间维数越高的线性模型，容量越大，能分开的点越多。它是一个关于模型容量的陈述，和“怎么把 2 维数据变成 3 维”毫无关系。</p>
+<p>“用 3 维就能很好分类”从哪来</p>
+<p>这是另一个独立的技术，叫特征升维或核技巧：在 2 维空间里直线分不开的数据（比如一圈点在中间、一圈点在外围），把每个点映射到更高维的空间（比如加上一个坐标 x²+y²，升到 3 维），在新空间里它们恰好可以用一个平面分开。升维后用的高维空间里的线性分类器，容量按新空间的维数算。这件事是“选特征/选映射”的工作，不是 VC 维公式推出的结论，公式只是告诉你升维之后容量变大了、代价是需要的数据也更多。</p>
+<p>彩色图片的类比可以直接检验这个逻辑：彩色图片每个像素 3 个数（RGB），一张 224×224 的图展平后有 224×224×3 ≈ 15 万维。它不是“3 维数据”，3 只是颜色通道数。把图片升到“4 维表示”（比如加一个透明通道）对分类毫无帮助，因为可分性取决于特征空间的整体结构和维数，不是通道数。真正让图片可分的是把 15 万维原始像素映射到合适的特征空间（深度网络干的正是这件事），和“3 变 4”这种维数加减完全不是一回事。</p>
+<p>“VC 维衡量模型好坏”这个理解也要修正</p>
+<p>VC 维衡量的不是“好坏”，是“容量”（能表达的函数复杂度上限）。容量不是越大越好，也不是越小越好，它决定的是过拟合风险和所需数据量。评价模型好坏的最终标准始终是验证误差。VC 维的正确用法是推理“这个模型需要多少数据才稳、容不容易过拟合”，不是给模型排名。</p>
+<p>三个概念归位：数据维数（样本有几个特征）、模型容量（VC 维，能打散多少点）、分类好不好（看验证误差）。升维是改变数据表示来帮助分类的技巧；VC 维是升维之后新空间里模型容量的度量。两者不互相推出。</p>
+<h2 id="问题-30：K-折交叉验证是第一次分完后，就确定分组了吗？每次都随机打乱数据，取出-1-n-做验证，应该算是另一种方式吧。两种方式有没有区别？"><a href="#问题-30：K-折交叉验证是第一次分完后，就确定分组了吗？每次都随机打乱数据，取出-1-n-做验证，应该算是另一种方式吧。两种方式有没有区别？" class="headerlink" title="问题 30：K 折交叉验证是第一次分完后，就确定分组了吗？每次都随机打乱数据，取出 1/n 做验证，应该算是另一种方式吧。两种方式有没有区别？"></a>问题 30：K 折交叉验证是第一次分完后，就确定分组了吗？每次都随机打乱数据，取出 1/n 做验证，应该算是另一种方式吧。两种方式有没有区别？</h2><p>标准 K 折是第一次就确定分组，之后不再变。把数据打乱、切成 K 份固定下来，第 i 轮用第 i 份验证、其余训练，K 轮走完每份恰好被验证一次。这保证“每条样本被验证的次数严格等于 1”，K 个误差对应互不重叠的验证块，取平均才有清晰的含义。</p>
+<p>每轮独立随机抽 1/n 做验证，是另一种方式，叫重复随机子抽样验证（Monte Carlo cross-validation / repeated holdout）。区别有两点：</p>
+<p>样本被验证的次数不均匀。随机抽样下有的样本被验证多次、有的一次都没轮到，各轮的验证集有重叠，K 个误差之间不再独立，平均值的解释变得含糊。<br>优点是轮数 K 和验证集比例解耦：可以抽 10 轮、每轮只用 10% 数据验证，不必像 K 折那样“K 轮就得把数据切成 K 份”。想要“每折数据多、验证次数也多”时它更灵活。</p>
+<p>实践结论：两者结果通常差不多，标准场景用固定分组的 K 折（sklearn 的 KFold 就是），需要大量重复评估或验证集比例和次数要分开控制时用随机子抽样。时间序列场景两者都不适用，用前向滚动验证。</p>
+<h2 id="问题-31：老师说的神经网络是一种语言，意思是利用神经网络去给万事万物建模吧？就是指的它理论上能拟合所有函数？"><a href="#问题-31：老师说的神经网络是一种语言，意思是利用神经网络去给万事万物建模吧？就是指的它理论上能拟合所有函数？" class="headerlink" title="问题 31：老师说的神经网络是一种语言，意思是利用神经网络去给万事万物建模吧？就是指的它理论上能拟合所有函数？"></a>问题 31：老师说的神经网络是一种语言，意思是利用神经网络去给万事万物建模吧？就是指的它理论上能拟合所有函数？</h2><p>方向对，但“理论上能拟合所有函数”这句话要修正。</p>
+<p>神经网络的理论性质叫通用逼近定理（universal approximation theorem）：一个含足够多隐藏单元的单隐藏层网络，在温和条件下能以任意精度逼近任意连续函数（在紧集上）。注意三个限定：逼近的是连续函数，不是所有函数（不连续、或定义域无界的情形不保证）；是“任意精度逼近”不是“精确等于”；是“存在这样的网络”，不保证你能用现有数据和优化算法把它训出来。</p>
+<p>这个定理的实践价值其实很小，它只回答“容量够不够”，而容量从来不是瓶颈，瓶颈全在三件定理管不着的事上：数据够不够、优化算法能不能找到那组参数、找到的解泛化好不好。定理成立丝毫无助于说明“神经网络能学好”。</p>
+<p>“语言”这个说法的合理理解是：神经网络提供了一套统一的表示学习框架，同一套“层 + 损失 + 梯度下降”的机制，换结构就能处理图像（CNN）、序列（RNN/Transformer）、图（GNN）、表格、语音。它不是万能建模器，而是“让数据自己长出特征”的通用方法论。万事万物都能建模的真正前提是：该领域存在大规模数据和可微分的损失函数。没有这两样（小样本表格任务、需要严格可解释的场景），神经网络就不占优。</p>
+<blockquote>
+<p>艺术,科学,工程</p>
+</blockquote>
+<h2 id="问题-32：剪枝和蒸馏是有可能提高模型性能吧？比如自蒸馏理论。或者老师可以讲讲集成的原理吗？同样的模型结构、同样的训练数据，为什么只是随机初始化不同，最后集成不一定会好？"><a href="#问题-32：剪枝和蒸馏是有可能提高模型性能吧？比如自蒸馏理论。或者老师可以讲讲集成的原理吗？同样的模型结构、同样的训练数据，为什么只是随机初始化不同，最后集成不一定会好？" class="headerlink" title="问题 32：剪枝和蒸馏是有可能提高模型性能吧？比如自蒸馏理论。或者老师可以讲讲集成的原理吗？同样的模型结构、同样的训练数据，为什么只是随机初始化不同，最后集成不一定会好？"></a>问题 32：剪枝和蒸馏是有可能提高模型性能吧？比如自蒸馏理论。或者老师可以讲讲集成的原理吗？同样的模型结构、同样的训练数据，为什么只是随机初始化不同，最后集成不一定会好？</h2><p>剪枝和蒸馏通常略微牺牲精度换取速度和体积，但在某些条件下确实能提升精度。自蒸馏（self-distillation）：一个模型训好后作为老师教另一个同构学生，学生除了常规损失还模仿老师的输出分布，这个软目标里携带了“类间相似度”信息（老师认为这张猫图有 0.1 的概率像狗），比硬标签信息量大，学生正则化更充分，有时精度真的超过老师。集成蒸馏同理，K 个模型的集成当老师，单个学生能逼近集成的性能，这就是蒸馏可能“涨点”的机制——本质是把多个模型的集体知识压进一个模型。</p>
+<p>集成的原理（这是根基，先讲清它，前面两个才好理解）：集成降低的是预测的方差。设模型预测等于真实规律加误差，误差分偏差和方差；K 个模型各自独立地犯些随机错误，平均时随机错误互相抵消，方差按相关程度削减——完全独立时方差降为 1/K，正相关时降得少。公式化地说：集成误差 = 平均偏差 + 平均方差（含相关项），集成能消掉的是后一部分。</p>
+<p>“只是初始化不同，集成不一定好”的原因正在这个独立性上：</p>
+<p>同构模型在同一份训练数据上训练，会被数据里的同一些强模式拉向相似的解。数据越少、模型越强（过拟合训练集），K 个模型的错误越高度相关，平均消不掉系统性错误，集成收益趋近于零。<br>初始化差异带来的解的差异，会随训练进行被数据“冲淡”。训练轮数越多，各模型收敛到相似函数的可能性越大，多样性越小。</p>
+<p>提升集成收益的办法都是围绕“制造多样性”：Bagging 用自助采样给每个模型不同的数据（随机森林的本质）；随机子空间给每个模型不同的特征子集；不同超参数、不同架构、不同种子混合。多样性高且每个成员都不太差，集成才有明显收益。这就是为什么 Kaggle 选手的集成常混合不同架构的模型，而“同一份代码跑 10 个种子取平均”收益有限。</p>
+<h2 id="问题-33：数据集中噪声比例多少最好？还是清除所有的噪声吗？"><a href="#问题-33：数据集中噪声比例多少最好？还是清除所有的噪声吗？" class="headerlink" title="问题 33：数据集中噪声比例多少最好？还是清除所有的噪声吗？"></a>问题 33：数据集中噪声比例多少最好？还是清除所有的噪声吗？</h2><blockquote>
+<p>能没有就没有,但这不是你能决定的,尽可能清理</p>
+</blockquote>
+<p>噪声没有“最优比例”可言，它不是设计出来的资源，是现实数据的固有属性。正确的问题是如何不让噪声毁掉训练。</p>
+<p>不清除所有噪声，原因有三：</p>
+<p>“什么是噪声”取决于任务本身。房价数据里一套标价 1 元的房子是录入错误，但一张医疗影像里的罕见病变样本会被错误规则判成“异常值”删掉——删掉的恰恰是最有信息量的样本。全局的异常值清洗规则有把信号当噪声误杀的风险。<br>神经网络对适度标签噪声有一定鲁棒性：梯度由全体样本共同驱动，少量错误标签的梯度会被淹没。经验上标签噪声在 10%～20% 以内，模型性能受损但训练不会崩。<br>过度清洗会让验证评估失真：训练集洗得干干净净，真实测试数据却带噪声，模型面对“脏”输入反而不会处理，评估也偏乐观。</p>
+<p>实践做法分场景：明显的机械错误（负年龄、乱码、标签和内容明显矛盾）能修就修、修不了就删，这类是错误不是噪声；可疑但拿不准的样本不删，降权处理（给较小采样权重）；标签噪声大且预算有限时，用置信学习（confident learning，cleanlab 库）自动找疑似错标样本交人工复核，这是近年处理标签噪声的主流工具；理论研究里还有抗噪损失函数和噪声鲁棒训练法，工业界用得少。</p>
+<p>比例上的经验参考：刻意给训练数据加噪声反而是有用技术——标签平滑、数据增强（加高斯噪声、随机遮挡）都在“主动制造噪声”，它们限制模型对训练样本的过度自信，提升泛化。可见噪声不是纯粹敌人，低水平的受控噪声有益，“清零”既做不到也没必要。</p>
+<h2 id="问题-34：如果训练是不平衡的，是否要先考虑测试集是否也是不平衡的，再去决定是否使用一个平衡的验证集？"><a href="#问题-34：如果训练是不平衡的，是否要先考虑测试集是否也是不平衡的，再去决定是否使用一个平衡的验证集？" class="headerlink" title="问题 34：如果训练是不平衡的，是否要先考虑测试集是否也是不平衡的，再去决定是否使用一个平衡的验证集？"></a>问题 34：如果训练是不平衡的，是否要先考虑测试集是否也是不平衡的，再去决定是否使用一个平衡的验证集？</h2><p>这个思路方向是对的：一切以测试分布为准绳。验证集的唯一职责是预测模型在测试集/真实场景上的表现，所以它的分布应该尽量模拟测试集，而不是独立地决定“平衡”或“不平衡”。</p>
+<p>具体推理链：测试集（真实场景）分布是 1:9 → 验证集也用 1:9 → 在它上面算准确率、F1、PR 曲线才反映真实表现；此时训练集可以内部做加权或重采样来帮模型学好少数类，但验证和评估的分布不动。</p>
+<p>反过来，如果给验证集配平到 1:1 再用准确率评估，得到的是“对一半对一半的世界”里的成绩，和真实场景（9 成是多数类）脱节——模型在平衡验证集上 90% 准确率，上线后在真实分布上可能差得多。这是不平衡任务里最常见的评估事故。</p>
+<p>一个实用的细分技巧：如果真实场景里不同时段/不同来源的分布不同（比如新样本里少数类占比更高），可以建两个验证集分别评估，监控模型在不同分布下的表现，但汇报成绩仍以目标分布那个为准。</p>
+<blockquote>
+<p>甚至可以直接复制10遍,当然加权最好</p>
+</blockquote>
+<p>所以决策顺序是：先确定测试/真实分布 → 验证集对齐它 → 训练集的平衡手段（加权、重采样）作为训练技巧单独决定，三者职责分离。上一问（问题 18）的结论“训练集保持真实分布、用损失加权处理不平衡”在验证集这一环上是同样逻辑的延伸。</p>
+<h2 id="问题-35：训练的时候，x-轴是迭代次数，在验证集上-loss-也发生先下降后上升的趋势，是不是错的？是因为发生了过拟合吗？"><a href="#问题-35：训练的时候，x-轴是迭代次数，在验证集上-loss-也发生先下降后上升的趋势，是不是错的？是因为发生了过拟合吗？" class="headerlink" title="问题 35：训练的时候，x 轴是迭代次数，在验证集上 loss 也发生先下降后上升的趋势，是不是错的？是因为发生了过拟合吗？"></a>问题 35：训练的时候，x 轴是迭代次数，在验证集上 loss 也发生先下降后上升的趋势，是不是错的？是因为发生了过拟合吗？</h2><p>不是错的，这是最典型的正常形态，判断也正确：验证损失先降后升，正是过拟合随训练进程发生的直接表现。</p>
+<p>拆开看这条曲线在说什么：</p>
+<p>下降段：训练初期模型参数离好的解很远，学的是普适规律（边缘、整体形状、主要相关关系），这些规律对新样本同样成立，所以训练损失和验证损失一起下降。</p>
+<p>最低点：普适规律学得差不多了，再往下训练，收益从“学规律”转向“记样本”。</p>
+<p>上升段：此后模型开始记忆训练集里特有的细节和噪声（某几张图的背景、标注的偶然错误），这些内容对新样本没有价值甚至有害，验证损失回升；同时训练损失仍在降，因为它衡量的正是“记住训练集的能力”，记忆只会让训练损失更低。</p>
+<p>所以训练损失和验证损失在这个阶段走势分离：训练损失单调下降，验证损失 U 形——两条曲线的“剪刀口”张开的起点，就是过拟合开始的时刻，也是早停应该停的位置（验证损失最低的那次迭代）。</p>
+<p>两个实用细节：</p>
+<p>x 轴用迭代次数（iteration）还是轮数（epoch）不影响形态，只影响横轴刻度。一轮 = 遍历全部训练数据一次，一次迭代 = 处理一个批量。批量大小 64、训练集 12800 条时，一轮有 200 次迭代。<br>验证损失有抖动是正常的，尤其小验证集上，不必看到某一次回升就断定过拟合，要看趋势。现代早停都设耐心值：验证损失连续若干轮（比如 5～10 轮）没有创新低才停。</p>
+<p>补充现代视角：带强数据增强、强正则化的训练（如训练视觉大模型）中，验证损失可以持续下降极长的时间不出拐点，这不算异常，只说明这个配置下记忆噪声的阶段迟迟没到来。曲线形态永远由“容量、正则化、数据量、训练时长”四者的组合决定，U 形只是其中最常见的组合的产物。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-11/">← 下一篇 权重衰退</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-9/">感知机 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#4-4-%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9%E3%80%81%E6%AC%A0%E6%8B%9F%E5%90%88%E5%92%8C%E8%BF%87%E6%8B%9F%E5%90%88"><span class="toc-number">1.</span> <span class="toc-text">4.4 模型选择、欠拟合和过拟合</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-4-1-%E8%AE%AD%E7%BB%83%E8%AF%AF%E5%B7%AE%E5%92%8C%E6%B3%9B%E5%8C%96%E8%AF%AF%E5%B7%AE"><span class="toc-number">1.1.</span> <span class="toc-text">4.4.1 训练误差和泛化误差</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AD%A6%E7%94%9F%E8%80%83%E8%AF%95"><span class="toc-number">1.1.1.</span> <span class="toc-text">学生考试</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E8%A1%A8%E6%B3%95"><span class="toc-number">1.1.2.</span> <span class="toc-text">查表法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AC%E5%B9%B3%E7%A1%AC%E5%B8%81"><span class="toc-number">1.1.3.</span> <span class="toc-text">公平硬币</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8B%AC%E7%AB%8B%E5%90%8C%E5%88%86%E5%B8%83%E5%81%87%E8%AE%BE"><span class="toc-number">1.1.4.</span> <span class="toc-text">独立同分布假设</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%9F%E8%AE%A1%E5%AD%A6%E4%B9%A0%E7%90%86%E8%AE%BA"><span class="toc-number">1.1.5.</span> <span class="toc-text">统计学习理论</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%9E%8B%E5%A4%8D%E6%9D%82%E5%BA%A6"><span class="toc-number">1.1.6.</span> <span class="toc-text">模型复杂度</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-4-2-%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9"><span class="toc-number">1.2.</span> <span class="toc-text">4.4.2 模型选择</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AA%8C%E8%AF%81%E9%9B%86"><span class="toc-number">1.2.1.</span> <span class="toc-text">验证集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#K-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81"><span class="toc-number">1.2.2.</span> <span class="toc-text">K 折交叉验证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-4-3-%E6%AC%A0%E6%8B%9F%E5%90%88%E8%BF%98%E6%98%AF%E8%BF%87%E6%8B%9F%E5%90%88"><span class="toc-number">1.3.</span> <span class="toc-text">4.4.3 欠拟合还是过拟合</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AC%A0%E6%8B%9F%E5%90%88"><span class="toc-number">1.3.1.</span> <span class="toc-text">欠拟合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%87%E6%8B%9F%E5%90%88"><span class="toc-number">1.3.2.</span> <span class="toc-text">过拟合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%87%E6%8B%9F%E5%90%88%E5%B9%B6%E4%B8%8D%E6%80%BB%E6%98%AF%E5%9D%8F%E4%BA%8B"><span class="toc-number">1.3.3.</span> <span class="toc-text">过拟合并不总是坏事</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%9E%8B%E5%A4%8D%E6%9D%82%E5%BA%A6%E4%B8%8E%E6%AC%A0%E6%8B%9F%E5%90%88%E3%80%81%E8%BF%87%E6%8B%9F%E5%90%88%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">1.3.4.</span> <span class="toc-text">模型复杂度与欠拟合、过拟合的关系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E9%9B%86%E5%A4%A7%E5%B0%8F"><span class="toc-number">1.3.5.</span> <span class="toc-text">数据集大小</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-4-4-%E5%A4%9A%E9%A1%B9%E5%BC%8F%E5%9B%9E%E5%BD%92"><span class="toc-number">1.4.</span> <span class="toc-text">4.4.4 多项式回归</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E7%94%9F%E6%88%90"><span class="toc-number">1.4.1.</span> <span class="toc-text">数据生成</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E5%92%8C%E6%B5%8B%E8%AF%95"><span class="toc-number">1.4.2.</span> <span class="toc-text">训练和测试</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E9%98%B6%E5%A4%9A%E9%A1%B9%E5%BC%8F%EF%BC%9A%E6%AD%A3%E5%B8%B8%E6%8B%9F%E5%90%88"><span class="toc-number">1.4.3.</span> <span class="toc-text">三阶多项式：正常拟合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BA%BF%E6%80%A7%E5%87%BD%E6%95%B0%EF%BC%9A%E6%AC%A0%E6%8B%9F%E5%90%88"><span class="toc-number">1.4.4.</span> <span class="toc-text">线性函数：欠拟合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AB%98%E9%98%B6%E5%A4%9A%E9%A1%B9%E5%BC%8F%EF%BC%9A%E8%BF%87%E6%8B%9F%E5%90%88"><span class="toc-number">1.4.5.</span> <span class="toc-text">高阶多项式：过拟合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%9B%B2%E7%BA%BF"><span class="toc-number">1.4.6.</span> <span class="toc-text">训练曲线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%9A%E9%A1%B9%E5%BC%8F%E5%9B%9E%E5%BD%92%E7%9A%84%E7%B2%BE%E7%A1%AE%E8%A7%A3"><span class="toc-number">1.4.7.</span> <span class="toc-text">多项式回归的精确解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.5.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%8C%E4%B8%8B%E9%99%8D"><span class="toc-number">1.5.1.</span> <span class="toc-text">双下降</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%B9%E9%87%8F%E3%80%81%E6%9C%89%E6%95%88%E5%AE%B9%E9%87%8F%E5%92%8C%E6%B3%9B%E5%8C%96"><span class="toc-number">1.5.2.</span> <span class="toc-text">容量、有效容量和泛化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9%E4%B8%8E%E8%AF%84%E4%BC%B0"><span class="toc-number">1.5.3.</span> <span class="toc-text">现代模型选择与评估</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E5%A4%9A%E9%A1%B9%E5%BC%8F%E5%9B%9E%E5%BD%92%E5%B7%A5%E5%85%B7"><span class="toc-number">1.5.4.</span> <span class="toc-text">现代多项式回归工具</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.6.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.8.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E8%BF%99%E4%B8%AA%E5%A4%9A%E9%A1%B9%E5%BC%8F%E5%9B%9E%E5%BD%92%E9%97%AE%E9%A2%98%E5%8F%AF%E4%BB%A5%E5%87%86%E7%A1%AE%E5%9C%B0%E8%A7%A3%E5%87%BA%E5%90%97%EF%BC%9F"><span class="toc-number">1.8.1.</span> <span class="toc-text">1. 这个多项式回归问题可以准确地解出吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E8%80%83%E8%99%91%E5%A4%9A%E9%A1%B9%E5%BC%8F%E7%9A%84%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9"><span class="toc-number">1.8.2.</span> <span class="toc-text">2. 考虑多项式的模型选择</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#2-1-%E7%BB%98%E5%88%B6%E8%AE%AD%E7%BB%83%E6%8D%9F%E5%A4%B1%E4%B8%8E%E6%A8%A1%E5%9E%8B%E5%A4%8D%E6%9D%82%E5%BA%A6%E7%9A%84%E5%85%B3%E7%B3%BB%E5%9B%BE"><span class="toc-number">1.8.2.1.</span> <span class="toc-text">2.1 绘制训练损失与模型复杂度的关系图</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-2-%E7%BB%98%E5%88%B6%E6%B5%8B%E8%AF%95%E6%8D%9F%E5%A4%B1%E5%9B%BE"><span class="toc-number">1.8.2.2.</span> <span class="toc-text">2.2 绘制测试损失图</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-3-%E7%94%9F%E6%88%90%E5%90%8C%E6%A0%B7%E7%9A%84%E5%9B%BE%EF%BC%8C%E4%BD%9C%E4%B8%BA%E6%95%B0%E6%8D%AE%E9%87%8F%E7%9A%84%E5%87%BD%E6%95%B0"><span class="toc-number">1.8.2.3.</span> <span class="toc-text">2.3 生成同样的图，作为数据量的函数</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%A6%82%E6%9E%9C%E4%B8%8D%E5%AF%B9%E5%A4%9A%E9%A1%B9%E5%BC%8F%E7%89%B9%E5%BE%81-x-i-%E8%BF%9B%E8%A1%8C%E6%A0%87%E5%87%86%E5%8C%96%EF%BC%88%E9%99%A4%E4%BB%A5-i-%EF%BC%89%EF%BC%8C%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.8.3.</span> <span class="toc-text">3. 如果不对多项式特征 x^i 进行标准化（除以 i!），会发生什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E6%B3%9B%E5%8C%96%E8%AF%AF%E5%B7%AE%E5%8F%AF%E8%83%BD%E4%B8%BA%E9%9B%B6%E5%90%97%EF%BC%9F"><span class="toc-number">1.8.4.</span> <span class="toc-text">4. 泛化误差可能为零吗？</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6"><span class="toc-number">2.</span> <span class="toc-text">课件</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1-%E9%97%AE%E9%A2%98-4%EF%BC%9ASVM-%E5%92%8C%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E7%9B%B8%E6%AF%94%EF%BC%8C%E4%BC%98%E7%BC%BA%E7%82%B9%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9FSVM-%E7%90%86%E8%AE%BA%E4%B8%8A%E5%88%86%E7%B1%BB%E6%95%88%E6%9E%9C%E4%B8%8D%E9%94%99%EF%BC%8C%E7%BC%BA%E7%82%B9%E5%9C%A8%E5%93%AA%E9%87%8C%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1 &#x2F; 问题 4：SVM 和神经网络相比，优缺点是什么？SVM 理论上分类效果不错，缺点在哪里？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9A%E9%99%A4%E4%BA%86%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E3%80%81Dropout%EF%BC%8C%E8%BF%98%E6%9C%89%E5%93%AA%E4%BA%9B%E5%AF%B9%E6%8A%97%E8%BF%87%E6%8B%9F%E5%90%88%E7%9A%84%E6%8A%80%E5%B7%A7%EF%BC%9FBN%E3%80%81%E6%A8%A1%E5%9E%8B%E5%89%AA%E6%9E%9D%E3%80%81%E8%92%B8%E9%A6%8F%E7%AD%89%EF%BC%9F"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：除了权重衰减、Dropout，还有哪些对抗过拟合的技巧？BN、模型剪枝、蒸馏等？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E8%AE%AD%E7%BB%83%E8%AF%AF%E5%B7%AE%E6%98%AF-training-dataset%EF%BC%9F%E6%B3%9B%E5%8C%96%E8%AF%AF%E5%B7%AE%E6%98%AF-testing-dataset%EF%BC%9F"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：训练误差是 training dataset？泛化误差是 testing dataset？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E8%AE%AD%E7%BB%83-%E6%B5%8B%E8%AF%95-%E9%AA%8C%E8%AF%81%E9%9B%86%E7%9A%84%E5%88%92%E5%88%86%E6%AF%94%E4%BE%8B%E5%92%8C%E6%A0%87%E5%87%86%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F%E6%AF%94%E8%B5%9B%E6%97%B6%E4%B8%8D%E7%9F%A5%E9%81%93%E6%B5%8B%E8%AF%95%E9%9B%86%E5%88%86%E5%B8%83%EF%BC%8C%E6%80%8E%E4%B9%88%E8%AE%BE%E8%AE%A1%E9%AA%8C%E8%AF%81%E9%9B%86%EF%BC%9F"><span class="toc-number">3.4.</span> <span class="toc-text">问题 5：训练&#x2F;测试&#x2F;验证集的划分比例和标准是什么？比赛时不知道测试集分布，怎么设计验证集？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E4%B8%8D%E6%98%AF%E7%94%A8-training-set-%E5%92%8C-testing-set-%E6%9D%A5%E7%9C%8B-overfitting-%E5%92%8C-underfitting-%E5%90%97%EF%BC%9F"><span class="toc-number">3.5.</span> <span class="toc-text">问题 6：不是用 training set 和 testing set 来看 overfitting 和 underfitting 吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E6%97%B6%E9%97%B4%E5%BA%8F%E5%88%97%E6%95%B0%E6%8D%AE%EF%BC%8C%E8%AE%AD%E7%BB%83%E9%9B%86%E5%92%8C%E9%AA%8C%E8%AF%81%E9%9B%86%E5%8F%AF%E8%83%BD%E8%87%AA%E7%9B%B8%E5%85%B3%EF%BC%8C%E6%80%8E%E4%B9%88%E5%A4%84%E7%90%86%EF%BC%9F"><span class="toc-number">3.6.</span> <span class="toc-text">问题 7：时间序列数据，训练集和验证集可能自相关，怎么处理？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E9%AA%8C%E8%AF%81%E9%9B%86%E5%92%8C%E8%AE%AD%E7%BB%83%E9%9B%86%E7%9A%84%E6%95%B0%E6%8D%AE%E6%B8%85%E6%B4%97%EF%BC%88%E5%A6%82%E5%BC%82%E5%B8%B8%E5%80%BC%E5%A4%84%E7%90%86%EF%BC%89%E5%92%8C%E7%89%B9%E5%BE%81%E6%9E%84%E5%BB%BA%EF%BC%88%E5%A6%82%E6%A0%87%E5%87%86%E5%8C%96%EF%BC%89%E6%98%AF%E5%90%A6%E9%9C%80%E8%A6%81%E6%94%BE%E5%9C%A8%E4%B8%80%E8%B5%B7%E5%A4%84%E7%90%86%EF%BC%9F"><span class="toc-number">3.7.</span> <span class="toc-text">问题 8：验证集和训练集的数据清洗（如异常值处理）和特征构建（如标准化）是否需要放在一起处理？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E8%AE%AD%E7%BB%83%E9%9B%86%E4%B8%80%E8%88%AC%E6%AF%94%E8%BE%83%E5%A4%A7%EF%BC%8CK-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E5%9C%A8%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E9%87%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E6%B2%A1%E4%BB%80%E4%B9%88%E7%94%A8%EF%BC%9F%E8%AE%AD%E7%BB%83%E6%88%90%E6%9C%AC%E5%A4%AA%E9%AB%98%E4%BA%86%E5%90%A7%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">问题 9：深度学习训练集一般比较大，K 折交叉验证在深度学习里是不是没什么用？训练成本太高了吧？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-cross-validation-%E5%B0%B1%E5%A5%BD%E5%91%A2%EF%BC%9F%E5%AE%83%E5%85%B6%E5%AE%9E%E4%B9%9F%E5%B9%B6%E6%B2%A1%E6%9C%89%E8%A7%A3%E5%86%B3%E6%95%B0%E6%8D%AE%E6%9D%A5%E6%BA%90%E7%9A%84%E9%97%AE%E9%A2%98%EF%BC%9F"><span class="toc-number">3.9.</span> <span class="toc-text">问题 10：为什么 cross validation 就好呢？它其实也并没有解决数据来源的问题？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E5%8F%AF%E4%BB%A5%E7%90%86%E8%A7%A3%E4%B8%BA%E5%85%B1%E6%9C%89%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%E9%9B%86%E3%80%81%E9%AA%8C%E8%AF%81%E6%95%B0%E6%8D%AE%E9%9B%86%E3%80%81%E6%B5%8B%E8%AF%95%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%89%E7%A7%8D%E6%95%B0%E6%8D%AE%E9%9B%86%E5%90%97%EF%BC%9F"><span class="toc-number">3.10.</span> <span class="toc-text">问题 11：可以理解为共有训练数据集、验证数据集、测试数据集三种数据集吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9Ak-%E5%88%99%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E4%B8%AD%E7%9A%84-k-%E6%80%8E%E4%B9%88%E7%A1%AE%E5%AE%9A%EF%BC%9F%E6%9C%89%E4%BB%80%E4%B9%88%E6%96%B9%E6%B3%95%E5%90%97%EF%BC%9F"><span class="toc-number">3.11.</span> <span class="toc-text">问题 12：k 则交叉验证中的 k 怎么确定？有什么方法吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0%E5%92%8C%E8%B6%85%E5%8F%82%E6%95%B0%E4%B8%8D%E4%B8%80%E6%A0%B7%E5%90%97%EF%BC%9F"><span class="toc-number">3.12.</span> <span class="toc-text">问题 13：模型参数和超参数不一样吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9Across-validation-%E6%AF%8F%E5%9D%97%E8%AE%AD%E7%BB%83%E6%97%B6%E8%8E%B7%E5%BE%97%E7%9A%84%E6%9C%80%E7%BB%88%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0%E5%8F%AF%E8%83%BD%E6%98%AF%E4%B8%8D%E5%90%8C%E7%9A%84%EF%BC%8C%E8%BF%99%E6%97%B6%E5%80%99%E8%A6%81%E6%80%8E%E4%B9%88%E8%AF%B4%E6%98%8E%E9%81%93%E7%90%86%EF%BC%9F%E5%BA%94%E8%AF%A5%E9%80%89%E5%93%AA%E4%B8%AA%E6%A8%A1%E5%9E%8B%EF%BC%9F"><span class="toc-number">3.13.</span> <span class="toc-text">问题 14：cross validation 每块训练时获得的最终模型参数可能是不同的，这时候要怎么说明道理？应该选哪个模型？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E8%80%81%E5%B8%88%E5%8F%AF%E4%BB%A5%E7%AE%80%E5%8D%95%E8%AF%B4%E4%B8%80%E4%B8%8B-bias-%E5%92%8C-error-%E7%9A%84%E5%8C%BA%E5%88%AB%E5%90%97%EF%BC%9F"><span class="toc-number">3.14.</span> <span class="toc-text">问题 15：老师可以简单说一下 bias 和 error 的区别吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E6%89%80%E4%BB%A5%E6%98%AF%E5%87%BA%E7%8E%B0%E4%BA%86-overfitting-%E6%88%96%E8%80%85-underfitting-%E6%89%8D%E9%9C%80%E8%A6%81-hyperparameter-tuning-%E5%90%97%EF%BC%9F"><span class="toc-number">3.15.</span> <span class="toc-text">问题 16：所以是出现了 overfitting 或者 underfitting 才需要 hyperparameter tuning 吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E5%A6%82%E4%BD%95%E6%9C%89%E6%95%88%E8%AE%BE%E8%AE%A1%E8%B6%85%E5%8F%82%E6%95%B0%EF%BC%9F%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AA%E8%83%BD%E6%90%9C%E7%B4%A2%EF%BC%9F%E8%B4%9D%E5%8F%B6%E6%96%AF%E6%96%B9%E6%B3%95%E3%80%81%E7%BD%91%E6%A0%BC%E3%80%81%E9%9A%8F%E6%9C%BA%E5%93%AA%E4%B8%AA%E5%A5%BD%EF%BC%9F"><span class="toc-number">3.16.</span> <span class="toc-text">问题 17：如何有效设计超参数？是不是只能搜索？贝叶斯方法、网格、随机哪个好？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E4%BA%8C%E5%88%86%E7%B1%BB%E9%97%AE%E9%A2%98%EF%BC%8C%E5%AE%9E%E9%99%85%E6%83%85%E5%86%B5%E6%98%AF-1-9-%E7%9A%84%E6%AF%94%E4%BE%8B%EF%BC%8C%E8%AE%AD%E7%BB%83%E9%9B%86%E4%B8%A4%E7%A7%8D%E7%B1%BB%E5%9E%8B%E7%9A%84%E6%AF%94%E4%BE%8B%E5%BA%94%E8%AF%A5%E6%98%AF-1-1-%E8%BF%98%E6%98%AF-1-9%EF%BC%9F"><span class="toc-number">3.17.</span> <span class="toc-text">问题 18：二分类问题，实际情况是 1&#x2F;9 的比例，训练集两种类型的比例应该是 1&#x2F;1 还是 1&#x2F;9？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9Ak-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E7%9A%84%E7%9B%AE%E7%9A%84%E6%98%AF%E7%A1%AE%E5%AE%9A%E8%B6%85%E5%8F%82%E6%95%B0%E5%90%97%EF%BC%9F%E7%84%B6%E5%90%8E%E8%BF%98%E8%A6%81%E7%94%A8%E8%BF%99%E4%B8%AA%E8%B6%85%E5%8F%82%E6%95%B0%E5%86%8D%E8%AE%AD%E7%BB%83%E4%B8%80%E9%81%8D%E5%85%A8%E6%95%B0%E6%8D%AE%E5%90%97%EF%BC%9F"><span class="toc-number">3.18.</span> <span class="toc-text">问题 19：k 折交叉验证的目的是确定超参数吗？然后还要用这个超参数再训练一遍全数据吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E6%89%80%E4%BB%A5-validation-%E5%87%BA%E7%8E%B0%E7%9A%84%E8%AF%AF%E5%B7%AE%E6%98%AF%E4%BB%80%E4%B9%88%E8%AF%AF%E5%B7%AE%EF%BC%9F"><span class="toc-number">3.19.</span> <span class="toc-text">问题 20：所以 validation 出现的误差是什么误差？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-SVM-%E4%B8%80%E5%BC%80%E5%A7%8B%E6%89%93%E8%B4%A5%E4%BA%86%E5%A4%9A%E5%B1%82%E6%84%9F%E7%9F%A5%E6%9C%BA%EF%BC%8C%E5%90%8E%E6%9D%A5%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0-CNN-%E5%8F%88%E6%89%93%E8%B4%A5%E4%BA%86-SVM%EF%BC%9F"><span class="toc-number">3.20.</span> <span class="toc-text">问题 21：为什么 SVM 一开始打败了多层感知机，后来深度学习 CNN 又打败了 SVM？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E6%89%80%E6%9C%89%E9%AA%8C%E8%AF%81%E9%9B%86%E4%B8%8A%E7%9A%84-loss-%E6%9B%B2%E7%BA%BF%E9%83%BD%E6%98%AF%E5%85%88%E4%B8%8B%E9%99%8D%E5%90%8E%E4%B8%8A%E5%8D%87%E5%90%97%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E7%BD%91%E4%B8%8A%E5%A4%A7%E9%83%A8%E5%88%86%E7%9A%84%E5%9B%BE%E9%83%BD%E6%98%AF%E4%B8%80%E7%9B%B4%E4%B8%8B%E9%99%8D%E7%9A%84%EF%BC%9F"><span class="toc-number">3.21.</span> <span class="toc-text">问题 22：所有验证集上的 loss 曲线都是先下降后上升吗？为什么网上大部分的图都是一直下降的？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9A%E6%A8%A1%E5%9E%8B%E5%AE%B9%E9%87%8F%E4%B8%80%E8%88%AC%E6%8C%87%E7%9A%84%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.22.</span> <span class="toc-text">问题 23：模型容量一般指的是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9A%E9%9A%8F%E6%9C%BA%E6%A3%AE%E6%9E%97%E5%9C%A8%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E4%B8%AD%E6%9C%89%E4%BB%80%E4%B9%88%E5%B8%B8%E8%A7%81%E5%BA%94%E7%94%A8%E5%90%97%EF%BC%9F"><span class="toc-number">3.23.</span> <span class="toc-text">问题 24：随机森林在深度学习中有什么常见应用吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9AK-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E6%97%B6%E4%BC%9A%E8%AE%AD%E7%BB%83-K-%E6%AC%A1%EF%BC%8C%E8%BF%99-K-%E6%AC%A1%E8%AE%AD%E7%BB%83%E5%87%BA%E6%9D%A5%E7%9A%84%E6%A8%A1%E5%9E%8B%E8%83%BD%E4%B8%8D%E8%83%BD%E8%9E%8D%E5%90%88%E8%B5%B7%E6%9D%A5%EF%BC%8C%E4%BC%9A%E4%B8%8D%E4%BC%9A%E6%AF%94%E5%8D%95%E4%B8%AA%E6%A8%A1%E5%9E%8B%E6%9C%89%E6%9B%B4%E5%A5%BD%E7%9A%84%E8%A1%A8%E8%BE%BE%E8%83%BD%E5%8A%9B%EF%BC%9F"><span class="toc-number">3.24.</span> <span class="toc-text">问题 25：K 折交叉验证时会训练 K 次，这 K 次训练出来的模型能不能融合起来，会不会比单个模型有更好的表达能力？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9A%E8%80%81%E5%B8%88%EF%BC%8C%E6%A0%87%E5%8F%B7%E6%98%AF%E4%BB%80%E4%B9%88%E6%A6%82%E5%BF%B5%EF%BC%9F%E6%A0%87%E6%B3%A8%E5%90%97%EF%BC%9F"><span class="toc-number">3.25.</span> <span class="toc-text">问题 26：老师，标号是什么概念？标注吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E6%8B%A5%E6%9C%89%E6%97%A0%E9%99%90-VC-%E7%BB%B4%E7%9A%84%E7%AE%97%E6%B3%95%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.26.</span> <span class="toc-text">问题 27：拥有无限 VC 维的算法是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9Ak-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E8%AE%AD%E7%BB%83%E5%87%BA%E6%9D%A5-k-%E4%B8%AA%E6%A8%A1%E5%9E%8B%EF%BC%8C%E6%9C%80%E5%90%8E%E6%98%AF%E9%80%89%E6%8B%A9%E5%85%B6%E4%B8%AD%E9%AA%8C%E8%AF%81%E8%AF%AF%E5%B7%AE%E6%9C%80%E5%B0%8F%E7%9A%84%E6%A8%A1%E5%9E%8B%E5%90%97%EF%BC%9F"><span class="toc-number">3.27.</span> <span class="toc-text">问题 28：k 折交叉验证训练出来 k 个模型，最后是选择其中验证误差最小的模型吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-29%EF%BC%9AVC-%E7%BB%B4%E8%A1%A1%E9%87%8F%E6%A8%A1%E5%9E%8B%E5%A5%BD%E5%9D%8F%E6%9C%89%E7%82%B9%E6%B2%A1%E5%90%AC%E6%87%82%E3%80%82%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BE%93%E5%85%A5-2-%E7%BB%B4%EF%BC%8C%E7%94%A8-3-%E7%BB%B4%E5%B0%B1%E8%83%BD%E5%BE%88%E5%A5%BD%E5%88%86%E7%B1%BB%EF%BC%9F%E5%BD%A9%E8%89%B2%E5%9B%BE%E7%89%87%E6%98%AF-3-%E7%BB%B4%E7%9A%84%EF%BC%8C%E9%9A%BE%E9%81%93%E7%94%A8-4-%E7%BB%B4%E8%A1%A8%E7%A4%BA%E5%B0%B1%E5%8F%AF%E4%BB%A5%E5%88%86%E7%B1%BB%E6%89%80%E6%9C%89%E7%9A%84%E5%9B%BE%E7%89%87%EF%BC%9F"><span class="toc-number">3.28.</span> <span class="toc-text">问题 29：VC 维衡量模型好坏有点没听懂。为什么输入 2 维，用 3 维就能很好分类？彩色图片是 3 维的，难道用 4 维表示就可以分类所有的图片？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9AK-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E6%98%AF%E7%AC%AC%E4%B8%80%E6%AC%A1%E5%88%86%E5%AE%8C%E5%90%8E%EF%BC%8C%E5%B0%B1%E7%A1%AE%E5%AE%9A%E5%88%86%E7%BB%84%E4%BA%86%E5%90%97%EF%BC%9F%E6%AF%8F%E6%AC%A1%E9%83%BD%E9%9A%8F%E6%9C%BA%E6%89%93%E4%B9%B1%E6%95%B0%E6%8D%AE%EF%BC%8C%E5%8F%96%E5%87%BA-1-n-%E5%81%9A%E9%AA%8C%E8%AF%81%EF%BC%8C%E5%BA%94%E8%AF%A5%E7%AE%97%E6%98%AF%E5%8F%A6%E4%B8%80%E7%A7%8D%E6%96%B9%E5%BC%8F%E5%90%A7%E3%80%82%E4%B8%A4%E7%A7%8D%E6%96%B9%E5%BC%8F%E6%9C%89%E6%B2%A1%E6%9C%89%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="toc-number">3.29.</span> <span class="toc-text">问题 30：K 折交叉验证是第一次分完后，就确定分组了吗？每次都随机打乱数据，取出 1&#x2F;n 做验证，应该算是另一种方式吧。两种方式有没有区别？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E8%80%81%E5%B8%88%E8%AF%B4%E7%9A%84%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E6%98%AF%E4%B8%80%E7%A7%8D%E8%AF%AD%E8%A8%80%EF%BC%8C%E6%84%8F%E6%80%9D%E6%98%AF%E5%88%A9%E7%94%A8%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E5%8E%BB%E7%BB%99%E4%B8%87%E4%BA%8B%E4%B8%87%E7%89%A9%E5%BB%BA%E6%A8%A1%E5%90%A7%EF%BC%9F%E5%B0%B1%E6%98%AF%E6%8C%87%E7%9A%84%E5%AE%83%E7%90%86%E8%AE%BA%E4%B8%8A%E8%83%BD%E6%8B%9F%E5%90%88%E6%89%80%E6%9C%89%E5%87%BD%E6%95%B0%EF%BC%9F"><span class="toc-number">3.30.</span> <span class="toc-text">问题 31：老师说的神经网络是一种语言，意思是利用神经网络去给万事万物建模吧？就是指的它理论上能拟合所有函数？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-32%EF%BC%9A%E5%89%AA%E6%9E%9D%E5%92%8C%E8%92%B8%E9%A6%8F%E6%98%AF%E6%9C%89%E5%8F%AF%E8%83%BD%E6%8F%90%E9%AB%98%E6%A8%A1%E5%9E%8B%E6%80%A7%E8%83%BD%E5%90%A7%EF%BC%9F%E6%AF%94%E5%A6%82%E8%87%AA%E8%92%B8%E9%A6%8F%E7%90%86%E8%AE%BA%E3%80%82%E6%88%96%E8%80%85%E8%80%81%E5%B8%88%E5%8F%AF%E4%BB%A5%E8%AE%B2%E8%AE%B2%E9%9B%86%E6%88%90%E7%9A%84%E5%8E%9F%E7%90%86%E5%90%97%EF%BC%9F%E5%90%8C%E6%A0%B7%E7%9A%84%E6%A8%A1%E5%9E%8B%E7%BB%93%E6%9E%84%E3%80%81%E5%90%8C%E6%A0%B7%E7%9A%84%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%AA%E6%98%AF%E9%9A%8F%E6%9C%BA%E5%88%9D%E5%A7%8B%E5%8C%96%E4%B8%8D%E5%90%8C%EF%BC%8C%E6%9C%80%E5%90%8E%E9%9B%86%E6%88%90%E4%B8%8D%E4%B8%80%E5%AE%9A%E4%BC%9A%E5%A5%BD%EF%BC%9F"><span class="toc-number">3.31.</span> <span class="toc-text">问题 32：剪枝和蒸馏是有可能提高模型性能吧？比如自蒸馏理论。或者老师可以讲讲集成的原理吗？同样的模型结构、同样的训练数据，为什么只是随机初始化不同，最后集成不一定会好？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-33%EF%BC%9A%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%AD%E5%99%AA%E5%A3%B0%E6%AF%94%E4%BE%8B%E5%A4%9A%E5%B0%91%E6%9C%80%E5%A5%BD%EF%BC%9F%E8%BF%98%E6%98%AF%E6%B8%85%E9%99%A4%E6%89%80%E6%9C%89%E7%9A%84%E5%99%AA%E5%A3%B0%E5%90%97%EF%BC%9F"><span class="toc-number">3.32.</span> <span class="toc-text">问题 33：数据集中噪声比例多少最好？还是清除所有的噪声吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-34%EF%BC%9A%E5%A6%82%E6%9E%9C%E8%AE%AD%E7%BB%83%E6%98%AF%E4%B8%8D%E5%B9%B3%E8%A1%A1%E7%9A%84%EF%BC%8C%E6%98%AF%E5%90%A6%E8%A6%81%E5%85%88%E8%80%83%E8%99%91%E6%B5%8B%E8%AF%95%E9%9B%86%E6%98%AF%E5%90%A6%E4%B9%9F%E6%98%AF%E4%B8%8D%E5%B9%B3%E8%A1%A1%E7%9A%84%EF%BC%8C%E5%86%8D%E5%8E%BB%E5%86%B3%E5%AE%9A%E6%98%AF%E5%90%A6%E4%BD%BF%E7%94%A8%E4%B8%80%E4%B8%AA%E5%B9%B3%E8%A1%A1%E7%9A%84%E9%AA%8C%E8%AF%81%E9%9B%86%EF%BC%9F"><span class="toc-number">3.33.</span> <span class="toc-text">问题 34：如果训练是不平衡的，是否要先考虑测试集是否也是不平衡的，再去决定是否使用一个平衡的验证集？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-35%EF%BC%9A%E8%AE%AD%E7%BB%83%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8Cx-%E8%BD%B4%E6%98%AF%E8%BF%AD%E4%BB%A3%E6%AC%A1%E6%95%B0%EF%BC%8C%E5%9C%A8%E9%AA%8C%E8%AF%81%E9%9B%86%E4%B8%8A-loss-%E4%B9%9F%E5%8F%91%E7%94%9F%E5%85%88%E4%B8%8B%E9%99%8D%E5%90%8E%E4%B8%8A%E5%8D%87%E7%9A%84%E8%B6%8B%E5%8A%BF%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E9%94%99%E7%9A%84%EF%BC%9F%E6%98%AF%E5%9B%A0%E4%B8%BA%E5%8F%91%E7%94%9F%E4%BA%86%E8%BF%87%E6%8B%9F%E5%90%88%E5%90%97%EF%BC%9F"><span class="toc-number">3.34.</span> <span class="toc-text">问题 35：训练的时候，x 轴是迭代次数，在验证集上 loss 也发生先下降后上升的趋势，是不是错的？是因为发生了过拟合吗？</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

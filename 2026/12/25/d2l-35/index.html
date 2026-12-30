@@ -1,0 +1,1319 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>微调 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.2 微调原文摘录 前面章节介绍了如何在只有 6 万张图像的 Fashion-MNIST 训练数据集上训练模型，也描述了 ImageNet：它有超过 1000 万张图像和 1000 类物体。然而，我们平常接触到的数据集规模通常在这两者之间。 假如我们想识别图片中不同类型的椅子，然后向用户推荐购买链接。一种可能的方法是识别 100 把普通椅子，为每把椅子拍摄 1000 张不同角度的图像，然后训练">
+<meta property="og:type" content="article">
+<meta property="og:title" content="微调">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-35/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.2 微调原文摘录 前面章节介绍了如何在只有 6 万张图像的 Fashion-MNIST 训练数据集上训练模型，也描述了 ImageNet：它有超过 1000 万张图像和 1000 类物体。然而，我们平常接触到的数据集规模通常在这两者之间。 假如我们想识别图片中不同类型的椅子，然后向用户推荐购买链接。一种可能的方法是识别 100 把普通椅子，为每把椅子拍摄 1000 张不同角度的图像，然后训练">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-29-27.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-30-00.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-06.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-06.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-49.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-32-10.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-32-10.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-33-11.png">
+<meta property="article:published_time" content="2026-12-25T10:28:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:30.087Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-35/Snipaste_2026-12-27_11-29-27.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-35/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>微调</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:00.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:30.087Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">23.7k</div></span><br><span>预计阅读时间: <div class="control">87 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-2-微调"><a href="#13-2-微调" class="headerlink" title="13.2 微调"></a>13.2 微调</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>前面章节介绍了如何在只有 6 万张图像的 Fashion-MNIST 训练数据集上训练模型，也描述了 ImageNet：它有超过 1000 万张图像和 1000 类物体。然而，我们平常接触到的数据集规模通常在这两者之间。</p>
+<p>假如我们想识别图片中不同类型的椅子，然后向用户推荐购买链接。一种可能的方法是识别 100 把普通椅子，为每把椅子拍摄 1000 张不同角度的图像，然后训练一个分类模型。这个数据集可能大于 Fashion-MNIST，但实例数量仍然不到 ImageNet 的十分之一。适合 ImageNet 的复杂模型可能在这个椅子数据集上过拟合；训练样本有限，模型准确性也可能不足。</p>
+<p>解决方向之一是收集更多数据，但收集和标记需要大量时间和金钱。另一种方法是应用迁移学习（transfer learning），将从源数据集学到的知识迁移到目标数据集。虽然 ImageNet 中大多数图像与椅子无关，但在这个数据集上训练的模型可能提取更通用的图像特征，有助于识别边缘、纹理、形状和对象组合。</p>
+<p><strong>13.2.1 步骤</strong></p>
+<p>微调包括以下四个步骤：</p>
+<ol>
+<li>在源数据集（例如 ImageNet）上预训练神经网络模型，即源模型。</li>
+<li>创建一个新的神经网络模型，即目标模型。复制源模型的所有模型设计及参数（输出层除外）。假定这些参数包含源数据集学到的知识，也适用于目标数据集；源模型的输出层与源数据集标签密切相关，因此不在目标模型中使用。</li>
+<li>向目标模型添加输出层，输出数是目标数据集类别数。随机初始化该层参数。</li>
+<li>在目标数据集上训练目标模型。输出层从头训练，其他层参数根据源模型参数微调。</li>
+</ol>
+<p>当目标数据集比源数据集小得多时，微调有助于提高模型的泛化能力。</p>
+<p><strong>13.2.2 热狗识别</strong></p>
+<p>我们将在一个小型数据集上微调 ResNet。该模型已在 ImageNet 上预训练。数据集包含数千张包含热狗和不包含热狗的图像，用微调模型识别图像中是否包含热狗。</p>
+<p>训练期间，从图像中裁切随机大小和随机长宽比的区域，缩放为 224×224。测试时，将高和宽缩放到 256 像素，然后裁剪中央 224×224 区域。对 RGB 三个通道分别标准化：每个值减去该通道均值，再除以该通道标准差。</p>
+<p>我们使用在 ImageNet 上预训练的 ResNet-18 作为源模型，指定 <code>pretrained=True</code> 自动下载参数。源模型包含特征层和输出层 <code>fc</code>。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>迁移学习将从源数据集学到的知识迁移到目标数据集，微调是迁移学习的常见技巧。</li>
+<li>除输出层外，目标模型从源模型复制所有模型设计及参数，并根据目标数据集微调这些参数；目标模型的输出层需要从头训练。</li>
+<li>通常，微调参数使用较小学习率，从头开始训练输出层可使用更大学习率。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-微调的核心思路"><a href="#1-微调的核心思路" class="headerlink" title="1. 微调的核心思路"></a>1. 微调的核心思路</h2><p>预训练模型已经在 ImageNet 上学习了大量通用特征：</p>
+<ul>
+<li><p>浅层：边缘、颜色、纹理；</p>
+</li>
+<li><p>中层：形状、部件、局部模式；</p>
+</li>
+<li><p>深层：物体类别相关的高层表示。</p>
+</li>
+</ul>
+<p>这些特征对椅子、热狗、狗等目标数据也有用。微调不是从头训练，而是：</p>
+<ol>
+<li><p>取 ImageNet 预训练模型；</p>
+</li>
+<li><p>去掉原来的 1000 类输出层；</p>
+</li>
+<li><p>换成目标数据集类别数的新输出层；</p>
+</li>
+<li><p>用较小学习率训练所有层，或用更大学习率训练新输出层。</p>
+</li>
+</ol>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">源模型（ImageNet）<br>  特征层（已训练） ──复制──▶ 目标模型特征层（继续微调）<br>  输出层（1000 类）         目标模型新输出层（2 类，随机初始化）<br></code></pre></td></tr></table></figure>
+<p>微调的目标是让模型：</p>
+<ul>
+<li><p>保留源数据学到的通用特征；</p>
+</li>
+<li><p>适应目标数据分布；</p>
+</li>
+<li><p>在目标数据有限时，比从头训练更快、更稳、更准。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-热狗数据集"><a href="#2-热狗数据集" class="headerlink" title="2. 热狗数据集"></a>2. 热狗数据集</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline                     <span class="hljs-comment"># Jupyter 内显示图像</span><br><span class="hljs-keyword">import</span> os                              <span class="hljs-comment"># 文件和路径操作</span><br><span class="hljs-keyword">import</span> torch                           <span class="hljs-comment"># PyTorch</span><br><span class="hljs-keyword">import</span> torchvision                     <span class="hljs-comment"># 视觉工具：数据集、transforms、模型</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                   <span class="hljs-comment"># 神经网络层</span><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l           <span class="hljs-comment"># 本书工具</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>d2l.DATA_HUB[<span class="hljs-string">&#x27;hotdog&#x27;</span>] = (<br>    d2l.DATA_URL + <span class="hljs-string">&#x27;hotdog.zip&#x27;</span>,       <span class="hljs-comment"># 数据 URL</span><br>    <span class="hljs-string">&#x27;fba480ffa8aa7e0febbb511d181409f899b9baa5&#x27;</span>  <span class="hljs-comment"># 校验哈希</span><br>)<br>data_dir = d2l.download_extract(<span class="hljs-string">&#x27;hotdog&#x27;</span>)  <span class="hljs-comment"># 下载并解压，返回目录</span><br></code></pre></td></tr></table></figure>
+<p><code>d2l.DATA_URL</code> 指向托管的压缩包；第二个字符串用于校验下载内容。<code>download_extract</code> 解压后目录结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">hotdog/<br>  train/<br>    hotdog/          # 有热狗图片<br>    not-hotdog/      # 无热狗图片<br>  test/<br>    hotdog/<br>    not-hotdog/<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">train_imgs = torchvision.datasets.ImageFolder(<br>    os.path.join(data_dir, <span class="hljs-string">&#x27;train&#x27;</span>)<br>)<br><span class="hljs-comment"># ImageFolder 根据子文件夹名自动分配标签：</span><br><span class="hljs-comment"># hotdog → 0 或按字母顺序；not-hotdog → 另一类</span><br>test_imgs = torchvision.datasets.ImageFolder(<br>    os.path.join(data_dir, <span class="hljs-string">&#x27;test&#x27;</span>)<br>)<br><span class="hljs-comment"># 测试集同样的目录结构；此时没有指定 transform，返回 PIL 图像</span><br></code></pre></td></tr></table></figure>
+<p><code>ImageFolder</code> 要求每个类别一个子文件夹；类别名按字典序映射成 0、1 等。热狗任务正好是两类。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">hotdogs = [train_imgs[i][<span class="hljs-number">0</span>] <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">8</span>)]<br><span class="hljs-comment"># 前 8 张正类图（PIL 图像）</span><br>not_hotdogs = [train_imgs[-i - <span class="hljs-number">1</span>][<span class="hljs-number">0</span>] <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">8</span>)]<br><span class="hljs-comment"># 最后 8 张负类图</span><br>d2l.show_images(hotdogs + not_hotdogs, <span class="hljs-number">2</span>, <span class="hljs-number">8</span>, scale=<span class="hljs-number">1.4</span>)<br><span class="hljs-comment"># 显示 16 张图，2 行 8 列</span><br></code></pre></td></tr></table></figure>
+<p>热狗数据集的特点：</p>
+<ul>
+<li><p>图像大小、长宽比不一致；</p>
+</li>
+<li><p>正类热狗、负类非热狗；</p>
+</li>
+<li><p>数据量远小于 ImageNet；</p>
+</li>
+<li><p>如果从零训练一个 ResNet-18，容易过拟合，准确率也可能不高；</p>
+</li>
+<li><p>ImageNet 预训练模型提供了通用视觉特征，适合迁移。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-图像预处理"><a href="#3-图像预处理" class="headerlink" title="3. 图像预处理"></a>3. 图像预处理</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 使用 ImageNet 的 RGB 通道均值、标准差做标准化</span><br>normalize = torchvision.transforms.Normalize(<br>    [<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>],   <span class="hljs-comment"># ImageNet 的 R/G/B 均值</span><br>    [<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>]    <span class="hljs-comment"># ImageNet 的 R/G/B 标准差</span><br>)<br></code></pre></td></tr></table></figure>
+<p>归一化是逐通道的：</p>
+<script type="math/tex; mode=display">
+x'=\frac{x-\mu}{\sigma}</script><p>这里使用的均值和标准差是 ImageNet 统计量。预训练模型是在这种分布上训练的，所以微调时也要用同样的归一化，避免输入分布偏移。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python">train_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.RandomResizedCrop(<span class="hljs-number">224</span>),<br>    <span class="hljs-comment"># 随机裁剪并缩放到 224×224；默认 scale=(0.08,1), ratio=(3/4,4/3)</span><br>    torchvision.transforms.RandomHorizontalFlip(),<br>    <span class="hljs-comment"># 50% 概率水平翻转</span><br>    torchvision.transforms.ToTensor(),<br>    <span class="hljs-comment"># PIL → Tensor，形状 (C,H,W)，值 0~1</span><br>    normalize<br>    <span class="hljs-comment"># 逐通道标准化</span><br>])<br><br>test_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.Resize([<span class="hljs-number">256</span>, <span class="hljs-number">256</span>]),<br>    <span class="hljs-comment"># 先把高、宽缩放到 256</span><br>    torchvision.transforms.CenterCrop(<span class="hljs-number">224</span>),<br>    <span class="hljs-comment"># 再中心裁剪 224×224</span><br>    torchvision.transforms.ToTensor(),<br>    normalize<br>])<br></code></pre></td></tr></table></figure>
+<p>训练增广：</p>
+<ul>
+<li><p>随机裁剪到 224×224，让目标位置/大小变化；</p>
+</li>
+<li><p>随机水平翻转；</p>
+</li>
+<li><p>ToTensor；</p>
+</li>
+<li><p>ImageNet 统计量归一化。</p>
+</li>
+</ul>
+<p>测试预处理：</p>
+<ul>
+<li><p>Resize 到 256×256；</p>
+</li>
+<li><p>CenterCrop 224×224；</p>
+</li>
+<li><p>ToTensor；</p>
+</li>
+<li><p>Normalize。</p>
+</li>
+</ul>
+<p>测试阶段不用随机操作，保证结果确定、可复现。</p>
+<hr>
+<h2 id="4-加载预训练模型"><a href="#4-加载预训练模型" class="headerlink" title="4. 加载预训练模型"></a>4. 加载预训练模型</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">pretrained_net = torchvision.models.resnet18(pretrained=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># 下载 ImageNet 预训练的 ResNet-18；输出层是 1000 类</span><br></code></pre></td></tr></table></figure>
+<p>当前版本中 <code>pretrained=True</code> 已逐步被 <code>weights=ResNet18_Weights.IMAGENET1K_V1</code> 取代，旧代码仍可运行，但会给出弃用提示。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">pretrained_net.fc<br><span class="hljs-comment"># Linear(in_features=512, out_features=1000, bias=True)</span><br></code></pre></td></tr></table></figure>
+<p>ResNet-18 最后是：</p>
+<ul>
+<li><p>全局平均汇聚到 512 维；</p>
+</li>
+<li><p><code>fc</code>：512 → 1000 的全连接层。</p>
+</li>
+</ul>
+<p>新任务只有 2 类，所以不能直接用 1000 类输出层。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">finetune_net = torchvision.models.resnet18(pretrained=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># 再加载一个 ImageNet 预训练 ResNet-18 作为目标模型</span><br>finetune_net.fc = nn.Linear(finetune_net.fc.in_features, <span class="hljs-number">2</span>)<br><span class="hljs-comment"># 把 1000 类输出层换成 2 类输出层</span><br><span class="hljs-comment"># 不指定 bias 时，nn.Linear 默认有 bias</span><br>nn.init.xavier_uniform_(finetune_net.fc.weight)<br><span class="hljs-comment"># 新输出层随机初始化；Xavier 均匀分布</span><br></code></pre></td></tr></table></figure>
+<p>只对最后一层做初始化</p>
+<p>注意：</p>
+<ul>
+<li><p><code>finetune_net.fc</code> 是新的 2 类线性层，参数随机；</p>
+</li>
+<li><p>特征层（<code>conv1</code>、<code>bn1</code>、<code>layer1</code>～<code>layer4</code>）保留 ImageNet 预训练权重；</p>
+</li>
+<li><p><code>pretrained_net</code> 和 <code>finetune_net</code> 都加载了预训练权重，是两份独立模型；<code>pretrained_net</code> 在练习 4 中用来取 hotdog 类别权重；</p>
+</li>
+<li><p>现代实现可以只加载一次，再 <code>deepcopy</code> 或复制 <code>state_dict</code>，节省内存。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-微调训练函数"><a href="#5-微调训练函数" class="headerlink" title="5. 微调训练函数"></a>5. 微调训练函数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 如果 param_group=True，输出层使用 10 倍学习率</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_fine_tuning</span>(<span class="hljs-params">net, learning_rate, batch_size=<span class="hljs-number">128</span>, num_epochs=<span class="hljs-number">5</span>,</span><br><span class="hljs-params">                      param_group=<span class="hljs-literal">True</span></span>):<br>    train_iter = torch.utils.data.DataLoader(<br>        torchvision.datasets.ImageFolder(<br>            os.path.join(data_dir, <span class="hljs-string">&#x27;train&#x27;</span>),<br>            transform=train_augs           <span class="hljs-comment"># 训练集随机增广</span><br>        ),<br>        batch_size=batch_size,<br>        shuffle=<span class="hljs-literal">True</span>                       <span class="hljs-comment"># 训练集打乱</span><br>    )<br>    test_iter = torch.utils.data.DataLoader(<br>        torchvision.datasets.ImageFolder(<br>            os.path.join(data_dir, <span class="hljs-string">&#x27;test&#x27;</span>),<br>            transform=test_augs            <span class="hljs-comment"># 测试集确定性预处理</span><br>        ),<br>        batch_size=batch_size<br>        <span class="hljs-comment"># 测试集不打乱</span><br>    )<br><br>    devices = d2l.try_all_gpus()           <span class="hljs-comment"># 获取所有 GPU</span><br>    loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&quot;none&quot;</span>)<br>    <span class="hljs-comment"># 逐样本交叉熵；train_ch13 中会求和</span><br><br>    <span class="hljs-keyword">if</span> param_group:<br>        params_1x = [<br>            param<br>            <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> net.named_parameters()<br>            <span class="hljs-keyword">if</span> name <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> [<span class="hljs-string">&quot;fc.weight&quot;</span>, <span class="hljs-string">&quot;fc.bias&quot;</span>]<br>        ]<br>        <span class="hljs-comment"># 除了输出层，其余参数（特征层）单独分组</span><br><br>        trainer = torch.optim.SGD(<br>            [<br>                &#123;<span class="hljs-string">&#x27;params&#x27;</span>: params_1x&#125;,                  <span class="hljs-comment"># 特征层，使用 learning_rate</span><br>                &#123;<span class="hljs-string">&#x27;params&#x27;</span>: net.fc.parameters(),<br>                 <span class="hljs-string">&#x27;lr&#x27;</span>: learning_rate * <span class="hljs-number">10</span>&#125;              <span class="hljs-comment"># 输出层，10× 学习率</span><br>            ],<br>            lr=learning_rate,<br>            weight_decay=<span class="hljs-number">0.001</span><br>        )<br>        <span class="hljs-comment"># 默认 SGD 无 momentum；weight_decay 为 L2 正则</span><br>    <span class="hljs-keyword">else</span>:<br>        trainer = torch.optim.SGD(<br>            net.parameters(),<br>            lr=learning_rate,<br>            weight_decay=<span class="hljs-number">0.001</span><br>        )<br><br>    d2l.train_ch13(<br>        net, train_iter, test_iter,<br>        loss, trainer, num_epochs, devices<br>    )<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>最后一层10倍学习率，他是我们自己初始化的，需要更快更新</p>
+</blockquote>
+<p>参数组：</p>
+<ul>
+<li><p><code>params_1x</code>：除 <code>fc.weight</code>、<code>fc.bias</code> 外的所有参数；</p>
+</li>
+<li><p><code>net.fc.parameters()</code>：新的输出层；</p>
+</li>
+<li><p>特征层用基础学习率 <code>learning_rate</code>，输出层用 <code>learning_rate * 10</code>；</p>
+</li>
+<li><p><code>weight_decay=0.001</code> 同时作用于两组；</p>
+</li>
+<li><p><code>SGD</code> 没有 momentum；</p>
+</li>
+<li><p>参数组也可以给输出层不同 weight decay、momentum。</p>
+</li>
+</ul>
+<p>为什么输出层用更大学习率：</p>
+<ul>
+<li><p>特征层已有预训练权重，只需小幅调整；</p>
+</li>
+<li><p>输出层是随机初始化的，需要从头快速学习；</p>
+</li>
+<li><p>如果都用很小的学习率，输出层学得太慢；</p>
+</li>
+<li><p>如果都用很大的学习率，预训练特征会被破坏。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">train_fine_tuning(finetune_net, <span class="hljs-number">5e-5</span>)<br><span class="hljs-comment"># 特征层 5e-5，输出层 5e-4</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li>finetune_net 是我们刚刚微调好的整个模型</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.220, train acc 0.915, test acc 0.939<br>999.1 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>微调结果：</p>
+<ul>
+<li><p>训练损失 0.220；</p>
+</li>
+<li><p>训练准确率 91.5%；</p>
+</li>
+<li><p>测试准确率 93.9%；</p>
+</li>
+<li><p>2 GPU，DataParallel；</p>
+</li>
+<li><p>5 个 epoch，batch 128；</p>
+</li>
+<li><p>特征层 lr=5e-5，输出层 lr=5e-4。</p>
+</li>
+</ul>
+<p>测试准确率高于训练准确率，可能因为：</p>
+<ul>
+<li><p>测试集较小，统计波动；</p>
+</li>
+<li><p>训练准确率在增广/训练模式下统计；</p>
+</li>
+<li><p>Dropout/BN 训练模式差异；</p>
+</li>
+<li><p>数据集划分差异。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-从头训练对比"><a href="#6-从头训练对比" class="headerlink" title="6. 从头训练对比"></a>6. 从头训练对比</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">scratch_net = torchvision.models.resnet18()<br><span class="hljs-comment"># 不加载预训练权重，随机初始化整个网络</span><br>scratch_net.fc = nn.Linear(scratch_net.fc.in_features, <span class="hljs-number">2</span>)<br><span class="hljs-comment"># 换成 2 类输出层；权重随机初始化</span><br><br>train_fine_tuning(<br>    scratch_net,<br>    <span class="hljs-number">5e-4</span>,                 <span class="hljs-comment"># 从头训练，需要更大的学习率</span><br>    param_group=<span class="hljs-literal">False</span>     <span class="hljs-comment"># 不区分特征层/输出层，统一 lr</span><br>)<br></code></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.374, train acc 0.839, test acc 0.843<br>1623.8 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>对比：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">训练损失</th>
+<th style="text-align:right">训练准确率</th>
+<th style="text-align:right">测试准确率</th>
+<th>学习率</th>
+<th style="text-align:right">速度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>微调</td>
+<td style="text-align:right">0.220</td>
+<td style="text-align:right">0.915</td>
+<td style="text-align:right">0.939</td>
+<td>特征 5e-5，输出 5e-4</td>
+<td style="text-align:right">999.1</td>
+</tr>
+<tr>
+<td>从头训练</td>
+<td style="text-align:right">0.374</td>
+<td style="text-align:right">0.839</td>
+<td style="text-align:right">0.843</td>
+<td>全部 5e-4</td>
+<td style="text-align:right">1623.8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>微调测试准确率高约 9.6 个百分点，训练损失更低。原因是：</p>
+<ul>
+<li><p>ImageNet 预训练特征已经能提取边缘、纹理、形状；</p>
+</li>
+<li><p>目标数据少，不能从零学好这些通用特征；</p>
+</li>
+<li><p>微调只需小幅调整特征层，重点学习新分类头；</p>
+</li>
+<li><p>从头训练需要从随机权重学习所有特征，小数据集上容易欠拟合或过拟合。</p>
+</li>
+</ul>
+<p>从头训练速度显示 1623.8 examples/sec，高于微调的 999.1。这个差异可能来自：</p>
+<ul>
+<li><p>单次运行的 GPU/系统波动；</p>
+</li>
+<li><p>数据增广随机性；</p>
+</li>
+<li><p>DataParallel 负载；</p>
+</li>
+<li><p>微调使用不同学习率/参数组，但计算图相同；</p>
+</li>
+<li><p>不是模型结构差异。</p>
+</li>
+</ul>
+<p>这个速度差异不能说明“微调必然更慢”；重点看准确率和收敛。</p>
+<hr>
+<h2 id="7-注意"><a href="#7-注意" class="headerlink" title="7. 注意"></a>7. 注意</h2><ol>
+<li><p><strong>微调不是只训练输出层。</strong> 书中默认 <code>param_group=True</code>，特征层也以较小学习率更新；只训练输出层叫“特征提取/线性探针”，是另一种策略。</p>
+</li>
+<li><p><strong>输出层必须替换。</strong> ImageNet 的 1000 类输出不能直接用于 2 类热狗任务；要新建 <code>nn.Linear(512, 2)</code>。</p>
+</li>
+<li><p><strong>新输出层随机初始化。</strong> 特征层有预训练权重，输出层没有；输出层需要更大学习率。</p>
+</li>
+<li><p><strong>特征层用较小学习率。</strong> 太大可能破坏预训练特征；太小可能学不动；书中 5e-5 是经验值。</p>
+</li>
+<li><p><strong>预处理必须匹配预训练模型。</strong> ImageNet 模型用 ImageNet 的均值/标准差；训练和测试都用相同归一化。</p>
+</li>
+<li><p><strong>训练增广、测试确定。</strong> 训练 <code>RandomResizedCrop</code> + <code>RandomHorizontalFlip</code>；测试 <code>Resize(256)</code> + <code>CenterCrop(224)</code>。</p>
+</li>
+<li><p><strong><code>pretrained=True</code> 会下载权重。</strong> 首次需要联网；现代推荐 <code>weights=ResNet18_Weights.IMAGENET1K_V1</code>。</p>
+</li>
+<li><p><strong><code>pretrained_net</code> 和 <code>finetune_net</code> 是两份模型。</strong> 都加载 ImageNet 权重，会占显存；练习 4 用 <code>pretrained_net</code> 取 hotdog 权重。</p>
+</li>
+<li><p><strong><code>pretrained_net.fc</code> 是 1000 类输出，<code>finetune_net.fc</code> 是 2 类输出。</strong> 不要混淆。</p>
+</li>
+<li><p><strong><code>params_1x</code> 按名字排除 <code>fc.weight</code>、<code>fc.bias</code>。</strong> 如果改过输出层命名，排除逻辑也要改。</p>
+</li>
+<li><p><strong><code>param_group=False</code> 时所有参数同一个学习率。</strong> 从头训练适合更大 lr；微调通常不适合。</p>
+</li>
+<li><p><strong><code>loss</code> 用 <code>reduction=&#39;none&#39;</code>。</strong> <code>train_ch13</code> 中对 batch 求和；如果改用 <code>mean</code>，梯度尺度会变。</p>
+</li>
+<li><p><strong><code>weight_decay</code> 在两组参数上都生效。</strong> 如果只想正则化输出层，要单独配置参数组。</p>
+</li>
+<li><p><strong><code>train_fine_tuning</code> 内部调用 <code>d2l.train_ch13</code>，会再用 <code>DataParallel</code>。</strong> 书中是旧的 DataParallel；现代用 DDP。</p>
+</li>
+<li><p><strong><code>scratch_net</code> 的浅层/深层都是随机初始化。</strong> 小数据从零训练 ResNet-18 容易过拟合或欠拟合；微调更有优势。</p>
+</li>
+<li><p><strong>测试准确率高于训练准确率不一定是错误。</strong> 可能是测试集小、训练增广、BN/Dropout 模式不同、随机波动。</p>
+</li>
+<li><p><strong>微调不是万能的。</strong> 源域和目标域差异大、目标数据极少、学习率不合适时，微调可能不如特征提取/线性探针，甚至不如从头训练小模型。</p>
+</li>
+<li><p><strong>冻结特征时，输出层必须可训练。</strong> 书中的提示代码把所有参数 <code>requires_grad=False</code> 会把输出层也冻结，导致什么也学不到；要重新打开 <code>fc</code>。</p>
+</li>
+<li><p><strong><code>hotdog_w</code> 是 ImageNet 第 934 类权重。</strong> 形状 [1,512]；可以用它初始化二分类输出层的正类权重。</p>
+</li>
+<li><p><strong><code>weight.data</code> 是老写法。</strong> 现代用 <code>weight.detach()</code> 或 <code>weight[934:935]</code>；避免直接操作 <code>.data</code>。</p>
+</li>
+</ol>
+<hr>
+<h2 id="8-练习解答"><a href="#8-练习解答" class="headerlink" title="8. 练习解答"></a>8. 练习解答</h2><h3 id="练习-1：继续提高-finetune-net-学习率，准确性如何变化？"><a href="#练习-1：继续提高-finetune-net-学习率，准确性如何变化？" class="headerlink" title="练习 1：继续提高 finetune_net 学习率，准确性如何变化？"></a>练习 1：继续提高 <code>finetune_net</code> 学习率，准确性如何变化？</h3><p>可以把特征层学习率从 5e-5 提高到 1e-4、5e-4、1e-3 等，输出层对应 10 倍。</p>
+<p>可能：</p>
+<ul>
+<li><p>小幅提高：收敛更快，测试准确率可能上升或持平；</p>
+</li>
+<li><p>提高太多：预训练特征被破坏，训练不稳定，测试准确率下降；</p>
+</li>
+<li><p>输出层学习率太大：分类头震荡；</p>
+</li>
+<li><p>特征层学习率太大：丢失 ImageNet 通用特征；</p>
+</li>
+<li><p>小数据集上，过大 learning rate 容易过拟合/震荡；</p>
+</li>
+<li><p>最佳值取决于模型、数据、batch、优化器；书中 5e-5 是经验值。</p>
+</li>
+</ul>
+<p>应使用验证集，不要用测试集调参；多种子；观察训练/验证曲线。</p>
+<h3 id="练习-2：进一步调整-finetune-net-和-scratch-net-的超参数，准确性还有不同吗？"><a href="#练习-2：进一步调整-finetune-net-和-scratch-net-的超参数，准确性还有不同吗？" class="headerlink" title="练习 2：进一步调整 finetune_net 和 scratch_net 的超参数，准确性还有不同吗？"></a>练习 2：进一步调整 <code>finetune_net</code> 和 <code>scratch_net</code> 的超参数，准确性还有不同吗？</h3><p>要公平比较：</p>
+<ul>
+<li><p>同样的数据增广、归一化、epoch、batch；</p>
+</li>
+<li><p>微调可用较小 lr，从头训练用较大 lr；</p>
+</li>
+<li><p>从头训练可能需要更多 epoch 才能收敛；</p>
+</li>
+<li><p>微调可能收敛更快，但学习率过大会破坏特征；</p>
+</li>
+<li><p>从头训练数据不足时，正则化/数据增广/更小模型可能有帮助；</p>
+</li>
+<li><p>微调在目标数据少时通常更好；</p>
+</li>
+<li><p>如果目标数据足够大、与 ImageNet 差异大，从头训练可能追平甚至超过；</p>
+</li>
+<li><p>微调的训练成本可能更高（预训练模型大），从头训练小模型可能更划算；</p>
+</li>
+<li><p>需要报告均值±标准差，而不是单次结果。</p>
+</li>
+</ul>
+<h3 id="练习-3：冻结输出层之前的参数"><a href="#练习-3：冻结输出层之前的参数" class="headerlink" title="练习 3：冻结输出层之前的参数"></a>练习 3：冻结输出层之前的参数</h3><p>提示代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> finetune_net.parameters():<br>    param.requires_grad = <span class="hljs-literal">False</span><br></code></pre></td></tr></table></figure>
+<p>这会把<strong>所有参数</strong>都冻结，包括 <code>fc</code>，导致输出层也不能训练，模型无法学习新分类。正确做法是只冻结特征层，保留 <code>fc</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> finetune_net.named_parameters():<br>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> name.startswith(<span class="hljs-string">&quot;fc.&quot;</span>):<br>        param.requires_grad = <span class="hljs-literal">False</span><br><span class="hljs-comment"># 或者先全部冻结，再打开 fc：</span><br><span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> finetune_net.parameters():<br>    param.requires_grad = <span class="hljs-literal">False</span><br><span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> finetune_net.fc.parameters():<br>    param.requires_grad = <span class="hljs-literal">True</span><br></code></pre></td></tr></table></figure>
+<p>冻结特征后，只有 <code>fc</code> 可训练，优化器可以只传 <code>fc</code> 参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">trainer = torch.optim.SGD(finetune_net.fc.parameters(),<br>                          lr=<span class="hljs-number">5e-4</span>, weight_decay=<span class="hljs-number">0.001</span>)<br></code></pre></td></tr></table></figure>
+<p>效果：</p>
+<ul>
+<li><p>只训练 2 类线性层，参数少，速度快；</p>
+</li>
+<li><p>适合目标数据非常少、源特征足够好的情况；</p>
+</li>
+<li><p>可能比全微调准确率低，因为特征不适应目标域；</p>
+</li>
+<li><p>过拟合风险更低；</p>
+</li>
+<li><p>可以配合数据增强、正则化；</p>
+</li>
+<li><p>如果冻结 BN 层，BN 的 running stats 是否更新也要注意；现代可以用 <code>model.eval()</code> 冻结 BN 统计，或只冻结部分层。</p>
+</li>
+</ul>
+<h3 id="练习-4：利用-ImageNet-的-hotdog-类别权重"><a href="#练习-4：利用-ImageNet-的-hotdog-类别权重" class="headerlink" title="练习 4：利用 ImageNet 的 hotdog 类别权重"></a>练习 4：利用 ImageNet 的 hotdog 类别权重</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">weight = pretrained_net.fc.weight        <span class="hljs-comment"># 形状 [1000, 512]</span><br>hotdog_w = torch.split(weight.data, <span class="hljs-number">1</span>, dim=<span class="hljs-number">0</span>)[<span class="hljs-number">934</span>]<br><span class="hljs-comment"># 第 934 行，形状 [1, 512]；ImageNet 中 hotdog 类别索引</span><br>hotdog_w.shape<br><span class="hljs-comment"># torch.Size([1, 512])</span><br></code></pre></td></tr></table></figure>
+<p>含义：</p>
+<ul>
+<li><p>ImageNet 的 1000 类输出层权重每行对应一个类别；</p>
+</li>
+<li><p>第 934 行是 hotdog 类的 512 维权重；</p>
+</li>
+<li><p>可以在 2 类目标模型中把它作为 hotdog 类的初始权重。</p>
+</li>
+</ul>
+<p>用法示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    finetune_net.fc.weight[<span class="hljs-number">0</span>] = hotdog_w[<span class="hljs-number">0</span>]        <span class="hljs-comment"># 热狗类</span><br>    finetune_net.fc.weight[<span class="hljs-number">1</span>] = -hotdog_w[<span class="hljs-number">0</span>]       <span class="hljs-comment"># 负类：取反，或使用其他类的均值</span><br>    finetune_net.fc.bias[<span class="hljs-number">0</span>] = pretrained_net.fc.bias[<span class="hljs-number">934</span>]<br>    finetune_net.fc.bias[<span class="hljs-number">1</span>] = -pretrained_net.fc.bias[<span class="hljs-number">934</span>]<br></code></pre></td></tr></table></figure>
+<p>也可以：</p>
+<ul>
+<li><p>负类权重用非 hotdog 类别权重的平均值；</p>
+</li>
+<li><p>负类权重用随机初始化；</p>
+</li>
+<li><p>只把 hotdog 行作为初始化，另一个类随机；</p>
+</li>
+<li><p>使用 <code>fc.weight</code> 第 934 行作为特征方向，配合 sigmoid/二分类；</p>
+</li>
+<li><p>如果保留 1000 类输出，可直接比较第 934 类和其他类的 logits；但目标任务是二分类，替换成 2 类更直接。</p>
+</li>
+</ul>
+<p>这个初始化让热狗类一开始就有有意义的特征方向，可能加速收敛；但负类权重仍需学习。ImageNet 的 hotdog 类可能与目标热狗数据分布不同，权重仍要微调。</p>
+<hr>
+<h2 id="9-现代视角"><a href="#9-现代视角" class="headerlink" title="9. 现代视角"></a>9. 现代视角</h2><h3 id="9-1-现代预训练模型接口"><a href="#9-1-现代预训练模型接口" class="headerlink" title="9.1 现代预训练模型接口"></a>9.1 现代预训练模型接口</h3><p>书中：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torchvision.models.resnet18(pretrained=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<p>现代推荐：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision.models <span class="hljs-keyword">import</span> resnet18, ResNet18_Weights<br>model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)<br></code></pre></td></tr></table></figure>
+<p><code>weights</code> 参数更明确，支持不同版本权重；<code>pretrained=True</code> 仍可用但会弃用。</p>
+<p>常见预训练来源：</p>
+<ul>
+<li><p><code>torchvision.models</code></p>
+</li>
+<li><p><code>timm</code>（大量 CNN/Transformer 预训练模型）</p>
+</li>
+<li><p><code>transformers</code>（ViT、CLIP、ConvNeXt 等）</p>
+</li>
+<li><p><code>timm</code>/<code>timm.create_model(..., pretrained=True)</code></p>
+</li>
+<li><p>自监督预训练（MoCo、SimCLR、MAE、DINO、CLIP 等）。</p>
+</li>
+</ul>
+<h3 id="9-2-微调策略"><a href="#9-2-微调策略" class="headerlink" title="9.2 微调策略"></a>9.2 微调策略</h3><p>从简单到复杂：</p>
+<ol>
+<li><p><strong>线性探针（linear probe）</strong>：冻结特征，只训练输出层；</p>
+</li>
+<li><p><strong>只微调最后几层</strong>；</p>
+</li>
+<li><p><strong>全量微调</strong>：所有层小学习率；</p>
+</li>
+<li><p><strong>判别式学习率</strong>：浅层小 lr，深层大 lr，输出层最大；</p>
+</li>
+<li><p><strong>layer-wise lr decay</strong>：越浅的层学习率越小；</p>
+</li>
+<li><p><strong>gradual unfreezing</strong>：逐层解冻；</p>
+</li>
+<li><p><strong>Parameter-Efficient Fine-Tuning</strong>：LoRA、Adapters、Prefix Tuning、P-Tuning，适合大模型；</p>
+</li>
+<li><p><strong>全量微调</strong>：数据多、算力足时。</p>
+</li>
+</ol>
+<p>书中采用“全量微调 + 输出层 10 倍学习率”，是常见的简单策略。</p>
+<h3 id="9-3-小数据集"><a href="#9-3-小数据集" class="headerlink" title="9.3 小数据集"></a>9.3 小数据集</h3><p>目标数据很少时：</p>
+<ul>
+<li><p>使用预训练模型；</p>
+</li>
+<li><p>冻结部分/全部特征；</p>
+</li>
+<li><p>数据增广；</p>
+</li>
+<li><p>权重衰减；</p>
+</li>
+<li><p>早停；</p>
+</li>
+<li><p>更小的学习率；</p>
+</li>
+<li><p>避免 BN 统计量在小批量上不稳定（BatchNorm 问题）；</p>
+</li>
+<li><p>验证集选模型；</p>
+</li>
+<li><p>可以考虑线性探针或适配器；</p>
+</li>
+<li><p>不要从头训练大模型。</p>
+</li>
+</ul>
+<h3 id="9-4-现代训练配方"><a href="#9-4-现代训练配方" class="headerlink" title="9.4 现代训练配方"></a>9.4 现代训练配方</h3><ul>
+<li><p>优化器：AdamW 或 SGD + momentum；</p>
+</li>
+<li><p>学习率调度：cosine、warmup；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>数据增广：RandAugment、Mixup/CutMix；</p>
+</li>
+<li><p>混合精度；</p>
+</li>
+<li><p>梯度累积；</p>
+</li>
+<li><p>DDP；</p>
+</li>
+<li><p>早停；</p>
+</li>
+<li><p>多随机种子；</p>
+</li>
+<li><p>测试时增广（TTA）；</p>
+</li>
+<li><p>预训练模型/自监督模型。</p>
+</li>
+</ul>
+<h3 id="9-5-领域差异"><a href="#9-5-领域差异" class="headerlink" title="9.5 领域差异"></a>9.5 领域差异</h3><p>微调效果取决于源域和目标域差异：</p>
+<ul>
+<li><p>源域与目标域接近：特征可迁移，微调收益大；</p>
+</li>
+<li><p>源域与目标域差异大（医学图像、文本图像、热狗）：仍可迁移，但需要更多微调或领域自适应；</p>
+</li>
+<li><p>目标数据极少：冻结特征/线性探针可能比全量微调更稳；</p>
+</li>
+<li><p>目标数据充足：从头训练或全量微调可能更好；</p>
+</li>
+<li><p>ImageNet 预训练有 hotdog 类，目标任务与源任务标签重叠时，可直接利用对应权重（练习 4）。</p>
+</li>
+</ul>
+<h3 id="9-6-数据泄漏与评估"><a href="#9-6-数据泄漏与评估" class="headerlink" title="9.6 数据泄漏与评估"></a>9.6 数据泄漏与评估</h3><ul>
+<li><p>预训练数据可能包含目标类别/相似图像；ImageNet 的 hotdog 类就是例子；</p>
+</li>
+<li><p>目标测试集不能用于调学习率；</p>
+</li>
+<li><p>用验证集选微调策略；</p>
+</li>
+<li><p>报告多种子结果；</p>
+</li>
+<li><p>注意预训练模型可能“见过”测试图像的相似样本；</p>
+</li>
+<li><p>目标数据集划分要干净；</p>
+</li>
+<li><p>对医学/敏感数据，预训练数据泄漏需要特别考虑。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-小结"><a href="#10-小结" class="headerlink" title="10. 小结"></a>10. 小结</h2><ul>
+<li><p>微调是迁移学习的常用方法：用源数据集（如 ImageNet）预训练模型，替换输出层，在目标数据集上继续训练。</p>
+</li>
+<li><p>微调步骤：加载预训练模型 → 替换输出层 → 输出层随机初始化 → 特征层小学习率、输出层大学习率训练。</p>
+</li>
+<li><p>热狗识别使用 ImageNet 预训练 ResNet-18，训练/测试图像用 ImageNet 均值标准差归一化；训练随机裁剪+翻转，测试 Resize+CenterCrop。</p>
+</li>
+<li><p>书中微调结果：训练 91.5%、测试 93.9%；从头训练：训练 83.9%、测试 84.3%；微调明显更好。</p>
+</li>
+<li><p>微调的特征层已有预训练知识，学习率要小；输出层随机初始化，学习率要大（书中 10 倍）。</p>
+</li>
+<li><p>与从头训练相比，微调在小数据集上泛化更好、收敛更快；但源域/目标域差异大或数据极小时，冻结特征/线性探针可能更合适。</p>
+</li>
+<li><p>冻结特征时只冻结特征层，保留 <code>fc</code> 可训练；书中的提示代码全部冻结会把输出层也冻住。</p>
+</li>
+<li><p>ImageNet 的 hotdog 权重（第 934 类）可用于初始化二分类输出层的正类权重。</p>
+</li>
+<li><p>现代实践用 <code>weights=...</code>、timm/transformers、DDP、AdamW/余弦调度、数据增广、label smoothing、混合精度、早停和多种子；大模型还可用 LoRA 等参数高效微调。</p>
+</li>
+<li><p>微调不是万能的：要匹配源域/目标域、数据量、学习率、正则化和评估方式；预训练数据泄漏也要考虑。</p>
+</li>
+</ul>
+<h1 id="课件-——-微调"><a href="#课件-——-微调" class="headerlink" title="课件 —— 微调"></a>课件 —— 微调</h1><p class='item-img' data-src='/2026/12/25/d2l-35/Snipaste_2026-12-27_11-29-27.png'><img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-29-27.png" class="" title="“打标很贵"></p class='item-img' data-src='/2026/12/25/d2l-35/Snipaste_2026-12-27_11-30-00.png'><img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-30-00.png" class="" title="网络架构">
+<img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-06.png" class="" title="微调" class='item-img' data-src='/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-06.png'><img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-06.png" class="" title="微调">
+<blockquote>
+<p>copy一个其他模型的初始化，最后一层随机初始化</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-49.png'><img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-31-49.png" class="" title="训练">
+<img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-32-10.png" class="" title="重用分类器权重" class='item-img' data-src='/2026/12/25/d2l-35/Snipaste_2026-12-27_11-32-10.png'><img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-32-10.png" class="" title="重用分类器权重">
+<img src="/2026/12/25/d2l-35/Snipaste_2026-12-27_11-33-11.png" class="" title="总结">
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-21：微调是不是意味着前面层的网络做特征提取是通用的"><a href="#问题-21：微调是不是意味着前面层的网络做特征提取是通用的" class="headerlink" title="问题 21：微调是不是意味着前面层的网络做特征提取是通用的"></a>问题 21：微调是不是意味着前面层的网络做特征提取是通用的</h2><blockquote>
+<p>提取部分是通用的</p>
+</blockquote>
+<p>微调能奏效的前提正是前面层学到的特征有相当一部分可以迁移</p>
+<p>“尽管ImageNet数据集中的大多数图像与椅子无关，但在此数据集上训练的模型可能会提取更通用的图像特征，这有助于识别边缘、纹理、形状和对象组合。”</p>
+<p>浅层最通用，边缘、颜色、纹理、方向这类基元在任何自然图像任务里都成立；<br>中层是形状与部件，比如轮子、眼睛，跟领域有关；<br>深层与源任务耦合最深，接近任务专属。Yosinski 等人在 2014 年的研究专门定量测过这件事，结论与上面一致。</p>
+<p><strong>“把源模型当成一个好的初始化”</strong>。第 2 步是目标模型“复制源模型上的所有模型设计及其参数（输出层除外）”，第 4 步是“输出层将从头开始训练，而所有其他层的参数将根据源模型的参数进行微调”，浅层是被微调的，不是被冻结的。</p>
+<p>特征的通用性是有条件的。域差大的时候，比如自然图像到医学影像，浅层的边缘纹理仍然通用，中层的部件语义差得很远，深层几乎要重学；而且预训练模型的批归一化统计量是自然图像的统计，直接搬到 X 光或 CT 上会偏，实践上常要重估 BN 统计或干脆重初始化 BN 层。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>通用特征省的是“从零学视觉基元”的时间，不是省掉领域知识，目标域的数据该采还是要采。</p>
+</li>
+<li><p>判断某层能不能直接复用，看它输出的是通用基元还是任务专属的类别语义，判据在网络的深度而不是任务的名词。</p>
+</li>
+<li><p>微调时浅层学习率要小、输出层学习率要大（这里把输出层设为 10 倍），这一层的学习率分配对最终效果影响很大。</p>
+</li>
+</ul>
+<h2 id="问题-22：数据不平衡对特征提取器影响大还是对分类器影响大"><a href="#问题-22：数据不平衡对特征提取器影响大还是对分类器影响大" class="headerlink" title="问题 22：数据不平衡对特征提取器影响大还是对分类器影响大"></a>问题 22：数据不平衡对特征提取器影响大还是对分类器影响大</h2><blockquote>
+<p>数据不平衡更多是对上层的分类有影响，毕竟特征提取只和底层的图片纹理有关</p>
+</blockquote>
+<p>分类器受影响更大也更直接，特征提取器受影响次之，但影响方式不同</p>
+<p>分类器这一侧好理解：最后一层直接拟合先验，少数类的对数几率被系统性地推向多数类。这类偏差修正起来成本极低，类权重、平衡 Softmax（在 logit 上直接加 <script type="math/tex">\log \pi_c</script>）、focal loss、训练后调阈值、先验校正 <script type="math/tex">z_y-\log \pi_y</script> 都只动摇最后几层与决策规则。</p>
+<p>特征提取器。骨干由全部样本的平均梯度更新，多数类样本多，少数类的梯度信号在平均里被淹没，结果是特征空间被多数类主导，少数类没有形成可分的簇。少数类样本极少时（比如只有几十上百张），骨干根本学不出少数类的判别特征，分类器再强也无米下锅。</p>
+<p>所以判断该修哪一边有一个很实用的办法：冻结特征，只训一个线性分类器（线性探针）。如果线性探针的少数类召回也很差，说明特征里根本没有可分信息，问题在特征端；如果线性探针很好而端到端训练很差，问题就在分类器与优化过程。</p>
+<p>经验量级：少数类在几千张以上，特征提取器通常学得动；几十到几百张时，端到端训练基本学不动。</p>
+<p>现代的长尾做法是分级处理：类平衡采样、带边界加权的损失、集成与重加权的组合，常见的两阶段路线是先用平衡采样训练主干，再对分类头做类别重加权微调。</p>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>先修分类器再修特征，顺序反了会浪费时间，分类器侧的修正几乎不花钱。</p>
+</li>
+<li><p>用训练集重新估计的统计量去评估会低估不平衡的影响，评估集要保持真实先验。</p>
+</li>
+<li><p>少数类样本量过少时，把模型做大往往没用，先把数据和特征表示的瓶颈解决掉。</p>
+</li>
+</ul>
+<h2 id="问题-23：ImageNet-预训练后加医学数据微调，还是直接用医学数据从头训练"><a href="#问题-23：ImageNet-预训练后加医学数据微调，还是直接用医学数据从头训练" class="headerlink" title="问题 23：ImageNet 预训练后加医学数据微调，还是直接用医学数据从头训练"></a>问题 23：ImageNet 预训练后加医学数据微调，还是直接用医学数据从头训练</h2><p>绝大多数情况下是预训练加微调更好，理由是数据效率而不是模型容量；只有当医学数据集大到几万到几十万张、算力充足时，才值得把从头训练列为对照实验。</p>
+<p>数量级差距是决定性的：ImageNet 有约 1400 万张标注图像，医学影像任务常常只有几千张，而且标注需要医生参与，单张标注成本高得多。预训练把边缘、纹理、部件这类通用视觉先验直接送过来，等于让每一张昂贵的标注都站在一个好的起点上。</p>
+<p>在热狗数据集上用同一个 ResNet-18：微调预训练模型得到 loss 0.220、train acc 0.915、test acc 0.939，同样的网络从头训练是 loss 0.374、train acc 0.839、test acc 0.843。书中的结论是“意料之中，微调模型往往表现更好，因为它的初始参数值更有效”。</p>
+<p>ImageNet 预训练在医学影像上的收益，小于计算机视觉内部的迁移，因为域差距大，自然图像与 X 光、CT、病理切片在纹理与灰度统计上完全不同。今天更稳的两阶段路线是先在医学域做自监督预训练（医学影像上的掩码自监督，或者在 PubMed 图文对上训练的图文模型），再用你的标注数据微调；或者直接拿医学领域的基础模型当迁移起点。</p>
+<p>做法：复制源模型除输出层外的全部设计与参数；新增输出层，输出数等于目标类别数并随机初始化；用较小学习率微调其余参数，用更大学习率训练输出层（书中设为 10 倍）。</p>
+<p>划分必须按病人来，同一个病人的不同切片、不同时间、不同医院的数据不能跨到训练与测试两侧，否则指标会虚高一大截；类别极度不平衡，要配合不平衡的手段；预训练模型的批归一化统计来自自然图像，要么重估要么重初始化批归一化层。</p>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>无论走哪条路线，测试集都要病人级划分，泄漏会让所有结论失去意义。</p>
+</li>
+<li><p>标注量少于几千张时不要考虑从头训练，那是把算力花在低数据效率上。</p>
+</li>
+<li><p>预训练模型在目标域上如果出现训练精度高但测试精度反而低，通常不是学习率问题，而是域差距导致的过拟合，要减层数、减小可训练部分或引入域内数据。</p>
+</li>
+</ul>
+<h2 id="问题-24：fine-tuning-是不是就是-transfer-training，两者有区别吗"><a href="#问题-24：fine-tuning-是不是就是-transfer-training，两者有区别吗" class="headerlink" title="问题 24：fine tuning 是不是就是 transfer training，两者有区别吗"></a>问题 24：fine tuning 是不是就是 transfer training，两者有区别吗</h2><blockquote>
+<p>口语上是一样的</p>
+</blockquote>
+<p>“transfer training”不是标准术语，通常说的就是 transfer learning，也就是迁移学习；fine tuning 是迁移学习的一种具体做法。“迁移学习将从源数据集中学到的知识迁移到目标数据集，微调是迁移学习的常见技巧。”</p>
+<p>迁移学习常见的几种做法：</p>
+<ul>
+<li><p>特征提取：冻结特征层，只训练新加的输出层。目标数据少、域差大时最稳，书里练习给的就是这个方向的代码，把参数设成 param.requires_grad = False 就冻结了。</p>
+</li>
+<li><p>微调：解冻一部分或全部层继续训练，用更小的学习率。目标数据多一些时效果更好，书的结论是微调优于特征提取，代价是训练误差与测试误差都更大，更容易过拟合。</p>
+</li>
+<li><p>参数高效微调：加少量模块只训极少的参数，比如 Adapter、LoRA、Prompt tuning、BitFit，这是大模型时代的主流做法，LoRA 是最典型的代表。</p>
+</li>
+<li><p>重新初始化任务无关的层：源的输出层直接换掉，浅层保留。</p>
+</li>
+<li><p>蒸馏：用大模型或集成模型产生的软标签来教小模型，也是迁移的一种形式。</p>
+</li>
+</ul>
+<p>选择判据是数据量与域差：数据少用特征提取，数据中等微调部分层，数据多全量微调，大模型用 LoRA 一类，域差大就多保留少改动。</p>
+<p>微调的操作细节：分层学习率（浅层小、输出层大）、轮次少、学习率小、批归一化层可以先冻结、注意灾难性遗忘。</p>
+<h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>术语上要区分清楚，写方案时明确是“冻结特征”还是“解冻微调”，两者的超参完全不同。</p>
+</li>
+<li><p>微调的学习率要比从头训练小一到两个数量级，头部层要更大，套用从头训练的超参会直接破坏预训练权重。</p>
+</li>
+<li><p>同一份数据上特征提取与微调都要跑一遍再选，差异常常没有想象中大。</p>
+</li>
+</ul>
+<h2 id="问题-25：重用标号时无关的标号直接删吗，原始模型里没有的标号怎么加进去"><a href="#问题-25：重用标号时无关的标号直接删吗，原始模型里没有的标号怎么加进去" class="headerlink" title="问题 25：重用标号时无关的标号直接删吗，原始模型里没有的标号怎么加进去"></a>问题 25：重用标号时无关的标号直接删吗，原始模型里没有的标号怎么加进去</h2><blockquote>
+<p>之前好像是删除，没有就随机</p>
+</blockquote>
+<p>没有“删标号”这个操作，只有“换头”和“扩头”两种做法。目标模型“复制源模型上的所有模型设计及其参数（输出层除外）”，第 3 步是“向目标模型添加输出层，其输出数是目标数据集中的类别数，然后随机初始化该层的模型参数”，也就是整个输出层换掉，而不是在旧的输出层里删掉几行。</p>
+<p>为什么不删而换：<br>一是旧输出层的类别语义与源任务绑定，源模型一千个类别里“猫”那一行权重对应的是 ImageNet 特征空间下的猫，新任务里的猫落在完全不同的位置；二是输出维度一变权重形状就跟着变，删一行留一行形状仍然不对；三是留着旧类别就得为它们编造标签，这些虚构标签的梯度会污染新类的学习。</p>
+<p>原始模型里没有的类别怎么加：<br>换任务时并不是往旧的输出层里塞一个新维度，而是换一个输出头。检测里的标准做法是保留预训练的分类骨干并微调，上面换成新的检测头，两阶段检测换成候选区域提议加分类回归的头，单阶段检测换成对应的检测头，新类别由新头的输出维度自然容纳。</p>
+<p>如果要求新类别加进来以后旧类别仍然可用、不能被破坏，那是类别增量学习的问题：<br>把输出层扩宽，新类用新参数、旧类保留旧参数；用 EWC、SI 这类正则抑制关键参数的漂移；用知识蒸馏把旧类的输出蒸馏住；重放旧样本，这是最有效但要付出存储代价的一种，工程上最常见的是新类旧类一起训练加回放。</p>
+<p>书上还留了一个有意思的口子：ImageNet 的一千个类别里其实就有“热狗”这一类，练习里用 torch.split(weight.data, 1, dim=0)[934] 把那一行权重取出来，形状是 [1, 512]。这说明当目标任务的类别在源模型里存在时，可以把对应行取出来当输出层的初始化，而不是完全随机；但这只对输出层有帮助，中间特征已经偏移，实践中仍然要完整微调。</p>
+<p>底层特征留着复用，输出层一律重建。</p>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>换输出层时别忘了初始化方式与学习率，输出层随机初始化需要更大学习率（书中设为 10 倍），否则新头学不动。</p>
+</li>
+<li><p>扩宽输出层做增量学习时，旧类输出最好在后处理里屏蔽掉再做阈值，否则新旧两套类别会互相抢概率。</p>
+</li>
+<li><p>增量学习里评估要分开看旧类与新类，整体指标容易被占多数的旧类掩盖。</p>
+</li>
+</ul>
+<h2 id="问题-26：标号都是-label-的名称字符串对应到数字上吗，微调里有相同标号时原始标号和目标标号怎么对应"><a href="#问题-26：标号都是-label-的名称字符串对应到数字上吗，微调里有相同标号时原始标号和目标标号怎么对应" class="headerlink" title="问题 26：标号都是 label 的名称字符串对应到数字上吗，微调里有相同标号时原始标号和目标标号怎么对应"></a>问题 26：标号都是 label 的名称字符串对应到数字上吗，微调里有相同标号时原始标号和目标标号怎么对应</h2><blockquote>
+<p>对的</p>
+</blockquote>
+<p>标签的表示：类别名字符串，比如 “cat”；整数索引，也就是类别编号，比如 3；以及训练时用的 one-hot 向量或模型输出的各类概率。数据集负责把字符串映射成索引，损失函数用索引，模型输出维度等于类别数。</p>
+<p>映射怎么产生的：ImageFolder 这类按目录组织的数据集，会把子目录名排序后生成类别索引，自定义数据集通常维护一份显式的类别字典。这份字典必须跟着模型一起版本化发布，训练、验证、测试、推理代码、标注工具、模型输出的每一列含义都要对得上，否则预测结果会张冠李戴，而且这种错很难在指标上发现。</p>
+<p>微调时源与目标有相同类别，映射的做法是建一张语义表：先记下源模型每个类别名对应的索引，再记下目标类别名对应的索引，类别名相同的两边就构成一对。练习给了现成的例子，ImageNet 的一千个类别里本来就有“热狗”，可以用 torch.split(weight.data, 1, dim=0)[934] 取出输出层里那一行权重，形状是 [1, 512]，把它放到目标输出层对应热狗的那一行做初始化。</p>
+<p>但工程上的主流做法恰恰是不映射：直接重建输出层并随机初始化，书的做法是 finetune<em>net.fc = nn.Linear(finetune_net.fc.in_features, 2) 后再 nn.init.xavier_uniform</em>(finetune_net.fc.weight)。原因是中间特征在微调过程中已经偏移，源类别那一行权重的语义不再对齐，带来的收益通常不如“重建加充分微调”。只有当目标数据极少、且类别语义完全一致时，迁移那一行权重才可能有点帮助。</p>
+<p>还有：字符串不会自动对上。ImageNet 里是 “tabby cat”“Egyptian cat” 这样的细类，自定义数据集里往往只有一个 “cat”，两边的名字不一样，必须人工建立语义表。</p>
+<h3 id="注意-5"><a href="#注意-5" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>类别索引的分配顺序本身是任意的，关键是全项目一致，类别字典要和权重绑定发布。</p>
+</li>
+<li><p>目标类别比源类别少时，输出层整层换掉即可，不要试图在旧输出层里删几行。</p>
+</li>
+<li><p>源与目标的类别名要人工核对，名字相近不等于语义相同，同名的类在不同域里可能对应完全不同的判别特征。</p>
+</li>
+</ul>
+<hr>
+<h2 id="到这里我有一点术语的疑问，不管你有没有，反正我要说"><a href="#到这里我有一点术语的疑问，不管你有没有，反正我要说" class="headerlink" title="到这里我有一点术语的疑问，不管你有没有，反正我要说"></a>到这里我有一点术语的疑问，不管你有没有，反正我要说</h2><ol>
+<li><p><strong>类别名字符串</strong>：比如 <code>&quot;cat&quot;</code>、<code>&quot;hot dog&quot;</code>。这是给人看的，表示“语义”。</p>
+</li>
+<li><p><strong>类别索引/标号</strong>：比如 <code>cat -&gt; 0</code>，<code>hot dog -&gt; 934</code>。这是给程序看的数字。</p>
+</li>
+<li><p><strong>模型输出层的一行/一列</strong>：模型最后输出每个类别的分数或概率。第 934 行到底代表什么，取决于你训练时用的类别字典。</p>
+</li>
+<li><p><strong>源数据</strong>就是预训练模型吃的数据</p>
+</li>
+<li><p><strong>目标数据</strong>就是我拉下来的模型特化后想喂给他的数据</p>
+</li>
+</ol>
+<blockquote>
+<p><strong>字符串到数字的映射是数据集自己定的，不是全局统一的；微调时源模型和目标数据集的数字标号不能直接按数字对应，要按“类别名/语义”人工建表对应。</strong></p>
+</blockquote>
+<hr>
+<h3 id="1-字符串怎么变成数字？"><a href="#1-字符串怎么变成数字？" class="headerlink" title="1. 字符串怎么变成数字？"></a>1. 字符串怎么变成数字？</h3><p>不是自动全局对应，而是数据集自己维护一份字典。</p>
+<p>比如源数据集 ImageNet 里可能是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">&quot;hot dog&quot; -&gt; 934<br>&quot;tabby cat&quot; -&gt; 281<br></code></pre></td></tr></table></figure>
+<p>你的目标数据集可能只有两类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">&quot;cat&quot; -&gt; 0<br>&quot;hot dog&quot; -&gt; 1<br></code></pre></td></tr></table></figure>
+<p>注意：源里的 <code>934</code> 和目标里的 <code>1</code> 都表示“热狗”，但数字完全不同。<br>所以<strong>不能看数字相等就认为是一类</strong>。</p>
+<p>ImageFolder 这类数据集通常是把子目录名排序后生成索引；自定义数据集通常自己写一个 <code>class_to_idx</code> 字典。这个字典必须和模型权重一起保存、一起发布，否则模型输出的第几列代表什么就乱了。</p>
+<hr>
+<h3 id="2-微调时“相同类别”怎么对应？"><a href="#2-微调时“相同类别”怎么对应？" class="headerlink" title="2. 微调时“相同类别”怎么对应？"></a>2. 微调时“相同类别”怎么对应？</h3><p>做法是建一张语义表：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>源索引</th>
+<th>源类别名</th>
+<th>目标索引</th>
+<th>目标类别名</th>
+<th>是否对应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>934</td>
+<td>hot dog</td>
+<td>1</td>
+<td>hot dog</td>
+<td>是</td>
+</tr>
+<tr>
+<td>281</td>
+<td>tabby cat</td>
+<td>0</td>
+<td>cat</td>
+<td>不一定，要人工判断</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对应规则不是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">源索引 934 == 目标索引 934<br></code></pre></td></tr></table></figure>
+<p>而是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">源索引 934 的类别名是 &quot;hot dog&quot;<br>目标索引 1 的类别名也是 &quot;hot dog&quot;<br>人工确认语义一致<br>=&gt; 可以把源输出层第 934 行权重复制到目标输出层第 1 行<br></code></pre></td></tr></table></figure>
+<p>书上热狗例子就是：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.split(weight.data, <span class="hljs-number">1</span>, dim=<span class="hljs-number">0</span>)[<span class="hljs-number">934</span>]<br></code></pre></td></tr></table></figure>
+<p>取出源模型输出层里“热狗”那一行权重，形状 <code>[1, 512]</code>，放到目标输出层“热狗”对应的那一行做初始化。</p>
+<p>但注意：<strong>只有类别名语义完全一致时才这么干。</strong><br>ImageNet 里是 <code>&quot;tabby cat&quot;</code>、<code>&quot;Egyptian cat&quot;</code> 这种细类，你的数据集里可能只有一个 <code>&quot;cat&quot;</code>。名字不一样，不能自动对上，必须人工建表。</p>
+<hr>
+<h3 id="3-为什么工程上主流反而不映射？"><a href="#3-为什么工程上主流反而不映射？" class="headerlink" title="3. 为什么工程上主流反而不映射？"></a>3. 为什么工程上主流反而不映射？</h3><p>因为微调时中间特征会变，源模型输出层那一行权重的“语义”不一定还对齐。通常直接重建输出层并随机初始化更稳：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">finetune_net.fc = nn.Linear(finetune_net.fc.in_features, <span class="hljs-number">2</span>)<br>nn.init.xavier_uniform_(finetune_net.fc.weight)<br></code></pre></td></tr></table></figure>
+<p>也就是目标有几类，就把最后输出层换成几维，然后正常微调。<br>只有目标数据极少、且类别语义完全一致时，复制那一行权重才可能有点帮助。</p>
+<h3 id="决策"><a href="#决策" class="headerlink" title="决策"></a>决策</h3><h4 id="1-名字完全一致，语义也确认一致"><a href="#1-名字完全一致，语义也确认一致" class="headerlink" title="1. 名字完全一致，语义也确认一致"></a>1. 名字完全一致，语义也确认一致</h4><p>比如源模型有 <code>&quot;hot dog&quot;</code>，目标数据集也有 <code>&quot;hot dog&quot;</code>，而且你确认就是同一个东西。</p>
+<p>这时可以：</p>
+<ul>
+<li>把源输出层“热狗”那一行 weight 复制到目标输出层“热狗”对应行；</li>
+<li>bias 是否复制要谨慎，bias 受类别先验影响，通常可以只复制 weight，或者都复制后继续微调。</li>
+</ul>
+<p>但注意：<strong>这只是初始化技巧，不是必须。</strong><br>工程上主流还是整层重建随机初始化：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">finetune_net.fc = nn.Linear(in_features, num_target_classes)<br>nn.init.xavier_uniform_(finetune_net.fc.weight)<br></code></pre></td></tr></table></figure>
+<p>因为微调时中间特征会变，源那一行权重的语义不一定还对齐。只有目标数据极少、类别语义完全一致时，复制才可能有点帮助。</p>
+<h4 id="2-名字不一致，但语义相同"><a href="#2-名字不一致，但语义相同" class="headerlink" title="2. 名字不一致，但语义相同"></a>2. 名字不一致，但语义相同</h4><p>比如源里叫 <code>&quot;hot dog&quot;</code>，目标里叫 <code>&quot;hotdog&quot;</code>，或者 <code>&quot;airplane&quot;</code> vs <code>&quot;aeroplane&quot;</code>。</p>
+<p>不能自动对上，要<strong>人工建语义表</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">源 &quot;hot dog&quot; -&gt; 目标 &quot;hotdog&quot;  确认同义，可复制<br>源 &quot;tabby cat&quot; -&gt; 目标 &quot;cat&quot;  不是一一对应，不能直接复制<br></code></pre></td></tr></table></figure>
+<p>确认同义后，才可以复制对应行。</p>
+<h4 id="3-名字不一致，语义也不确定"><a href="#3-名字不一致，语义也不确定" class="headerlink" title="3. 名字不一致，语义也不确定"></a>3. 名字不一致，语义也不确定</h4><p>比如源里是 <code>&quot;tabby cat&quot;</code>，目标里是 <code>&quot;cat&quot;</code>。</p>
+<p>这不一定是一回事。ImageNet 的 <code>&quot;tabby cat&quot;</code> 是细类，目标 <code>&quot;cat&quot;</code> 是粗类。<br>不能直接把 <code>&quot;tabby cat&quot;</code> 那一行复制给 <code>&quot;cat&quot;</code>，因为目标 <code>&quot;cat&quot;</code> 可能包含很多猫种。<br>这种通常<strong>不复制</strong>，目标行随机初始化。</p>
+<p>如果非要用源知识，也只能考虑把多个细类权重做平均/聚合来初始化粗类，但这属于额外技巧，默认不做，容易出错。</p>
+<h4 id="4-名字完全对不上"><a href="#4-名字完全对不上" class="headerlink" title="4. 名字完全对不上"></a>4. 名字完全对不上</h4><p>比如源有 <code>&quot;hot dog&quot;</code>，目标只有 <code>&quot;cat&quot;</code> 和 <code>&quot;dog&quot;</code>。</p>
+<p>没有对应关系，就<strong>不复制</strong>。目标输出层整层重建，随机初始化，然后微调。</p>
+<h4 id="5-目标类别比源少"><a href="#5-目标类别比源少" class="headerlink" title="5. 目标类别比源少"></a>5. 目标类别比源少</h4><p>通常直接换掉整个输出层：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">model.fc = nn.Linear(model.fc.in_features, num_target_classes)<br>nn.init.xavier_uniform_(model.fc.weight)<br></code></pre></td></tr></table></figure>
+<p>不要试图在旧输出层里“删几行”继续用，因为索引和语义都会乱。</p>
+<h4 id="6-目标类别比源多"><a href="#6-目标类别比源多" class="headerlink" title="6. 目标类别比源多"></a>6. 目标类别比源多</h4><p>也是整层换掉。能人工确认对应的少数行可以复制，其余行随机初始化；但工程上更常见是全部随机初始化再微调。</p>
+<hr>
+<h3 id="决策流程："><a href="#决策流程：" class="headerlink" title="决策流程："></a>决策流程：</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">目标类别名 == 源类别名？<br>  否 -&gt; 人工查语义表<br>        同义？ -&gt; 确认后可复制对应行<br>        不同/模糊 -&gt; 不复制，随机初始化<br>  是 -&gt; 再确认语义真一致？<br>        是 -&gt; 目标数据极少且域接近？可复制；否则也常随机初始化<br>        否 -&gt; 不复制<br></code></pre></td></tr></table></figure>
+<h2 id="所谓复制权重又是什么呢？"><a href="#所谓复制权重又是什么呢？" class="headerlink" title="所谓复制权重又是什么呢？"></a>所谓复制权重又是什么呢？</h2><p>复制<strong>输出层里对应某个类别的那一行参数</strong>。</p>
+<p>可以把模型最后一层想成一排“类别模板”：</p>
+<ul>
+<li>每个类别有一行权重向量，比如 512 个数字。</li>
+<li>输入一张图，模型先提取出 512 维特征。</li>
+<li>这个特征和“热狗”那一行做点积，就得到“热狗”的分数。</li>
+<li>所以“热狗那一行权重”可以理解成模型心里“热狗长什么样”的分类模板。</li>
+</ul>
+<p>复制权重就是：</p>
+<blockquote>
+<p>把源模型里“热狗”那一行 512 个数字，搬到目标模型“热狗”对应的那一行，作为初始值。</p>
+</blockquote>
+<hr>
+<h3 id="具体形状"><a href="#具体形状" class="headerlink" title="具体形状"></a>具体形状</h3><p>假设源模型是 ImageNet 1000 类，最后线性层：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight 形状：[1000, 512]<br></code></pre></td></tr></table></figure>
+<p>每一行对应一个类别：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">第 934 行 -&gt; &quot;hot dog&quot; 的分类模板<br></code></pre></td></tr></table></figure>
+<p>目标模型只有 2 类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight 形状：[2, 512]<br></code></pre></td></tr></table></figure>
+<p>目标类别字典：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">&quot;cat&quot; -&gt; 0<br>&quot;hot dog&quot; -&gt; 1<br></code></pre></td></tr></table></figure>
+<p>那么目标模型的第 1 行就是“热狗”的分类模板。</p>
+<p>复制就是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">目标 fc.weight[1, :] = 源 fc.weight[934, :]<br></code></pre></td></tr></table></figure>
+<p>也就是把源模型第 934 行的 512 个数字，覆盖到目标模型第 1 行。</p>
+<hr>
+<h3 id="PyTorch-代码"><a href="#PyTorch-代码" class="headerlink" title="PyTorch 代码"></a>PyTorch 代码</h3><p>先重建目标输出层：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br>target_model.fc = nn.Linear(<br>    source_model.fc.in_features,<br>    num_target_classes<br>)<br>nn.init.xavier_uniform_(target_model.fc.weight)<br>nn.init.zeros_(target_model.fc.bias)<br></code></pre></td></tr></table></figure>
+<p>然后人工确认语义表，比如：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">source_class_to_idx = &#123;<span class="hljs-string">&quot;hot dog&quot;</span>: <span class="hljs-number">934</span>, <span class="hljs-string">&quot;tabby cat&quot;</span>: <span class="hljs-number">281</span>, ...&#125;<br>target_class_to_idx = &#123;<span class="hljs-string">&quot;cat&quot;</span>: <span class="hljs-number">0</span>, <span class="hljs-string">&quot;hot dog&quot;</span>: <span class="hljs-number">1</span>&#125;<br></code></pre></td></tr></table></figure>
+<p>确认 <code>&quot;hot dog&quot;</code> 两边是同一个东西后，复制那一行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">src_idx = source_class_to_idx[<span class="hljs-string">&quot;hot dog&quot;</span>]   <span class="hljs-comment"># 934</span><br>tgt_idx = target_class_to_idx[<span class="hljs-string">&quot;hot dog&quot;</span>]   <span class="hljs-comment"># 1</span><br><br><span class="hljs-keyword">with</span> torch.no_grad():<br>    target_model.fc.weight[tgt_idx].copy_(<br>        source_model.fc.weight[src_idx].to(target_model.fc.weight.device)<br>    )<br></code></pre></td></tr></table></figure>
+<p>如果 bias 也要复制：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    target_model.fc.bias[tgt_idx].copy_(<br>        source_model.fc.bias[src_idx].to(target_model.fc.bias.device)<br>    )<br></code></pre></td></tr></table></figure>
+<p>注意这里：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">target_model.fc.weight[tgt_idx]<br></code></pre></td></tr></table></figure>
+<p>形状是 <code>[512]</code>，就是目标模型“热狗”那一行。<br><code>source_model.fc.weight[src_idx]</code> 也是 <code>[512]</code>。<br><code>copy_</code> 就是把后者数字写进前者。</p>
+<p>书上写：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.split(weight.data, <span class="hljs-number">1</span>, dim=<span class="hljs-number">0</span>)[<span class="hljs-number">934</span>]<br></code></pre></td></tr></table></figure>
+<p>取出来的形状是 <code>[1, 512]</code>，本质上还是第 934 行，只是多保留了一个维度。</p>
+<hr>
+<h3 id="直观类比"><a href="#直观类比" class="headerlink" title="直观类比"></a>直观类比</h3><p>把每个类别想成一张“打分模板”：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">源模型：<br>第 934 行 = 热狗模板<br><br>目标模型：<br>第 1 行 = 热狗模板<br></code></pre></td></tr></table></figure>
+<p>复制权重就是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">目标模型第 1 行 ← 源模型第 934 行<br></code></pre></td></tr></table></figure>
+<p>其他行，比如目标模型的 <code>&quot;cat&quot;</code> 第 0 行，如果没有对应源类别，就保持随机初始化。</p>
+<hr>
+<h3 id="关键点"><a href="#关键点" class="headerlink" title="关键点"></a>关键点</h3><ol>
+<li><strong>复制的是参数行，不是标签字符串。</strong></li>
+<li><strong>按语义对应，不按数字对应。</strong> 源 934 和目标 1 都是热狗，才复制。</li>
+<li><strong>复制只是初始化。</strong> 复制完还要继续训练，权重会继续变，不是冻结。</li>
+<li><strong>一般只复制 weight 行，bias 可选。</strong> bias 受类别先验影响，复制要谨慎。</li>
+<li><strong>名字一致也要人工确认语义一致。</strong> 不确定就不复制，直接随机初始化。</li>
+<li><strong>工程上主流是整层重建随机初始化。</strong> 复制权重只在目标数据极少、语义完全一致时可能有点帮助。</li>
+</ol>
+<p><strong>复制权重就是把源模型输出层中某个类别对应的那一行数字，搬到目标模型输出层中同一个语义类别对应的那一行，作为新模型这一类的初始分类模板。</strong></p>
+<h2 id="问题-27：微调就是-transfer-learning-吗"><a href="#问题-27：微调就是-transfer-learning-吗" class="headerlink" title="问题 27：微调就是 transfer learning 吗"></a>问题 27：微调就是 transfer learning 吗</h2><p>不是。微调是迁移学习的一种具体做法，迁移学习是更大的概念。“迁移学习将从源数据集中学到的知识迁移到目标数据集，微调是迁移学习的常见技巧”。</p>
+<p>transfer learning 里的 transfer 是“迁移”，transformer 是“变换器”，是模型架构。微调在 Transformer 时代最主流的形式恰恰是 LoRA、Adapter 这类参数高效微调。</p>
+<p>迁移学习按迁移的是什么可以分成：归纳式迁移，任务相同、数据域不同，比如 ImageNet 到医学影像；直推式迁移，任务不同但特征相关，比如用分类预训练的骨干去做检测与分割；以及无监督与自监督式的迁移。</p>
+<p>迁移学习的实现方式有：特征提取，冻结特征层只训新输出层；微调，解冻部分或全部层用小学习率继续训练；参数高效微调，只训少量新增参数，比如 Adapter、LoRA、Prompt tuning、BitFit；重建任务无关的层，比如把源的输出层换掉；以及蒸馏，用大模型或集成的软标签教小模型。</p>
+<p>选择取决于目标数据量与域相似度：数据极少用特征提取，数据中等微调部分层，数据充足全量微调，大模型用 LoRA 一类，域差很大就多保留少改动。</p>
+<h3 id="注意-6"><a href="#注意-6" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>写方案或和别人沟通时要说清是“迁移学习”还是“微调”，前者是总称，后者只指解冻继续训练那一种。</p>
+</li>
+<li><p>微调的学习率要比从头训练小一到两个数量级，输出层用更大学习率，套用从头训练的超参会直接破坏预训练权重。</p>
+</li>
+<li><p>特征提取与微调要在同一份数据上各跑一遍再选，差异常常比想象中小。</p>
+</li>
+</ul>
+<h2 id="问题-28：ImageNet-相对简单，能从哪些地方获取更好的可用于微调的模型"><a href="#问题-28：ImageNet-相对简单，能从哪些地方获取更好的可用于微调的模型" class="headerlink" title="问题 28：ImageNet 相对简单，能从哪些地方获取更好的可用于微调的模型"></a>问题 28：ImageNet 相对简单，能从哪些地方获取更好的可用于微调的模型</h2><blockquote>
+<p>其实 ImageNet 并不简单，最好找一个医学数据集</p>
+</blockquote>
+<ul>
+<li><p>更通用的大规模预训练模型：在 ImageNet-21K（21 万类）上预训练再迁到 1K 的 ViT、ConvNeXt、Swin、BEiT；用 LAION-400M、LAION-2B 图文对训练的 CLIP 系列，提供开放词表的视觉编码器；自监督路线的 DINOv2、MAE、BEiT，其中 DINOv2 不依赖标签，特征通用性比分类模型强；以及 SAM 这类分割一切的基础模型。</p>
+</li>
+<li><p>目标域内的预训练模型：医学影像方向有 MedSAM、BiomedCLIP、BiomedParse；遥感有 Prithvi、SatMAE；表格数据有 FT-Transformer、TabPFN；分子有 GeoMol 一类。域内模型往往比域外的自然图像模型更划算。</p>
+</li>
+<li><p>更强的架构与训练配方：ConvNeXt、Swin Transformer、EfficientNetV2、ViT、RegNet；需要部署时用蒸馏过的轻量模型，比如 MobileNet、MobileViT、RepVGG 这类训练多分支、推理可折叠的结构。</p>
+</li>
+<li><p>目标域内的自监督预训练：在没有标注的目标域图像上做掩码自监督或自蒸馏，往往比直接迁移自然图像更有效，尤其在医学、遥感这类标注昂贵的领域。</p>
+</li>
+<li><p>权重获取渠道：torchvision.models（带预训练权重）、timm（架构与权重最全）、Hugging Face Hub（大量社区微调权重）、OpenMMLab 的模型库（mmagic、mmdetection）、Kaggle 上公开的冠军方案权重。</p>
+</li>
+</ul>
+<h3 id="注意-7"><a href="#注意-7" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>许多权重带非商业许可，落地前要看清楚 LICENSE 与模型卡，尤其是从社区仓库拿的权重。</p>
+</li>
+<li><p>torchvision 里 pretrained=True 这个写法已经废弃，现代写法是 weights 参数指定具体权重版本，务必固定版本以保证可复现。</p>
+</li>
+<li><p>换更大的模型不一定更值，先把数据侧的问题解决掉，再考虑堆模型。</p>
+</li>
+</ul>
+<h2 id="问题-29：源数据集和目标数据集差异很大时微调效果会下降吗，比如-ImageNet-模型用到医疗影像分类"><a href="#问题-29：源数据集和目标数据集差异很大时微调效果会下降吗，比如-ImageNet-模型用到医疗影像分类" class="headerlink" title="问题 29：源数据集和目标数据集差异很大时微调效果会下降吗，比如 ImageNet 模型用到医疗影像分类"></a>问题 29：源数据集和目标数据集差异很大时微调效果会下降吗，比如 ImageNet 模型用到医疗影像分类</h2><blockquote>
+<p>最好类似</p>
+</blockquote>
+<p>会下降，相对从头训练的优势会缩小，有时甚至反超不过；泛化差距本身不一定会变大。</p>
+<p>机制上是协变量偏移。源特征与目标分布不匹配时，可迁移的部分只剩浅层的基元，中层的部件语义对不上，深层的源任务专属表示要重学，于是预训练给出的不再是“更好的起点”，而是“需要较大改动才能适配的旧解”；再加上预训练批归一化统计量来自自然图像，初期训练本身也不稳。</p>
+<p>先在目标域上实测同样超参下的从头训练与微调两条基线，用验证集比，不要预设结论；然后分层处理，浅层保留、中层与深层用更小学习率或直接重新初始化，批归一化统计量重估或重初始化批归一化层，这是最该先做的一步；接着用域内自监督预训练替代域外的自然图像初始化；再配合更小的学习率、更少的轮次与早停。</p>
+<p>还可以加一个中间基线做诊断：冻结骨干只训分类头，它给出的结果就是“源特征里到底有多少可迁移信息”的上界，如果这个基线也很差，说明该换预训练来源而不是加大微调力度。</p>
+<p>例子：今天通用的视觉基础模型（DINOv2、SAM、CLIP 系列）提供的特征比 ImageNet 分类模型通用得多，在跨域任务上通常更稳定，等于用“更好的源模型”部分补偿了域差。</p>
+<h3 id="注意-8"><a href="#注意-8" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>不要凭直觉判断微调一定更好，域差大时这个结论需要实验验证，两条基线都要跑。</p>
+</li>
+<li><p>批归一化统计不匹配是域差场景下最容易被忽略的坑，先重估再谈别的。</p>
+</li>
+<li><p>域差极大且标注足够时，从头训练或域内自监督预训练可能更划算，微调只是众多选项之一。</p>
+</li>
+</ul>
+<h2 id="问题-30：微调时源数据集中的样本是否必须包含目标数据集里的类别"><a href="#问题-30：微调时源数据集中的样本是否必须包含目标数据集里的类别" class="headerlink" title="问题 30：微调时源数据集中的样本是否必须包含目标数据集里的类别"></a>问题 30：微调时源数据集中的样本是否必须包含目标数据集里的类别</h2><p>不必须。</p>
+<p>源与目标的类别集合可以完全不同，这是微调最常见的用法。书里的热狗识别就是这样：源模型是 ImageNet 的一千个类别，而目标数据集只有两类，正类是一千四百张热狗图像加上尽可能多的其他食物作为负类，含两个类别的一千张图片用于训练，其余用于测试。源的一千个类别里与目标相关的可能只有一个。</p>
+<p>重要的不是类别是否重合，而是源模型学到的特征里有多少对目标可迁移。类别完全不同的任务照样能微调，比如用自然图像模型去做花卉细分类，微调过程中输出层与部分骨干都会被改造过来。</p>
+<p>类别重合什么时候有意义：当类别语义一致并且源域与目标域接近时，源输出层对应的那一行权重可以作为目标输出层的初始化，书的练习就是取出 ImageNet 里“热狗”那一行，索引是 934，形状 [1, 512]。但这只是锦上添花，主流做法仍然是重建输出层加充分微调。</p>
+<p>类别重合什么时候反而有害：源类别与目标类别同名但特征判别方式不同，比如源域的“猫”与目标域的“猫”在成像上差得很远，直接复用那一行权重等于引入一个先验偏置，通常不如随机初始化后靠数据学出来。</p>
+<p>然而把源模型当纯特征提取器时，冻结的特征是与源类别空间对齐的，所以目标类别必须能被这些特征线性区分。用冻结的 ImageNet 特征直接线性分类细菌株型或药物分子，效果会很差，这时候必须解冻微调，或者换用域内的预训练模型。</p>
+<h3 id="注意-9"><a href="#注意-9" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>类别是否重合决定的是“输出层要不要借权重”，不是“微调能不能做”。</p>
+</li>
+<li><p>借用源权重时只是初始化，训练时该行依然会被更新，别忘了它也在优化器的参数列表里。</p>
+</li>
+<li><p>冻结特征提取器有明确的适用边界：目标类别必须在源特征空间里近似线性可分，否则先解冻。</p>
+</li>
+</ul>
+<h2 id="问题-31：为什么微调中归一化保持一致很重要，是为了保留数据分布信息吗"><a href="#问题-31：为什么微调中归一化保持一致很重要，是为了保留数据分布信息吗" class="headerlink" title="问题 31：为什么微调中归一化保持一致很重要，是为了保留数据分布信息吗"></a>问题 31：为什么微调中归一化保持一致很重要，是为了保留数据分布信息吗</h2><blockquote>
+<p>对的</p>
+</blockquote>
+<p>输入归一化，也就是用 ImageNet 的均值与标准差做标准化；归一化层，也就是批归一化与层归一化。</p>
+<p>输入归一化必须一致，是因为预训练模型第一层卷积的滤波器是对应那个输入统计学出来的，等于把输入的偏置与尺度吸收进了权重里。均值方差一变，整幅图的对比度和偏置就整体偏移，第一层输出的基线全错，后面所有层要花很多步去补偿，微调的起点已经被破坏。书中 13.2.2 用的就是 torchvision.transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])，每个通道标准化成零均值单位方差。</p>
+<p>批归一化层的问题：预训练模型带着 ImageNet 的运行统计量，也就是训练时累积的均值与方差。目标数据分布不同时，训练阶段批归一化用当前小批量的统计量，推理阶段却用旧的运行统计量，于是训练与推理对不上，精度会莫名其妙地掉一截。标准做法是在微调前用目标数据重新估计这些统计量，或者直接重新初始化批归一化层让它重新学。小批量训练时批归一化不稳，可以考虑换成组归一化或同步批归一化。</p>
+<p>保持统计分布一致，让预训练参数仍然处在它被优化过的区域，避免把一个本来好的解推离原来的盆地，这也正是微调要用小学习率的原因之一。</p>
+<p>层归一化没有运行统计量，因此不存在批归一化那类问题，只需要保证输入归一化的方式一致，这也是现在基于 Transformer 的模型微调时更省事的地方。</p>
+<h3 id="注意-10"><a href="#注意-10" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>测试时的归一化必须与训练时逐通道完全一致，包括均值、标准差、通道顺序和位深。</p>
+</li>
+<li><p>训练时用的随机增广不要改变整体统计分布太多，否则归一化参数需要跟着重新估计。</p>
+</li>
+<li><p>换分辨率或换颜色空间会影响统计量，做了这类改动就要重新核对归一化参数。</p>
+</li>
+</ul>
+<h2 id="问题-32：normalize-里的那些参数（2-行-3-列）是从哪里来的"><a href="#问题-32：normalize-里的那些参数（2-行-3-列）是从哪里来的" class="headerlink" title="问题 32：normalize 里的那些参数（2 行 3 列）是从哪里来的"></a>问题 32：normalize 里的那些参数（2 行 3 列）是从哪里来的</h2><blockquote>
+<p>RGB</p>
+</blockquote>
+<p>那两行分别是均值与标准差，三列是红、绿、蓝三个通道，所以它本质上是一个长度为 3 的向量，只是打印成 2 行 3 列的表。</p>
+<p>来源是预训练模型当年训练时所用数据集的通道统计量。ImageNet 预训练模型的官方取值是均值 [0.485, 0.456, 0.406]、标准差 [0.229, 0.224, 0.225]，这是用 ImageNet 训练集逐通道统计出来的，torchvision 文档里也是这一组。CIFAR-10 常用的另一组是均值 [0.4914, 0.4822, 0.4465]、标准差 [0.2470, 0.2435, 0.2616]。</p>
+<p>通道顺序。PyTorch 约定的是 RGB，而 OpenCV 读图默认给的是 BGR，用 cv2 读图后必须先转成 RGB 再归一化，否则红蓝两通道互换，精度会明显掉一截，而且代码看起来完全正常。</p>
+<p>想用自己的数据统计也很简单，逐张累加通道的均值与平方均值再开方即可，注意统计空间要和 ToTensor 之后的取值范围一致，也就是 0 到 1：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">channel_stats</span>(<span class="hljs-params">paths, size=<span class="hljs-number">224</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;统计每个通道的均值与标准差，取值空间与 ToTensor 之后一致（0~1）。&quot;&quot;&quot;</span><br>    s = np.zeros(<span class="hljs-number">3</span>); s2 = np.zeros(<span class="hljs-number">3</span>); n = <span class="hljs-number">0</span><br>    <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> paths:<br>        img = Image.<span class="hljs-built_in">open</span>(p).convert(<span class="hljs-string">&quot;RGB&quot;</span>).resize((size, size))<br>        x = np.asarray(img, dtype=np.float64) / <span class="hljs-number">255.0</span><br>        flat = x.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">3</span>)<br>        s += flat.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">0</span>); s2 += (flat ** <span class="hljs-number">2</span>).<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">0</span>); n += flat.shape[<span class="hljs-number">0</span>]<br>    mean = s / n<br>    std = np.sqrt(s2 / n - mean ** <span class="hljs-number">2</span>)<br>    <span class="hljs-keyword">return</span> mean, std<br></code></pre></td></tr></table></figure>
+<p>另外要分清“标准化”与“只做缩放”：有些模型只做 ToTensor 把像素映射到 0 到 1，不做标准化；有些用均值和标准差都取 0.5，把 0 到 1 映射到负 1 到 1；用组归一化或实例归一化的模型则不需要均值与标准差。</p>
+<h3 id="注意-11"><a href="#注意-11" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>这些数值只在“与预训练模型配套”时才有意义，训练、验证、测试、部署四个环节必须完全一致。</p>
+</li>
+<li><p>用 OpenCV 读图时先转 RGB，这一步漏掉不会报错，但精度会莫名其妙低一截。</p>
+</li>
+<li><p>统计量要用训练集算，用验证集或测试集统计属于信息泄漏。</p>
+</li>
+</ul>
+<h2 id="问题-33：微调时需要把归一化参数换成自己数据集的均值和方差吗"><a href="#问题-33：微调时需要把归一化参数换成自己数据集的均值和方差吗" class="headerlink" title="问题 33：微调时需要把归一化参数换成自己数据集的均值和方差吗"></a>问题 33：微调时需要把归一化参数换成自己数据集的均值和方差吗</h2><p>一般不换。默认保持预训练模型的那一组，只有当目标域与源域差距大到第一层明显失配时，才考虑换，而且换了必须配套处理批归一化。</p>
+<p>为什么默认不换：预训练的第一层卷积权重是配着那组统计量学出来的，换掉输入归一化等于给整幅图改变了偏置与对比度，第一层输出的基线就偏了，后面所有层要花很多步去补偿，微调起点直接被破坏，而这种损伤通常大于它带来的收益。</p>
+<p>域差很大时更该做的是重估批归一化统计量，而不是换输入归一化。预训练模型带着源域的运行均值与方差，训练阶段用当前小批量的统计量、推理阶段用旧的运行统计量，于是训练与推理对不上。正确做法是用目标域数据把这些统计量重新估一遍，可以完全不用标注，只做前向传播就行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-meta">@torch.no_grad()</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">recalibrate_bn</span>(<span class="hljs-params">model, loader, device=<span class="hljs-string">&quot;cuda&quot;</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;用目标域数据重新估计 BN 的运行统计量，不更新任何可训练参数。&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> model.modules():<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, nn.BatchNorm2d):<br>            m.reset_running_stats()<br>            m.momentum = <span class="hljs-literal">None</span>          <span class="hljs-comment"># None 表示改用累积平均</span><br>    model.train()<br>    <span class="hljs-keyword">for</span> x, _ <span class="hljs-keyword">in</span> loader:<br>        model(x.to(device))<br>    model.<span class="hljs-built_in">eval</span>()<br></code></pre></td></tr></table></figure>
+<p>值得换成自己数据集的统计量：域差极大且你决定从头训练大半个网络，或者你在目标域上做了自监督预训练，这时输入归一化与批归一化应该整套自洽；或者目标域与源域在色彩、亮度上差异巨大，比如红外图像、显微切片，同时你也把批归一化层一起重初始化。</p>
+<p>折中：输入归一化保持预训练的那一组以保证第一层匹配，批归一化的统计量用目标域重估，两边各自取最优。</p>
+<h3 id="注意-12"><a href="#注意-12" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>换归一化参数属于改输入分布，同时会牵动批归一化的运行统计，两处必须一起考虑，不能只换一半。</p>
+</li>
+<li><p>批归一化重估要用目标域数据，且训练后要切回评估模式，否则推理时仍在用批统计量。</p>
+</li>
+<li><p>小批量训练时批归一化本身不稳，可以换组归一化或同步批归一化，这类替换在域差大的任务上常常比调归一化参数更有效。</p>
+</li>
+</ul>
+<h2 id="问题-34：auto-gluon-这类自动化框架会加入微调吗"><a href="#问题-34：auto-gluon-这类自动化框架会加入微调吗" class="headerlink" title="问题 34：auto-gluon 这类自动化框架会加入微调吗"></a>问题 34：auto-gluon 这类自动化框架会加入微调吗</h2><p>会。</p>
+<p>AutoGluon 现在的主要模块是 Tabular、Multimodal、Time Series，早期单独的 Text 模块已经下线并入 Multimodal。图像与文本任务在 Multimodal 里是以预训练骨干微调为主的方式做，0.6 版本的说明里还新增了目标检测、命名实体识别与多模态匹配。表格任务的深度学习模型带有预训练权重选项，开启后相当于用预训练权重在目标数据上继续训练；不过表格场景下 AutoGluon 的强项本来是自动模型选择、多层堆叠与超参搜索，不是视觉意义上的迁移学习。</p>
+<p>所以：这类框架的价值是“在固定数据上快速拿到一个强基线”，而不是替你做迁移设计。微调时它能帮上忙的是超参搜索与工程化调度，但源模型选哪一个、批归一化要不要重估、类别字典怎么发布、标签怎么对齐，这些仍然要自己决定。</p>
+<p>同类工具：纯超参搜索有 Optuna、Hyperopt、KerasTuner、NNI；分布式与实验管理有 Ray Tune、Weights and Biases Sweeps；表格自动建模有 AutoGluon、FLAML、H2O；云上的托管方案有 ModelArts、PAI、ModelScope。</p>
+<p>还要注意版本约束，AutoGluon 0.6 的说明里明确写了只能用同一版本的 AutoGluon 加载之前训练好的模型，跨版本加载是不支持的。</p>
+<h3 id="注意-13"><a href="#注意-13" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>自动化框架不会替你判断该用哪个源模型，源模型与数据的匹配才是迁移效果的主因。</p>
+</li>
+<li><p>用框架做基线时要把随机种子、依赖版本、预处理配置一并固化，否则复现不了。</p>
+</li>
+<li><p>特殊领域（医学、遥感、点云）上框架的默认管线往往不如自己接一个域内预训练模型加正规微调。</p>
+</li>
+</ul>
+<h2 id="问题-35：常用的-CV-预训练模型有哪些，现在流行的-Transformer-预训练模型有哪些"><a href="#问题-35：常用的-CV-预训练模型有哪些，现在流行的-Transformer-预训练模型有哪些" class="headerlink" title="问题 35：常用的 CV 预训练模型有哪些，现在流行的 Transformer 预训练模型有哪些"></a>问题 35：常用的 CV 预训练模型有哪些，现在流行的 Transformer 预训练模型有哪些</h2><p>卷积时代的骨干按时间线是 AlexNet、VGG、GoogLeNet 与 Inception 系列、ResNet、DenseNet、MobileNet 系列、EfficientNet 系列，以及 ResNeXt、SENet、RegNet 这些结构改进；到 2022 年的 ConvNeXt 虽然还是纯卷积，但设计范式完全照着 Transformer 走，被视为卷积与 Transformer 之间的一次交接。书中 13.2 与 13.14 的微调实验用的都是 torchvision 的 resnet18 预训练权重。</p>
+<p>Transformer 时代的骨干可以按路线分三类：</p>
+<ul>
+<li><p>纯监督分类预训练：ViT（2020）把图像切成块当序列，DeiT（2021）用强增广与蒸馏让纯 ViT 不再依赖海量数据。</p>
+</li>
+<li><p>自监督预训练：MAE 用掩码自编码，BEiT 用离散视觉词元的掩码预测，DINOv2 用自蒸馏在无标签数据上学到通用视觉特征，DINOv2 这一路的特征通用性明显强于分类模型，跨域任务上更稳。</p>
+</li>
+<li><p>图文与基础模型：CLIP 用图文对比学习，提供开放词表的视觉编码器；SAM 做分割一切；EVA 与 EVA-02 扩大数据与模型规模；Swin 与 SwinV2 用层次化窗口注意力，天然适合检测与分割；ConvNeXt、MobileViT、PlainNet 这类是卷积与 Transformer 的混合或轻量路线。</p>
+</li>
+</ul>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>路线</th>
+<th>代表模型</th>
+<th>适合的场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>卷积骨干</td>
+<td>ResNet、EfficientNet、ConvNeXt、MobileNetV4</td>
+<td>算力受限、部署要极致速度、目标检测分割的经典配置</td>
+</tr>
+<tr>
+<td>纯 Transformer 骨干</td>
+<td>ViT、DeiT、Swin、SwinV2、EVA-02</td>
+<td>大数据、大算力，需要层次化特征的任务</td>
+</tr>
+<tr>
+<td>自监督骨干</td>
+<td>MAE、BEiT、DINOv2</td>
+<td>数据中等或无标签数据多、需要通用特征</td>
+</tr>
+<tr>
+<td>图文与基础模型</td>
+<td>CLIP、SAM</td>
+<td>开放词表识别、少样本、分割或标注辅助</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>选型经验：数据量小用 DeiT、MAE、DINOv2 这类自监督或蒸馏模型，或者干脆用 ResNet 与 EfficientNet；需要通用特征去做检测、分割、开放词表任务时用 DINOv2、CLIP、SAM；算力充足追求上限时用 ViT 大型号、BEiT、EVA-02；边缘部署用 MobileNetV4、EfficientNet-Lite、RepVGG、MobileViT。</p>
+<p>权重获取渠道：torchvision.models（用 weights 参数指定具体版本）、timm（架构与权重最全，是事实上的标准库）、Hugging Face Hub、OpenMMLab 的模型库。</p>
+<h3 id="注意-14"><a href="#注意-14" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>预训练分辨率与部署分辨率不匹配会掉点，检测里常用更高分辨率版本或滑窗推理，224 预训练的骨干直接吃 512 图像并不会自动更好。</p>
+</li>
+<li><p>社区权重要看许可与模型卡，部分只允许非商业用途。</p>
+</li>
+<li><p>换骨干后要重新确认归一化参数与该权重的训练配方是否一致，不同架构的默认归一化可能不同。</p>
+</li>
+</ul>
+<h2 id="问题-36：80-类里只用-5-类再加-4-个新类，怎么快速重用这-5-类的分类器权重"><a href="#问题-36：80-类里只用-5-类再加-4-个新类，怎么快速重用这-5-类的分类器权重" class="headerlink" title="问题 36：80 类里只用 5 类再加 4 个新类，怎么快速重用这 5 类的分类器权重"></a>问题 36：80 类里只用 5 类再加 4 个新类，怎么快速重用这 5 类的分类器权重</h2><p>能迁移的只有输出头里那几行权重和对应的偏置，中间层是所有类别共享的，不属于某个类别，“只搬一部分中间层”，呃，这话应该是不对的。</p>
+<blockquote>
+<p>一般就是手动提取</p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">remap_head</span>(<span class="hljs-params">src_fc, src_rows, n_old, n_new</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;把源输出头的若干行搬到新输出头的前 n_old 行，其余行保持随机初始化。&quot;&quot;&quot;</span><br>    C = src_fc.in_features<br>    new_fc = nn.Linear(C, n_new)<br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        new_fc.weight[:n_old] = src_fc.weight.data[src_rows]     <span class="hljs-comment"># 源模型里这几类的权重行</span><br>        new_fc.bias[:n_old] = src_fc.bias.data[src_rows]<br>    <span class="hljs-keyword">return</span> new_fc<br><br><span class="hljs-comment"># src_rows 是这 5 个类别在源模型输出层里的行号，用类别名查表得到</span><br>new_fc = remap_head(pretrained.fc, src_rows=[<span class="hljs-number">281</span>, <span class="hljs-number">285</span>, <span class="hljs-number">287</span>, <span class="hljs-number">288</span>, <span class="hljs-number">293</span>], n_old=<span class="hljs-number">5</span>, n_new=<span class="hljs-number">9</span>)<br></code></pre></td></tr></table></figure>
+<p>行号不要硬编码：源模型的类别名表可以直接从权重对象里取，比如 torchvision 的预训练模型带 meta 里的 categories，写一个“目标类别名到源行号”的字典即可，名字相同或人工判定语义一致才配对。</p>
+<p>新建输出头后记得把新头的前 5 行拷进去、后 4 行保持随机初始化，并且这 5 行会在训练中被更新，它们从此就是目标类别而不是源类别。</p>
+<p>目标数据极少时复用能省一点收敛时间；数据稍多就建议整层重建随机初始化加充分微调，收益差别不大但流程更简单。</p>
+<p>如果这 80 类本来就是最终任务的完整类别集，那就直接训练 80 类，推理时只取需要的 5 类，完全不用换头；或者把源模型当固定特征提取器，取倒数第二层的 512 维特征再训一个新的 9 类小头，这在样本极少时最稳。</p>
+<h3 id="注意-15"><a href="#注意-15" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>只有输出层能按类别迁移，中间层是共享的，换了骨干就不能搬旧输出头，特征维度必须一致。</p>
+</li>
+<li><p>复用之后必须跑一次前向检查形状与数值是否正常，形状对但数值异常的情况出过错类别索引。</p>
+</li>
+<li><p>新增的 4 类随机初始化后通常需要更大的学习率，书中把输出层的学习率设成其余部分的十倍。</p>
+</li>
+</ul>
+<h3 id="这里以此做解释"><a href="#这里以此做解释" class="headerlink" title="这里以此做解释"></a>这里以此做解释</h3><h4 id="1-先看形状"><a href="#1-先看形状" class="headerlink" title="1. 先看形状"></a>1. 先看形状</h4><p>源模型输出层：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight: [80, 512]<br>fc.bias:   [80]<br></code></pre></td></tr></table></figure>
+<p>目标模型输出层：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight: [9, 512]<br>fc.bias:   [9]<br></code></pre></td></tr></table></figure>
+<p>“复制权重”就是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">目标 fc.weight[目标类索引] = 源 fc.weight[源类索引]<br></code></pre></td></tr></table></figure>
+<p>一行 512 个数字搬过去。</p>
+<hr>
+<h2 id="2-举个例子"><a href="#2-举个例子" class="headerlink" title="2. 举个例子"></a>2. 举个例子</h2><p>假设源模型 80 类里有：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">source_class_to_idx = &#123;<br>    <span class="hljs-string">&quot;person&quot;</span>: <span class="hljs-number">0</span>,<br>    <span class="hljs-string">&quot;bicycle&quot;</span>: <span class="hljs-number">1</span>,<br>    <span class="hljs-string">&quot;car&quot;</span>: <span class="hljs-number">2</span>,<br>    <span class="hljs-string">&quot;cat&quot;</span>: <span class="hljs-number">15</span>,<br>    <span class="hljs-string">&quot;dog&quot;</span>: <span class="hljs-number">16</span>,<br>    <span class="hljs-comment"># ... 其他 75 类</span><br>&#125;<br></code></pre></td></tr></table></figure>
+<p>目标 9 类，你人工确认要重用的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">person, bicycle, car, cat, dog<br></code></pre></td></tr></table></figure>
+<p>新增 4 类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">drone, helmet, traffic_cone, fire_hydrant<br></code></pre></td></tr></table></figure>
+<p>目标类别字典可以这样定，顺序任意，但全项目要一致：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">target_classes = [<br>    <span class="hljs-string">&quot;person&quot;</span>,        <span class="hljs-comment"># 0 旧类</span><br>    <span class="hljs-string">&quot;bicycle&quot;</span>,       <span class="hljs-comment"># 1 旧类</span><br>    <span class="hljs-string">&quot;car&quot;</span>,           <span class="hljs-comment"># 2 旧类</span><br>    <span class="hljs-string">&quot;cat&quot;</span>,           <span class="hljs-comment"># 3 旧类</span><br>    <span class="hljs-string">&quot;dog&quot;</span>,           <span class="hljs-comment"># 4 旧类</span><br>    <span class="hljs-string">&quot;drone&quot;</span>,         <span class="hljs-comment"># 5 新类</span><br>    <span class="hljs-string">&quot;helmet&quot;</span>,        <span class="hljs-comment"># 6 新类</span><br>    <span class="hljs-string">&quot;traffic_cone&quot;</span>,  <span class="hljs-comment"># 7 新类</span><br>    <span class="hljs-string">&quot;fire_hydrant&quot;</span>,  <span class="hljs-comment"># 8 新类</span><br>]<br><br>target_class_to_idx = &#123;name: i <span class="hljs-keyword">for</span> i, name <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(target_classes)&#125;<br></code></pre></td></tr></table></figure>
+<p>人工确认语义表：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">reuse_pairs = [<br>    (<span class="hljs-string">&quot;person&quot;</span>,  <span class="hljs-string">&quot;person&quot;</span>),<br>    (<span class="hljs-string">&quot;bicycle&quot;</span>, <span class="hljs-string">&quot;bicycle&quot;</span>),<br>    (<span class="hljs-string">&quot;car&quot;</span>,     <span class="hljs-string">&quot;car&quot;</span>),<br>    (<span class="hljs-string">&quot;cat&quot;</span>,     <span class="hljs-string">&quot;cat&quot;</span>),<br>    (<span class="hljs-string">&quot;dog&quot;</span>,     <span class="hljs-string">&quot;dog&quot;</span>),<br>]<br></code></pre></td></tr></table></figure>
+<p>左边是源类别名，右边是目标类别名。名字一样也要人工确认，尤其 <code>cat</code> 这种粗类，源模型如果是细类就不一定对得上。</p>
+<hr>
+<h2 id="3-重建目标输出层"><a href="#3-重建目标输出层" class="headerlink" title="3. 重建目标输出层"></a>3. 重建目标输出层</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br>num_target_classes = <span class="hljs-built_in">len</span>(target_classes)  <span class="hljs-comment"># 9</span><br><br><span class="hljs-comment"># 假设源模型最后一层叫 fc</span><br>in_features = source_model.fc.in_features  <span class="hljs-comment"># 512</span><br><br><span class="hljs-comment"># 整层换掉</span><br>target_model.fc = nn.Linear(in_features, num_target_classes)<br><br><span class="hljs-comment"># 先全部随机初始化</span><br>nn.init.xavier_uniform_(target_model.fc.weight)<br>nn.init.zeros_(target_model.fc.bias)<br></code></pre></td></tr></table></figure>
+<p>此时 9 行全是随机的。</p>
+<hr>
+<h2 id="4-把-5-个旧类的行复制过去"><a href="#4-把-5-个旧类的行复制过去" class="headerlink" title="4. 把 5 个旧类的行复制过去"></a>4. 把 5 个旧类的行复制过去</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    <span class="hljs-keyword">for</span> src_name, tgt_name <span class="hljs-keyword">in</span> reuse_pairs:<br>        src_idx = source_class_to_idx[src_name]<br>        tgt_idx = target_class_to_idx[tgt_name]<br><br>        <span class="hljs-comment"># 复制 weight 行：形状 [512] -&gt; [512]</span><br>        target_model.fc.weight[tgt_idx].copy_(<br>            source_model.fc.weight[src_idx].to(target_model.fc.weight.device)<br>        )<br><br>        <span class="hljs-comment"># bias 可选。类别先验可能变，谨慎复制</span><br>        <span class="hljs-comment"># target_model.fc.bias[tgt_idx].copy_(</span><br>        <span class="hljs-comment">#     source_model.fc.bias[src_idx].to(target_model.fc.bias.device)</span><br>        <span class="hljs-comment"># )</span><br></code></pre></td></tr></table></figure>
+<p>执行后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">目标第 0 行 person       ← 源第 0 行 person<br>目标第 1 行 bicycle      ← 源第 1 行 bicycle<br>目标第 2 行 car          ← 源第 2 行 car<br>目标第 3 行 cat          ← 源第 15 行 cat<br>目标第 4 行 dog          ← 源第 16 行 dog<br>目标第 5 行 drone        = 随机初始化<br>目标第 6 行 helmet       = 随机初始化<br>目标第 7 行 traffic_cone = 随机初始化<br>目标第 8 行 fire_hydrant = 随机初始化<br></code></pre></td></tr></table></figure>
+<p>注意：<strong>不是按数字 0~4 抄</strong>，而是按名字查表。<br>比如源里 <code>cat</code> 是 15，目标里 <code>cat</code> 是 3，就复制 <code>源[15] -&gt; 目标[3]</code>。</p>
+<hr>
+<h2 id="5-如果目标顺序混排也一样"><a href="#5-如果目标顺序混排也一样" class="headerlink" title="5. 如果目标顺序混排也一样"></a>5. 如果目标顺序混排也一样</h2><p>比如目标顺序是：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">target_classes = [<br>    <span class="hljs-string">&quot;drone&quot;</span>,        <span class="hljs-comment"># 0 新</span><br>    <span class="hljs-string">&quot;person&quot;</span>,       <span class="hljs-comment"># 1 旧</span><br>    <span class="hljs-string">&quot;helmet&quot;</span>,       <span class="hljs-comment"># 2 新</span><br>    <span class="hljs-string">&quot;cat&quot;</span>,          <span class="hljs-comment"># 3 旧</span><br>    <span class="hljs-string">&quot;traffic_cone&quot;</span>, <span class="hljs-comment"># 4 新</span><br>    <span class="hljs-string">&quot;dog&quot;</span>,          <span class="hljs-comment"># 5 旧</span><br>    <span class="hljs-string">&quot;car&quot;</span>,          <span class="hljs-comment"># 6 旧</span><br>    <span class="hljs-string">&quot;fire_hydrant&quot;</span>, <span class="hljs-comment"># 7 新</span><br>    <span class="hljs-string">&quot;bicycle&quot;</span>,      <span class="hljs-comment"># 8 旧</span><br>]<br></code></pre></td></tr></table></figure>
+<p>代码不用改，还是按名字查：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">src_idx = source_class_to_idx[src_name]<br>tgt_idx = target_class_to_idx[tgt_name]<br>target_model.fc.weight[tgt_idx].copy_(source_model.fc.weight[src_idx])<br></code></pre></td></tr></table></figure>
+<p>这样旧类会落到正确位置，新类保持随机。</p>
+<hr>
+<h2 id="6-直观理解"><a href="#6-直观理解" class="headerlink" title="6. 直观理解"></a>6. 直观理解</h2><p>把输出层想成 9 个“打分模板”：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">源模型：<br>第 0 行   = person 模板<br>第 1 行   = bicycle 模板<br>第 2 行   = car 模板<br>第 15 行  = cat 模板<br>第 16 行  = dog 模板<br>...<br></code></pre></td></tr></table></figure>
+<p>目标模型重建 9 行后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">第 0 行 = 随机<br>第 1 行 = 随机<br>...<br></code></pre></td></tr></table></figure>
+<p>复制后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">person 那一行  = 源 person 模板<br>bicycle 那一行 = 源 bicycle 模板<br>car 那一行     = 源 car 模板<br>cat 那一行     = 源 cat 模板<br>dog 那一行     = 源 dog 模板<br>drone 那一行   = 随机<br>helmet 那一行  = 随机<br>...<br></code></pre></td></tr></table></figure>
+<p>复制完<strong>不是冻结</strong>，后面还要继续训练，权重会继续变。</p>
+<hr>
+<h2 id="7-工程上要注意"><a href="#7-工程上要注意" class="headerlink" title="7. 工程上要注意"></a>7. 工程上要注意</h2><ol>
+<li><p><strong>先人工确认语义</strong>：源 <code>cat</code> 是粗类还是细类？目标 <code>cat</code> 是不是同一个意思？不确定就不复制。</p>
+</li>
+<li><p><strong>只复制 weight 行通常更稳</strong>，bias 受类别先验影响，可选。</p>
+</li>
+<li><p><strong>新类 4 行必须随机初始化</strong>，不能拿旧类行凑。</p>
+</li>
+<li><p><strong>复制只是初始化技巧</strong>。目标数据极少时有用；数据够多时，直接 9 类全随机初始化再微调也很常见。</p>
+</li>
+<li><p><strong>类别字典要跟模型一起保存</strong>，否则推理时第几列代表什么会乱。</p>
+</li>
+<li><p>如果源模型最后一层不叫 <code>fc</code>，换成实际名字，比如 <code>classifier</code>、<code>head</code>。</p>
+</li>
+</ol>
+<hr>
+<p>一句话总结：</p>
+<blockquote>
+<p>80 类里重用 5 类，就是新建 9 类输出层，全部随机初始化，然后按“类别名语义表”把源输出层那 5 个类对应的 weight 行 <code>copy_</code> 到目标输出层对应行，剩下 4 个新类保持随机，再整体微调。</p>
+</blockquote>
+<h2 id="问题-37：训练集精度一开始很高，然后急剧下降，最后稳定"><a href="#问题-37：训练集精度一开始很高，然后急剧下降，最后稳定" class="headerlink" title="问题 37：训练集精度一开始很高，然后急剧下降，最后稳定"></a>问题 37：训练集精度一开始很高，然后急剧下降，最后稳定</h2><p>如果急剧下降发生在前几百步，几乎可以确定是学习率太大或者缺少预热：初期梯度大，参数被推离初始化点，指标先冲高再崩塌，优化器再慢慢把它拉回来。学习率降一个数量级，或者加前几百到两千步的线性预热，再看是否消失。同时打印前 50 个 batch 的损失与梯度范数，初期出现尖峰就是学习率的问题。</p>
+<p>如果下降发生在第二三个 epoch，而且训练损失也是先降后升，那多半是过拟合或者标签噪声：初期快速记住了容易的样本，之后在难样本和错标样本上被纠正，精度回落。这时的表现是训练精度整体在上升趋势里出现一个小回落，随后稳定。这种下降本身不是坏事，它说明模型从背简单样本转向学难样本。</p>
+<p>还有两类常见干扰会让精度看起来反常。一是统计口径：很多框架打印的训练精度是在增广后的图像上算的，或者是包含初始值的累积平均，前几轮的数字会偏得离谱，看起来像先高后低的假象。把增广关掉、把累积平均改成逐批平均，再看曲线是否正常。二是批归一化统计量在最初几个 batch 里抖动很大，预测会跳变，批量大一些或把动量调大能缓解。</p>
+<p>排查顺序：打印前 50 个 batch 的损失与梯度范数看有没有初期尖峰；降低学习率并加预热重跑一次；关掉增广、把累积平均改成逐批平均再看曲线；仍不正常就查标签噪声，抽 200 张人工核对。</p>
+<p>缓解手段：线性预热加余弦衰减、梯度裁剪、AdamW、后期用权重滑动平均把曲线稳住。</p>
+<h3 id="注意-16"><a href="#注意-16" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>训练精度下降不等于训练出错，先看验证精度是否仍在上升，两条曲线要一起看。</p>
+</li>
+<li><p>权重初始化与学习率不匹配时残差网络初期最容易抖，初始化尺度大就配小学习率。</p>
+</li>
+<li><p>打印指标时把增广开关和统计方式固定下来，否则每次运行的曲线都不可比。</p>
+</li>
+</ul>
+<h2 id="问题-38：微调是直接拿别人在-ImageNet-上训好的参数，还是自己先在-ImageNet-上跑一遍"><a href="#问题-38：微调是直接拿别人在-ImageNet-上训好的参数，还是自己先在-ImageNet-上跑一遍" class="headerlink" title="问题 38：微调是直接拿别人在 ImageNet 上训好的参数，还是自己先在 ImageNet 上跑一遍"></a>问题 38：微调是直接拿别人在 ImageNet 上训好的参数，还是自己先在 ImageNet 上跑一遍</h2><p>直接拿现成的预训练权重</p>
+<p>成本差着几个数量级：ImageNet 规模的完整训练是几百个显卡天的量级，下载权重是秒级。更关键的是复现不出来完全一致的模型，算子实现、库版本、数据增强、数据顺序、分布式切分都会带来差异，最后的精度与论文或日志对不上，排查成本极高。</p>
+<p>还有一层是数据协议：ImageNet 当年有访问与使用限制，社区公开的权重都是各自在公开数据上训练后按各自许可发布的，所以用现成权重本来也是主流做法。</p>
+<p>权重从哪里取：torchvision 里用 weights 参数指定具体版本，比如 torchvision.models.resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)，写 pretrained=True 已经废弃；timm 是事实上的标准库，几百种架构与对应权重都有；Hugging Face Hub 上是 transformers 模型与大量社区微调权重；OpenMMLab 的 mmdetection 与 mmagic 提供骨干与整套检测分割模型。</p>
+<p>拿到权重之后：确认输出头的类别数与类别顺序对应关系，确认归一化参数与该权重的训练配方一致，确认许可允许你的用途。</p>
+<p>需要自己先跑一遍源任务的情况只有少数：你改了损失函数或架构想做消融、你想复现论文的基线配方、或者你要在自己的数据上做领域内预训练（那就不是 ImageNet 了，而是源任务自建）。这时才是先在源数据上训出源模型，再拿它去微调目标任务的顺序微调。</p>
+<h3 id="注意-17"><a href="#注意-17" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>预训练权重的版本要固定，不同版本权重的精度可能差 0.5 个点，实验记录里写清楚。</p>
+</li>
+<li><p>换框架加载同一份权重时注意键名映射与归一化差异，转换脚本不是无损的。</p>
+</li>
+<li><p>用别人权重做微调，方案文档里要写清权重来源、版本与许可，方便复现与合规。</p>
+</li>
+</ul>
+<h2 id="问题-39：计算损失用的是-label-对应的标号，微调这块怎么操作"><a href="#问题-39：计算损失用的是-label-对应的标号，微调这块怎么操作" class="headerlink" title="问题 39：计算损失用的是 label 对应的标号，微调这块怎么操作"></a>问题 39：计算损失用的是 label 对应的标号，微调这块怎么操作</h2><p>损失函数本身和微调没有任何关系，微调改变的是“进损失之前那部分参数从哪来”。损失永远只用目标任务的标签。</p>
+<p>第一，输出头的维度换成目标类别数，输出的第 k 列就对应目标类别 k，所以标签用目标数据集的整数索引，损失直接用交叉熵，一行都不用改。第二，源任务的标签不参与训练，除非做多任务微调，那时才另加一个源任务分支。第三，标签是字符串时，流程是类别名映射成整数索引，映射表必须和训练时完全一致，评估与部署时也用它。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">import</span> torchvision<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_model</span>(<span class="hljs-params">num_classes, pretrained=<span class="hljs-literal">True</span></span>):<br>    weights = torchvision.models.ResNet18_Weights.IMAGENET1K_V1 <span class="hljs-keyword">if</span> pretrained <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span><br>    net = torchvision.models.resnet18(weights=weights)<br>    net.fc = nn.Linear(net.fc.in_features, num_classes)   <span class="hljs-comment"># 换头，维度对齐目标类别数</span><br>    nn.init.xavier_uniform_(net.fc.weight)<br>    <span class="hljs-keyword">return</span> net<br><br>net = build_model(num_classes=<span class="hljs-number">9</span>)<br>loss = nn.CrossEntropyLoss()          <span class="hljs-comment"># 标签是 0..K-1 的整数索引</span><br>y = torch.tensor([<span class="hljs-number">0</span>, <span class="hljs-number">3</span>, <span class="hljs-number">5</span>])           <span class="hljs-comment"># 目标数据集的类别索引</span><br>l = loss(net(x), y)<br></code></pre></td></tr></table></figure>
+<p>同一份代码既能从零训练也能微调，差别只在于实例化时给不给预训练权重，以及输出头怎么初始化。</p>
+<p>两个扩展情形。一是多任务微调，损失是各任务的加权和，比如 <script type="math/tex">L = L_{\text{目标}} + \alpha L_{\text{源}}</script>，源分支用同一个骨干加一个源任务头，源标签用源数据集的索引，权重 <script type="math/tex">\alpha</script> 一般取 0.1 到 0.5。二是损失层面的技巧与微调完全兼容，标签平滑与类别权重都是在同一个交叉熵里设置的，比如 nn.CrossEntropyLoss(label_smoothing=0.1, weight=class_weights)。</p>
+<p>微调时不需要把标签换成 ImageNet 的类别编号，标签空间完全属于目标任务。源的标签只在多任务微调和把源模型当固定特征提取器并附加源任务监督这两种情况下才会出现。</p>
+<h3 id="注意-18"><a href="#注意-18" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>类别索引到类别名的映射表要跟模型权重一起发布，训练、推理、部署三处共用同一份。</p>
+</li>
+<li><p>换头之后第一件事是打印输出的形状，确认 logits 的最后一维等于目标类别数，标签索引越界会直接报错但容易看漏。</p>
+</li>
+<li><p>交叉熵默认吃的是整数索引而不是 one-hot，如果误传成 one-hot 会得到错误结果又不报错。</p>
+</li>
+</ul>
+<h2 id="问题-40：微调在学习率上有什么有用的技巧"><a href="#问题-40：微调在学习率上有什么有用的技巧" class="headerlink" title="问题 40：微调在学习率上有什么有用的技巧"></a>问题 40：微调在学习率上有什么有用的技巧</h2><blockquote>
+<p>微调对学习率不敏感，选个小一点的即可</p>
+</blockquote>
+<p>第一条是分层学习率：越靠近输出层学习率越大。书中就是显式地把输出层设为其余部分的十倍，实现方式是给优化器传两个参数组。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 输出层用十倍学习率，其余层用小学习率</span><br>params_1x = [p <span class="hljs-keyword">for</span> name, p <span class="hljs-keyword">in</span> net.named_parameters() <span class="hljs-keyword">if</span> name <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> [<span class="hljs-string">&quot;fc.weight&quot;</span>, <span class="hljs-string">&quot;fc.bias&quot;</span>]]<br>trainer = torch.optim.SGD([&#123;<span class="hljs-string">&quot;params&quot;</span>: params_1x&#125;,<br>                            &#123;<span class="hljs-string">&quot;params&quot;</span>: net.fc.parameters(), <span class="hljs-string">&quot;lr&quot;</span>: learning_rate * <span class="hljs-number">10</span>&#125;],<br>                           lr=learning_rate, weight_decay=<span class="hljs-number">0.001</span>)<br></code></pre></td></tr></table></figure>
+<p>第二条是预热，这是最容易被低估的技巧：前几百到两千步把学习率线性升到目标值。微调的权重本来就在一个好的盆地里，初期太猛的学习率会把它冲出去，预热就是让优化器先小步试探再放开。</p>
+<p>第三条是衰减：微调通常用余弦衰减把学习率压到接近零，末段参数更干净，终值往往优于被早停截断的版本。</p>
+<p>常用量级给个参考。全量微调卷积网络用 AdamW 时，主干学习率 1e-5 到 1e-4，新头 1e-3 到 1e-2；用 SGD 时对应 1e-3 到 1e-2 量级并必须配预热与衰减。微调 Transformer 类大模型常用 1e-5 到 2e-5；用 LoRA、Adapter 这类参数高效微调时因为只训小部分参数，可以放大到 1e-4 量级。</p>
+<p>参考：判别式学习率按层指数衰减，越浅越小；数据少时把批归一化冻结或给它极小学习率，避免少量数据把运行统计量带偏；微调轮次通常只需几轮，数据越少轮次越少；权重衰减单独设置为 1e-4 到 1e-2，不要和梯度裁剪混用；梯度范数裁到 1.0 能防止个别坏 batch 破坏预训练权重。</p>
+<p>一是渐进解冻：先只训新头拿到一个基线，再逐层放开，每放开一层用更小的学习率，能看出哪一层开始过拟合。二是学习率范围测试：让学习率从小到大扫一遍，取损失下降最快处再乘 0.1 到 0.3 作为稳定工作值。</p>
+<h3 id="注意-19"><a href="#注意-19" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>最常见的错误是把从头训练的学习率直接搬到微调上，几个数量级的差距足以毁掉预训练权重。</p>
+</li>
+<li><p>所有层用同一个学习率会让浅层冲得太快、头部又学不动。</p>
+</li>
+<li><p>微调轮次少，学习率调度要跟着短，用长周期的余弦曲线配短训练会让大部分时间待在低学习率区间。</p>
+</li>
+</ul>
+<h2 id="问题-41：冻结源模型的层，与目标模型里可训练的层之间有相互影响吗"><a href="#问题-41：冻结源模型的层，与目标模型里可训练的层之间有相互影响吗" class="headerlink" title="问题 41：冻结源模型的层，与目标模型里可训练的层之间有相互影响吗"></a>问题 41：冻结源模型的层，与目标模型里可训练的层之间有相互影响吗</h2><p>有。冻结只是指参数不更新，特征可能会变。</p>
+<p>梯度只会传到可训练参数，但可训练层的参数在更新，它后面的特征就在变；位于它前面的冻结层虽然参数不动，接收到的输入变了，输出也跟着变。如果可训练层在冻结层之前，冻结层输出随训练漂移；如果在之后，冻结层给下游提供一个基本固定但并不完全固定的特征空间。</p>
+<p>把参数设成 requires_grad = False 并不会停止批归一化的运行统计量更新。批归一化在训练模式下照样用当前小批量的统计量更新滑动均值与方差，等于这个层还在变化。要真正冻住批归一化，得让它保持评估模式：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">freeze_bn</span>(<span class="hljs-params">model</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;让所有 BN 层保持 eval：既不更新 affine 参数，也不更新运行统计量。&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> model.modules():<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, nn.modules.batchnorm._BatchNorm):<br>            m.<span class="hljs-built_in">eval</span>()<br></code></pre></td></tr></table></figure>
+<p>注意训练循环里 model.train() 会把所有子模块重新设成训练模式，所以每次进入训练循环后都要再调用一次 freeze_bn(model)，否则白冻。</p>
+<p>一是特征空间的适配：冻结层给定了一个特征空间，可训练层要在这个空间里找最优分割，如果头部学得太快太极端，会把有用的特征维度浪费掉，表现为训练精度很高而验证精度上不去。二是解冻层与冻结层的学习率落差：解冻层用大学习率、冻结层不变，两边的尺度不匹配时头部会追不上浅层的变化。三是多分支训练时的梯度冲突：如果多个任务分支共用同一层且该层可训练，各分支梯度方向可能相反互相拉扯，这是真正的“层间相互影响”，单任务微调里不存在。</p>
+<p>对接位置上要检查的是形状与尺度：通道数、特征维度、输入分辨率、归一化方式、感受野尺度是否与源的训练条件一致。</p>
+<p>分阶段解冻加分层学习率：先只训新头拿到基线，再解冻最后几个层，每放开一层用更小的学习率，每阶段用验证集重新评估，而不是一次全放开。</p>
+<h3 id="注意-20"><a href="#注意-20" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>requires_grad=False 不等于完全冻结，批归一化与 dropout 的行为要单独处理。</p>
+</li>
+<li><p>冻结的层最好接收与预训练时统计分布一致的输入，图像侧改动（分辨率、色彩、归一化）会影响它的输出质量。</p>
+</li>
+<li><p>逐层解冻时每阶段都要重新选检查点，用训练精度判断解冻时机容易选错。</p>
+</li>
+</ul>
+<h2 id="问题-42：光学图像上训练好的模型能否迁移到雷达图像分类"><a href="#问题-42：光学图像上训练好的模型能否迁移到雷达图像分类" class="headerlink" title="问题 42：光学图像上训练好的模型能否迁移到雷达图像分类"></a>问题 42：光学图像上训练好的模型能否迁移到雷达图像分类</h2><p>可以试，但收益应该明显小于同域迁移，</p>
+<p>共同点是浅层基元，边缘、形状、轮廓、部件仍然存在，雷达图像里的车辆、飞机外形与光学类似，所以浅层特征是可以迁移的。差异在成像机制：雷达是回波强度与散射特性，噪声结构是斑点噪声，图像模糊、分辨率低、没有颜色与纹理这两个通道，还带着视角与多普勒效应；而光学模型对颜色、亮度、纹理极其敏感。</p>
+<p>结果：带着“期待颜色与纹理”的先验去看一张没有颜色纹理的雷达图，中间层的大量特征直接失效，批归一化统计也严重失配，而低分辨率与斑点噪声对光学模型来说完全是陌生输入。浅层能救一部分，越往深损失越大。</p>
+<ul>
+<li><p>用目标模态的现成预训练模型，这是最优解。遥感方向有 Prithvi、SatMAE 这类自监督视觉模型，医学方向有面向放射影像的模型；雷达与遥感高光谱领域也有专门的自监督预训练成果。先去找有没有同模态权重。</p>
+</li>
+<li><p>在大量无标注的目标图像上做自监督预训练，这是没有现成权重时的最佳做法，用掩码自编码或自蒸馏学目标模态的统计，再微调。</p>
+</li>
+<li><p>输入适配，把雷达数据组织成三通道伪彩色输入，比如幅度、相位、多普勒各占一个通道，这样能完整复用原骨干的结构，只是第一层要按新的通道数重建：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">adapt_first_conv</span>(<span class="hljs-params">net, in_channels=<span class="hljs-number">3</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;把第一层卷积改成新的输入通道数，并用 kaiming 重新初始化。&quot;&quot;&quot;</span><br>    old = net.conv1<br>    new = nn.Conv2d(in_channels, old.out_channels, kernel_size=old.kernel_size,<br>                    stride=old.stride, padding=old.padding, bias=<span class="hljs-literal">False</span>)<br>    nn.init.kaiming_normal_(new.weight, mode=<span class="hljs-string">&quot;fan_out&quot;</span>, nonlinearity=<span class="hljs-string">&quot;relu&quot;</span>)<br>    net.conv1 = new<br>    <span class="hljs-keyword">return</span> net<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>电磁仿真生成合成雷达数据并做域随机化，覆盖真实雷达的噪声与杂波分布，用合成预训练加少量真实数据微调。</p>
+</li>
+<li><p>针对雷达的增广：幅度缩放、相位扰动、多普勒平移、频谱遮挡。</p>
+</li>
+</ul>
+<p>有同模态权重就用它；没有就目标模态自监督预训练再微调；只有光学模型时，把它当作“是否更快的收敛起点”来试，并且一定要与随机初始化的基线做对照，同时缩小可训练范围、重建第一层与批归一化。数据极少时可以做个特征可视化，比较随机初始化与光学预训练骨干在目标数据上的特征可分性，看迁移到底有没有带来信息。</p>
+<p>目标在像素上通常很小，需要多尺度与更高输入分辨率；标注常以目标中心点给出，与框标注的检测任务不通用；多通道原始数据要在数据管线里对齐好通道顺序与量纲。</p>
+<h3 id="注意-21"><a href="#注意-21" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>跨模态迁移不要预设有效，先跑随机初始化的基线做对照，收益不显著就不要引入额外复杂度。</p>
+</li>
+<li><p>输入改成伪彩色三通道只是让结构可复用，第一层权重仍要重建，不能直接沿用光学权重。</p>
+</li>
+<li><p>换模态后批归一化统计一定要重估或重初始化，这一步比调学习率更关键。</p>
+</li>
+</ul>
+<h2 id="问题-43：迁移哪些层效果更好，是靠测试吗"><a href="#问题-43：迁移哪些层效果更好，是靠测试吗" class="headerlink" title="问题 43：迁移哪些层效果更好，是靠测试吗"></a>问题 43：迁移哪些层效果更好，是靠测试吗</h2><blockquote>
+<p>有效果但是贵</p>
+</blockquote>
+<p>最经典的一组实验是 Yosinski 等人 2014 年做的，把在随机自然图像上训练的网络与在自然图像上训练的网络互相迁移，测量取第几层特征去做新任务时的准确率，发现浅层特征通用、越深越与源任务绑定；他们还提出“冻结到某一层以上”往往比全量微调更稳，并且给出了逐层贪心微调的策略，只解冻误差下降最明显的那一层。</p>
+<ul>
+<li><p>逐层探针：把骨干在不同深度截断，各接一个线性分类器或小多层感知机，看验证精度随层数的曲线，峰值就是特征最可迁移的位置，峰值之后开始下降说明层已经任务专属。实现上用特征提取钩子取中间层输出即可。</p>
+</li>
+<li><p>冻结与解冻消融：固定其余条件，比较“冻结到第 k 层”与“只解冻最后 m 层”的组合，用验证集比精度与训练时间。这是工程上最常用也最可靠的做法。</p>
+</li>
+<li><p>参数变化诊断：微调时统计每层权重的相对变化量与梯度范数，变化大的层说明需要适配，梯度平方和的 Fisher 信息就是这类方法的经典度量。</p>
+</li>
+<li><p>特征可视化：比较源模型与微调后模型在目标数据上的嵌入分布，看类簇是否更紧更分离。</p>
+</li>
+<li><p>与数据量对齐：数据越多，可以解冻的层越多、浅层也可以动；数据少就只解冻最后一块甚至只训新头。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision.models <span class="hljs-keyword">import</span> resnet18, ResNet18_Weights<br><span class="hljs-keyword">from</span> torchvision.models.feature_extraction <span class="hljs-keyword">import</span> create_feature_extractor<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_backbone</span>(<span class="hljs-params">pretrained=<span class="hljs-literal">True</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;取 resnet18 各阶段输出，用于逐层探针实验。&quot;&quot;&quot;</span><br>    weights = ResNet18_Weights.IMAGENET1K_V1 <span class="hljs-keyword">if</span> pretrained <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span><br>    net = resnet18(weights=weights)<br>    <span class="hljs-keyword">return</span> create_feature_extractor(net, return_nodes=&#123;<br>        <span class="hljs-string">&quot;conv1&quot;</span>: <span class="hljs-string">&quot;stem&quot;</span>, <span class="hljs-string">&quot;layer1&quot;</span>: <span class="hljs-string">&quot;block1&quot;</span>, <span class="hljs-string">&quot;layer2&quot;</span>: <span class="hljs-string">&quot;block2&quot;</span>,<br>        <span class="hljs-string">&quot;layer3&quot;</span>: <span class="hljs-string">&quot;block3&quot;</span>, <span class="hljs-string">&quot;layer4&quot;</span>: <span class="hljs-string">&quot;block4&quot;</span>&#125;)<br></code></pre></td></tr></table></figure>
+<p>关于靠不靠测试：绝不能用测试集选层。测试集只应在最后用一次，选层与选超参必须用验证集，书里 13.13.1 就是用百分之十的训练样本划出验证集，13.13.2 还特别说明验证集用于超参调整时不应引入增广的随机性。用测试集反复挑配置，报出来的指标必然虚高。</p>
+<p>同域小数据只训新头或只解冻最后一两个残差块；同域中等数据解冻最后三分之一；跨域时浅层也要动，但用更小学习率，并重估批归一化统计；任何情况下新头用大学习率、浅层用小学习率。</p>
+<p>绕过选层：参数高效微调，比如 LoRA、Adapter、SSF，在每层插入少量可训练参数，本质是让所有层都能被适配而每层只改一点点，比手工挑层稳得多。</p>
+<h3 id="注意-22"><a href="#注意-22" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>选层是模型选择，用验证集；测试集只在方案定稿后跑一次，反复用测试集调层数等于对测试集过拟合。</p>
+</li>
+<li><p>探针实验要用验证集，且探针本身要够简单，否则测出来的是探针的拟合能力而不是特征的可迁移性。</p>
+</li>
+<li><p>验证集样本少时探针结论会有噪声，可以多个随机种子跑几遍再比较。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-36/">← 下一篇 Kaggle实战——图片分类</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-34/">图像增广 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-2-%E5%BE%AE%E8%B0%83"><span class="toc-number">1.</span> <span class="toc-text">13.2 微调</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%BE%AE%E8%B0%83%E7%9A%84%E6%A0%B8%E5%BF%83%E6%80%9D%E8%B7%AF"><span class="toc-number">1.2.</span> <span class="toc-text">1. 微调的核心思路</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%83%AD%E7%8B%97%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.3.</span> <span class="toc-text">2. 热狗数据集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%9B%BE%E5%83%8F%E9%A2%84%E5%A4%84%E7%90%86"><span class="toc-number">1.4.</span> <span class="toc-text">3. 图像预处理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%8A%A0%E8%BD%BD%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.</span> <span class="toc-text">4. 加载预训练模型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%BE%AE%E8%B0%83%E8%AE%AD%E7%BB%83%E5%87%BD%E6%95%B0"><span class="toc-number">1.6.</span> <span class="toc-text">5. 微调训练函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E4%BB%8E%E5%A4%B4%E8%AE%AD%E7%BB%83%E5%AF%B9%E6%AF%94"><span class="toc-number">1.7.</span> <span class="toc-text">6. 从头训练对比</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.8.</span> <span class="toc-text">7. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.9.</span> <span class="toc-text">8. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E7%BB%A7%E7%BB%AD%E6%8F%90%E9%AB%98-finetune-net-%E5%AD%A6%E4%B9%A0%E7%8E%87%EF%BC%8C%E5%87%86%E7%A1%AE%E6%80%A7%E5%A6%82%E4%BD%95%E5%8F%98%E5%8C%96%EF%BC%9F"><span class="toc-number">1.9.1.</span> <span class="toc-text">练习 1：继续提高 finetune_net 学习率，准确性如何变化？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E8%BF%9B%E4%B8%80%E6%AD%A5%E8%B0%83%E6%95%B4-finetune-net-%E5%92%8C-scratch-net-%E7%9A%84%E8%B6%85%E5%8F%82%E6%95%B0%EF%BC%8C%E5%87%86%E7%A1%AE%E6%80%A7%E8%BF%98%E6%9C%89%E4%B8%8D%E5%90%8C%E5%90%97%EF%BC%9F"><span class="toc-number">1.9.2.</span> <span class="toc-text">练习 2：进一步调整 finetune_net 和 scratch_net 的超参数，准确性还有不同吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E5%86%BB%E7%BB%93%E8%BE%93%E5%87%BA%E5%B1%82%E4%B9%8B%E5%89%8D%E7%9A%84%E5%8F%82%E6%95%B0"><span class="toc-number">1.9.3.</span> <span class="toc-text">练习 3：冻结输出层之前的参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E5%88%A9%E7%94%A8-ImageNet-%E7%9A%84-hotdog-%E7%B1%BB%E5%88%AB%E6%9D%83%E9%87%8D"><span class="toc-number">1.9.4.</span> <span class="toc-text">练习 4：利用 ImageNet 的 hotdog 类别权重</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.10.</span> <span class="toc-text">9. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E7%8E%B0%E4%BB%A3%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B%E6%8E%A5%E5%8F%A3"><span class="toc-number">1.10.1.</span> <span class="toc-text">9.1 现代预训练模型接口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E5%BE%AE%E8%B0%83%E7%AD%96%E7%95%A5"><span class="toc-number">1.10.2.</span> <span class="toc-text">9.2 微调策略</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-3-%E5%B0%8F%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.10.3.</span> <span class="toc-text">9.3 小数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-4-%E7%8E%B0%E4%BB%A3%E8%AE%AD%E7%BB%83%E9%85%8D%E6%96%B9"><span class="toc-number">1.10.4.</span> <span class="toc-text">9.4 现代训练配方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-5-%E9%A2%86%E5%9F%9F%E5%B7%AE%E5%BC%82"><span class="toc-number">1.10.5.</span> <span class="toc-text">9.5 领域差异</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-6-%E6%95%B0%E6%8D%AE%E6%B3%84%E6%BC%8F%E4%B8%8E%E8%AF%84%E4%BC%B0"><span class="toc-number">1.10.6.</span> <span class="toc-text">9.6 数据泄漏与评估</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.11.</span> <span class="toc-text">10. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E5%BE%AE%E8%B0%83"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 微调</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">3.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E5%BE%AE%E8%B0%83%E6%98%AF%E4%B8%8D%E6%98%AF%E6%84%8F%E5%91%B3%E7%9D%80%E5%89%8D%E9%9D%A2%E5%B1%82%E7%9A%84%E7%BD%91%E7%BB%9C%E5%81%9A%E7%89%B9%E5%BE%81%E6%8F%90%E5%8F%96%E6%98%AF%E9%80%9A%E7%94%A8%E7%9A%84"><span class="toc-number">3.1.</span> <span class="toc-text">问题 21：微调是不是意味着前面层的网络做特征提取是通用的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">3.1.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E6%95%B0%E6%8D%AE%E4%B8%8D%E5%B9%B3%E8%A1%A1%E5%AF%B9%E7%89%B9%E5%BE%81%E6%8F%90%E5%8F%96%E5%99%A8%E5%BD%B1%E5%93%8D%E5%A4%A7%E8%BF%98%E6%98%AF%E5%AF%B9%E5%88%86%E7%B1%BB%E5%99%A8%E5%BD%B1%E5%93%8D%E5%A4%A7"><span class="toc-number">3.2.</span> <span class="toc-text">问题 22：数据不平衡对特征提取器影响大还是对分类器影响大</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">3.2.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9AImageNet-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%90%8E%E5%8A%A0%E5%8C%BB%E5%AD%A6%E6%95%B0%E6%8D%AE%E5%BE%AE%E8%B0%83%EF%BC%8C%E8%BF%98%E6%98%AF%E7%9B%B4%E6%8E%A5%E7%94%A8%E5%8C%BB%E5%AD%A6%E6%95%B0%E6%8D%AE%E4%BB%8E%E5%A4%B4%E8%AE%AD%E7%BB%83"><span class="toc-number">3.3.</span> <span class="toc-text">问题 23：ImageNet 预训练后加医学数据微调，还是直接用医学数据从头训练</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">3.3.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9Afine-tuning-%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E6%98%AF-transfer-training%EF%BC%8C%E4%B8%A4%E8%80%85%E6%9C%89%E5%8C%BA%E5%88%AB%E5%90%97"><span class="toc-number">3.4.</span> <span class="toc-text">问题 24：fine tuning 是不是就是 transfer training，两者有区别吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">3.4.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9A%E9%87%8D%E7%94%A8%E6%A0%87%E5%8F%B7%E6%97%B6%E6%97%A0%E5%85%B3%E7%9A%84%E6%A0%87%E5%8F%B7%E7%9B%B4%E6%8E%A5%E5%88%A0%E5%90%97%EF%BC%8C%E5%8E%9F%E5%A7%8B%E6%A8%A1%E5%9E%8B%E9%87%8C%E6%B2%A1%E6%9C%89%E7%9A%84%E6%A0%87%E5%8F%B7%E6%80%8E%E4%B9%88%E5%8A%A0%E8%BF%9B%E5%8E%BB"><span class="toc-number">3.5.</span> <span class="toc-text">问题 25：重用标号时无关的标号直接删吗，原始模型里没有的标号怎么加进去</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">3.5.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9A%E6%A0%87%E5%8F%B7%E9%83%BD%E6%98%AF-label-%E7%9A%84%E5%90%8D%E7%A7%B0%E5%AD%97%E7%AC%A6%E4%B8%B2%E5%AF%B9%E5%BA%94%E5%88%B0%E6%95%B0%E5%AD%97%E4%B8%8A%E5%90%97%EF%BC%8C%E5%BE%AE%E8%B0%83%E9%87%8C%E6%9C%89%E7%9B%B8%E5%90%8C%E6%A0%87%E5%8F%B7%E6%97%B6%E5%8E%9F%E5%A7%8B%E6%A0%87%E5%8F%B7%E5%92%8C%E7%9B%AE%E6%A0%87%E6%A0%87%E5%8F%B7%E6%80%8E%E4%B9%88%E5%AF%B9%E5%BA%94"><span class="toc-number">3.6.</span> <span class="toc-text">问题 26：标号都是 label 的名称字符串对应到数字上吗，微调里有相同标号时原始标号和目标标号怎么对应</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-5"><span class="toc-number">3.6.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%B0%E8%BF%99%E9%87%8C%E6%88%91%E6%9C%89%E4%B8%80%E7%82%B9%E6%9C%AF%E8%AF%AD%E7%9A%84%E7%96%91%E9%97%AE%EF%BC%8C%E4%B8%8D%E7%AE%A1%E4%BD%A0%E6%9C%89%E6%B2%A1%E6%9C%89%EF%BC%8C%E5%8F%8D%E6%AD%A3%E6%88%91%E8%A6%81%E8%AF%B4"><span class="toc-number">3.7.</span> <span class="toc-text">到这里我有一点术语的疑问，不管你有没有，反正我要说</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%AD%97%E7%AC%A6%E4%B8%B2%E6%80%8E%E4%B9%88%E5%8F%98%E6%88%90%E6%95%B0%E5%AD%97%EF%BC%9F"><span class="toc-number">3.7.1.</span> <span class="toc-text">1. 字符串怎么变成数字？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%BE%AE%E8%B0%83%E6%97%B6%E2%80%9C%E7%9B%B8%E5%90%8C%E7%B1%BB%E5%88%AB%E2%80%9D%E6%80%8E%E4%B9%88%E5%AF%B9%E5%BA%94%EF%BC%9F"><span class="toc-number">3.7.2.</span> <span class="toc-text">2. 微调时“相同类别”怎么对应？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%B7%A5%E7%A8%8B%E4%B8%8A%E4%B8%BB%E6%B5%81%E5%8F%8D%E8%80%8C%E4%B8%8D%E6%98%A0%E5%B0%84%EF%BC%9F"><span class="toc-number">3.7.3.</span> <span class="toc-text">3. 为什么工程上主流反而不映射？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%B3%E7%AD%96"><span class="toc-number">3.7.4.</span> <span class="toc-text">决策</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%90%8D%E5%AD%97%E5%AE%8C%E5%85%A8%E4%B8%80%E8%87%B4%EF%BC%8C%E8%AF%AD%E4%B9%89%E4%B9%9F%E7%A1%AE%E8%AE%A4%E4%B8%80%E8%87%B4"><span class="toc-number">3.7.4.1.</span> <span class="toc-text">1. 名字完全一致，语义也确认一致</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%90%8D%E5%AD%97%E4%B8%8D%E4%B8%80%E8%87%B4%EF%BC%8C%E4%BD%86%E8%AF%AD%E4%B9%89%E7%9B%B8%E5%90%8C"><span class="toc-number">3.7.4.2.</span> <span class="toc-text">2. 名字不一致，但语义相同</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E5%90%8D%E5%AD%97%E4%B8%8D%E4%B8%80%E8%87%B4%EF%BC%8C%E8%AF%AD%E4%B9%89%E4%B9%9F%E4%B8%8D%E7%A1%AE%E5%AE%9A"><span class="toc-number">3.7.4.3.</span> <span class="toc-text">3. 名字不一致，语义也不确定</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E5%90%8D%E5%AD%97%E5%AE%8C%E5%85%A8%E5%AF%B9%E4%B8%8D%E4%B8%8A"><span class="toc-number">3.7.4.4.</span> <span class="toc-text">4. 名字完全对不上</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#5-%E7%9B%AE%E6%A0%87%E7%B1%BB%E5%88%AB%E6%AF%94%E6%BA%90%E5%B0%91"><span class="toc-number">3.7.4.5.</span> <span class="toc-text">5. 目标类别比源少</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#6-%E7%9B%AE%E6%A0%87%E7%B1%BB%E5%88%AB%E6%AF%94%E6%BA%90%E5%A4%9A"><span class="toc-number">3.7.4.6.</span> <span class="toc-text">6. 目标类别比源多</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%B3%E7%AD%96%E6%B5%81%E7%A8%8B%EF%BC%9A"><span class="toc-number">3.7.5.</span> <span class="toc-text">决策流程：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%80%E8%B0%93%E5%A4%8D%E5%88%B6%E6%9D%83%E9%87%8D%E5%8F%88%E6%98%AF%E4%BB%80%E4%B9%88%E5%91%A2%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">所谓复制权重又是什么呢？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B7%E4%BD%93%E5%BD%A2%E7%8A%B6"><span class="toc-number">3.8.1.</span> <span class="toc-text">具体形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#PyTorch-%E4%BB%A3%E7%A0%81"><span class="toc-number">3.8.2.</span> <span class="toc-text">PyTorch 代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%9B%B4%E8%A7%82%E7%B1%BB%E6%AF%94"><span class="toc-number">3.8.3.</span> <span class="toc-text">直观类比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%82%B9"><span class="toc-number">3.8.4.</span> <span class="toc-text">关键点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E5%BE%AE%E8%B0%83%E5%B0%B1%E6%98%AF-transfer-learning-%E5%90%97"><span class="toc-number">3.9.</span> <span class="toc-text">问题 27：微调就是 transfer learning 吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-6"><span class="toc-number">3.9.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9AImageNet-%E7%9B%B8%E5%AF%B9%E7%AE%80%E5%8D%95%EF%BC%8C%E8%83%BD%E4%BB%8E%E5%93%AA%E4%BA%9B%E5%9C%B0%E6%96%B9%E8%8E%B7%E5%8F%96%E6%9B%B4%E5%A5%BD%E7%9A%84%E5%8F%AF%E7%94%A8%E4%BA%8E%E5%BE%AE%E8%B0%83%E7%9A%84%E6%A8%A1%E5%9E%8B"><span class="toc-number">3.10.</span> <span class="toc-text">问题 28：ImageNet 相对简单，能从哪些地方获取更好的可用于微调的模型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-7"><span class="toc-number">3.10.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-29%EF%BC%9A%E6%BA%90%E6%95%B0%E6%8D%AE%E9%9B%86%E5%92%8C%E7%9B%AE%E6%A0%87%E6%95%B0%E6%8D%AE%E9%9B%86%E5%B7%AE%E5%BC%82%E5%BE%88%E5%A4%A7%E6%97%B6%E5%BE%AE%E8%B0%83%E6%95%88%E6%9E%9C%E4%BC%9A%E4%B8%8B%E9%99%8D%E5%90%97%EF%BC%8C%E6%AF%94%E5%A6%82-ImageNet-%E6%A8%A1%E5%9E%8B%E7%94%A8%E5%88%B0%E5%8C%BB%E7%96%97%E5%BD%B1%E5%83%8F%E5%88%86%E7%B1%BB"><span class="toc-number">3.11.</span> <span class="toc-text">问题 29：源数据集和目标数据集差异很大时微调效果会下降吗，比如 ImageNet 模型用到医疗影像分类</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-8"><span class="toc-number">3.11.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9A%E5%BE%AE%E8%B0%83%E6%97%B6%E6%BA%90%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%AD%E7%9A%84%E6%A0%B7%E6%9C%AC%E6%98%AF%E5%90%A6%E5%BF%85%E9%A1%BB%E5%8C%85%E5%90%AB%E7%9B%AE%E6%A0%87%E6%95%B0%E6%8D%AE%E9%9B%86%E9%87%8C%E7%9A%84%E7%B1%BB%E5%88%AB"><span class="toc-number">3.12.</span> <span class="toc-text">问题 30：微调时源数据集中的样本是否必须包含目标数据集里的类别</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-9"><span class="toc-number">3.12.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%BE%AE%E8%B0%83%E4%B8%AD%E5%BD%92%E4%B8%80%E5%8C%96%E4%BF%9D%E6%8C%81%E4%B8%80%E8%87%B4%E5%BE%88%E9%87%8D%E8%A6%81%EF%BC%8C%E6%98%AF%E4%B8%BA%E4%BA%86%E4%BF%9D%E7%95%99%E6%95%B0%E6%8D%AE%E5%88%86%E5%B8%83%E4%BF%A1%E6%81%AF%E5%90%97"><span class="toc-number">3.13.</span> <span class="toc-text">问题 31：为什么微调中归一化保持一致很重要，是为了保留数据分布信息吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-10"><span class="toc-number">3.13.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-32%EF%BC%9Anormalize-%E9%87%8C%E7%9A%84%E9%82%A3%E4%BA%9B%E5%8F%82%E6%95%B0%EF%BC%882-%E8%A1%8C-3-%E5%88%97%EF%BC%89%E6%98%AF%E4%BB%8E%E5%93%AA%E9%87%8C%E6%9D%A5%E7%9A%84"><span class="toc-number">3.14.</span> <span class="toc-text">问题 32：normalize 里的那些参数（2 行 3 列）是从哪里来的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-11"><span class="toc-number">3.14.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-33%EF%BC%9A%E5%BE%AE%E8%B0%83%E6%97%B6%E9%9C%80%E8%A6%81%E6%8A%8A%E5%BD%92%E4%B8%80%E5%8C%96%E5%8F%82%E6%95%B0%E6%8D%A2%E6%88%90%E8%87%AA%E5%B7%B1%E6%95%B0%E6%8D%AE%E9%9B%86%E7%9A%84%E5%9D%87%E5%80%BC%E5%92%8C%E6%96%B9%E5%B7%AE%E5%90%97"><span class="toc-number">3.15.</span> <span class="toc-text">问题 33：微调时需要把归一化参数换成自己数据集的均值和方差吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-12"><span class="toc-number">3.15.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-34%EF%BC%9Aauto-gluon-%E8%BF%99%E7%B1%BB%E8%87%AA%E5%8A%A8%E5%8C%96%E6%A1%86%E6%9E%B6%E4%BC%9A%E5%8A%A0%E5%85%A5%E5%BE%AE%E8%B0%83%E5%90%97"><span class="toc-number">3.16.</span> <span class="toc-text">问题 34：auto-gluon 这类自动化框架会加入微调吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-13"><span class="toc-number">3.16.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-35%EF%BC%9A%E5%B8%B8%E7%94%A8%E7%9A%84-CV-%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B%E6%9C%89%E5%93%AA%E4%BA%9B%EF%BC%8C%E7%8E%B0%E5%9C%A8%E6%B5%81%E8%A1%8C%E7%9A%84-Transformer-%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B%E6%9C%89%E5%93%AA%E4%BA%9B"><span class="toc-number">3.17.</span> <span class="toc-text">问题 35：常用的 CV 预训练模型有哪些，现在流行的 Transformer 预训练模型有哪些</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-14"><span class="toc-number">3.17.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-36%EF%BC%9A80-%E7%B1%BB%E9%87%8C%E5%8F%AA%E7%94%A8-5-%E7%B1%BB%E5%86%8D%E5%8A%A0-4-%E4%B8%AA%E6%96%B0%E7%B1%BB%EF%BC%8C%E6%80%8E%E4%B9%88%E5%BF%AB%E9%80%9F%E9%87%8D%E7%94%A8%E8%BF%99-5-%E7%B1%BB%E7%9A%84%E5%88%86%E7%B1%BB%E5%99%A8%E6%9D%83%E9%87%8D"><span class="toc-number">3.18.</span> <span class="toc-text">问题 36：80 类里只用 5 类再加 4 个新类，怎么快速重用这 5 类的分类器权重</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-15"><span class="toc-number">3.18.1.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%99%E9%87%8C%E4%BB%A5%E6%AD%A4%E5%81%9A%E8%A7%A3%E9%87%8A"><span class="toc-number">3.18.2.</span> <span class="toc-text">这里以此做解释</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%85%88%E7%9C%8B%E5%BD%A2%E7%8A%B6"><span class="toc-number">3.18.2.1.</span> <span class="toc-text">1. 先看形状</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%BE%E4%B8%AA%E4%BE%8B%E5%AD%90"><span class="toc-number">3.19.</span> <span class="toc-text">2. 举个例子</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E9%87%8D%E5%BB%BA%E7%9B%AE%E6%A0%87%E8%BE%93%E5%87%BA%E5%B1%82"><span class="toc-number">3.20.</span> <span class="toc-text">3. 重建目标输出层</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E6%8A%8A-5-%E4%B8%AA%E6%97%A7%E7%B1%BB%E7%9A%84%E8%A1%8C%E5%A4%8D%E5%88%B6%E8%BF%87%E5%8E%BB"><span class="toc-number">3.21.</span> <span class="toc-text">4. 把 5 个旧类的行复制过去</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A6%82%E6%9E%9C%E7%9B%AE%E6%A0%87%E9%A1%BA%E5%BA%8F%E6%B7%B7%E6%8E%92%E4%B9%9F%E4%B8%80%E6%A0%B7"><span class="toc-number">3.22.</span> <span class="toc-text">5. 如果目标顺序混排也一样</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E7%9B%B4%E8%A7%82%E7%90%86%E8%A7%A3"><span class="toc-number">3.23.</span> <span class="toc-text">6. 直观理解</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%B7%A5%E7%A8%8B%E4%B8%8A%E8%A6%81%E6%B3%A8%E6%84%8F"><span class="toc-number">3.24.</span> <span class="toc-text">7. 工程上要注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-37%EF%BC%9A%E8%AE%AD%E7%BB%83%E9%9B%86%E7%B2%BE%E5%BA%A6%E4%B8%80%E5%BC%80%E5%A7%8B%E5%BE%88%E9%AB%98%EF%BC%8C%E7%84%B6%E5%90%8E%E6%80%A5%E5%89%A7%E4%B8%8B%E9%99%8D%EF%BC%8C%E6%9C%80%E5%90%8E%E7%A8%B3%E5%AE%9A"><span class="toc-number">3.25.</span> <span class="toc-text">问题 37：训练集精度一开始很高，然后急剧下降，最后稳定</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-16"><span class="toc-number">3.25.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-38%EF%BC%9A%E5%BE%AE%E8%B0%83%E6%98%AF%E7%9B%B4%E6%8E%A5%E6%8B%BF%E5%88%AB%E4%BA%BA%E5%9C%A8-ImageNet-%E4%B8%8A%E8%AE%AD%E5%A5%BD%E7%9A%84%E5%8F%82%E6%95%B0%EF%BC%8C%E8%BF%98%E6%98%AF%E8%87%AA%E5%B7%B1%E5%85%88%E5%9C%A8-ImageNet-%E4%B8%8A%E8%B7%91%E4%B8%80%E9%81%8D"><span class="toc-number">3.26.</span> <span class="toc-text">问题 38：微调是直接拿别人在 ImageNet 上训好的参数，还是自己先在 ImageNet 上跑一遍</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-17"><span class="toc-number">3.26.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-39%EF%BC%9A%E8%AE%A1%E7%AE%97%E6%8D%9F%E5%A4%B1%E7%94%A8%E7%9A%84%E6%98%AF-label-%E5%AF%B9%E5%BA%94%E7%9A%84%E6%A0%87%E5%8F%B7%EF%BC%8C%E5%BE%AE%E8%B0%83%E8%BF%99%E5%9D%97%E6%80%8E%E4%B9%88%E6%93%8D%E4%BD%9C"><span class="toc-number">3.27.</span> <span class="toc-text">问题 39：计算损失用的是 label 对应的标号，微调这块怎么操作</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-18"><span class="toc-number">3.27.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-40%EF%BC%9A%E5%BE%AE%E8%B0%83%E5%9C%A8%E5%AD%A6%E4%B9%A0%E7%8E%87%E4%B8%8A%E6%9C%89%E4%BB%80%E4%B9%88%E6%9C%89%E7%94%A8%E7%9A%84%E6%8A%80%E5%B7%A7"><span class="toc-number">3.28.</span> <span class="toc-text">问题 40：微调在学习率上有什么有用的技巧</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-19"><span class="toc-number">3.28.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-41%EF%BC%9A%E5%86%BB%E7%BB%93%E6%BA%90%E6%A8%A1%E5%9E%8B%E7%9A%84%E5%B1%82%EF%BC%8C%E4%B8%8E%E7%9B%AE%E6%A0%87%E6%A8%A1%E5%9E%8B%E9%87%8C%E5%8F%AF%E8%AE%AD%E7%BB%83%E7%9A%84%E5%B1%82%E4%B9%8B%E9%97%B4%E6%9C%89%E7%9B%B8%E4%BA%92%E5%BD%B1%E5%93%8D%E5%90%97"><span class="toc-number">3.29.</span> <span class="toc-text">问题 41：冻结源模型的层，与目标模型里可训练的层之间有相互影响吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-20"><span class="toc-number">3.29.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-42%EF%BC%9A%E5%85%89%E5%AD%A6%E5%9B%BE%E5%83%8F%E4%B8%8A%E8%AE%AD%E7%BB%83%E5%A5%BD%E7%9A%84%E6%A8%A1%E5%9E%8B%E8%83%BD%E5%90%A6%E8%BF%81%E7%A7%BB%E5%88%B0%E9%9B%B7%E8%BE%BE%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB"><span class="toc-number">3.30.</span> <span class="toc-text">问题 42：光学图像上训练好的模型能否迁移到雷达图像分类</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-21"><span class="toc-number">3.30.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-43%EF%BC%9A%E8%BF%81%E7%A7%BB%E5%93%AA%E4%BA%9B%E5%B1%82%E6%95%88%E6%9E%9C%E6%9B%B4%E5%A5%BD%EF%BC%8C%E6%98%AF%E9%9D%A0%E6%B5%8B%E8%AF%95%E5%90%97"><span class="toc-number">3.31.</span> <span class="toc-text">问题 43：迁移哪些层效果更好，是靠测试吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-22"><span class="toc-number">3.31.1.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

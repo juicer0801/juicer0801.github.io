@@ -1,0 +1,1111 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>图像增广 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.1 图像增广原文摘录 深度学习一直是提高计算机视觉系统性能的变革力量。本章将重点介绍计算机视觉领域，并探讨最近在学术界和行业中具有影响力的方法和应用。 在 6 节和 7 节中，我们研究了计算机视觉中常用的各种卷积神经网络，并将它们应用到简单的图像分类任务中。本章开头，我们将介绍两种可以改进模型泛化的方法，即图像增广和微调。 13.1 图像增广 7.1 节提到过大型数据集是成功应用深度神经网络">
+<meta property="og:type" content="article">
+<meta property="og:title" content="图像增广">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-34/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.1 图像增广原文摘录 深度学习一直是提高计算机视觉系统性能的变革力量。本章将重点介绍计算机视觉领域，并探讨最近在学术界和行业中具有影响力的方法和应用。 在 6 节和 7 节中，我们研究了计算机视觉中常用的各种卷积神经网络，并将它们应用到简单的图像分类任务中。本章开头，我们将介绍两种可以改进模型泛化的方法，即图像增广和微调。 13.1 图像增广 7.1 节提到过大型数据集是成功应用深度神经网络">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-33-40.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-34-37.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-07.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-59.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-38-40.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-36-43.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-41-14.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-48-40.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-49-18.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-49-18.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-11.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-11.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-50.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-50.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-26_21-51-35.png">
+<meta property="article:published_time" content="2026-12-25T10:27:58.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:27.853Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-34/Snipaste_2026-12-27_09-33-40.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-34/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>图像增广</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:27:58.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:27.853Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">21.5k</div></span><br><span>预计阅读时间: <div class="control">79 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-1-图像增广"><a href="#13-1-图像增广" class="headerlink" title="13.1 图像增广"></a>13.1 图像增广</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>深度学习一直是提高计算机视觉系统性能的变革力量。本章将重点介绍计算机视觉领域，并探讨最近在学术界和行业中具有影响力的方法和应用。</p>
+<p>在 6 节和 7 节中，我们研究了计算机视觉中常用的各种卷积神经网络，并将它们应用到简单的图像分类任务中。本章开头，我们将介绍两种可以改进模型泛化的方法，即图像增广和微调。</p>
+<p><strong>13.1 图像增广</strong></p>
+<p>7.1 节提到过大型数据集是成功应用深度神经网络的先决条件。图像增广在对训练图像进行一系列随机变化之后，生成相似但不同的训练样本，从而扩大了训练集的规模。此外，应用图像增广的原因是，随机改变训练样本可以减少模型对某些属性的依赖，从而提高模型的泛化能力。例如，我们可以以不同的方式裁剪图像，使感兴趣的对象出现在不同的位置，减少模型对于对象出现位置的依赖；还可以调整亮度、颜色等因素，降低模型对颜色的敏感度。图像增广技术对于 AlexNet 的成功是必不可少的。</p>
+<p><strong>13.1.1 常用的图像增广方法</strong></p>
+<p>大多数图像增广方法都有一定的随机性。下面示例使用一张 <script type="math/tex">400\times500</script> 的图像。为了便于观察，定义辅助函数 <code>apply</code>，在输入图像上多次运行增广方法并显示所有结果。</p>
+<p>左右翻转图像通常不会改变对象的类别，是最早且最广泛使用的图像增广方法之一。使用 <code>transforms</code> 模块创建 <code>RandomHorizontalFlip</code> 实例，图像各有 50% 的概率向左或向右翻转。</p>
+<p>上下翻转不如左右翻转常用。但对于示例图像，上下翻转不会妨碍识别。</p>
+<p>可以通过随机裁剪，使物体以不同的比例出现在不同位置。下面代码随机裁剪原始面积 10% 到 100% 的区域，宽高比在 0.5 到 2 之间随机取值，然后缩放到 200 像素。</p>
+<p>另一种方法是改变颜色。可以改变亮度、对比度、饱和度和色调。下面的示例随机更改亮度，范围是原图的 50% 到 150%。</p>
+<p>实践中会结合多种图像增广方法，通过 <code>Compose</code> 综合不同的增广方法，并应用到每张图像。</p>
+<p><strong>13.1.2 使用图像增广进行训练</strong></p>
+<p>使用 CIFAR-10 数据集而不是 Fashion-MNIST，因为 Fashion-MNIST 中对象的位置和大小已被规范化，而 CIFAR-10 中对象的颜色和大小差异更明显。</p>
+<p>为了在预测过程中得到确切结果，通常对训练样本只进行图像增广，预测过程中不使用带随机操作的增广。这里只使用最简单的随机左右翻转。使用 <code>ToTensor</code> 将一批图像转换为框架要求的格式，即形状为（批量大小，通道数，高度，宽度）的 32 位浮点数，取值范围为 0 到 1。</p>
+<p>我们在 CIFAR-10 上训练 7.6 节的 ResNet-18，并使用多 GPU 训练。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>图像增广基于现有训练数据生成随机图像，来提高模型的泛化能力。</li>
+<li>为了在预测过程中得到确切的结果，通常只对训练样本进行图像增广，预测过程中不使用带随机操作的增广。</li>
+<li>深度学习框架提供了许多不同的图像增广方法，这些方法可以同时应用。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-图像增广的作用"><a href="#1-图像增广的作用" class="headerlink" title="1. 图像增广的作用"></a>1. 图像增广的作用</h2><h3 id="1-1-数据增广不是“生成新信息”"><a href="#1-1-数据增广不是“生成新信息”" class="headerlink" title="1.1 数据增广不是“生成新信息”"></a>1.1 数据增广不是“生成新信息”</h3><p>图像增广通过对训练图像做随机变换，得到与原图相似但不同的样本。它没有真正创造新数据，但它告诉模型：</p>
+<ul>
+<li><p>目标出现在不同位置时，类别不变；</p>
+</li>
+<li><p>目标大小、视角、亮度、颜色变化时，类别通常不变；</p>
+</li>
+<li><p>模型不应该只记住训练集中那些特定的像素模式。</p>
+</li>
+</ul>
+<p>因此，增广可以看作一种<strong>数据依赖的正则化</strong>：它让模型在训练时看到更多变化，从而减少对某些无关属性的依赖，提高泛化能力。</p>
+<h3 id="1-2-常见变换的标签保持性"><a href="#1-2-常见变换的标签保持性" class="headerlink" title="1.2 常见变换的标签保持性"></a>1.2 常见变换的标签保持性</h3><p>图像增广的前提是<strong>变换不能改变标签</strong>。</p>
+<ul>
+<li><p>左右翻转：大多数物体类别不变；但文字、左右箭头、数字“6/9”等可能变化。</p>
+</li>
+<li><p>上下翻转：猫、车等通常不变；但文字、数字、某些场景可能变化。</p>
+</li>
+<li><p>随机裁剪：可能把物体裁掉；裁剪比例太大或位置不合适时，标签可能不再可靠。</p>
+</li>
+<li><p>颜色抖动：对颜色不敏感的类别通常安全；对颜色本身就是类别的任务（如交通灯、某些医学图像）可能不安全。</p>
+</li>
+<li><p>旋转：小角度通常安全；大角度可能改变语义。</p>
+</li>
+<li><p>Mixup/CutMix：混合图像和标签，标签不再是一个类别，需要专门的损失函数。</p>
+</li>
+</ul>
+<p>CIFAR-10 是自然图像，对象位置、大小、颜色变化较大，因此增广更有效。Fashion-MNIST 的服装位置和大小较规范，增广收益相对有限，所以书中改用 CIFAR-10 来展示增广。</p>
+<hr>
+<h2 id="2-可视化辅助函数"><a href="#2-可视化辅助函数" class="headerlink" title="2. 可视化辅助函数"></a>2. 可视化辅助函数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline                    <span class="hljs-comment"># Jupyter 中让图像直接显示在 notebook 里</span><br><span class="hljs-keyword">import</span> torch                          <span class="hljs-comment"># PyTorch 主包</span><br><span class="hljs-keyword">import</span> torchvision                    <span class="hljs-comment"># 计算机视觉工具：数据集、变换、模型</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                  <span class="hljs-comment"># 神经网络层</span><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l          <span class="hljs-comment"># 本书工具库</span><br><br>d2l.set_figsize()                     <span class="hljs-comment"># 设置图像显示的默认大小</span><br>img = d2l.Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&#x27;../img/cat1.jpg&#x27;</span>)  <span class="hljs-comment"># 用 PIL 打开一张猫的图片</span><br>d2l.plt.imshow(img);                  <span class="hljs-comment"># 显示原图；分号抑制文本输出</span><br></code></pre></td></tr></table></figure>
+<p><code>d2l.Image.open</code> 返回 PIL（Python Imaging Library）图像。<code>torchvision.transforms</code> 中的大多数变换可以直接作用于 PIL 图像。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">apply</span>(<span class="hljs-params">img, aug, num_rows=<span class="hljs-number">2</span>, num_cols=<span class="hljs-number">4</span>, scale=<span class="hljs-number">1.5</span></span>):<br>    <span class="hljs-comment"># img: 输入图像（PIL）</span><br>    <span class="hljs-comment"># aug: 一个 transform 对象或 Compose （图片增广的办法）</span><br>    <span class="hljs-comment"># num_rows/num_cols: 显示网格的行数和列数</span><br>    <span class="hljs-comment"># scale: 显示缩放比例</span><br>    Y = [aug(img) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_rows * num_cols)]<br>    <span class="hljs-comment"># 对同一张图独立调用 aug 8 次；每次随机参数不同</span><br>    d2l.show_images(Y, num_rows, num_cols, scale=scale)<br>    <span class="hljs-comment"># 按 2×4 网格显示 8 个结果</span><br></code></pre></td></tr></table></figure>
+<p><code>apply</code> 只用于观察增广效果，不参与训练。训练时由 <code>CIFAR10</code> 数据集的 <code>transform</code> 对每张图随机应用增广。</p>
+<hr>
+<h2 id="3-常用增广方法"><a href="#3-常用增广方法" class="headerlink" title="3. 常用增广方法"></a>3. 常用增广方法</h2><h3 id="3-1-水平翻转"><a href="#3-1-水平翻转" class="headerlink" title="3.1 水平翻转"></a>3.1 水平翻转</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">apply(img, torchvision.transforms.RandomHorizontalFlip())<br><span class="hljs-comment"># RandomHorizontalFlip() 默认 p=0.5：</span><br><span class="hljs-comment"># 每张图有 50% 概率水平翻转，50% 概率保持原样</span><br><span class="hljs-comment"># 输入 PIL 图像，输出 PIL 图像</span><br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-33-40.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-33-40.png" class="" title="水平翻转">
+<p>水平翻转是标签保持性较好的增广，CIFAR-10 分类任务常用。</p>
+<p>书中正文写作 <code>RandomFlipLeftRight</code>，代码使用 <code>RandomHorizontalFlip</code>。前者是旧版 API 名称，新版本使用 <code>RandomHorizontalFlip</code>。</p>
+<h3 id="3-2-垂直翻转"><a href="#3-2-垂直翻转" class="headerlink" title="3.2 垂直翻转"></a>3.2 垂直翻转</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">apply(img, torchvision.transforms.RandomVerticalFlip())<br><span class="hljs-comment"># 默认 p=0.5：每张图有 50% 概率上下翻转</span><br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-34-37.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-34-37.png" class="" title="垂直翻转">
+<p>垂直翻转不如水平翻转常用。对猫这个例子不会妨碍识别，但对数字、文字、某些医学图像、某些场景可能改变语义。不能因为“对猫有效”就认为对所有任务都有效。</p>
+<h3 id="3-3-随机裁剪并缩放"><a href="#3-3-随机裁剪并缩放" class="headerlink" title="3.3 随机裁剪并缩放"></a>3.3 随机裁剪并缩放</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">shape_aug = torchvision.transforms.RandomResizedCrop(<br>    (<span class="hljs-number">200</span>, <span class="hljs-number">200</span>),        <span class="hljs-comment"># 输出图像的高、宽都是 200</span><br>    scale=(<span class="hljs-number">0.1</span>, <span class="hljs-number">1</span>),    <span class="hljs-comment"># 随机裁剪面积占原图面积的比例在 0.1~1 之间</span><br>    ratio=(<span class="hljs-number">0.5</span>, <span class="hljs-number">2</span>)     <span class="hljs-comment"># 裁剪区域的宽高比在 0.5~2 之间</span><br>)<br>apply(img, shape_aug)<br></code></pre></td></tr></table></figure>
+<p><code>RandomResizedCrop</code> 每次：</p>
+<ol>
+<li><p>随机选一个面积比例；</p>
+</li>
+<li><p>随机选一个宽高比；</p>
+</li>
+<li><p>在图中裁剪对应区域；</p>
+</li>
+<li><p>把裁剪结果缩放到 200×200。</p>
+</li>
+</ol>
+<p>这会让对象以不同大小、不同位置出现，减少模型对位置和大小的依赖。裁剪也可能把对象裁掉或只留下局部，此时标签可能不再准确；因此 <code>scale</code> 不能设得太小，尤其目标较小时。</p class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-07.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-07.png" class="" title="随机裁剪并缩放">
+<h3 id="3-4-颜色扰动"><a href="#3-4-颜色扰动" class="headerlink" title="3.4 颜色扰动"></a>3.4 颜色扰动</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">apply(img, torchvision.transforms.ColorJitter(<br>    brightness=<span class="hljs-number">0.5</span>,   <span class="hljs-comment"># 亮度在 [0.5, 1.5] 之间随机（1±0.5）</span><br>    contrast=<span class="hljs-number">0</span>,       <span class="hljs-comment"># 对比度不变</span><br>    saturation=<span class="hljs-number">0</span>,     <span class="hljs-comment"># 饱和度不变</span><br>    hue=<span class="hljs-number">0</span>             <span class="hljs-comment"># 色调不变</span><br>))<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-59.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-35-59.png" class="" title="只改变亮度">
+<p><code>ColorJitter</code> 的参数含义：</p>
+<ul>
+<li><p><code>brightness=0.5</code>：亮度因子在 <script type="math/tex">[1-0.5,1+0.5]=[0.5,1.5]</script> 之间随机；</p>
+</li>
+<li><p><code>contrast=0.5</code>：对比度因子在 <script type="math/tex">[0.5,1.5]</script> 之间；</p>
+</li>
+<li><p><code>saturation=0.5</code>：饱和度因子在 <script type="math/tex">[0.5,1.5]</script> 之间；</p>
+</li>
+<li><p><code>hue=0.5</code>：色调偏移在 <script type="math/tex">[-0.5,0.5]</script> 之间；0.5 是 PyTorch 允许的最大 hue 参数。</p>
+</li>
+</ul>
+<p>只改变色调：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">apply(img, torchvision.transforms.ColorJitter(<br>    brightness=<span class="hljs-number">0</span>, contrast=<span class="hljs-number">0</span>, saturation=<span class="hljs-number">0</span>, hue=<span class="hljs-number">0.5</span><br>))<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-38-40.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-38-40.png" class="" title="只改变色调">
+<p>同时改变四项：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">color_aug = torchvision.transforms.ColorJitter(<br>    brightness=<span class="hljs-number">0.5</span>, contrast=<span class="hljs-number">0.5</span>, saturation=<span class="hljs-number">0.5</span>, hue=<span class="hljs-number">0.5</span><br>)<br>apply(img, color_aug)<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-36-43.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-36-43.png" class="" title="同时改变四项">
+<p>颜色增广对颜色不敏感的任务有帮助；对颜色本身就是判别依据的任务可能有害。</p>
+<h3 id="3-5-组合多种增广"><a href="#3-5-组合多种增广" class="headerlink" title="3.5 组合多种增广"></a>3.5 组合多种增广</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">augs = torchvision.transforms.Compose([<br>    torchvision.transforms.RandomHorizontalFlip(),  <span class="hljs-comment"># 先随机水平翻转</span><br>    color_aug,                                      <span class="hljs-comment"># 再颜色抖动</span><br>    shape_aug                                       <span class="hljs-comment"># 最后随机裁剪缩放</span><br>])<br>apply(img, augs)<br></code></pre></td></tr></table></figure>
+<p><code>Compose</code> 按列表顺序依次应用变换。顺序会影响结果：</p>
+<ul>
+<li><p>先裁剪再翻转，还是先翻转再裁剪，结果不同；</p>
+</li>
+<li><p>颜色抖动放在缩放前或后，速度、效果可能不同；</p>
+</li>
+<li><p><code>ToTensor</code> 通常放在 PIL 变换之后；</p>
+</li>
+<li><p><code>Normalize</code> 必须放在 <code>ToTensor</code> 之后。</p>
+</li>
+</ul>
+<p>训练时通常还会加 <code>ToTensor</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">train_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.RandomHorizontalFlip(),  <span class="hljs-comment"># 随机水平翻转</span><br>    torchvision.transforms.ToTensor()               <span class="hljs-comment"># PIL → Tensor</span><br>])<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-27_09-41-14.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-27_09-41-14.png" class="" title="结合多种方法">
+<p><code>ToTensor</code> 做两件事：</p>
+<ol>
+<li><p>把 PIL 图像的 <script type="math/tex">(H,W,C)</script>、<code>uint8</code>、0–255 转成 <script type="math/tex">(C,H,W)</script>、<code>float32</code>、0–1；</p>
+</li>
+<li><p>把像素值除以 255。</p>
+</li>
+</ol>
+<p>所以输入形状从 <script type="math/tex">(H,W,3)</script> 变成 <script type="math/tex">(3,H,W)</script>；经过 DataLoader 后是一批 <script type="math/tex">(N,3,H,W)</script>。</p>
+<hr>
+<h2 id="4-数据加载"><a href="#4-数据加载" class="headerlink" title="4. 数据加载"></a>4. 数据加载</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">all_images = torchvision.datasets.CIFAR10(<br>    train=<span class="hljs-literal">True</span>, root=<span class="hljs-string">&quot;../data&quot;</span>, download=<span class="hljs-literal">True</span><br>)<br><span class="hljs-comment"># train=True：加载 50,000 张训练图像</span><br><span class="hljs-comment"># root：数据存放目录</span><br><span class="hljs-comment"># download：不存在时下载</span><br><span class="hljs-comment"># 此时没有设置 transform，返回 PIL 图像</span><br><br>d2l.show_images([all_images[i][<span class="hljs-number">0</span>] <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">32</span>)], <span class="hljs-number">4</span>, <span class="hljs-number">8</span>, scale=<span class="hljs-number">0.8</span>)<br><span class="hljs-comment"># 取前 32 张图的 PIL 图像，按 4×8 网格显示</span><br></code></pre></td></tr></table></figure>
+<p>CIFAR-10：</p>
+<ul>
+<li><p>训练集 50,000 张；</p>
+</li>
+<li><p>测试集 10,000 张；</p>
+</li>
+<li><p>10 个类别；</p>
+</li>
+<li><p>每张 <script type="math/tex">32\times32</script>，3 个通道；</p>
+</li>
+<li><p>自然图像，对象位置/大小/颜色变化大。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">train_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.RandomHorizontalFlip(),  <span class="hljs-comment"># 训练时随机翻转</span><br>    torchvision.transforms.ToTensor()               <span class="hljs-comment"># 转成张量</span><br>])<br><br>test_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.ToTensor()               <span class="hljs-comment"># 测试不带随机操作</span><br>])<br></code></pre></td></tr></table></figure>
+<p>测试时不用随机增广，原因是：</p>
+<ul>
+<li><p>同一张图多次预测应得到相同结果；</p>
+</li>
+<li><p>随机性会引入预测方差；</p>
+</li>
+<li><p>评估应尽可能确定、可复现；</p>
+</li>
+<li><p>训练时增广是为了泛化，测试时不是。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">load_cifar10</span>(<span class="hljs-params">is_train, augs, batch_size</span>):<br>    dataset = torchvision.datasets.CIFAR10(<br>        root=<span class="hljs-string">&quot;../data&quot;</span>,             <span class="hljs-comment"># 数据目录</span><br>        train=is_train,             <span class="hljs-comment"># True 训练集，False 测试集</span><br>        transform=augs,             <span class="hljs-comment"># 每取一张图时应用的变换</span><br>        download=<span class="hljs-literal">True</span>               <span class="hljs-comment"># 不存在则下载</span><br>    )<br>    dataloader = torch.utils.data.DataLoader(<br>        dataset,<br>        batch_size=batch_size,      <span class="hljs-comment"># 每批样本数</span><br>        shuffle=is_train,           <span class="hljs-comment"># 训练集打乱，测试集不打乱</span><br>        num_workers=d2l.get_dataloader_workers()<br>        <span class="hljs-comment"># 多进程加载，避免数据读取拖慢 GPU</span><br>    )<br>    <span class="hljs-keyword">return</span> dataloader<br></code></pre></td></tr></table></figure>
+<p><code>transform</code> 在每次 <code>__getitem__</code> 时应用；训练时每轮都可能得到不同的随机增广。</p>
+<hr>
+<h2 id="5-多-GPU-训练代码"><a href="#5-多-GPU-训练代码" class="headerlink" title="5. 多 GPU 训练代码"></a>5. 多 GPU 训练代码</h2><h3 id="5-1-一个批次的训练"><a href="#5-1-一个批次的训练" class="headerlink" title="5.1 一个批次的训练"></a>5.1 一个批次的训练</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_batch_ch13</span>(<span class="hljs-params">net, X, y, loss, trainer, devices</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;用多GPU进行小批量训练&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(X, <span class="hljs-built_in">list</span>):<br>        <span class="hljs-comment"># 微调 BERT 时，X 可能是 [input_ids, attention_mask, ...] 列表</span><br>        X = [x.to(devices[<span class="hljs-number">0</span>]) <span class="hljs-keyword">for</span> x <span class="hljs-keyword">in</span> X]<br>    <span class="hljs-keyword">else</span>:<br>        <span class="hljs-comment"># 图像分类时 X 是一个张量，放到第一块 GPU</span><br>        X = X.to(devices[<span class="hljs-number">0</span>])<br><br>    y = y.to(devices[<span class="hljs-number">0</span>])        <span class="hljs-comment"># 标签放到第一块 GPU</span><br>    net.train()                 <span class="hljs-comment"># 切换到训练模式（BN/Dropout 等）</span><br>    trainer.zero_grad()         <span class="hljs-comment"># 清空上一批梯度</span><br>    pred = net(X)               <span class="hljs-comment"># DataParallel 自动切分到各 GPU 并汇总输出到 GPU0</span><br>    l = loss(pred, y)           <span class="hljs-comment"># 逐样本损失；loss 的 reduction=&#x27;none&#x27;</span><br>    l.<span class="hljs-built_in">sum</span>().backward()          <span class="hljs-comment"># 对 batch 内损失求和后反向传播</span><br>    trainer.step()              <span class="hljs-comment"># 更新参数；DataParallel 已聚合梯度</span><br><br>    train_loss_sum = l.<span class="hljs-built_in">sum</span>()                <span class="hljs-comment"># 本 batch 损失总和</span><br>    train_acc_sum = d2l.accuracy(pred, y)   <span class="hljs-comment"># 本 batch 正确预测数</span><br>    <span class="hljs-keyword">return</span> train_loss_sum, train_acc_sum<br></code></pre></td></tr></table></figure>
+<p>关键点：</p>
+<ul>
+<li><p>to(device)是将该网络放到了主设备GPU，也就是之前做权重参数累加的GPU</p>
+</li>
+<li><p><code>loss</code> 的 <code>reduction=&#39;none&#39;</code>，<code>l</code> 是每个样本的损失；</p>
+</li>
+<li><p><code>l.sum()</code> 得到 batch 损失和；</p>
+</li>
+<li><p><code>l.sum().backward()</code> 反向传播；</p>
+</li>
+<li><p><code>train_acc_sum</code> 是正确个数，不是准确率；</p>
+</li>
+<li><p>返回的是“和”，由 <code>train_ch13</code> 累加后除以样本数。</p>
+</li>
+</ul>
+<p>如果 <code>loss</code> 用默认的 <code>reduction=&#39;mean&#39;</code>，这里再 <code>.sum()</code> 就重复归一化了；必须统一。</p>
+<h3 id="5-2-训练循环"><a href="#5-2-训练循环" class="headerlink" title="5.2 训练循环"></a>5.2 训练循环</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_ch13</span>(<span class="hljs-params">net, train_iter, test_iter, loss, trainer, num_epochs,</span><br><span class="hljs-params">               devices=d2l.try_all_gpus(<span class="hljs-params"></span>)</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;用多GPU进行模型训练&quot;&quot;&quot;</span><br>    timer, num_batches = d2l.Timer(), <span class="hljs-built_in">len</span>(train_iter)  <span class="hljs-comment"># 计时器、每轮批次数</span><br>    animator = d2l.Animator(<br>        xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs], ylim=[<span class="hljs-number">0</span>, <span class="hljs-number">1</span>],<br>        legend=[<span class="hljs-string">&#x27;train loss&#x27;</span>, <span class="hljs-string">&#x27;train acc&#x27;</span>, <span class="hljs-string">&#x27;test acc&#x27;</span>]<br>    )<br>    <span class="hljs-comment"># DataParallel 后把模型放到 devices[0]；要求参数/缓冲区都在第一块 GPU</span><br>    net = nn.DataParallel(net, device_ids=devices).to(devices[<span class="hljs-number">0</span>])<br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        <span class="hljs-comment"># 4 个累加器：损失和、正确数、样本数、标签数</span><br>        metric = d2l.Accumulator(<span class="hljs-number">4</span>)<br><br>        <span class="hljs-keyword">for</span> i, (features, labels) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(train_iter):<br>            timer.start()<br>            l, acc = train_batch_ch13(<br>                net, features, labels, loss, trainer, devices<br>            )<br>            metric.add(l, acc, labels.shape[<span class="hljs-number">0</span>], labels.numel())<br>            timer.stop()<br><br>            <span class="hljs-keyword">if</span> (i + <span class="hljs-number">1</span>) % (num_batches // <span class="hljs-number">5</span>) == <span class="hljs-number">0</span> <span class="hljs-keyword">or</span> i == num_batches - <span class="hljs-number">1</span>:<br>                <span class="hljs-comment"># 每 1/5 轮更新一次曲线</span><br>                animator.add(epoch + (i + <span class="hljs-number">1</span>) / num_batches,<br>                             (metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>],<br>                              metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">3</span>],<br>                              <span class="hljs-literal">None</span>))<br><br>        test_acc = d2l.evaluate_accuracy_gpu(net, test_iter)<br>        animator.add(epoch + <span class="hljs-number">1</span>, (<span class="hljs-literal">None</span>, <span class="hljs-literal">None</span>, test_acc))<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;loss <span class="hljs-subst">&#123;metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>]:<span class="hljs-number">.3</span>f&#125;</span>, train acc &#x27;</span><br>              <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">3</span>]:<span class="hljs-number">.3</span>f&#125;</span>, test acc <span class="hljs-subst">&#123;test_acc:<span class="hljs-number">.3</span>f&#125;</span>&#x27;</span>)<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;metric[<span class="hljs-number">2</span>] * num_epochs / timer.<span class="hljs-built_in">sum</span>():<span class="hljs-number">.1</span>f&#125;</span> examples/sec on &#x27;</span><br>              <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;<span class="hljs-built_in">str</span>(devices)&#125;</span>&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p><code>metric</code> 四项分别是：</p>
+<ul>
+<li><p><code>metric[0]</code>：训练损失总和；</p>
+</li>
+<li><p><code>metric[1]</code>：正确预测数；</p>
+</li>
+<li><p><code>metric[2]</code>：样本数；</p>
+</li>
+<li><p><code>metric[3]</code>：标签数。</p>
+</li>
+</ul>
+<p><code>metric[0] / metric[2]</code> 是每样本平均损失；<code>metric[1] / metric[3]</code> 是准确率。</p>
+<p><code>num_batches // 5</code> 在数据很小、批次数少于 5 时会变成 0，取模会除零；CIFAR-10 有约 196 个 batch，不会触发。写通用代码时建议用 <code>max(1, num_batches // 5)</code>。</p>
+<p><code>timer.sum()</code> 是各批次训练时间的累计；<code>metric[2] * num_epochs / timer.sum()</code> 是吞吐量估算。</p>
+<h3 id="5-3-初始化与训练封装"><a href="#5-3-初始化与训练封装" class="headerlink" title="5.3 初始化与训练封装"></a>5.3 初始化与训练封装</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size, devices, net = <span class="hljs-number">256</span>, d2l.try_all_gpus(), d2l.resnet18(<span class="hljs-number">10</span>, <span class="hljs-number">3</span>)<br><span class="hljs-comment"># batch_size: 256；devices: 所有可用 GPU；net: 10 类、3 通道的 ResNet-18</span><br><span class="hljs-comment"># d2l.resnet18 是 12.6 节修改过的版本：3×3 stem、步幅 1、无最大汇聚</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_weights</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) <span class="hljs-keyword">in</span> [nn.Linear, nn.Conv2d]:<br>        nn.init.xavier_uniform_(m.weight)<br>        <span class="hljs-comment"># 对线性层/卷积层用 Xavier 均匀初始化</span><br><br>net.apply(init_weights)<br><span class="hljs-comment"># 递归应用到所有子模块</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_with_data_aug</span>(<span class="hljs-params">train_augs, test_augs, net, lr=<span class="hljs-number">0.001</span></span>):<br>    train_iter = load_cifar10(<span class="hljs-literal">True</span>, train_augs, batch_size)<br>    <span class="hljs-comment"># 训练集使用随机增广</span><br>    test_iter = load_cifar10(<span class="hljs-literal">False</span>, test_augs, batch_size)<br>    <span class="hljs-comment"># 测试集使用确定性变换</span><br>    loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&quot;none&quot;</span>)<br>    <span class="hljs-comment"># 逐样本损失，train_batch_ch13 中再求和</span><br>    trainer = torch.optim.Adam(net.parameters(), lr=lr)<br>    <span class="hljs-comment"># Adam 优化器</span><br>    train_ch13(net, train_iter, test_iter, loss, trainer, <span class="hljs-number">10</span>, devices)<br>    <span class="hljs-comment"># 训练 10 个 epoch，DataParallel 在 train_ch13 内部包装</span><br><br>train_with_data_aug(train_augs, test_augs, net)<br></code></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.173, train acc 0.941, test acc 0.854<br>4183.9 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<ul>
+<li><p>训练损失 0.173；</p>
+</li>
+<li><p>训练准确率 94.1%；</p>
+</li>
+<li><p>测试准确率 85.4%；</p>
+</li>
+<li><p>训练-测试差约 8.7 个百分点，仍有明显过拟合；</p>
+</li>
+<li><p>只用了随机水平翻转，没有归一化、随机裁剪、颜色抖动、Cutout、Mixup 等；</p>
+</li>
+<li><p>10 个 epoch，ResNet-18，CIFAR-10；</p>
+</li>
+<li><p>2 GPU，DataParallel。</p>
+</li>
+</ul>
+<p>这个 85.4% 不能代表 ResNet-18 在 CIFAR-10 的上限。现代训练配方通常还能明显提高。</p>
+<hr>
+<h2 id="6-注意"><a href="#6-注意" class="headerlink" title="6. 注意"></a>6. 注意</h2><ol>
+<li><p><strong>增广只用于训练。</strong> 测试/验证必须用确定性变换，才能得到可复现结果；训练用随机增广，测试用 <code>ToTensor</code>、<code>Normalize</code>、<code>Resize</code>/<code>CenterCrop</code> 等确定性操作。</p>
+</li>
+<li><p><strong>增广不能改变标签。</strong> 左右翻转对 CIFAR-10 大多数类别安全，但文字、箭头、数字不一定是；上下翻转更要注意；裁剪可能把物体裁掉；颜色抖动可能影响颜色敏感任务。</p>
+</li>
+<li><p><strong><code>RandomHorizontalFlip</code> 默认 <code>p=0.5</code>。</strong> 每张图独立 Bernoulli 采样；不是固定每批一半翻转。</p>
+</li>
+<li><p><strong><code>RandomResizedCrop</code> 的 <code>scale</code>/<code>ratio</code> 控制裁剪。</strong> <code>scale=(0.1,1)</code> 可能裁掉大部分图像；目标小的时候不要太小；<code>ratio</code> 改变长宽比。</p>
+</li>
+<li><p><strong><code>ColorJitter</code> 的亮度/对比度/饱和度是乘性因子，范围 <code>[1-a, 1+a]</code>；hue 是加性偏移，范围 <code>[-a, a]</code>。</strong> <code>hue=0.5</code> 是最大范围。</p>
+</li>
+<li><p><strong><code>Compose</code> 的顺序有影响。</strong> PIL 变换、ToTensor、Normalize 的顺序要正确；通常先几何/颜色变换，再 <code>ToTensor</code>，最后 <code>Normalize</code>。</p>
+</li>
+<li><p><strong><code>ToTensor</code> 的形状和值域。</strong> PIL <script type="math/tex">(H,W,C)</script> 0–255 → Tensor <script type="math/tex">(C,H,W)</script> 0–1；DataLoader 后 <script type="math/tex">(N,C,H,W)</script>。</p>
+</li>
+<li><p><strong>书中没有归一化。</strong> 现代通常加 <code>transforms.Normalize</code>，用训练集均值和标准差；归一化是预处理，不是增广。</p>
+</li>
+<li><p><strong>DataLoader 的 <code>shuffle</code> 只应在训练集开启。</strong> 测试集不打乱；<code>num_workers</code> 可加速数据加载；Windows 上注意多进程启动开销。</p>
+</li>
+<li><p><strong><code>loss</code> 的 reduction 要和代码匹配。</strong> 书中 <code>reduction=&#39;none&#39;</code>，在 <code>train_batch_ch13</code> 中 <code>.sum()</code>；如果改成 <code>mean</code>，要改反向和累加逻辑。</p>
+</li>
+<li><p><strong><code>metric</code> 的分母。</strong> <code>metric[2]</code> 是样本数，<code>metric[3]</code> 是标签数；分类任务中二者通常相等，但多标签/多任务时要注意。</p>
+</li>
+<li><p><strong><code>train_ch13</code> 用 <code>DataParallel</code>。</strong> 这是旧的多 GPU 方案；现代推荐 DDP。<code>DataParallel</code> 要求模型在 <code>device_ids[0]</code>，每次前向复制模型，受 GIL 限制。</p>
+</li>
+<li><p><strong><code>net.train()</code>/<code>net.eval()</code> 要切换正确。</strong> <code>train_batch_ch13</code> 调 <code>net.train()</code>；<code>evaluate_accuracy_gpu</code> 会切换 eval；BN/Dropout 行为不同。</p>
+</li>
+<li><p><strong>书中只用了水平翻转。</strong> 增广不够时，训练准确率仍高、测试低；增加随机裁剪、颜色抖动、Cutout、Mixup/CutMix、RandAugment 等，并用验证集选强度。</p>
+</li>
+<li><p><strong>增广不是越多越好。</strong> 过强增广可能把有效信息破坏，导致欠拟合；要匹配数据/任务；CIFAR-10 和医学图像、文本图像不同。</p>
+</li>
+<li><p><strong>随机性要控制。</strong> 多 GPU、多 worker、数据增广都有随机性；复现实验要设 seed、记录超参数；但不必追求完全确定性。</p>
+</li>
+<li><p><strong><code>CIFAR10</code> 的 <code>transform</code> 在每次取样本时执行。</strong> 同一张图在每个 epoch 可能得到不同增广；这正是增广的目的。</p>
+</li>
+<li><p><strong><code>d2l.resnet18(10,3)</code> 是为小图改过的 ResNet-18。</strong> 3×3 stem、无最大汇聚，适合 32×32；不是标准 ImageNet stem。</p>
+</li>
+<li><p><strong>2 GPU 不一定比 1 GPU 快。</strong> 模型/数据规模、DataParallel 开销、通信、数据加载都会影响；小模型可能更慢。</p>
+</li>
+<li><p><strong>测试精度 0.854 不是 SOTA。</strong> 现代 CIFAR-10 ResNet-18 在合适增广/训练下通常更高；书中是教学配置。</p>
+</li>
+</ol>
+<hr>
+<h2 id="7-练习解答"><a href="#7-练习解答" class="headerlink" title="7. 练习解答"></a>7. 练习解答</h2><h3 id="练习-1：不使用图像增广进行对比"><a href="#练习-1：不使用图像增广进行对比" class="headerlink" title="练习 1：不使用图像增广进行对比"></a>练习 1：不使用图像增广进行对比</h3><p>将训练/测试变换都改为 <code>no_aug</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">no_aug = torchvision.transforms.Compose([<br>    torchvision.transforms.ToTensor()<br>])<br>train_with_data_aug(no_aug, no_aug, net)<br></code></pre></td></tr></table></figure>
+<p>比较：</p>
+<ul>
+<li><p>训练准确率：不使用增广通常更高，因为模型可以直接记住训练样本；</p>
+</li>
+<li><p>测试准确率：增广通常更高，或至少训练-测试差距更小；</p>
+</li>
+<li><p>训练损失：不使用增广通常更低；</p>
+</li>
+<li><p>训练/测试差距：增广通常缩小。</p>
+</li>
+</ul>
+<p>这能支持“图像增广减轻过拟合”吗？</p>
+<ul>
+<li><p>如果增广后训练准确率下降、测试准确率上升、gap 缩小，说明增广起到了正则化作用，支持这个论点；</p>
+</li>
+<li><p>但这不是严格证明：增广也可能改善优化、减少对位置/颜色的依赖、改变有效数据分布；</p>
+</li>
+<li><p>需要控制随机种子、模型、优化器、epoch、学习率；</p>
+</li>
+<li><p>只看一次实验不够，最好多种子、验证集；</p>
+</li>
+<li><p>如果增广后训练和测试都下降，说明增广太强或标签被破坏，不是“减轻过拟合”。</p>
+</li>
+</ul>
+<h3 id="练习-2：组合多种增广"><a href="#练习-2：组合多种增广" class="headerlink" title="练习 2：组合多种增广"></a>练习 2：组合多种增广</h3><p>可以尝试：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">train_augs = torchvision.transforms.Compose([<br>    torchvision.transforms.RandomResizedCrop(<span class="hljs-number">32</span>, scale=(<span class="hljs-number">0.8</span>, <span class="hljs-number">1.0</span>)),<br>    torchvision.transforms.RandomHorizontalFlip(),<br>    torchvision.transforms.ColorJitter(<span class="hljs-number">0.2</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.1</span>),<br>    torchvision.transforms.ToTensor(),<br>    torchvision.transforms.Normalize(mean, std),<br>    torchvision.transforms.RandomErasing(p=<span class="hljs-number">0.25</span>)<br>])<br></code></pre></td></tr></table></figure>
+<p>是否能提高测试准确率：</p>
+<ul>
+<li><p>通常可以，尤其 CIFAR-10；</p>
+</li>
+<li><p>但增广强度要调；太强可能降低训练/测试；</p>
+</li>
+<li><p>水平翻转、随机裁剪、颜色抖动、Cutout/RandomErasing 是常用组合；</p>
+</li>
+<li><p>RandAugment/AutoAugment 可以自动搜索策略；</p>
+</li>
+<li><p>Mixup/CutMix 需要修改损失函数，不能直接配普通 CrossEntropy；</p>
+</li>
+<li><p>增加增广后可能需要更多 epoch、更大模型或更强正则化；</p>
+</li>
+<li><p>用验证集选增广策略，不要用测试集调。</p>
+</li>
+</ul>
+<h3 id="练习-3：其他图像增广方法"><a href="#练习-3：其他图像增广方法" class="headerlink" title="练习 3：其他图像增广方法"></a>练习 3：其他图像增广方法</h3><p>PyTorch/torchvision 常见：</p>
+<ul>
+<li><p><code>RandomHorizontalFlip</code>、<code>RandomVerticalFlip</code>；</p>
+</li>
+<li><p><code>RandomResizedCrop</code>、<code>RandomCrop</code>、<code>CenterCrop</code>、<code>Resize</code>；</p>
+</li>
+<li><p><code>RandomAffine</code>：旋转、平移、缩放、剪切；</p>
+</li>
+<li><p><code>RandomPerspective</code>；</p>
+</li>
+<li><p><code>ColorJitter</code>：亮度、对比度、饱和度、色调；</p>
+</li>
+<li><p><code>RandomGrayscale</code>；</p>
+</li>
+<li><p><code>GaussianBlur</code>；</p>
+</li>
+<li><p><code>RandomSolarize</code>、<code>RandomPosterize</code>、<code>RandomEqualize</code>；</p>
+</li>
+<li><p><code>RandomErasing</code>/Cutout；</p>
+</li>
+<li><p><code>AutoAugment</code>、<code>RandAugment</code>、<code>TrivialAugmentWide</code>、<code>AugMix</code>；</p>
+</li>
+<li><p><code>MixUp</code>、<code>CutMix</code>；</p>
+</li>
+<li><p><code>Normalize</code>（不是增广，是预处理）。</p>
+</li>
+</ul>
+<p>其他库：</p>
+<ul>
+<li><p><code>torchvision.transforms.v2</code>：支持张量、检测框、分割掩码；</p>
+</li>
+<li><p><code>Albumentations</code>：图像/检测/分割增广丰富；</p>
+</li>
+<li><p><code>Kornia</code>：可微/GPU 增广；</p>
+</li>
+<li><p><code>NVIDIA DALI</code>：GPU 数据加载和增广；</p>
+</li>
+<li><p><code>imgaug</code>：老牌图像增广库。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-现代视角"><a href="#8-现代视角" class="headerlink" title="8. 现代视角"></a>8. 现代视角</h2><h3 id="8-1-CIFAR-10-训练配方"><a href="#8-1-CIFAR-10-训练配方" class="headerlink" title="8.1 CIFAR-10 训练配方"></a>8.1 CIFAR-10 训练配方</h3><p>现代 CIFAR-10 ResNet-18 常用：</p>
+<ul>
+<li><p><code>RandomCrop(32, padding=4)</code> 或 <code>RandomResizedCrop</code>；</p>
+</li>
+<li><p><code>RandomHorizontalFlip</code>；</p>
+</li>
+<li><p><code>ColorJitter</code>；</p>
+</li>
+<li><p><code>Normalize(mean=[0.4914,0.4822,0.4465], std=[0.2470,0.2435,0.2616])</code>；</p>
+</li>
+<li><p><code>Cutout</code>/<code>RandomErasing</code>；</p>
+</li>
+<li><p><code>RandAugment</code>/<code>AutoAugment</code>；</p>
+</li>
+<li><p>更长的训练（100+ epochs）；</p>
+</li>
+<li><p>SGD + momentum 或 AdamW；</p>
+</li>
+<li><p>cosine 学习率、warmup；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>可选 Mixup/CutMix；</p>
+</li>
+<li><p>多 GPU 用 DDP，不是 DataParallel。</p>
+</li>
+</ul>
+<p>书中的配置只有水平翻转、10 个 epoch、没有归一化、Adam 0.001、DataParallel，所以 85.4% 不是 ResNet-18 的上限。</p>
+<h3 id="8-2-现代增广库"><a href="#8-2-现代增广库" class="headerlink" title="8.2 现代增广库"></a>8.2 现代增广库</h3><p><code>torchvision.transforms.v2</code> 提供：</p>
+<ul>
+<li><p><code>AutoAugment</code>：从数据中搜索增广策略；</p>
+</li>
+<li><p><code>RandAugment</code>：随机选增广操作和强度；</p>
+</li>
+<li><p><code>TrivialAugmentWide</code>：简单随机增广；</p>
+</li>
+<li><p><code>AugMix</code>：多种增广混合，提高鲁棒性；</p>
+</li>
+<li><p><code>MixUp</code>、<code>CutMix</code>：混合图像/标签；</p>
+</li>
+<li><p><code>RandomErasing</code>：随机遮挡；</p>
+</li>
+<li><p><code>RandomAffine</code>、<code>RandomPerspective</code>、<code>GaussianBlur</code>、<code>RandomGrayscale</code> 等。</p>
+</li>
+</ul>
+<p>这些方法不是全都适合 CIFAR-10；要按数据、模型、训练预算选择。</p>
+<h3 id="8-3-测试时增广（TTA）"><a href="#8-3-测试时增广（TTA）" class="headerlink" title="8.3 测试时增广（TTA）"></a>8.3 测试时增广（TTA）</h3><p>测试时可以对同一张图做多种确定性/随机变换（如水平翻转、多尺度裁剪），把预测平均。TTA 通常能提高准确率，但会增加推理成本，并让结果不再完全确定。它属于“推理阶段集成”，不是训练增广。</p>
+<h3 id="8-4-数据加载与多-GPU"><a href="#8-4-数据加载与多-GPU" class="headerlink" title="8.4 数据加载与多 GPU"></a>8.4 数据加载与多 GPU</h3><ul>
+<li><p>现代多 GPU 用 <code>torchrun</code> + DDP，不用 <code>nn.DataParallel</code>；</p>
+</li>
+<li><p><code>DataLoader</code> 使用 <code>num_workers</code>、<code>pin_memory</code>、<code>persistent_workers</code>、<code>prefetch_factor</code>；</p>
+</li>
+<li><p>大规模训练用 DALI、WebDataset、内存映射、分布式采样器；</p>
+</li>
+<li><p>增广可以在 CPU 或 GPU 上做；GPU 增广（Kornia/DALI）可减少 CPU 瓶颈；</p>
+</li>
+<li><p>多机训练时数据要按 rank 分片，避免重复；</p>
+</li>
+<li><p>增广随机种子要按 worker 设置，保证可复现。</p>
+</li>
+</ul>
+<h3 id="8-5-增广与正则化"><a href="#8-5-增广与正则化" class="headerlink" title="8.5 增广与正则化"></a>8.5 增广与正则化</h3><p>增广是一种数据依赖正则化，但不能代替：</p>
+<ul>
+<li><p>权重衰减；</p>
+</li>
+<li><p>Dropout；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>早停；</p>
+</li>
+<li><p>合适模型容量；</p>
+</li>
+<li><p>更大数据量。</p>
+</li>
+</ul>
+<p>增广和这些方法可以组合。增广太强会让训练欠拟合；增广太弱则过拟合。CIFAR-10 上，随机裁剪+翻转+归一化通常是最基本的强基线。</p>
+<hr>
+<h2 id="9-小结"><a href="#9-小结" class="headerlink" title="9. 小结"></a>9. 小结</h2><ul>
+<li><p>图像增广对训练图像做随机变换，扩大有效样本多样性，减少模型对位置、大小、颜色等无关属性的依赖，提高泛化。</p>
+</li>
+<li><p>常见增广：水平/垂直翻转、随机裁剪缩放、颜色抖动、旋转/仿射、随机擦除、Mixup/CutMix、AutoAugment/RandAugment 等。</p>
+</li>
+<li><p>增广必须标签保持；测试阶段不用随机增广，保证结果确定、可复现。</p>
+</li>
+<li><p><code>ToTensor</code> 把 PIL <script type="math/tex">(H,W,C)</script> 0–255 变成 <script type="math/tex">(C,H,W)</script> 0–1；训练时 DataLoader 输出 <script type="math/tex">(N,C,H,W)</script>。</p>
+</li>
+<li><p>书中的训练代码用 CIFAR-10、ResNet-18、随机水平翻转、Adam、10 epoch、2 GPU DataParallel，测试 85.4%；这个结果不是 ResNet-18 上限。</p>
+</li>
+<li><p>书中代码的 <code>train_batch_ch13</code> 使用 <code>CrossEntropyLoss(reduction=&#39;none&#39;)</code>、<code>l.sum().backward()</code>；<code>train_ch13</code> 用 <code>metric</code> 累加损失/正确数/样本数；<code>DataParallel</code> 包装模型。</p>
+</li>
+<li><p>现代训练会加归一化、随机裁剪、颜色抖动、Cutout/RandomErasing、RandAugment、Mixup/CutMix、label smoothing、cosine 学习率、更长训练，并用 DDP 替代 DataParallel。</p>
+</li>
+<li><p>增广不是越多越好；要匹配标签语义、任务、模型、数据量，并用验证集选择强度。</p>
+</li>
+</ul>
+<h1 id="课件-——-图像增广"><a href="#课件-——-图像增广" class="headerlink" title="课件 —— 图像增广"></a>课件 —— 图像增广</h1 class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-26_21-48-40.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-48-40.png" class="" title="story">
+<img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-49-18.png" class="" title="数据增强" class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-26_21-49-18.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-49-18.png" class="" title="数据增强">
+<img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-11.png" class="" title="翻转" class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-11.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-11.png" class="" title="翻转">
+<img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-50.png" class="" title="颜色" class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-50.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-50-50.png" class="" title="颜色">
+<h3 id="图像数据增强方法"><a href="#图像数据增强方法" class="headerlink" title="图像数据增强方法"></a>图像数据增强方法</h3><blockquote>
+<p>选取什么方法呢，其实很大程度上是你觉得你的测试集里面会有怎么样的图片，从而做出相应的增强，反之一般不会出现在你的应用场景的就不要管</p>
+</blockquote>
+<h3 id="一、-几何变换（空间-位置变换）"><a href="#一、-几何变换（空间-位置变换）" class="headerlink" title="一、 几何变换（空间/位置变换）"></a>一、 几何变换（空间/位置变换）</h3><p>改变图像中物体的空间位置、角度或形状，让模型学习到“位置无关”的特征。</p>
+<ul>
+<li><strong>翻转</strong>：水平或垂直翻转图像。幻灯片中第二行第二列就是典型的水平翻转效果。</li>
+<li><strong>裁剪</strong>：随机截取图像的一部分，改变物体的位置和比例。第一行第三列、第三行第一列等展示了不同区域的裁剪。</li>
+<li><strong>旋转与仿射</strong>：随机旋转一定角度，或进行平移、缩放、错切等仿射变换。第一行最后一列（倾斜的动物）就是旋转或仿射变换的体现。</li>
+<li><strong>透视变换</strong>：模拟从不同视角观察物体的效果，使图像产生“近大远小”的畸变。</li>
+</ul>
+<h3 id="二、-颜色与光度变换"><a href="#二、-颜色与光度变换" class="headerlink" title="二、 颜色与光度变换"></a>二、 颜色与光度变换</h3><p>改变图像的亮度、对比度、色彩等，让模型对光照和颜色变化不敏感。</p>
+<ul>
+<li><strong>亮度/对比度调整</strong>：随机改变图像的明暗和对比度。幻灯片中有的图像偏暗（第二行第一列），有的则高光强烈（第三行第三列）。</li>
+<li><strong>色调/饱和度变化</strong>：改变图像的色彩倾向和鲜艳程度。第一行第一列（偏粉紫色调）就是色彩通道被调整的例子。</li>
+<li><strong>颜色抖动</strong>：随机调整图像的亮度、对比度、饱和度和色调的组合。</li>
+</ul>
+<h3 id="三、-噪声注入"><a href="#三、-噪声注入" class="headerlink" title="三、 噪声注入"></a>三、 噪声注入</h3><p>向图像中添加随机噪声，模拟传感器噪声或传输干扰，提升模型的鲁棒性。</p>
+<ul>
+<li><strong>高斯噪声</strong>：添加符合高斯分布的随机像素值。第一行第四列（布满颗粒感）是典型的高斯噪声效果。</li>
+<li><strong>椒盐噪声</strong>：添加随机出现的黑白像素点。第四行第四列（散落的黑点）类似于这种效果。</li>
+<li><strong>拉普拉斯噪声</strong>：与高斯噪声类似，但会产生更多极端值（离群点）。</li>
+</ul>
+<h3 id="四、-区域擦除与遮挡"><a href="#四、-区域擦除与遮挡" class="headerlink" title="四、 区域擦除与遮挡"></a>四、 区域擦除与遮挡</h3><p>随机“删除”图像的一部分，迫使模型不能依赖局部特征，必须学习更具判别力的全局上下文信息。</p>
+<ul>
+<li><strong>Cutout / 随机擦除</strong>：随机选择一个矩形区域，用常量值（如0或255）填充。第一行第三列和第四行第三列的黑色方块就是这种操作。</li>
+<li><strong>GridMask / Hide-and-Seek</strong>：将图像划分为网格，随机隐藏部分网格区域，或让多个小区域被遮挡。第三行第三列中斑驳的遮挡效果就是这类方法的体现。</li>
+</ul>
+<h3 id="五、-模糊与锐化"><a href="#五、-模糊与锐化" class="headerlink" title="五、 模糊与锐化"></a>五、 模糊与锐化</h3><p>模拟图像失焦或对焦清晰的情况，让模型适应不同清晰度的输入。</p>
+<ul>
+<li><strong>高斯模糊</strong>：对图像进行平滑处理，使其变模糊。第三行最后一列（整体模糊）就是高斯模糊的效果。</li>
+<li><strong>锐化</strong>：增强图像边缘，使其看起来更清晰。</li>
+</ul>
+<h3 id="六、-混合与高级方法"><a href="#六、-混合与高级方法" class="headerlink" title="六、 混合与高级方法"></a>六、 混合与高级方法</h3><p>这类方法通过组合或特殊策略生成新样本，常能带来显著的性能提升。</p>
+<ul>
+<li><strong>Mixup / CutMix</strong>：将两张图像及其标签按一定比例混合，创造出“中间态”样本，增强模型的泛化能力。</li>
+<li><strong>AutoAugment</strong>：利用强化学习或搜索算法，自动寻找针对特定数据集的最优增强策略组合。</li>
+</ul>
+<h3 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h3><p><code>imgaug</code>库</p class='item-img' data-src='/2026/12/25/d2l-34/Snipaste_2026-12-26_21-51-35.png'><img src="/2026/12/25/d2l-34/Snipaste_2026-12-26_21-51-35.png" class="" title="总结">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-1：理论上原始样本足够多，是不是就不需要增广"><a href="#问题-1：理论上原始样本足够多，是不是就不需要增广" class="headerlink" title="问题 1：理论上原始样本足够多，是不是就不需要增广"></a>问题 1：理论上原始样本足够多，是不是就不需要增广</h2><blockquote>
+<p>根本没有这样的数据量</p>
+</blockquote>
+<p>数据足够多时增广的边际收益会变小。</p>
+<p>“图像增广在对训练图像进行一系列的随机变化之后，生成相似但不同的训练样本，从而扩大了训练集的规模”，以及“随机改变训练样本可以减少模型对某些属性的依赖，从而提高模型的泛化能力”。数据多和增广不是替代关系。</p>
+<p>从统计学习角度，增广是带约束的经验风险最小化。设增广族为 <script type="math/tex">T</script>，若每个 <script type="math/tex">t\in T</script> 都满足标签不变 <script type="math/tex">p(y\mid t(x))=p(y\mid x)</script>，训练时实际优化的是 <script type="math/tex">\mathbb{E}_{t\sim T}\left[\ell\big(f(t(x)),\,y\big)\right]</script>，这等价于在假设空间里加了一条不变性约束：模型必须在 <script type="math/tex">T</script> 构成的轨道上给出一致的输出。</p>
+<p>有效样本被扩大（降方差），可表达的函数类被收紧（增偏差）。所以增广既能治过拟合，也确实能把模型压成欠拟合。</p>
+<ul>
+<li><p>训练精度远低于验证精度：模型欠拟合或数据本身不够，增广帮不上，扰动过强反而更糟。</p>
+</li>
+<li><p>训练精度接近满分而验证明显偏低：典型过拟合，增广正是该加的东西。</p>
+</li>
+<li><p>两者都还在涨：先解决训练不足，增广的收益要等模型有余力之后才体现。</p>
+</li>
+</ul>
+<p>一是增广的上限由原始数据的多样性决定，真实新数据的价值高于增广，长尾类别和新场景仍要靠真实数据或生成模型补齐，扩散模型合成数据是目前补长尾的主要手段。二是增广已从手工挑选走向自动化，Cubuk 等人在 RandAugment 一文给出的表格是：ImageNet 上 ResNet-50 的 top-1 精度基线 76.3，AutoAugment 77.6，RandAugment 77.6；CIFAR-100 上 Wide-ResNet-28-10 基线 81.2，AutoAugment 82.9，RandAugment 83.3。TrivialAugment（arXiv:2103.10158）更进一步，每张图只随机采一种增广且无需调参。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“样本足够多”要区分“总量多”和“覆盖了测试分布里的难点多”，后者才决定泛化上限。</p>
+</li>
+<li><p>增广的前提是变换后标签不变，破坏这个前提就是往训练集里灌噪声（卫星影像上下翻转、数字 6 与 9、含文字的方向敏感图像）。</p>
+</li>
+<li><p>增广强度没有全局最优值，验证精度开始下降就是越界的信号。</p>
+</li>
+</ul>
+<h2 id="问题-2：num-workers-的值是不是根据机器-GPU-性能设定"><a href="#问题-2：num-workers-的值是不是根据机器-GPU-性能设定" class="headerlink" title="问题 2：num_workers 的值是不是根据机器 GPU 性能设定"></a>问题 2：num_workers 的值是不是根据机器 GPU 性能设定</h2><p>不是。num_workers 决定的是 CPU 侧备料的速度，与 GPU 型号没有对应关系，</p>
+<p>一个训练步：CPU 进程解码图像并做增广、主机到显存的拷贝、显卡上的前向反向。只要第一段比第三段慢，显卡就会空转，表现为 nvidia-smi 里利用率忽高忽低、功耗上不去、显存占用也不高。</p>
+<p>定位：</p>
+<ul>
+<li><p>nvidia-smi dmon -s u 看利用率曲线，间歇性的 0% 尖谷就是显卡在等数据。</p>
+</li>
+<li><p>把 DataLoader 单独跑一遍计时，如果读完一个 epoch 的时间和训练一个 epoch 同量级，取样就是瓶颈。</p>
+</li>
+<li><p>用 torch.profiler 看 CPU 侧是否有明显空洞。</p>
+</li>
+</ul>
+<p>设定规则：</p>
+<ul>
+<li><p>起点取 CPU 物理核数，因为 JPEG 解码和随机裁剪是 CPU 密集型；上限一般也不超过物理核数太多。</p>
+</li>
+<li><p>存储是瓶颈时（机械盘、网络盘）加 worker 只会互相抢 IO，反而更慢。</p>
+</li>
+<li><p>多进程训练时每个进程各有一份 DataLoader，总量是 num_workers 乘以进程数，要按整机核数分摊，每进程 2 到 4 常常就够。</p>
+</li>
+<li><p>显卡已经吃满而 CPU 空闲时，把增广搬到显卡（torchvision.transforms.v2 支持在 GPU 上做变换，还有 NVIDIA DALI 与 Kornia），此时 worker 可以降到 2 到 4。</p>
+</li>
+<li><p>Windows 与 macOS 用 spawn 启动子进程，开销大，用 persistent<em>workers=True 避免每个轮次重建，并且把 DataLoader 的创建放进 `if <strong>name</strong> == ‘<em>_main</em></em>‘:` 保护里。</p>
+</li>
+</ul>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>num_workers=0 不是零开销，在 spawn 平台上反而更贵。</p>
+</li>
+<li><p>真正该看的是单步时间随 num_workers 的变化曲线，通常在 4 到 8 之间就饱和，继续加只会多占内存和 CPU。</p>
+</li>
+<li><p>数据集很大时每个 worker 会持有一份数据拷贝，Linux 的 fork 加写时复制尚可，Windows 的 spawn 是完整复制，这时把数据读进内存或换成 WebDataset、LMDB 更划算。</p>
+</li>
+</ul>
+<h2 id="问题-3：金融风控数据极度偏斜（欺诈样本占-1-），能不能针对正样本做类似的数据增强"><a href="#问题-3：金融风控数据极度偏斜（欺诈样本占-1-），能不能针对正样本做类似的数据增强" class="headerlink" title="问题 3：金融风控数据极度偏斜（欺诈样本占 1%），能不能针对正样本做类似的数据增强"></a>问题 3：金融风控数据极度偏斜（欺诈样本占 1%），能不能针对正样本做类似的数据增强</h2><p>正样本太少、模式覆盖不足。类别不平衡用加权损失或阈值就能修掉大半，而“正样本一共只有几千条”，任何重采样无法解决。</p>
+<p>重采样效果一般的机制：过采样少数类等于复制同一批样本，模型会记住这几千条的具体特征而不是欺诈的共性，等价于在这 1% 上过拟合，训练集被污染成“正样本就是重复的那几条”；欠采样多数类则把难负样本（看起来最像欺诈的正常交易）一起扔掉，模型没见过边界。两种方法都不产生新信息，只是重新分配权重。</p>
+<p>图像增广搬也许可以借鉴，但是增广需要“存在大量标签保持的自然变换”，而风控特征是离散、稀疏、高维、带业务语义的表格与序列。把金额抖动 10% 可能把“刚好低于阈值”的正常交易变成欺诈，把时间戳往后挪会破坏“凌晨小额高频”这类模式，标签不再守恒。</p>
+<p>other</p>
+<ul>
+<li><p>改损失不改数据：类权重交叉熵 <script type="math/tex">L=-\sum_c w_c\log p_c</script>，其中 <script type="math/tex">w_c=N/N_c</script>；focal loss <script type="math/tex">FL(p_t)=-\alpha_t(1-p_t)^{\gamma}\log p_t</script> 把梯度压到难样本上；balanced softmax 直接在 logits 上加先验 <script type="math/tex">\log \pi_c</script> 训练、测试时用原始 logits，比重采样干净得多。</p>
+</li>
+<li><p>改评估与阈值：accuracy 在 1% 正样本下没有信息量（全部判负就有 99%），要看 PR-AUC、KS，以及“误伤率不超过 0.5% 时能拦下多少”这类业务指标。风控模型的 AUC 常常不低，难点全在阈值与处置容量上。</p>
+</li>
+<li><p>借外部数据与迁移学习：这正是增广在结构化数据上的现代等价物，用大规模预训练模型（表格方向有 FT-Transformer、TabPFN，行为序列方向有时间序列 Transformer）把通用先验搬过来，再在少量欺诈样本上微调。</p>
+</li>
+<li><p>难样本挖掘与度量学习：把少量正样本当锚点做对比学习，让嵌入把欺诈聚成簇；用主动学习把人工审核预算花在信息量最大的样本上。</p>
+</li>
+<li><p>生成正样本：SMOTE 类插值、CTGAN 与 TVAE 合成欺诈样本，必须用真实留出集评估，防止合成出训练集里不存在的幻觉模式。</p>
+</li>
+</ul>
+<p>重采样为什么没效果，用学习曲线判断：把正样本数从 100 逐级加到 1000、5000，看 PR-AUC 是否单调上升。单调上升说明是量不足，重采样救不了，要靠合成、迁移或度量学习；曲线走平说明特征已经榨干，要换特征或换模型。</p>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>划分必须按时间切，并把同一用户、设备、商户的记录整体放在同一侧；随机切分造成的信息泄漏会让验证集虚高，比不平衡本身更容易毁掉模型。</p>
+</li>
+<li><p>重采样或加类别权重之后，模型输出不再是无偏概率，业务侧要用阈值或 isotonic 校准重新对齐。</p>
+</li>
+<li><p>验证集里正样本数量要够，每类至少几百条，否则指标自身的方差会盖过方法之间的差异。</p>
+</li>
+</ul>
+<h2 id="问题-4：测试一般做什么样的增广，测试增广在比赛中为什么能提高精度"><a href="#问题-4：测试一般做什么样的增广，测试增广在比赛中为什么能提高精度" class="headerlink" title="问题 4：测试一般做什么样的增广，测试增广在比赛中为什么能提高精度"></a>问题 4：测试一般做什么样的增广，测试增广在比赛中为什么能提高精度</h2><p>测试时增广（TTA）指对同一张测试图生成 N 个视图（水平翻转、多尺度、多裁剪），每个视图各跑一次前向，把 logits 或概率平均。权重不变，代价是推理次数乘以 N。</p>
+<p>一是模型本身有偏：判别函数会依赖纹理、位置、颜色这类捷径，在训练分布上的单点取值并不等于它真正该输出的值；只要视图族 <script type="math/tex">T</script> 满足标签不变，那么 <script type="math/tex">\mathbb{E}_{t\sim T}\big[f(t(x))\big]</script> 就比单点 <script type="math/tex">f(x)</script> 更接近那个不变函数。二是不同视图的误差方向不同，平均后部分抵消，效果近似一个只用单份权重的极小集成，本质是降方差。</p>
+<p>“为了在预测过程中得到确切的结果，我们通常对训练样本只进行图像增广，而在预测过程中不使用随机操作的图像增广”。这条针对的是随机单次变换导致结果不可复现，TTA 用一组固定的确定性视图，既用上了增广又完全可复现，两者并不冲突。</p>
+<p>实测数字：Albumentations 在 ImageNet 验证集上用 7 个预训练模型、每个模型 5 万张图测得，相对单次 224 中心裁剪的 top-1 变化为：水平翻转 +0.05 到 +0.79，三尺度 +0.41 到 +1.39，五裁剪 +0.51 到 +1.88，三尺度加翻转（6 视图）+0.43 到 +1.97，十裁剪（5 裁剪加翻转）+0.54 到 +2.51，亮度对比度与 gamma 的 7 视图 -0.02 到 +0.11，正负 10 度旋转 -0.57 到 +0.20，90 度旋转加镜像的 D4 群（8 视图）-5.16 到 -2.30。</p>
+<p>结论：收益随模型变强而缩小，用重增广或大数据训练出来的模型留给 TTA 的空间很少；视图不是越多越好，32 到 34 个视图最高只比十裁剪多 0.03 分却多三倍算力；变换必须保标签，D4 那一类对自然图像是灾难；更高分辨率的单次前向往往更划算，288 像素一次比 224 像素贵约 1.65 倍，却带来 +0.62 到 +1.79 分，这是 FixRes 的思路。</p>
+<p>“一些研究人员在测试时使用暂退法，用于估计神经网络预测的『不确定性』”，这就是 MC dropout，与 TTA 同属推理期降方差，区别是把随机性放在权重上而不是输入上。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision.transforms <span class="hljs-keyword">as</span> T<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">tta_predict</span>(<span class="hljs-params">model, img, device, crop=<span class="hljs-number">224</span>, scales=(<span class="hljs-params"><span class="hljs-number">1.0</span>, <span class="hljs-number">1.15</span>, <span class="hljs-number">1.3</span></span>)</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;img: [3, H, W] 浮点张量，取值 0~1。返回平均后的类别概率。&quot;&quot;&quot;</span><br>    views = []<br>    <span class="hljs-keyword">for</span> k <span class="hljs-keyword">in</span> scales:<br>        r = T.Resize(<span class="hljs-built_in">int</span>(crop * k))(img)      <span class="hljs-comment"># 短边缩放，保持长宽比</span><br>        <span class="hljs-keyword">for</span> c <span class="hljs-keyword">in</span> T.FiveCrop(crop)(r):          <span class="hljs-comment"># 中心裁剪加四角裁剪</span><br>            views.append(c)<br>            views.append(torch.flip(c, dims=[<span class="hljs-number">2</span>]))   <span class="hljs-comment"># 水平翻转</span><br>    batch = torch.stack(views).to(device)<br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        prob = model(batch).softmax(dim=<span class="hljs-number">1</span>).mean(dim=<span class="hljs-number">0</span>)   <span class="hljs-comment"># 概率平均</span><br>    <span class="hljs-keyword">return</span> prob<br></code></pre></td></tr></table></figure>
+<p>分割任务要把掩码按同样的变换反变换回原图再平均，检测任务还要对多份框做合并。</p>
+<h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>增益是不到一两个百分点的量级，靠 TTA 翻盘不现实，把它当成最后零点几分的来源。</p>
+</li>
+<li><p>视图列表要在验证集上选好并固定，不要用测试集挑变换，否则是对测试集过拟合。</p>
+</li>
+<li><p>概率平均与 logits 平均结果接近但不完全相同，标签接近时概率平均更稳。</p>
+</li>
+<li><p>竞赛的推理时间常常是硬约束，零点几分常常不如换一个更大的模型划算。</p>
+</li>
+</ul>
+<h2 id="问题-5：课件里的对比试验固定了所有随机种子吗，增广后训练精度下降是不是意味着还能继续训练、少用早停"><a href="#问题-5：课件里的对比试验固定了所有随机种子吗，增广后训练精度下降是不是意味着还能继续训练、少用早停" class="headerlink" title="问题 5：课件里的对比试验固定了所有随机种子吗，增广后训练精度下降是不是意味着还能继续训练、少用早停"></a>问题 5：课件里的对比试验固定了所有随机种子吗，增广后训练精度下降是不是意味着还能继续训练、少用早停</h2><p>没有固定。书上正文代码里没有统一的随机种子设置，随机性来自权重初始化、数据洗牌、增广采样和暂退法掩码，显卡上浮点归约顺序也可能逐次不同，所以同一份代码两次跑出的数字本身就有差异。书里 13.1 节用随机左右翻转训练 CIFAR-10 得到 loss 0.173、train acc 0.941、test acc 0.854，这类数字只能当量级看，不能当精确结论。工程上正确的做法是每个配置跑 3 到 5 个种子，报均值加减标准差，差异小于种子间标准差就当作没有差别。</p>
+<p>第二个问题是正常的：训练精度下降是增广的结果，不是变坏。增广把训练集换成更难、更广的版本，模型拟合的是增广分布下的最优，训练精度自然低于无增广，泛化的判据是验证精度。</p>
+<ul>
+<li><p>训练精度低于验证精度、两者都还在上升：欠拟合或训练不足，可以继续训练，加大轮次、把学习率用余弦退火降到接近零、必要时换更强的骨干，同时适度减弱增广强度。</p>
+</li>
+<li><p>训练精度与验证精度接近、两者都还在上升：还没收敛，继续训练即可。</p>
+</li>
+<li><p>训练精度高、验证精度明显低：过拟合，增广正在起作用，这时减弱增广是反着做。</p>
+</li>
+</ul>
+<p>关于早停：增广之后训练更慢、验证曲线更平，早停的耐心值必须相应放大，否则会把还没训完的模型砍掉。更稳的做法是固定轮次加余弦退火到零（或 one-cycle），而不是靠早停，学习率退到接近零时参数更干净，终值通常优于被早停截断的版本。另外判断多训几轮是否值得，要看验证精度的提升幅度是否超过种子间噪声。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">set_seed</span>(<span class="hljs-params">seed</span>):<br>    torch.manual_seed(seed)<br>    torch.cuda.manual_seed_all(seed)<br>    np.random.seed(seed)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">repeat</span>(<span class="hljs-params">fn, seeds=(<span class="hljs-params"><span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span></span>)</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;fn(seed) 返回一个标量指标，这里返回均值与标准差。&quot;&quot;&quot;</span><br>    scores = [fn(s) <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> seeds]<br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">float</span>(np.mean(scores)), <span class="hljs-built_in">float</span>(np.std(scores))<br></code></pre></td></tr></table></figure>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>训练精度不能单独作为结论，至少要同时看验证精度和两者差距。</p>
+</li>
+<li><p>增广越强，等效样本量越大，越需要更多轮次和更慢的衰减，学习率调度要跟着改。</p>
+</li>
+<li><p>每次只改一个变量；同时改增广、轮次与学习率又不做消融表，就无法归因。</p>
+</li>
+<li><p>截图里最后两个字按“早停”理解；若指的是减弱增广强度，判据就是上面第三条，训练精度高而验证低时不能减弱。</p>
+</li>
+</ul>
+<h2 id="问题-6：图片做完增广后，需要人工一张张确认是否有效吗"><a href="#问题-6：图片做完增广后，需要人工一张张确认是否有效吗" class="headerlink" title="问题 6：图片做完增广后，需要人工一张张确认是否有效吗"></a>问题 6：图片做完增广后，需要人工一张张确认是否有效吗</h2><p>不需要人工普查，抽样看。<br>一是成本与样本量成正比，一个 epoch 就是百万级样本，人力核对不现实；二是你要验证的其实是一个假设“这个变换保标签”，抽样一二十张就能证伪.</p>
+<ul>
+<li><p>可视化抽样：每个变换单独渲染网格。书中 13.1.1 节的 apply 函数正是为此写的，它对同一张图多次运行增广并显示所有结果。固定随机种子看 8 到 16 张，通常足以发现方向性错误，比如上下翻转把字符或卫星图语义改掉。</p>
+</li>
+<li><p>自动化不变量检查：拿训练好的模型对同一批样本跑增广前后，比较预测类别一致率和预测熵，一致率明显下滑就说明增广破坏了模型学到的语义。检测任务要检查框是否与图像同步变换，分割任务要检查掩码与图像的几何对齐。</p>
+</li>
+<li><p>分布层面校验：比较原始训练集与增广训练集的像素均值、亮度与饱和度直方图、目标尺度与长宽比分布、类别频率，用直方图叠加或 PSI 之类的指标看差异。这一层同时回答问题 7。</p>
+</li>
+<li><p>下游指标兜底：在未经增广的验证集上比精度，涨了才说明整体有效，这是唯一的终审。</p>
+</li>
+</ul>
+<p>做消融：先跑一遍 no_aug 基线，再一次只打开一个变换，看哪个变换掉点最多，直接得到排序与优先级，人工只用来确认排名靠前那几个是不是真的坏了。</p>
+<p>有时又必须人工看：自定义变换（图像拼贴、风格迁移、扩散模型生成样本）、标签定义依赖视觉细节的领域（放射影像、遥感、显微、缺陷检测）、以及有合规要求的数据（医疗脱敏、隐私审查）。</p>
+<h3 id="注意-5"><a href="#注意-5" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>人工核对的价值在“发现系统性错误”，不在“确认每一张都对”，样本量越大越应该把人力花在抽样上。</p>
+</li>
+<li><p>把一致性检查写进数据管线的自动化测试，比每次人工抽查更省事，也更早暴露问题。</p>
+</li>
+<li><p>增广流水线要固定随机种子并记录版本，否则某天精度掉了没人说得清是哪次改动带来的。</p>
+</li>
+</ul>
+<h2 id="问题-7：增广后训练数据分布与测试数据分布不一样，会影响最终精度吗"><a href="#问题-7：增广后训练数据分布与测试数据分布不一样，会影响最终精度吗" class="headerlink" title="问题 7：增广后训练数据分布与测试数据分布不一样，会影响最终精度吗"></a>问题 7：增广后训练数据分布与测试数据分布不一样，会影响最终精度吗</h2><p>会，而且这个偏移是人为引入的。判断它是净收益还是净损失，只看一件事：增广对应的那些变化，在测试分布里是否真实存在。</p>
+<p>机制上可以这样看。设原始训练分布是 <script type="math/tex">p</script>，增广把训练分布换成一族分布的平均 <script type="math/tex">p_{\text{aug}}=\frac{1}{|T|}\sum_{t\in T}p_t</script>，模型在 <script type="math/tex">p_{\text{aug}}</script> 上优化，泛化到测试分布 <script type="math/tex">q</script>。收益来自一种情形：测试样本其实是 <script type="math/tex">p_{\text{aug}}</script> 的高概率样本，也就是测试中真实出现的变化被增广覆盖了，此时训练目标更接近 <script type="math/tex">q</script> 上的期望风险。损失来自相反的情形：增广把训练分布推宽到 <script type="math/tex">q</script> 之外，模型把容量花在测试时永不出现的区域，等价于加了一个过强的不变性假设。</p>
+<ul>
+<li><p>变换覆盖了测试分布里真实存在的变化，例如光照、角度、压缩噪声，这正是增广要解决的情况，精度提升。</p>
+</li>
+<li><p>变换超出测试分布，例如为干净的照片准备了大量油彩和强噪声，训练分布比测试分布宽得多，模型多学了无用结构，精度略降。</p>
+</li>
+<li><p>变换不保标签，这是最严重的一种，直接把噪声灌进训练集，任何指标都救不回来。</p>
+</li>
+</ul>
+<p>横向比较原始训练集、增广训练集、测试集三者的直方图与统计量（直方图叠加、PSI），或者在特征空间训练一个域判别器，判别器准确率接近一半说明两个分布已经难以区分。更实用的做法是画“增广强度到验证精度”的曲线，固定其它条件扫增广强度或数量，看是否存在先升后降的峰值，那个峰值就是合适的强度。</p>
+<p>评估纪律：验证集与测试集永远用确定性变换，不加随机增广。书中 13.13.2 节写得很直接：“当验证集在超参数调整过程中用于模型评估时，不应引入图像增广的随机性”；13.1.2 节也说了“为了在预测过程中得到确切的结果，我们通常对训练样本只进行图像增广，而在预测过程中不使用随机操作的图像增广”。所以“训练分布与测试分布不一致”本身不可怕，可怕的是评估口径也跟着变了，那种精度数字没有意义。</p>
+<p>这其实是单域泛化问题。仿真里的域随机化（domain randomization）是同一个思路，把材质、光照、摩擦系数随机化，逼策略在参数空间里学到鲁棒性。增广设计的目标因此不是越多越好，而是尽量覆盖测试分布中真实存在的变化，而不是堆一堆花哨变换。</p>
+<h3 id="注意-6"><a href="#注意-6" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>增广只能覆盖“能靠变换生成”的差异，亮度、裁剪、压缩、遮挡属于这一类；语义级差异（不同来源、不同设备、不同画风）增广解决不了，要么补目标域数据，要么上域适应方法。</p>
+</li>
+<li><p>分布偏移下测试时增广反而可能掉点，因为它的平均假设在偏移数据上不成立。</p>
+</li>
+<li><p>判断增广是否有效，唯一可信的证据是未经增广的验证集上的精度变化，不是训练精度，也不是增广集上的精度。</p>
+</li>
+</ul>
+<h2 id="问题-8：后面会讲图神经网络吗，能稍微讲解一下吗"><a href="#问题-8：后面会讲图神经网络吗，能稍微讲解一下吗" class="headerlink" title="问题 8：后面会讲图神经网络吗，能稍微讲解一下吗"></a>问题 8：后面会讲图神经网络吗，能稍微讲解一下吗</h2><p>这本书不讲图神经网络，不好训练，收敛慢</p>
+<p>图由节点、边、节点特征组成；一层 GNN 做两件事，把邻居的信息聚合进来，再更新自己的表示；参数在所有节点之间共享，所以能处理任意大小、任意拓扑的数据。</p>
+<p>统一写法是这样的。设节点 <script type="math/tex">v</script> 在第 <script type="math/tex">l</script> 层的表示为 <script type="math/tex">h_v^{(l)}</script>，邻域为 <script type="math/tex">\mathcal{N}(v)</script>，则</p>
+<script type="math/tex; mode=display">
+h_v^{(l+1)} = \mathrm{UPDATE}^{(l)}\Big(h_v^{(l)},\; \mathrm{AGG}^{(l)}\big(\{h_u^{(l)} : u\in\mathcal{N}(v)\}\big)\Big)</script><p>AGG 通常是求和或平均，UPDATE 通常是再接一个线性层加激活函数。GCN 取平均加线性，就是最常见的实例，写成矩阵形式是</p>
+<script type="math/tex; mode=display">
+H^{(l+1)} = \sigma\big(\tilde{D}^{-1/2}\tilde{A}\tilde{D}^{-1/2}H^{(l)}W^{(l)}\big), \qquad \tilde{A} = A + I</script><p>其中 <script type="math/tex">A</script> 是邻接矩阵，<script type="math/tex">I</script> 是单位矩阵，<script type="math/tex">\tilde{D}</script> 是 <script type="math/tex">\tilde{A}</script> 对应的度矩阵。两个细节值得记住：加自环 <script type="math/tex">I</script> 是为了让节点保留自身信息，否则浅层就把中心节点抹掉了；用 <script type="math/tex">\tilde{D}^{-1/2}</script> 做对称归一化是为了让度数大的节点不至于主导聚合结果、也不至于让特征幅度随度数放大。</p>
+<p>CNN 的邻域是规则网格上的固定窗口，RNN 的邻域是序列里的前后邻居，Transformer 的邻域是全连接注意力（注意力矩阵就是一张稠密邻接矩阵），GNN 的邻域是不规则的图结构。四者的差别只是“邻居怎么定义、参数怎么共享”，从“注意力即消息传递”的角度看是同一件事。</p>
+<p>GCN 对邻居取平均，是最朴素的基线；GAT 用注意力给每个邻居加权，邻居重要性不同就靠它；GraphSAGE 先采样邻居再聚合，好处是能对训练时没见过的节点做预测，工业推荐里的用户与物品都是新节点，所以常用它。</p>
+<p>过平滑，层数一多所有节点的表示就趋于相同；邻居爆炸，度数大的节点计算与采样成本高；表达能力上限，由 Weisfeiler-Lehman 图同构检验给出刻画，GIN 一类模型达到了这个界。</p>
+<p>应用场景：荐系统（用户与物品构成二部图，工业界大规模部署）、分子性质预测与药物发现、芯片布局布线与超参搜索（把优化问题建成图再求解）、知识图谱与实体链接、交通与时空预测、以及社交网络与反欺诈。反欺诈这一条和前面聊的风控直接接上，把账号、设备、交易连成图、用 GNN 学团伙结构，是风控从手工特征走向图特征的主线。</p>
+<p>GNN 没有被 Transformer 取代，而是被融合：图上的 Transformer、同质化假设被打破的通用图注意力、以及把消息传递与全局注意力结合的 GraphGPS；再往前一步是 GraphRAG，把图谱当成大模型的检索来源；反过来大模型也在生成图结构，代码的抽象语法树、表格、场景图都被组织成 token 图。今天“图”更多以一种数据结构出现，而不是一套专用网络。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br>A = np.array([[<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>],<br>              [<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>],<br>              [<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>],<br>              [<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>]], dtype=<span class="hljs-built_in">float</span>)   <span class="hljs-comment"># 无向图的邻接矩阵</span><br>X = np.random.randn(<span class="hljs-number">4</span>, <span class="hljs-number">3</span>)                    <span class="hljs-comment"># 4 个节点，每个 3 维特征</span><br><br>At = A + np.eye(<span class="hljs-built_in">len</span>(A))                     <span class="hljs-comment"># 加自环</span><br>d = At.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">1</span>)<br>D_inv_sqrt = np.diag(d ** -<span class="hljs-number">0.5</span>)<br>norm = D_inv_sqrt @ At @ D_inv_sqrt         <span class="hljs-comment"># 对称归一化邻接矩阵</span><br><br>W = np.random.randn(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)                   <span class="hljs-comment"># 特征维 3 映射到隐层 4</span><br>H = np.tanh(norm @ X @ W)                   <span class="hljs-comment"># 一层 GCN 的前向传播</span><br><span class="hljs-built_in">print</span>(H.shape)                              <span class="hljs-comment"># (4, 4)</span><br></code></pre></td></tr></table></figure>
+<p>换成 PyG 一行就是同样的计算：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torch_geometric.nn <span class="hljs-keyword">import</span> GCNConv<br><br>conv = GCNConv(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>out = conv(x, edge_index)                   <span class="hljs-comment"># x: [节点数, 3]，edge_index: [2, 边数]</span><br></code></pre></td></tr></table></figure>
+<h3 id="注意-7"><a href="#注意-7" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>消息传递是 GNN 的统一抽象，看新论文时先问三件事：邻居怎么定、聚合怎么加权、参数怎么共享，模型差异基本都在这三处。</p>
+</li>
+<li><p>图上做大规模训练时采样与分区是主战场，思路和本书 12.6 节的多 GPU 数据分发相通，先采邻居再算。</p>
+</li>
+<li><p>图神经网络不会取代 Transformer，两者在同质图、稠密图上各有优势，实践中更多是组合使用。</p>
+</li>
+</ul>
+<h2 id="问题-9：怎么理解-mosaic-这种增广方式，label-也是拼接的为什么有效"><a href="#问题-9：怎么理解-mosaic-这种增广方式，label-也是拼接的为什么有效" class="headerlink" title="问题 9：怎么理解 mosaic 这种增广方式，label 也是拼接的为什么有效"></a>问题 9：怎么理解 mosaic 这种增广方式，label 也是拼接的为什么有效</h2><blockquote>
+<p>沐神的label并没有拼接只是展示出来</p>
+</blockquote>
+<p>Mosaic 是 YOLOv4 论文引入的数据增广技巧之一，同一批新东西还有 CSP 跨阶段部分连接、CmBN 迷你批归一化、自对抗训练 SAT、Mish 激活、DropBlock 与 CIoU 损失，论文在 MS COCO 上报告的结果是 43.5% AP、65.7% AP50，V100 上约 65 FPS。</p>
+<p>取四张图，把它们按同一个宽高比等比缩放并随机裁剪，拼成一张 2×2 的大图，同时把每个子图里的框按同样的缩放与偏移变换到拼接图坐标系，标签取四张图标签的并集。</p>
+<p>标签为什么是并集而不是混合，这是 Mosaic 与 Mixup、CutMix 的本质差别。Mixup 和 CutMix 是在同一片像素上叠加两个样本，标签要按权重线性混合，分类任务因此用软标签；Mosaic 是空间上互不重叠的硬拼接，四个子图在像素上不打架，框不会冲突，所以标签直接取并集，一张拼接图里同时含四个样本的目标，训练时这四份监督信号一起生效。</p>
+<ul>
+<li><p>目标数量与背景复杂度提高：一张图里同时出现四张图的目标和四种背景，检测器不能再依赖“一张图一个目标、背景单一”的先验，必须学会在杂乱背景里定位，这是召回提升的主要来源。</p>
+</li>
+<li><p>尺度分布被拉宽：每个子图都被随机缩放，小目标在拼接图里的占比明显上升，等于顺带补上了尺度增广，而小目标通常是最难啃的部分。</p>
+</li>
+<li><p>它同时是强正则：四张图的具体组合在真实数据里几乎不会出现，模型没法靠记住背景走捷径，效果上等效于极大的样本多样性。</p>
+</li>
+<li><p>成本几乎为零：不需要额外标注、不需要生成模型，几十行代码就能实现，因此成了实时检测器的标配。</p>
+</li>
+</ul>
+<p>副作用与工程实践：</p>
+<ul>
+<li><p>训练后期要关掉：拼出来的图不是真实图像的统计（四个背景、明显拼缝），YOLOv5 的训练超参里就有 close_mosaic 这一项，用法是在最后若干轮关掉 mosaic，让模型回到真实分布上，通常能拿到小幅提升。</p>
+</li>
+<li><p>批归一化的统计会被带偏：拼图的均值方差与真实图不同，关掉 mosaic 同时让 BN 的滑动统计回到真实分布。</p>
+</li>
+<li><p>边缘填充别用固定灰：缩放后放不进四分之一格子的部分要补齐，随机填充色比固定灰更好，否则模型会学到拼缝这条捷径。</p>
+</li>
+<li><p>不适合分类：它需要框标注，分类侧对应的是 Mixup、CutMix、FMix、Snapshot；分割任务可以照搬，四图拼接、标签按块拼接。</p>
+</li>
+<li><p>Mosaic 与 Mixup 可以叠加，两者作用在不同层次。</p>
+</li>
+<li><p>并非万能：强依赖上下文语义的场景会被 Mosaic 伤害，比如 PCB 微小缺陷检测这类任务，已有工作指出 Mosaic 的无约束随机裁剪与该类任务并不匹配。</p>
+</li>
+</ul>
+<p>标签变换的代码核心只有三步，缩放、偏移、裁剪：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br><span class="hljs-comment"># b 是某个子图里的框，像素坐标 [x1, y1, x2, y2]；nw, nh 是缩放后的宽高</span><br><span class="hljs-comment"># ox, oy 是该子图在拼接图里的左上角偏移，out_size 是拼接图边长</span><br>b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]] = b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]] * (nw / w)      <span class="hljs-comment"># 1) 按缩放比例换算</span><br>b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]] = b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]] * (nh / h)<br>b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]] = b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]] + ox             <span class="hljs-comment"># 2) 加上子图偏移</span><br>b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]] = b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]] + oy<br>b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]] = np.clip(b[:, [<span class="hljs-number">0</span>, <span class="hljs-number">2</span>]], <span class="hljs-number">0</span>, out_size)   <span class="hljs-comment"># 3) 裁剪回拼接图范围</span><br>b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]] = np.clip(b[:, [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>]], <span class="hljs-number">0</span>, out_size)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-8"><a href="#注意-8" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>Mosaic 的收益集中在检测任务的小目标与复杂背景上，分类任务上直接套用没有意义。</p>
+</li>
+<li><p>拼图不是真实图像，训练末期关掉比一直开着更好，这是当前实时检测器的通用做法。</p>
+</li>
+<li><p>拼接图里四个子图的宽高比要先统一，否则缩放比例不一致，框的变换就容易算错，这是自己实现 Mosaic 最常见的 bug。</p>
+</li>
+</ul>
+<h2 id="问题-10：把同一批数据既当训练集又当测试集，为什么精度不是-100"><a href="#问题-10：把同一批数据既当训练集又当测试集，为什么精度不是-100" class="headerlink" title="问题 10：把同一批数据既当训练集又当测试集，为什么精度不是 100%"></a>问题 10：把同一批数据既当训练集又当测试集，为什么精度不是 100%</h2><blockquote>
+<p>选取的是“测试集的增广方式”而不是“测试集数据”,对训练集增广方式来源于测试集的图片样子</p>
+</blockquote>
+<p>train_ch13 在一次训练里，训练精度是在训练迭代器上算的，测试精度是在测试迭代器上算的，两者来自不同的数据，本来就不该相等。把同一批数据同时用于训练和评估是一个诊断实验，不是常规流程。</p>
+<p>即便真的这么做了，精度也不会自动变成 100%。</p>
+<p>第一类是欠拟合，模型还没学会。容量、轮数、学习率、归一化配置不到位都会停在这个状态。书里 13.1 用随机左右翻转训练 CIFAR-10，优化器是 Adam、学习率 0.001、只训 10 轮，结果是 loss 0.173、train acc 0.941、test acc 0.854，训练精度本身就没到 1.0。</p>
+<p>第二类是训练与评估不是同一批像素。训练时的样本经过增广，13.1.2 里训练集带 RandomHorizontalFlip，评估时用的是原图，模型从来没有见过那些增广后的具体像素，即使标签守恒也可能判错，所以训练精度天然低于它在原图上的表现。</p>
+<p>第三类是正则化。权重衰减、暂退法、数据增广都会把训练误差往上推，这正是它们的设计目的。神经网络有插值能力，容量够、训练够久就能把训练误差做到 0，但我们故意不这么干。</p>
+<p>第四类是工程细节。评估前忘了 model.eval()，批归一化还在用当前小批量的统计量而不是全局滑动统计，暂退法还在随机丢神经元，结果就会漂；torch.no_grad() 只影响速度不影响精度；同一模型两次评估因浮点累加顺序和批次组成不同也会有零点几的差别。</p>
+<p>什么时候该追求训练精度接近 100%：怀疑欠拟合时，把增广、暂退法、权重衰减全关掉，轮数拉长，学习率先高后低，必要时加大模型或换成全连接分类头，这时训练精度逼近 100% 而测试精度依然很低，就是过拟合的标准画面。</p>
+<p>目标检测还要再加一条：mAP 天生不可能是 100%，它由不同 IoU 阈值下的精确率与召回率曲线积分而来，只要有一个目标漏检或者框偏了，分数就往下掉。</p>
+<h3 id="注意-9"><a href="#注意-9" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>看到训练精度没到 100% 先别急着改，先判断是欠拟合还是正则化在上劲：把增广与暂退法关掉再训一次，训练精度上去了说明原来是被正则压着，上不去说明是欠拟合。</p>
+</li>
+<li><p>训练精度与测试精度之差才是泛化差距的度量，两者都不是 100% 本身没有矛盾。</p>
+</li>
+<li><p>对比实验要在同一套增广配置下做，把开了增广和关了增广的训练精度直接比大小，是在比两件不同的事。</p>
+</li>
+</ul>
+<h2 id="问题-11：用视频描述做数据集是不是比图像增广更有效"><a href="#问题-11：用视频描述做数据集是不是比图像增广更有效" class="headerlink" title="问题 11：用视频描述做数据集是不是比图像增广更有效"></a>问题 11：用视频描述做数据集是不是比图像增广更有效</h2><blockquote>
+<p>视频是很好的，但是成本代价比图片高很多</p>
+</blockquote>
+<p>用视频加自动转写字幕给图像打伪标签、扩充图像数据集；用视频本身训练视频模型或学多模态表征。虽然真实，但是噪声也少了</p>
+<p>视频相对图像增广的独特优势是真实的多视角。图像增广是人为设计的扰动，覆盖的是你事先想到的那几种不变性；视频里同一个物体在连续帧里的视角、遮挡、光照、背景变化是真实发生的，等于免费的、分布内的真实增广，这是人工增广给不了的，还额外多出时间维度，可以学动作与时序一致性。</p>
+<p>HowTo100M 用了约 122 万个带讲解的教学视频，切成约 1.36 亿个片段，字幕由语音自动转写而来，全程不需要任何人工标注。</p>
+<p>代价是噪声。自动转写字幕经常与画面对不上，讲解者说的和做的并不同步，直接把它当标签就是把噪声灌进训练。所以工业界的做法是：弱监督数据用来预训练或做自监督，再用少量高质量人工标注做微调；或者用图文模型做标签清洗与去重；也可以用生成模型造带精确标注的数据。<br>。</p>
+<h3 id="注意-10"><a href="#注意-10" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>字幕与画面的时间对齐必须处理，帧采样窗口错了，标签就落到不相干的画面上。</p>
+</li>
+<li><p>弱监督数据的噪声往往决定最终上限，标签清洗的收益通常大于换一个更大的模型。</p>
+</li>
+<li><p>视频里的同一段内容可以同时提供多视角样本，对“位置识别”这类任务等于免费的同标签多视角增广，但要自己去对齐帧与标签。</p>
+</li>
+</ul>
+<h2 id="问题-12：多张图片叠加是不是也是一种有效的增广方式"><a href="#问题-12：多张图片叠加是不是也是一种有效的增广方式" class="headerlink" title="问题 12：多张图片叠加是不是也是一种有效的增广方式"></a>问题 12：多张图片叠加是不是也是一种有效的增广方式</h2><p>是，当当当 Mixup 。像素级线性混合两张图，标签按同样权重混合：</p>
+<script type="math/tex; mode=display">
+\tilde{x} = \lambda x_i + (1-\lambda) x_j, \qquad \tilde{y} = \lambda y_i + (1-\lambda) y_j</script><p>其中 <script type="math/tex">\lambda</script> 通常从 <script type="math/tex">\mathrm{Beta}(\alpha,\alpha)</script> 采样，常用 <script type="math/tex">\alpha</script> 在 0.2 到 1.0 之间。</p>
+<p>给模型的假设空间加了一条约束，即训练样本之间的线性插值区域也应当被正确分类，起到隐式正则化的作用，决策边界更平滑；同时模型输出的置信度更准，对少量标签噪声也更鲁棒，效果接近一次小规模集成。</p>
+<p>CutMix 把“混合”改成“挖一块矩形贴过去”，标签按面积比例混合，避免了 Mixup 产生的模糊图像，迫使模型依赖判别性区域而不是整幅图的平均颜色，论文的结论是它在 ImageNet 上优于 Mixup，且训练开销与 Mixup 相当。</p>
+<p>和 Mosaic 对照着看：Mosaic 是空间互不重叠的硬拼接，用在检测任务，标签取并集；Mixup 是像素级重叠的软混合，用在分类任务，标签按权重混合。检测任务里与 Mixup 对应的是 Mosaic 和 copy-paste 这一类。</p>
+<p>现代变体还有 FMix、SaliencyMix、Resize-Mixup 与 RandomMix，Mosaic 与 Mixup 也可以叠加使用。</p>
+<h3 id="注意-11"><a href="#注意-11" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>Mixup 同样会压低训练精度，原因与增广压低训练精度一样，是正则化的正常结果，不要当成训练出问题。</p>
+</li>
+<li><p>跨类别混合出来的软标签本身是合理的正则，配合标签平滑通常更稳。</p>
+</li>
+<li><p>检测任务里直接用 Mixup 会造成框归属混乱，要走 Mosaic 或 copy-paste 的路子。</p>
+</li>
+<li><p>混合之前先确保样本本身没有错标，Mixup 会把标签噪声一并放大。</p>
+</li>
+</ul>
+<h2 id="问题-13：车辆位置识别时实际场景的摄像头高度、角度、清晰度都不同，是不是只能重新采集并标注"><a href="#问题-13：车辆位置识别时实际场景的摄像头高度、角度、清晰度都不同，是不是只能重新采集并标注" class="headerlink" title="问题 13：车辆位置识别时实际场景的摄像头高度、角度、清晰度都不同，是不是只能重新采集并标注"></a>问题 13：车辆位置识别时实际场景的摄像头高度、角度、清晰度都不同，是不是只能重新采集并标注</h2><blockquote>
+<p>训练一个小模型，预测后手动打标，再训练</p>
+</blockquote>
+<p>不一定。</p>
+<p>第一类是成像与几何差异：摄像头安装高度、俯仰角、清晰度、ISP 成像风格、天气。这类正是增广的主场，而且不需要重新标注，因为这些变换保持“位置”这个标签不变。随机透视变换模拟不同安装高度与俯仰角，随机仿射与缩放模拟视角，高斯模糊与随机降采样模拟清晰度差异，色彩与白平衡抖动模拟不同 ISP 的成像风格，加雨加雾模拟天气，运动模糊模拟车速。</p>
+<p>第二类是场景内容差异：不同路口、车道线、招牌、建筑、季节。这类增广救不了，必须补该场景的真实数据，但标注成本可以大幅下降。用已有模型在目标场景做预标注再人工修正，主动学习挑信息量最大的帧先标，视频任务里用跟踪把标注沿帧传播，一条轨迹标一次就够。</p>
+<p>第三类是标签定义差异：什么算“位置”，是否要区分车道级与区域级。标签体系变了才需要重新定义输出头并重训，这确实躲不掉。</p>
+<p>还有不靠标注的。一是合成数据，用 CARLA 或 Unreal 渲染目标路口的多个视角与光照，配合域随机化，缺点是域差距，稳妥做法是合成数据预训练加少量真实数据微调。二是域随机化与测试时自适应，把不同摄像头当作随机域来训练，推理时用目标域的无标签数据做 BN 统计自适应，思路和问题 4 里的测试时增广同源。</p>
+<p>起点是迁移学习：在大规模通用检测数据上预训练，再用目标场景少量标注微调，是最省标注的起步方式。</p>
+<p>先做增广对齐的消融，看加了增广之后跨场景掉点缩小了多少，再决定标注要投多少。经验上，成像差异靠增广能补掉大部分，语义差异只能靠真实数据或合成数据。</p>
+<h3 id="注意-12"><a href="#注意-12" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>做增广对齐时要把增广参数按目标场景的真实取值范围来设，随机范围太宽会把没见过的畸变也塞进训练。</p>
+</li>
+<li><p>用目标域无标签数据做 BN 自适应属于测试时适配，属于没有标注时的兜底手段，换场景就要重新适配，不能当成训练时能力。</p>
+</li>
+</ul>
+<h2 id="问题-14：增广后的样本会不会和原始样本混淆，比如-A-增广成-A’-后与-B-的相似度从-80-升到-90"><a href="#问题-14：增广后的样本会不会和原始样本混淆，比如-A-增广成-A’-后与-B-的相似度从-80-升到-90" class="headerlink" title="问题 14：增广后的样本会不会和原始样本混淆，比如 A 增广成 A’ 后与 B 的相似度从 80% 升到 90%"></a>问题 14：增广后的样本会不会和原始样本混淆，比如 A 增广成 A’ 后与 B 的相似度从 80% 升到 90%</h2><p>像素或特征空间的相似度上升很常见，而且往往是好事，同类的不同实例本来就该靠近，类内更紧凑、类间更分离才是我们要的。真正有害的是判别意义上的混淆，也就是模型把 A’ 预测成了 B 所属的类别。</p>
+<p>把 A’ 送进模型，看预测类别与真值是否一致；或者比较 A’ 到真值类中心的距离与 A’ 到 B 的距离，前者更小就说明模型没被带偏。</p>
+<p>近邻分析：用 t-SNE、UMAP 或 kNN 检索看增广前后的类结构，同类更紧、异类更开是健康的；类边界上混在一起的样本，通常对应标注错误或者增广过强。</p>
+<p>有时会真的混淆：增广过强或用错了场景。细粒度任务比如车型、品种、缺陷类型，对增广强度特别敏感，一旦做大幅仿射或颜色抖动，同类的不同实例会被压得几乎一样，模型失去区分能力。细粒度任务这层敏感度，正是增广强度的上限来源。</p>
+<p>可以把监控做成自动化：用增广前后的预测一致率，也就是同一张图增广后预测类别不变的比例，作为数据管线的常规指标，这个数字掉了就说明增广破坏了语义。</p>
+<p>还有：如果 A 和 B 本来就有 80% 的相似度，那是数据集里存在近重复样本，很多公开数据集都有重复图，增广只是把这件事放大了。去重要用感知哈希或者特征向量近邻聚类，这一步放在增广之前做收益更大。</p>
+<h3 id="注意-13"><a href="#注意-13" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>相似度上升不等于过拟合风险上升，要盯的是“增广后预测是否仍然正确”和“类内类间距离比”这两个量。</p>
+</li>
+<li><p>增广强度是按任务调的超参，不是越大越好，细粒度任务尤其要收着来。</p>
+</li>
+<li><p>评估增广效果时用未增广的验证集，增广集上的相似度只能用来诊断，不能用来比较不同方案的优劣。</p>
+</li>
+</ul>
+<h2 id="问题-15：如何理解多样性增加，但是分布不变"><a href="#问题-15：如何理解多样性增加，但是分布不变" class="headerlink" title="问题 15：如何理解多样性增加，但是分布不变"></a>问题 15：如何理解多样性增加，但是分布不变</h2><blockquote>
+<p>增广没有改变均值，但是方差变大了<br>存在很多奇怪的shift，增广就是让训练集和测试集的shift少一点，从而逼近测试集</p>
+</blockquote>
+<p>多样性说的是输入侧：样本点变多、彼此差异变大、外观覆盖更广；分布不变说的是标签侧：类别集合、类别先验、每一类的语义都没被改写。增广换掉的是输入，标签却未发生增多或减少之类的改变。</p>
+<p>原始数据的经验分布是 <script type="math/tex">\hat{P}=\frac{1}{n}\sum_{i}\delta_{(x_i,y_i)}</script>，增广之后变成 <script type="math/tex">\hat{P}_{\text{aug}}=\frac{1}{n}\sum_{i}\frac{1}{|T|}\sum_{t\in T}\delta_{(t(x_i),\,y_i)}</script>，每个样本点被替换成一簇等价点，标签 <script type="math/tex">y_i</script> 没变。于是类先验不变、条件语义不变、要学的决策边界不变。</p>
+<p>增广扩大了输入分布的支撑，但没有引入新的标签语义，也没有改变标签的边缘分布。严格说输入的边缘分布是变了的，Mixup 产生的新点落在原分布之外，不变的是标签分布与任务的语义结构。</p>
+<p>换个说法，增广改变的是模型该在哪一片区域做决策，不改变任务本身。用不变性的语言讲，增广把任务的不变性假设显式写进数据，把哪些方向可以忽略交给模型自己学，代价是假设过强时就会欠拟合。</p>
+<p>再说“多样性增加”不是简单堆样本。Mixup 造出的新样本在原始数据里根本不存在，它填的是原来样本之间的空隙，样本集合的凸包被覆盖了，这才是多样性增加的实质，与把同一张图复制一万份完全不同。</p>
+<h3 id="注意-14"><a href="#注意-14" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“分布不变”是相对标签侧说的，输入分布一定被改宽了，写方案时要说清楚是标签分布不变。</p>
+</li>
+<li><p>不变性假设过强就是欠拟合，同类的两个样本被增广得几乎一样时，模型会失去区分能力。</p>
+</li>
+<li><p>比较增广前后必须用同一套评估口径，否则测的是两件不同的事。</p>
+</li>
+</ul>
+<h2 id="问题-16：mix-up-增广为什么有效，测试集里不会出现这样的样本"><a href="#问题-16：mix-up-增广为什么有效，测试集里不会出现这样的样本" class="headerlink" title="问题 16：mix-up 增广为什么有效，测试集里不会出现这样的样本"></a>问题 16：mix-up 增广为什么有效，测试集里不会出现这样的样本</h2><blockquote>
+<p>mixup会让图片重叠</p>
+</blockquote>
+<p>增广是在训练时给模型加约束，约束的对象是决策函数的形状，而不是输入分布。测试集里有没有这种样本</p>
+<p>机制一是平滑性先验。深度网络的局部平滑性假设认为，两个相近输入的正确输出应该相近。混合样本落在两个训练样本之间，要求模型在那里也给出插值后的标签，等于把“样本之间的连线也必须正确”写进训练目标，这直接塑造了决策边界的形状。测试分布里没有这些点无所谓，因为模型输出的是一个平滑函数，它要在整片空间上都自洽。</p>
+<p>机制二是容量约束。要求网络在原始样本和它们的混合点上都正确，等价于缩小了能拟合训练集的假设空间，减少了能把这批数据背下来的解的数量。这就是“隐式正则化”的准确含义，也是 Mixup 常被说成数据无关正则化器的原因。论文还指出它带来的收益与标签平滑相当，两者都是把硬标签变成软目标，同样与测试集无关。</p>
+<p>机制三是校准与鲁棒性。混合让模型在类间过渡区也有定义，减少过度自信的外推，置信度更准，分布外样本上更稳。</p>
+<p>那什么时候“测试集没有这种样本”才真的成为问题？<br>当增广引入了错误的标签语义时，比如变换不保标签，或者异类混合的软标签被当成了真值，你在教模型一个本来就不该成立的关系，这才是有害的。所以关键不是“测试集里有没有这种样本”，而是“这个约束在真实分布上是不是近似成立”。</p>
+<p>几何与颜色类增广对应的真实变化几乎必然存在，照片就是那样拍的，风险最低；Mixup 的软标签在真实分布里没有对应，但它约束的是平滑性，收益通常为正；语义级混合把猫和狗混成软标签最需要小心，在细粒度任务上要减弱。</p>
+<p>训练时用增广、测试时用干净分布是标准做法：增广塑造的是函数，测试分布是函数要落到的地方，两者互不矛盾。</p>
+<p>Manifold Mixup 在隐层混合、CutMix 用矩形贴图代替模糊混合，都是在“更自然地构造插值样本”这条线上；仿真里的域随机化也是同一个逻辑，鲁棒性来自训练时覆盖了参数空间，而不是来自测试分布。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">mixup</span>(<span class="hljs-params">x, y, alpha=<span class="hljs-number">0.2</span></span>):<br>    lam = torch.distributions.Beta(alpha, alpha).sample().item()<br>    idx = torch.randperm(x.size(<span class="hljs-number">0</span>))<br>    x = lam * x + (<span class="hljs-number">1</span> - lam) * x[idx]        <span class="hljs-comment"># 输入按比例混合</span><br>    <span class="hljs-keyword">return</span> x, y, y[idx], lam                 <span class="hljs-comment"># 标签不混合，损失里加权</span><br><br><span class="hljs-comment"># 训练时对两份标签分别加权求和，等价于用软标签</span><br>loss = lam * crit(pred, y) + (<span class="hljs-number">1</span> - lam) * crit(pred, y2)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-15"><a href="#注意-15" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>评估一律用未增广的干净测试集，不要把增广样本混进评估集。</p>
+</li>
+<li><p>Mixup 的强度要按任务调，分类任务通用，检测任务要走 Mosaic 或 copy-paste 的路子。</p>
+</li>
+<li><p>掉点时先查标签是否干净、混合比例与 <script type="math/tex">\alpha</script> 的取值，再考虑放弃这个增广。</p>
+</li>
+</ul>
+<h2 id="问题-18：加油桩识别之后怎么提高测量距离的精度，做数据集要注意什么"><a href="#问题-18：加油桩识别之后怎么提高测量距离的精度，做数据集要注意什么" class="headerlink" title="问题 18：加油桩识别之后怎么提高测量距离的精度，做数据集要注意什么"></a>问题 18：加油桩识别之后怎么提高测量距离的精度，做数据集要注意什么</h2><blockquote>
+<p>很少这种情况</p>
+</blockquote>
+<p>加油桩是刚性物体，尺寸已知且型号固定，这是单目测距能成立的根本前提。YOLO 只输出二维框，距离要靠几何换算，而几何换算的输入恰恰是“桩的真实尺寸”和“它在图像里有多大”。</p>
+<p>原理是针孔模型：</p>
+<script type="math/tex; mode=display">
+Z = \frac{f\,H}{h}</script><p>其中 <script type="math/tex">f</script> 是焦距（以像素计），<script type="math/tex">H</script> 是桩的真实高度，<script type="math/tex">h</script> 是图像中桩的像素高度。三项误差都会传到距离上，按小量近似可以写成 <script type="math/tex">\frac{\Delta Z}{Z}\approx\frac{\Delta f}{f}+\frac{\Delta H}{H}+\frac{\Delta h}{h}</script>。其中像素高度 <script type="math/tex">h</script> 的误差通常最大，因为框会被遮挡、被画面边缘截断、桩体歪斜时高度也不稳定。</p>
+<p>提高精度：</p>
+<ul>
+<li><p>标定排在第一位：内参标定（张正友标定法，OpenCV 的 calibrateCamera）拿到焦距与畸变系数，畸变在画面边缘会让深度系统性偏大；再对每种型号的桩用卷尺量出真实宽高，把尺寸当成带误差的量而不是常数。</p>
+</li>
+<li><p>用掩码或关键点代替框：实例分割取桩体可见区域，或用姿态模型检测桩的四个角点再做 PnP 位姿求解。框的高在桩被车挡住一半时会直接少一半，单目缩放公式随之失效。</p>
+</li>
+<li><p>多帧融合：监控视频里同一根桩连续多帧检测加跟踪，取中位数或用卡尔曼滤波平滑。静止场景下这一步能明显压住抖动，成本极低。</p>
+</li>
+<li><p>利用地面先验做逆透视：桩立在平地上、相机高度与俯仰角已知时，把地面投成鸟瞰图，桩在地面上的位置可以直接换算成世界坐标，距离由地面几何给出，通常比单目缩放准得多，斜视时优势更大。</p>
+</li>
+<li><p>直接把距离当回归目标：用卷尺或激光测距仪标定的距离做监督，或用单目深度估计网络（Depth Anything 一类）提供尺度先验，比“标框再换算”少一层误差，也可以在检测网络上加一个尺度回归的辅助任务。</p>
+</li>
+<li><p>换硬件的收益常常大于换算法：双目视差 <script type="math/tex">Z=\frac{fB}{d}</script>、ToF 或激光雷达直接测距、毫米波雷达配摄像头做融合。</p>
+</li>
+<li><p>给距离配置信度：用框的稳定性与多帧方差作为置信度，低于阈值就拒答或转人工，而不是硬给一个数。</p>
+</li>
+</ul>
+<ul>
+<li><p>标注规范先写死：遮挡到什么程度还标（标完整范围还是只标可见部分）、画面边缘截断怎么处理、多小的桩不标、要不要区分型号与状态（空枪、有人、有车）。这些必须统一并写进规范，标注一致性对测距精度的影响远大于样本数量。</p>
+</li>
+<li><p>几何量要单独标注：除了框，还要给出每根桩对应的型号与真实宽高表，或者直接标距离值。测距真正需要的监督是尺度信息，只标框等于把一半的信息丢在推理时现算。</p>
+</li>
+<li><p>覆盖度要按部署条件来铺：不同站点（城市、郊区、高速）、不同品牌型号、白天与夜间、逆光、雨雾、不同视角（正面、侧面、斜角、俯视、远距）、不同遮挡（车辆、柱子、行人、自行车），以及监控相机真实码率下的压缩伪影。</p>
+</li>
+<li><p>负样本与易混样本是漏掉的预算：自动售货机、充电桩、ATM、消防栓、柱子要大量收集，空场景也要收。误检与漏检对业务的代价不对称，不能用总 mAP 掩盖。</p>
+</li>
+<li><p>划分要防泄漏：按桩 ID、按站点、按整段视频划分，不能按帧随机切。同一根桩在不同时间不同角度的画面必须整体落在同一侧，否则测试指标会虚高一大截。</p>
+</li>
+<li><p>抽帧不要贪密：监控视频相邻帧高度冗余，密抽会让训练集看起来很大、实际是过拟合，按场景变化抽帧更划算。</p>
+</li>
+<li><p>质量控制与元数据：可以用模型预标注再人工修正，配合抽检与仲裁；把站点、时间、天气、遮挡等级、距离区间等元数据记下来，后面才能做分层评估。</p>
+</li>
+<li><p>评估指标不要只看 mAP：单独看距离误差的 MAE 与 RMSE，按距离区间、遮挡程度、站点分层统计，端到端指标（检测误差、尺寸误差、测距误差合成）才是业务指标。</p>
+</li>
+</ul>
+<h3 id="注意-16"><a href="#注意-16" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>先做可行性测量：拿卷尺或激光测距仪标 50 到 100 个样本，画出“真实距离减模型距离”的误差分布，再决定精度目标是否现实。</p>
+</li>
+<li><p>距离误差要拆成系统偏差与随机误差两类，系统偏差来自标定与尺寸标定，随机误差来自检测抖动，前者靠标定修正，后者靠多帧融合。</p>
+</li>
+<li><p>测距任务上不要随意做几何增广，那会破坏像素高度与真实尺寸的对应关系；几何增广只用来提升检测鲁棒性，测距分支要走标定一致、无几何扰动的输入。</p>
+</li>
+</ul>
+<h2 id="问题-19：实际操作时用-torchvision-好还是-albumentations-好"><a href="#问题-19：实际操作时用-torchvision-好还是-albumentations-好" class="headerlink" title="问题 19：实际操作时用 torchvision 好还是 albumentations 好"></a>问题 19：实际操作时用 torchvision 好还是 albumentations 好</h2><blockquote>
+<p>都可以</p>
+</blockquote>
+<p>分类任务用 torchvision 就够了；检测分割需要变换丰富、框与掩码同步变换时用 albumentations；数据加载成了瓶颈就把增广搬到 GPU，用 torchvision 的 v2 接口、DALI 或 Kornia。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>torchvision.transforms</th>
+<th>albumentations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>与 PyTorch 的关系</td>
+<td>官方同一套张量类型，v2 支持批量变换与 GPU 算子，能被 torch.compile 追踪</td>
+<td>官方文档也说明换库不是框架迁移，PyTorch 保持不变，只换变换对象</td>
+</tr>
+<tr>
+<td>变换种类</td>
+<td>中等，含官方 AutoAugment、RandAugment、TrivialAugment 策略</td>
+<td>几十种，几何、颜色、模糊、天气、目标感知都有</td>
+</tr>
+<tr>
+<td>检测与分割</td>
+<td>要自己保证框与掩码同步</td>
+<td>框与掩码同步变换是内置能力</td>
+</tr>
+<tr>
+<td>可复现与调试</td>
+<td>依赖种子设置</td>
+<td>提供 replay，可回放并记录本次用到的增广参数</td>
+</tr>
+<tr>
+<td>性能取向</td>
+<td>GPU 端与编译友好</td>
+<td>面向 numpy 图像做了向量化优化，DataLoader 里快；新版本有实验性 GPU 变换接口</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>建议：</p>
+<ul>
+<li><p>分类任务直接用 torchvision.transforms.v2，官方策略齐全，不需要为了变换数量去换库。</p>
+</li>
+<li><p>检测与分割用 albumentations，框与掩码同步变换是刚需，它的 replay 还能把增广参数存下来，正好配合前面说的抽样检查与问题追踪。</p>
+</li>
+<li><p>流水线的分工：逐样本的几何与颜色增广放在拼 batch 之前，MixUp、CutMix 这类批级混合放在拼 batch 之后，albumentations 的官方文档也是这个建议。</p>
+</li>
+<li><p>换库成本很低，不用改训练循环，只改 Dataset 里的变换对象，所以选错了再换也不心疼。</p>
+</li>
+</ul>
+<h3 id="注意-17"><a href="#注意-17" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>torchvision 的 v1 接口在逐步被 v2 取代，新代码直接写 v2，避免以后再迁移一次。</p>
+</li>
+<li><p>无论用哪个库都要固定随机种子并记录库版本与策略配置，否则“换了库导致精度变化”这类问题极难排查。</p>
+</li>
+<li><p>别用库代替策略思考：先在验证集上确认某个变换是否真的让精度上升，再决定保留还是删除，库只是执行手段。</p>
+</li>
+</ul>
+<h1 id="问题20-标号怎么叠加"><a href="#问题20-标号怎么叠加" class="headerlink" title="问题20: 标号怎么叠加?"></a>问题20: 标号怎么叠加?</h1><blockquote>
+<p>类似于onehot，但是要加权，权是符合一个分布的随机值</p>
+</blockquote>
+<p>标签不做拼接，做的是线性叠加，得到一个软目标；实现上更常见的写法是根本不去混合标签，而是把两份标签的损失各乘一个权重再相加。</p>
+<p>设 <script type="math/tex">y_i</script> 与 <script type="math/tex">y_j</script> 是 one-hot 向量，混合结果是 <script type="math/tex">\tilde{y}=\lambda y_i+(1-\lambda)y_j</script>。因为 one-hot 只有一位为 1，混合结果只有两处非零，类别 <script type="math/tex">i</script> 上是 <script type="math/tex">\lambda</script>，类别 <script type="math/tex">j</script> 上是 <script type="math/tex">1-\lambda</script>，其余类别为零。所以它并不是一个新类别，而是“在 <script type="math/tex">i</script> 与 <script type="math/tex">j</script> 之间按比例分配置信度”的一个分布，标签维度不变。</p>
+<p>等价的损失形式来自交叉熵对目标变量的线性性：</p>
+<script type="math/tex; mode=display">
+CE\big(f(\tilde{x}),\;\lambda y_i+(1-\lambda)y_j\big) = \lambda\,CE\big(f(\tilde{x}),y_i\big) + (1-\lambda)\,CE\big(f(\tilde{x}),y_j\big)</script><p>所以代码里可以直接对两个标签各算一次交叉熵再加权，不必真的构造软标签向量；用 <code>F.cross_entropy</code> 直接传软目标也行，两者结果相同。</p>
+<ul>
+<li><p>不能先用 argmax 取硬标签再去混合，那样混合完只剩一个类别，另一个样本的监督信号被浪费，等于用一个错标签训练。</p>
+</li>
+<li><p><script type="math/tex">\lambda</script> 的采样必须成对使用，输入混合用同一个 <script type="math/tex">\lambda</script>，损失里也必须是同一个 <script type="math/tex">\lambda</script>，两处独立采样会让目标与损失对不上。</p>
+</li>
+<li><p>原始实现一个 batch 共用一个 <script type="math/tex">\lambda</script>；改成逐样本采样 <script type="math/tex">\lambda</script> 时，损失必须改成逐样本加权再求和，也就是交叉熵用 reduction=’none’ 之后再乘权重。</p>
+</li>
+</ul>
+<p>不同任务的标签叠加方式不一样：</p>
+<ul>
+<li><p>分类：软标签，如上。</p>
+</li>
+<li><p>多标签分类与回归：直接对标签向量逐元素加权求和，形式相同。</p>
+</li>
+<li><p>目标检测：两张图的框叠在同一张图上会互相重叠，标签没法线性叠加，所以检测里对应的是 Mosaic 与 copy-paste，标签取并集。</p>
+</li>
+<li><p>语义分割：掩码叠加成软掩码在数学上成立，但中间地带的类别归属含糊，实践中更常用 CutMix 那种贴一块过去、掩码跟着走的方式。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">mixup</span>(<span class="hljs-params">x, y, alpha=<span class="hljs-number">0.2</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;y 是整型类别标签；返回混合后的输入、两份标签与权重。&quot;&quot;&quot;</span><br>    lam = torch.distributions.Beta(alpha, alpha).sample().item()<br>    idx = torch.randperm(x.size(<span class="hljs-number">0</span>), device=x.device)<br>    x = lam * x + (<span class="hljs-number">1</span> - lam) * x[idx]<br>    <span class="hljs-keyword">return</span> x, y, y[idx], lam<br><br><span class="hljs-comment"># 写法一：损失里加权，不构造软标签</span><br>loss = lam * F.cross_entropy(pred, y_a) + (<span class="hljs-number">1</span> - lam) * F.cross_entropy(pred, y_b)<br><br><span class="hljs-comment"># 写法二：直接用软目标，数值与写法一相同</span><br>y_soft = lam * F.one_hot(y_a, num_classes).<span class="hljs-built_in">float</span>() + (<span class="hljs-number">1</span> - lam) * F.one_hot(y_b, num_classes).<span class="hljs-built_in">float</span>()<br>loss = F.cross_entropy(pred, y_soft)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-18"><a href="#注意-18" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>软标签里的 <script type="math/tex">\lambda</script> 已经决定了两个类别的相对权重，损失里不要再乘一次。</p>
+</li>
+<li><p>与标签平滑叠加时两个机制同时起作用，强度要一起调，否则容易把目标分布推得过平。</p>
+</li>
+<li><p>验证与测试阶段不做混合，标签是硬标签，评估口径要保持一致。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-35/">← 下一篇 微调</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-33/">分布式训练 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-1-%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.</span> <span class="toc-text">13.1 图像增广</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-number">1.2.</span> <span class="toc-text">1. 图像增广的作用</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%B9%BF%E4%B8%8D%E6%98%AF%E2%80%9C%E7%94%9F%E6%88%90%E6%96%B0%E4%BF%A1%E6%81%AF%E2%80%9D"><span class="toc-number">1.2.1.</span> <span class="toc-text">1.1 数据增广不是“生成新信息”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E5%B8%B8%E8%A7%81%E5%8F%98%E6%8D%A2%E7%9A%84%E6%A0%87%E7%AD%BE%E4%BF%9D%E6%8C%81%E6%80%A7"><span class="toc-number">1.2.2.</span> <span class="toc-text">1.2 常见变换的标签保持性</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%8F%AF%E8%A7%86%E5%8C%96%E8%BE%85%E5%8A%A9%E5%87%BD%E6%95%B0"><span class="toc-number">1.3.</span> <span class="toc-text">2. 可视化辅助函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%B8%B8%E7%94%A8%E5%A2%9E%E5%B9%BF%E6%96%B9%E6%B3%95"><span class="toc-number">1.4.</span> <span class="toc-text">3. 常用增广方法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E6%B0%B4%E5%B9%B3%E7%BF%BB%E8%BD%AC"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 水平翻转</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%9E%82%E7%9B%B4%E7%BF%BB%E8%BD%AC"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 垂直翻转</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E9%9A%8F%E6%9C%BA%E8%A3%81%E5%89%AA%E5%B9%B6%E7%BC%A9%E6%94%BE"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 随机裁剪并缩放</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E9%A2%9C%E8%89%B2%E6%89%B0%E5%8A%A8"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 颜色扰动</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E7%BB%84%E5%90%88%E5%A4%9A%E7%A7%8D%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.4.5.</span> <span class="toc-text">3.5 组合多种增广</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E6%95%B0%E6%8D%AE%E5%8A%A0%E8%BD%BD"><span class="toc-number">1.5.</span> <span class="toc-text">4. 数据加载</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A4%9A-GPU-%E8%AE%AD%E7%BB%83%E4%BB%A3%E7%A0%81"><span class="toc-number">1.6.</span> <span class="toc-text">5. 多 GPU 训练代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E4%B8%80%E4%B8%AA%E6%89%B9%E6%AC%A1%E7%9A%84%E8%AE%AD%E7%BB%83"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 一个批次的训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E8%AE%AD%E7%BB%83%E5%BE%AA%E7%8E%AF"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 训练循环</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E5%88%9D%E5%A7%8B%E5%8C%96%E4%B8%8E%E8%AE%AD%E7%BB%83%E5%B0%81%E8%A3%85"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 初始化与训练封装</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">7. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E4%B8%8D%E4%BD%BF%E7%94%A8%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF%E8%BF%9B%E8%A1%8C%E5%AF%B9%E6%AF%94"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：不使用图像增广进行对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E7%BB%84%E5%90%88%E5%A4%9A%E7%A7%8D%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：组合多种增广</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E5%85%B6%E4%BB%96%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF%E6%96%B9%E6%B3%95"><span class="toc-number">1.8.3.</span> <span class="toc-text">练习 3：其他图像增广方法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.9.</span> <span class="toc-text">8. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-CIFAR-10-%E8%AE%AD%E7%BB%83%E9%85%8D%E6%96%B9"><span class="toc-number">1.9.1.</span> <span class="toc-text">8.1 CIFAR-10 训练配方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E7%8E%B0%E4%BB%A3%E5%A2%9E%E5%B9%BF%E5%BA%93"><span class="toc-number">1.9.2.</span> <span class="toc-text">8.2 现代增广库</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%B5%8B%E8%AF%95%E6%97%B6%E5%A2%9E%E5%B9%BF%EF%BC%88TTA%EF%BC%89"><span class="toc-number">1.9.3.</span> <span class="toc-text">8.3 测试时增广（TTA）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E6%95%B0%E6%8D%AE%E5%8A%A0%E8%BD%BD%E4%B8%8E%E5%A4%9A-GPU"><span class="toc-number">1.9.4.</span> <span class="toc-text">8.4 数据加载与多 GPU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E5%A2%9E%E5%B9%BF%E4%B8%8E%E6%AD%A3%E5%88%99%E5%8C%96"><span class="toc-number">1.9.5.</span> <span class="toc-text">8.5 增广与正则化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">9. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 图像增广</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%BE%E5%83%8F%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%BC%BA%E6%96%B9%E6%B3%95"><span class="toc-number">2.1.</span> <span class="toc-text">图像数据增强方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81-%E5%87%A0%E4%BD%95%E5%8F%98%E6%8D%A2%EF%BC%88%E7%A9%BA%E9%97%B4-%E4%BD%8D%E7%BD%AE%E5%8F%98%E6%8D%A2%EF%BC%89"><span class="toc-number">2.2.</span> <span class="toc-text">一、 几何变换（空间&#x2F;位置变换）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81-%E9%A2%9C%E8%89%B2%E4%B8%8E%E5%85%89%E5%BA%A6%E5%8F%98%E6%8D%A2"><span class="toc-number">2.3.</span> <span class="toc-text">二、 颜色与光度变换</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81-%E5%99%AA%E5%A3%B0%E6%B3%A8%E5%85%A5"><span class="toc-number">2.4.</span> <span class="toc-text">三、 噪声注入</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81-%E5%8C%BA%E5%9F%9F%E6%93%A6%E9%99%A4%E4%B8%8E%E9%81%AE%E6%8C%A1"><span class="toc-number">2.5.</span> <span class="toc-text">四、 区域擦除与遮挡</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81-%E6%A8%A1%E7%B3%8A%E4%B8%8E%E9%94%90%E5%8C%96"><span class="toc-number">2.6.</span> <span class="toc-text">五、 模糊与锐化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AD%E3%80%81-%E6%B7%B7%E5%90%88%E4%B8%8E%E9%AB%98%E7%BA%A7%E6%96%B9%E6%B3%95"><span class="toc-number">2.7.</span> <span class="toc-text">六、 混合与高级方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">2.8.</span> <span class="toc-text">总结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E7%90%86%E8%AE%BA%E4%B8%8A%E5%8E%9F%E5%A7%8B%E6%A0%B7%E6%9C%AC%E8%B6%B3%E5%A4%9F%E5%A4%9A%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E4%B8%8D%E9%9C%80%E8%A6%81%E5%A2%9E%E5%B9%BF"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：理论上原始样本足够多，是不是就不需要增广</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">3.1.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9Anum-workers-%E7%9A%84%E5%80%BC%E6%98%AF%E4%B8%8D%E6%98%AF%E6%A0%B9%E6%8D%AE%E6%9C%BA%E5%99%A8-GPU-%E6%80%A7%E8%83%BD%E8%AE%BE%E5%AE%9A"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：num_workers 的值是不是根据机器 GPU 性能设定</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">3.2.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E9%87%91%E8%9E%8D%E9%A3%8E%E6%8E%A7%E6%95%B0%E6%8D%AE%E6%9E%81%E5%BA%A6%E5%81%8F%E6%96%9C%EF%BC%88%E6%AC%BA%E8%AF%88%E6%A0%B7%E6%9C%AC%E5%8D%A0-1-%EF%BC%89%EF%BC%8C%E8%83%BD%E4%B8%8D%E8%83%BD%E9%92%88%E5%AF%B9%E6%AD%A3%E6%A0%B7%E6%9C%AC%E5%81%9A%E7%B1%BB%E4%BC%BC%E7%9A%84%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%BC%BA"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：金融风控数据极度偏斜（欺诈样本占 1%），能不能针对正样本做类似的数据增强</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">3.3.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E6%B5%8B%E8%AF%95%E4%B8%80%E8%88%AC%E5%81%9A%E4%BB%80%E4%B9%88%E6%A0%B7%E7%9A%84%E5%A2%9E%E5%B9%BF%EF%BC%8C%E6%B5%8B%E8%AF%95%E5%A2%9E%E5%B9%BF%E5%9C%A8%E6%AF%94%E8%B5%9B%E4%B8%AD%E4%B8%BA%E4%BB%80%E4%B9%88%E8%83%BD%E6%8F%90%E9%AB%98%E7%B2%BE%E5%BA%A6"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：测试一般做什么样的增广，测试增广在比赛中为什么能提高精度</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">3.4.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E8%AF%BE%E4%BB%B6%E9%87%8C%E7%9A%84%E5%AF%B9%E6%AF%94%E8%AF%95%E9%AA%8C%E5%9B%BA%E5%AE%9A%E4%BA%86%E6%89%80%E6%9C%89%E9%9A%8F%E6%9C%BA%E7%A7%8D%E5%AD%90%E5%90%97%EF%BC%8C%E5%A2%9E%E5%B9%BF%E5%90%8E%E8%AE%AD%E7%BB%83%E7%B2%BE%E5%BA%A6%E4%B8%8B%E9%99%8D%E6%98%AF%E4%B8%8D%E6%98%AF%E6%84%8F%E5%91%B3%E7%9D%80%E8%BF%98%E8%83%BD%E7%BB%A7%E7%BB%AD%E8%AE%AD%E7%BB%83%E3%80%81%E5%B0%91%E7%94%A8%E6%97%A9%E5%81%9C"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：课件里的对比试验固定了所有随机种子吗，增广后训练精度下降是不是意味着还能继续训练、少用早停</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">3.5.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E5%9B%BE%E7%89%87%E5%81%9A%E5%AE%8C%E5%A2%9E%E5%B9%BF%E5%90%8E%EF%BC%8C%E9%9C%80%E8%A6%81%E4%BA%BA%E5%B7%A5%E4%B8%80%E5%BC%A0%E5%BC%A0%E7%A1%AE%E8%AE%A4%E6%98%AF%E5%90%A6%E6%9C%89%E6%95%88%E5%90%97"><span class="toc-number">3.6.</span> <span class="toc-text">问题 6：图片做完增广后，需要人工一张张确认是否有效吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-5"><span class="toc-number">3.6.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E5%A2%9E%E5%B9%BF%E5%90%8E%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%E5%88%86%E5%B8%83%E4%B8%8E%E6%B5%8B%E8%AF%95%E6%95%B0%E6%8D%AE%E5%88%86%E5%B8%83%E4%B8%8D%E4%B8%80%E6%A0%B7%EF%BC%8C%E4%BC%9A%E5%BD%B1%E5%93%8D%E6%9C%80%E7%BB%88%E7%B2%BE%E5%BA%A6%E5%90%97"><span class="toc-number">3.7.</span> <span class="toc-text">问题 7：增广后训练数据分布与测试数据分布不一样，会影响最终精度吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-6"><span class="toc-number">3.7.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E5%90%8E%E9%9D%A2%E4%BC%9A%E8%AE%B2%E5%9B%BE%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E5%90%97%EF%BC%8C%E8%83%BD%E7%A8%8D%E5%BE%AE%E8%AE%B2%E8%A7%A3%E4%B8%80%E4%B8%8B%E5%90%97"><span class="toc-number">3.8.</span> <span class="toc-text">问题 8：后面会讲图神经网络吗，能稍微讲解一下吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-7"><span class="toc-number">3.8.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E6%80%8E%E4%B9%88%E7%90%86%E8%A7%A3-mosaic-%E8%BF%99%E7%A7%8D%E5%A2%9E%E5%B9%BF%E6%96%B9%E5%BC%8F%EF%BC%8Clabel-%E4%B9%9F%E6%98%AF%E6%8B%BC%E6%8E%A5%E7%9A%84%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E6%95%88"><span class="toc-number">3.9.</span> <span class="toc-text">问题 9：怎么理解 mosaic 这种增广方式，label 也是拼接的为什么有效</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-8"><span class="toc-number">3.9.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E6%8A%8A%E5%90%8C%E4%B8%80%E6%89%B9%E6%95%B0%E6%8D%AE%E6%97%A2%E5%BD%93%E8%AE%AD%E7%BB%83%E9%9B%86%E5%8F%88%E5%BD%93%E6%B5%8B%E8%AF%95%E9%9B%86%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E7%B2%BE%E5%BA%A6%E4%B8%8D%E6%98%AF-100"><span class="toc-number">3.10.</span> <span class="toc-text">问题 10：把同一批数据既当训练集又当测试集，为什么精度不是 100%</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-9"><span class="toc-number">3.10.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E7%94%A8%E8%A7%86%E9%A2%91%E6%8F%8F%E8%BF%B0%E5%81%9A%E6%95%B0%E6%8D%AE%E9%9B%86%E6%98%AF%E4%B8%8D%E6%98%AF%E6%AF%94%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF%E6%9B%B4%E6%9C%89%E6%95%88"><span class="toc-number">3.11.</span> <span class="toc-text">问题 11：用视频描述做数据集是不是比图像增广更有效</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-10"><span class="toc-number">3.11.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9A%E5%A4%9A%E5%BC%A0%E5%9B%BE%E7%89%87%E5%8F%A0%E5%8A%A0%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B9%9F%E6%98%AF%E4%B8%80%E7%A7%8D%E6%9C%89%E6%95%88%E7%9A%84%E5%A2%9E%E5%B9%BF%E6%96%B9%E5%BC%8F"><span class="toc-number">3.12.</span> <span class="toc-text">问题 12：多张图片叠加是不是也是一种有效的增广方式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-11"><span class="toc-number">3.12.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E8%BD%A6%E8%BE%86%E4%BD%8D%E7%BD%AE%E8%AF%86%E5%88%AB%E6%97%B6%E5%AE%9E%E9%99%85%E5%9C%BA%E6%99%AF%E7%9A%84%E6%91%84%E5%83%8F%E5%A4%B4%E9%AB%98%E5%BA%A6%E3%80%81%E8%A7%92%E5%BA%A6%E3%80%81%E6%B8%85%E6%99%B0%E5%BA%A6%E9%83%BD%E4%B8%8D%E5%90%8C%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AA%E8%83%BD%E9%87%8D%E6%96%B0%E9%87%87%E9%9B%86%E5%B9%B6%E6%A0%87%E6%B3%A8"><span class="toc-number">3.13.</span> <span class="toc-text">问题 13：车辆位置识别时实际场景的摄像头高度、角度、清晰度都不同，是不是只能重新采集并标注</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-12"><span class="toc-number">3.13.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E5%A2%9E%E5%B9%BF%E5%90%8E%E7%9A%84%E6%A0%B7%E6%9C%AC%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%92%8C%E5%8E%9F%E5%A7%8B%E6%A0%B7%E6%9C%AC%E6%B7%B7%E6%B7%86%EF%BC%8C%E6%AF%94%E5%A6%82-A-%E5%A2%9E%E5%B9%BF%E6%88%90-A%E2%80%99-%E5%90%8E%E4%B8%8E-B-%E7%9A%84%E7%9B%B8%E4%BC%BC%E5%BA%A6%E4%BB%8E-80-%E5%8D%87%E5%88%B0-90"><span class="toc-number">3.14.</span> <span class="toc-text">问题 14：增广后的样本会不会和原始样本混淆，比如 A 增广成 A’ 后与 B 的相似度从 80% 升到 90%</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-13"><span class="toc-number">3.14.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E5%A6%82%E4%BD%95%E7%90%86%E8%A7%A3%E5%A4%9A%E6%A0%B7%E6%80%A7%E5%A2%9E%E5%8A%A0%EF%BC%8C%E4%BD%86%E6%98%AF%E5%88%86%E5%B8%83%E4%B8%8D%E5%8F%98"><span class="toc-number">3.15.</span> <span class="toc-text">问题 15：如何理解多样性增加，但是分布不变</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-14"><span class="toc-number">3.15.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9Amix-up-%E5%A2%9E%E5%B9%BF%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E6%95%88%EF%BC%8C%E6%B5%8B%E8%AF%95%E9%9B%86%E9%87%8C%E4%B8%8D%E4%BC%9A%E5%87%BA%E7%8E%B0%E8%BF%99%E6%A0%B7%E7%9A%84%E6%A0%B7%E6%9C%AC"><span class="toc-number">3.16.</span> <span class="toc-text">问题 16：mix-up 增广为什么有效，测试集里不会出现这样的样本</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-15"><span class="toc-number">3.16.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E5%8A%A0%E6%B2%B9%E6%A1%A9%E8%AF%86%E5%88%AB%E4%B9%8B%E5%90%8E%E6%80%8E%E4%B9%88%E6%8F%90%E9%AB%98%E6%B5%8B%E9%87%8F%E8%B7%9D%E7%A6%BB%E7%9A%84%E7%B2%BE%E5%BA%A6%EF%BC%8C%E5%81%9A%E6%95%B0%E6%8D%AE%E9%9B%86%E8%A6%81%E6%B3%A8%E6%84%8F%E4%BB%80%E4%B9%88"><span class="toc-number">3.17.</span> <span class="toc-text">问题 18：加油桩识别之后怎么提高测量距离的精度，做数据集要注意什么</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-16"><span class="toc-number">3.17.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9A%E5%AE%9E%E9%99%85%E6%93%8D%E4%BD%9C%E6%97%B6%E7%94%A8-torchvision-%E5%A5%BD%E8%BF%98%E6%98%AF-albumentations-%E5%A5%BD"><span class="toc-number">3.18.</span> <span class="toc-text">问题 19：实际操作时用 torchvision 好还是 albumentations 好</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-17"><span class="toc-number">3.18.1.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%97%AE%E9%A2%9820-%E6%A0%87%E5%8F%B7%E6%80%8E%E4%B9%88%E5%8F%A0%E5%8A%A0"><span class="toc-number">4.</span> <span class="toc-text">问题20: 标号怎么叠加?</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-18"><span class="toc-number">4.1.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

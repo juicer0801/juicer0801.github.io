@@ -1,0 +1,1085 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>锚框 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.4 锚框 代码量有点多，这里做一下前提，具体流程不难：生成很多的框 -&gt;  GT辅助检验  -&gt; 二分类划分框（真实还是背景） -&gt; 去除一些重复的框辅助代码很多二分类划分框（真实还是背景）去除一些重复的框,  NMS：用于推理阶段的后处理。模型已经输出预测框和分数，NMS 在这些预测框之间按分数排序、算 IoU、删重复框。这里参照是预测框之间的 IoU 和分数，不需要 G">
+<meta property="og:type" content="article">
+<meta property="og:title" content="锚框">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-39/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.4 锚框 代码量有点多，这里做一下前提，具体流程不难：生成很多的框 -&gt;  GT辅助检验  -&gt; 二分类划分框（真实还是背景） -&gt; 去除一些重复的框辅助代码很多二分类划分框（真实还是背景）去除一些重复的框,  NMS：用于推理阶段的后处理。模型已经输出预测框和分数，NMS 在这些预测框之间按分数排序、算 IoU、删重复框。这里参照是预测框之间的 IoU 和分数，不需要 G">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-14.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-42.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-42.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-39-56.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-40-28.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-41-25.png">
+<meta property="article:published_time" content="2026-12-25T10:28:09.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:49.683Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-14.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-39/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>锚框</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:09.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:49.683Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">2.6k</div></span><br><span>预计阅读时间: <div class="control">10 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-4-锚框"><a href="#13-4-锚框" class="headerlink" title="13.4 锚框"></a>13.4 锚框</h1><blockquote>
+<p>代码量有点多，这里做一下前提，具体流程不难：<br>生成很多的框 -&gt;  GT辅助检验  -&gt; 二分类划分框（真实还是背景） -&gt; 去除一些重复的框<br>辅助代码很多<br>二分类划分框（真实还是背景）<br>去除一些重复的框,  NMS：用于推理阶段的后处理。模型已经输出预测框和分数，NMS 在这些预测框之间按分数排序、算 IoU、删重复框。这里参照是预测框之间的 IoU 和分数，不需要 GT。</p>
+</blockquote>
+<h1 id="理论流程"><a href="#理论流程" class="headerlink" title="理论流程"></a>理论流程</h1><ol>
+<li><p><strong>生成大量候选框</strong><br>anchor / 滑窗 / 选择性搜索等，得到很多框。</p>
+</li>
+<li><p><strong>标签分配：划分正样本、负样本、忽略样本</strong><br>先按候选框与 GT 的 IoU 分配：</p>
+<ul>
+<li>IoU 高 → 正样本/前景</li>
+<li>IoU 低 → 负样本/背景</li>
+<li>中间区域 → 忽略，不参与 loss<br>然后训练一个二分类头判断前景/背景，通常还带框回归。</li>
+</ul>
+</li>
+<li><p><strong>训练时采样正负样本</strong><br>因为背景框远多于前景框，要采样，比如 1:1 或 1:3，避免类别不平衡。</p>
+</li>
+<li><p><strong>去重：NMS / 软 NMS</strong><br>对同类、高分框按 IoU 抑制重复框。注意：NMS 是“高 IoU 重复框抑制”，不是“低 IoU 标背景”。</p>
+</li>
+<li><p><strong>二次筛选/难负样本挖掘</strong><br>对保留下来的框或采样框，再与已确认的正框/GT 算 IoU：</p>
+<ul>
+<li>与正框 IoU 很低 → 可作为背景负样本</li>
+<li>IoU 中等 → 最好作为忽略样本</li>
+<li>与正框高 IoU → 正样本或重复框<br>这一步类似 OHEM / 难负样本挖掘 / 二次负样本筛选。</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p>生成大量候选框 → 按 IoU 与 GT 分配正/负/忽略标签 → 训练前景/背景二分类 + 回归 → 采样正负样本 → NMS 去重 → 对剩余框做二次 IoU 筛选，低 IoU 的作为背景负样本，中等 IoU 的忽略</p>
+</blockquote>
+<p>注意：</p>
+<ul>
+<li><p><strong>“二分类划分框”前应先做 IoU 标签分配</strong>。</p>
+</li>
+<li><p><strong>NMS 是去重，不是标背景</strong>。</p>
+</li>
+<li><p><strong>“与二分类划定好的框算 IoU 低于阈值再次标背景”</strong>可以理解为负样本二次筛选，但最好和 <strong>GT/正样本框</strong> 算 IoU，并且设置“忽略区间”，否则容易把中等重叠框误标成背景。</p>
+</li>
+<li><p><strong>推理阶段通常不做“再次标背景”</strong>，只做阈值过滤 + NMS；二次标背景主要是训练阶段的样本筛选。</p>
+</li>
+</ul>
+<p><strong>大体流程是对的，但更精确的说法是“候选框生成 → IoU 标签分配 → 二分类/回归训练 → NMS 去重 → 负样本二次筛选/难负样本挖掘”</strong></p>
+<h2 id="1-锚框要解决的问题"><a href="#1-锚框要解决的问题" class="headerlink" title="1. 锚框要解决的问题"></a>1. 锚框要解决的问题</h2><p>完整目标检测要预测图像中每个目标的：</p>
+<ul>
+<li><p>类别；</p>
+</li>
+<li><p>位置；</p>
+</li>
+<li><p>置信度；</p>
+</li>
+<li><p>可能还有多个目标。</p>
+</li>
+</ul>
+<p>如果直接对全图遍历所有可能位置和大小，组合数量非常大。锚框（anchor box）的做法是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">在图像每个位置预设若干不同大小、不同宽高比的矩形；<br>让模型判断每个锚框：<br>  1. 是否包含目标；<br><br>  2. 目标类别；<br><br>  3. 真实框相对于锚框的偏移量。<br></code></pre></td></tr></table></figure>
+<p>训练时每个锚框是一个“样本”；预测时每个锚框输出类别概率和偏移量，再用偏移量把锚框调整成预测框。</p>
+<blockquote>
+<p>目标检测算法通常会在输入图像中采样大量区域，判断区域是否包含感兴趣目标，并调整区域边界来更准确地预测真实边界框。以每个像素为中心，生成多个缩放比和宽高比不同的边界框，这些边界框称为锚框。</p>
+</blockquote>
+<hr>
+<h2 id="2-锚框的生成"><a href="#2-锚框的生成" class="headerlink" title="2. 锚框的生成"></a>2. 锚框的生成</h2><h3 id="2-1-尺寸公式"><a href="#2-1-尺寸公式" class="headerlink" title="2.1 尺寸公式"></a>2.1 尺寸公式</h3><p>设图像高度为 <script type="math/tex">H</script>、宽度为 <script type="math/tex">W</script>；锚框中心位于像素 <script type="math/tex">(i,j)</script>；缩放比为 <script type="math/tex">s\in(0,1]</script>，宽高比为 <script type="math/tex">r>0</script>。</p>
+<p>锚框宽度和高度：</p>
+<script type="math/tex; mode=display">
+w_a=s\sqrt{r}H,\qquad
+h_a=\frac{s}{\sqrt{r}}H</script><p>这里用图像高度 <script type="math/tex">H</script> 作为尺度基准。归一化坐标中：</p>
+<script type="math/tex; mode=display">
+w_{\text{norm}}=\frac{w_a}{W}=s\sqrt{r}\frac{H}{W}</script><script type="math/tex; mode=display">
+h_{\text{norm}}=\frac{h_a}{H}=\frac{s}{\sqrt{r}}</script><p>因此代码中的宽度要乘 <script type="math/tex">H/W</script>，高度不用乘。</p>
+<h3 id="2-2-每个像素多少个锚框"><a href="#2-2-每个像素多少个锚框" class="headerlink" title="2.2 每个像素多少个锚框"></a>2.2 每个像素多少个锚框</h3><p>如果使用 <script type="math/tex">n</script> 个缩放比 <script type="math/tex">s_1,\dots,s_n</script> 和 <script type="math/tex">m</script> 个宽高比 <script type="math/tex">r_1,\dots,r_m</script>，全部组合是 <script type="math/tex">nm</script> 个，计算量太大。书中只考虑：</p>
+<script type="math/tex; mode=display">
+(s_1,r_1),(s_1,r_2),\dots,(s_1,r_m),
+(s_2,r_1),(s_3,r_1),\dots,(s_n,r_1)</script><p>即以 <script type="math/tex">r_1</script> 配所有缩放比，以 <script type="math/tex">s_1</script> 配所有其他宽高比。每个像素锚框数为：</p>
+<script type="math/tex; mode=display">
+n+m-1</script><p>整个图像锚框数：</p>
+<script type="math/tex; mode=display">
+HW(n+m-1)</script><h3 id="2-3-multibox-prior-逐行说明"><a href="#2-3-multibox-prior-逐行说明" class="headerlink" title="2.3 multibox_prior 逐行说明"></a>2.3 <code>multibox_prior</code> 逐行说明</h3><p>sizes(s), ratios(r) 是两个参数，虽然说每个像素为中心生成锚框，但是不会一一组合，不然那量级，给出几个固定的组合</p>
+<blockquote>
+<p>找出最合适的s（假设s1），与所有r组合一遍，再让r1和所有s组合一遍<br>举个例子，5个r和5个s，产生9个组合，再100X100的图片上给90000个锚框</p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">multibox_prior</span>(<span class="hljs-params">data, sizes, ratios</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;生成以每个像素为中心具有不同形状的锚框&quot;&quot;&quot;</span><br>    in_height, in_width = data.shape[-<span class="hljs-number">2</span>:]<br>    <span class="hljs-comment"># data 形状 (N,C,H,W)；取最后两维 H、W</span><br><br>    device, num_sizes, num_ratios = (<br>        data.device, <span class="hljs-built_in">len</span>(sizes), <span class="hljs-built_in">len</span>(ratios)<br>    )<br>    <span class="hljs-comment"># 设备；缩放比个数 n；宽高比个数 m</span><br><br>    boxes_per_pixel = (num_sizes + num_ratios - <span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 每个像素的锚框数 n + m - 1，上面有例子</span><br><br>    size_tensor = torch.tensor(sizes, device=device)<br>    <span class="hljs-comment"># 缩放比转成 GPU 张量</span><br><br>    ratio_tensor = torch.tensor(ratios, device=device)<br>    <span class="hljs-comment"># 宽高比转成 GPU 张量</span><br><br>    offset_h, offset_w = <span class="hljs-number">0.5</span>, <span class="hljs-number">0.5</span><br>    <span class="hljs-comment"># 像素中心偏移：像素左上角是 (i,j)，中心是 (i+0.5,j+0.5)</span><br><br>    steps_h = <span class="hljs-number">1.0</span> / in_height<br>    steps_w = <span class="hljs-number">1.0</span> / in_width<br>    <span class="hljs-comment"># 归一化步长：高、宽方向各除以 H、W</span><br><br>    center_h = (<br>        torch.arange(in_height, device=device) + offset_h<br>    ) * steps_h<br>    <span class="hljs-comment"># 每行像素中心 y 坐标归一化；形状 (H,)</span><br><br>    center_w = (<br>        torch.arange(in_width, device=device) + offset_w<br>    ) * steps_w<br>    <span class="hljs-comment"># 每列像素中心 x 坐标归一化；形状 (W,)</span><br><br>    shift_y, shift_x = torch.meshgrid(<br>        center_h, center_w, indexing=<span class="hljs-string">&#x27;ij&#x27;</span><br>    )<br>    <span class="hljs-comment"># 生成网格；shift_y 和 shift_x 都是 (H,W)</span><br>    <span class="hljs-comment"># indexing=&#x27;ij&#x27; 表示第一维对应行、第二维对应列</span><br><br>    shift_y, shift_x = shift_y.reshape(-<span class="hljs-number">1</span>), shift_x.reshape(-<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 展平成 (H*W,)，按行优先顺序</span><br><br>    w = torch.cat((<br>        size_tensor * torch.sqrt(ratio_tensor[<span class="hljs-number">0</span>]),<br>        sizes[<span class="hljs-number">0</span>] * torch.sqrt(ratio_tensor[<span class="hljs-number">1</span>:])<br>    )) * in_height / in_width<br>    <span class="hljs-comment"># 宽度：</span><br>    <span class="hljs-comment"># 第一部分：所有 s 配 r1</span><br>    <span class="hljs-comment"># 第二部分：s1 配其余 r</span><br>    <span class="hljs-comment"># 乘 H/W 使非正方形输入下像素宽高比正确</span><br><br>    h = torch.cat((<br>        size_tensor / torch.sqrt(ratio_tensor[<span class="hljs-number">0</span>]),<br>        sizes[<span class="hljs-number">0</span>] / torch.sqrt(ratio_tensor[<span class="hljs-number">1</span>:])<br>    ))<br>    <span class="hljs-comment"># 高度：s/√r</span><br>    <span class="hljs-comment"># 第一部分：所有 s 配 r1</span><br>    <span class="hljs-comment"># 第二部分：s1 配其余 r</span><br><br>    anchor_manipulations = (<br>        torch.stack((-w, -h, w, h)).T.repeat(in_height * in_width, <span class="hljs-number">1</span>) / <span class="hljs-number">2</span><br>    )<br>    <span class="hljs-comment"># 每个锚框相对中心的 (dx1,dy1,dx2,dy2) = (-w/2,-h/2,w/2,h/2)</span><br>    <span class="hljs-comment"># stack 后转置，再为每个像素复制一份</span><br>    <span class="hljs-comment"># 形状 (H*W*boxes_per_pixel, 4)</span><br><br>    out_grid = torch.stack(<br>        [shift_x, shift_y, shift_x, shift_y], dim=<span class="hljs-number">1</span><br>    ).repeat_interleave(boxes_per_pixel, dim=<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># 每个中心点重复 boxes_per_pixel 次</span><br>    <span class="hljs-comment"># 与 anchor_manipulations 的排列对齐</span><br>    <span class="hljs-comment"># 形状 (H*W*boxes_per_pixel, 4)</span><br><br>    output = out_grid + anchor_manipulations<br>    <span class="hljs-comment"># 中心 + 偏移 = 四个角坐标，形状 (H*W*B,4)</span><br><br>    <span class="hljs-keyword">return</span> output.unsqueeze(<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># 加批量维，返回 (1, H*W*B, 4)</span><br></code></pre></td></tr></table></figure>
+<h3 id="2-4-形状与数量"><a href="#2-4-形状与数量" class="headerlink" title="2.4 形状与数量"></a>2.4 形状与数量</h3><p>示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">img = d2l.plt.imread(<span class="hljs-string">&#x27;../img/catdog.jpg&#x27;</span>)<br>h, w = img.shape[:<span class="hljs-number">2</span>]<br><span class="hljs-built_in">print</span>(h, w)          <span class="hljs-comment"># 561 728</span><br><br>X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, h, w))<br>Y = multibox_prior(X, sizes=[<span class="hljs-number">0.75</span>, <span class="hljs-number">0.5</span>, <span class="hljs-number">0.25</span>], ratios=[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0.5</span>])<br>Y.shape<br><br><span class="hljs-comment"># 输出 ：torch.Size([1, 2042040, 4])</span><br></code></pre></td></tr></table></figure>
+<p>计算：</p>
+<ul>
+<li><p>缩放比 3 个，宽高比 3 个；</p>
+</li>
+<li><p>每像素 <script type="math/tex">3+3-1=5</script> 个锚框；</p>
+</li>
+<li><p>总数 <script type="math/tex">561\times728\times5=2{,}042{,}040</script>；</p>
+</li>
+<li><p>每个框 4 个坐标；</p>
+</li>
+<li><p>约 200 万个锚框。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">boxes = Y.reshape(h, w, <span class="hljs-number">5</span>, <span class="hljs-number">4</span>)<br><span class="hljs-comment"># 变成 (H,W,每像素锚框数,4)</span><br><span class="hljs-comment"># 便于按中心像素索引</span><br><br>boxes[<span class="hljs-number">250</span>, <span class="hljs-number">250</span>, <span class="hljs-number">0</span>, :]<br><span class="hljs-comment"># 以 (250,250) 为中心的 5 个锚框中的第 0 个</span><br><span class="hljs-comment"># tensor([0.06, 0.07, 0.63, 0.82])</span><br></code></pre></td></tr></table></figure>
+<p>坐标已经按图像宽、高归一化。要画回原图：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">bbox_scale = torch.tensor((w, h, w, h))<br><span class="hljs-comment"># 反归一化：x1、x2 乘 w；y1、y2 乘 h</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>锚框数量很大，200 万个锚框仅坐标就占几十 MB；训练时全部处理很昂贵；</p>
+</li>
+<li><p>很多锚框会超出图像边界，书中没有裁剪；</p>
+</li>
+<li><p>锚框中心在像素中心，不是像素左上角；</p>
+</li>
+<li><p>生成的框按“中心点先重复、每个中心内按尺寸/比例组合”的顺序排列；</p>
+</li>
+<li><p>现代方法常只在特征图位置生成锚框，而不是原图每个像素；</p>
+</li>
+<li><p>anchor-free 方法（FCOS、CenterNet、YOLOv8 等）不再显式生成锚框，但锚框思想仍是理解检测的基础。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-绘制锚框"><a href="#3-绘制锚框" class="headerlink" title="3. 绘制锚框"></a>3. 绘制锚框</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">show_bboxes</span>(<span class="hljs-params">axes, bboxes, labels=<span class="hljs-literal">None</span>, colors=<span class="hljs-literal">None</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;显示所有边界框&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">_make_list</span>(<span class="hljs-params">obj, default_values=<span class="hljs-literal">None</span></span>):<br>        <span class="hljs-keyword">if</span> obj <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:<br>            obj = default_values<br>        <span class="hljs-keyword">elif</span> <span class="hljs-keyword">not</span> <span class="hljs-built_in">isinstance</span>(obj, (<span class="hljs-built_in">list</span>, <span class="hljs-built_in">tuple</span>)):<br>            obj = [obj]<br>        <span class="hljs-keyword">return</span> obj<br>    <span class="hljs-comment"># 如果 labels/colors 不是列表，就转成单元素列表；None 用默认值</span><br><br>    labels = _make_list(labels)<br>    colors = _make_list(colors, [<span class="hljs-string">&#x27;b&#x27;</span>, <span class="hljs-string">&#x27;g&#x27;</span>, <span class="hljs-string">&#x27;r&#x27;</span>, <span class="hljs-string">&#x27;m&#x27;</span>, <span class="hljs-string">&#x27;c&#x27;</span>])<br>    <span class="hljs-comment"># 默认颜色循环</span><br><br>    <span class="hljs-keyword">for</span> i, bbox <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(bboxes):<br>        color = colors[i % <span class="hljs-built_in">len</span>(colors)]<br>        <span class="hljs-comment"># 颜色循环</span><br><br>        rect = d2l.bbox_to_rect(bbox.detach().numpy(), color)<br>        <span class="hljs-comment"># 转成 matplotlib Rectangle</span><br><br>        axes.add_patch(rect)<br>        <span class="hljs-comment"># 加框</span><br><br>        <span class="hljs-keyword">if</span> labels <span class="hljs-keyword">and</span> <span class="hljs-built_in">len</span>(labels) &gt; i:<br>            text_color = <span class="hljs-string">&#x27;k&#x27;</span> <span class="hljs-keyword">if</span> color == <span class="hljs-string">&#x27;w&#x27;</span> <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;w&#x27;</span><br>            <span class="hljs-comment"># 白框用黑字，其他用白字</span><br><br>            axes.text(<br>                rect.xy[<span class="hljs-number">0</span>], rect.xy[<span class="hljs-number">1</span>], labels[i],<br>                va=<span class="hljs-string">&#x27;center&#x27;</span>, ha=<span class="hljs-string">&#x27;center&#x27;</span>, fontsize=<span class="hljs-number">9</span>,<br>                color=text_color,<br>                bbox=<span class="hljs-built_in">dict</span>(facecolor=color, lw=<span class="hljs-number">0</span>)<br>            )<br>            <span class="hljs-comment"># 在框左上角写标签</span><br></code></pre></td></tr></table></figure>
+<p>“s=0.75, r=1”的框围着狗；“s=0.75, r=2”的框更宽；不同尺寸/比例覆盖不同范围。锚框的“好坏”要用 IoU 量化。</p>
+<hr>
+<h2 id="4-交并比-IoU"><a href="#4-交并比-IoU" class="headerlink" title="4. 交并比 IoU"></a>4. 交并比 IoU</h2><h3 id="4-1-定义"><a href="#4-1-定义" class="headerlink" title="4.1 定义"></a>4.1 定义</h3><p>两个框 <script type="math/tex">A,B</script> 的交并比：</p>
+<script type="math/tex; mode=display">
+\mathrm{IoU}=\frac{|A\cap B|}{|A\cup B|}</script><p>范围 <script type="math/tex">[0,1]</script>：0 无重合，1 完全重合。它也叫 Jaccard 系数。</p>
+<h3 id="4-2-box-iou-逐行说明"><a href="#4-2-box-iou-逐行说明" class="headerlink" title="4.2 box_iou 逐行说明"></a>4.2 <code>box_iou</code> 逐行说明</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">box_iou</span>(<span class="hljs-params">boxes1, boxes2</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;计算两个锚框或边界框列表中成对的交并比&quot;&quot;&quot;</span><br>    box_area = <span class="hljs-keyword">lambda</span> boxes: (<br>        (boxes[:, <span class="hljs-number">2</span>] - boxes[:, <span class="hljs-number">0</span>]) *<br>        (boxes[:, <span class="hljs-number">3</span>] - boxes[:, <span class="hljs-number">1</span>])<br>    )<br>    <span class="hljs-comment"># 计算每个框面积；boxes 形状 (n,4)</span><br>    <span class="hljs-comment"># 输入是 xyxy 格式</span><br><br>    areas1 = box_area(boxes1)    <span class="hljs-comment"># (n,)</span><br>    areas2 = box_area(boxes2)    <span class="hljs-comment"># (m,)</span><br><br>    inter_upperlefts = torch.<span class="hljs-built_in">max</span>(<br>        boxes1[:, <span class="hljs-literal">None</span>, :<span class="hljs-number">2</span>], boxes2[:, :<span class="hljs-number">2</span>]<br>    )<br>    <span class="hljs-comment"># boxes1[:,None,:2] 形状 (n,1,2)</span><br>    <span class="hljs-comment"># boxes2[:,:2] 形状 (m,2)</span><br>    <span class="hljs-comment"># 广播成 (n,m,2)；取左上角 max</span><br><br>    inter_lowerrights = torch.<span class="hljs-built_in">min</span>(<br>        boxes1[:, <span class="hljs-literal">None</span>, <span class="hljs-number">2</span>:], boxes2[:, <span class="hljs-number">2</span>:]<br>    )<br>    <span class="hljs-comment"># 取右下角 min</span><br><br>    inters = (inter_lowerrights - inter_upperlefts).clamp(<span class="hljs-built_in">min</span>=<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># 宽高差；负数取 0，表示无交集</span><br>    <span class="hljs-comment"># 形状 (n,m,2)</span><br><br>    inter_areas = inters[:, :, <span class="hljs-number">0</span>] * inters[:, :, <span class="hljs-number">1</span>]<br>    <span class="hljs-comment"># 交面积 (n,m)</span><br><br>    union_areas = areas1[:, <span class="hljs-literal">None</span>] + areas2 - inter_areas<br>    <span class="hljs-comment"># 并面积 (n,m)</span><br><br>    <span class="hljs-keyword">return</span> inter_areas / union_areas<br>    <span class="hljs-comment"># IoU (n,m)</span><br></code></pre></td></tr></table></figure>
+<p>形状：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">boxes1: (n,4)<br>boxes2: (m,4)<br>IoU:    (n,m)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>输入必须是 <code>[x1,y1,x2,y2]</code>；如果是 <code>[cx,cy,w,h]</code> 或 <code>[x,y,w,h]</code>，要先转换；</p>
+</li>
+<li><p>要求 <script type="math/tex">x_1<x_2,y_1<y_2</script>；否则面积可能为负；</p>
+</li>
+<li><p>使用广播，不需要双层 Python 循环；</p>
+</li>
+<li><p>归一化或像素坐标均可，只要两个框用同一单位；</p>
+</li>
+<li><p>IoU 用于 anchor 匹配、NMS、评价；</p>
+</li>
+<li><p>预测框与真实框完全重合时 IoU=1；无重叠时 0。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-给锚框分配真实边界框"><a href="#5-给锚框分配真实边界框" class="headerlink" title="5. 给锚框分配真实边界框"></a>5. 给锚框分配真实边界框</h2><h3 id="5-1-算法"><a href="#5-1-算法" class="headerlink" title="5.1 算法"></a>5.1 算法</h3><p>给定 <script type="math/tex">n_a</script> 个锚框和 <script type="math/tex">n_b</script> 个真实框（<script type="math/tex">n_a\ge n_b</script>），构造矩阵：</p>
+<script type="math/tex; mode=display">
+X_{ij}=\mathrm{IoU}(A_i,B_j)</script><p>步骤：</p>
+<ol>
+<li><p>找矩阵最大元素，把对应真实框分给对应锚框；删掉该行、该列；</p>
+</li>
+<li><p>在剩余元素中再找最大，重复；直到每个真实框都分到一个锚框；</p>
+</li>
+<li><p>剩余锚框各自找 IoU 最大的真实框；只有 IoU 超过阈值才分配，否则标记背景。</p>
+</li>
+</ol>
+<p>这样保证每个真实框至少有一个正样本锚框；剩余锚框由阈值决定。</p>
+<h3 id="5-2-assign-anchor-to-bbox-逐行说明"><a href="#5-2-assign-anchor-to-bbox-逐行说明" class="headerlink" title="5.2 assign_anchor_to_bbox 逐行说明"></a>5.2 <code>assign_anchor_to_bbox</code> 逐行说明</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">assign_anchor_to_bbox</span>(<span class="hljs-params">ground_truth, anchors, device,</span><br><span class="hljs-params">                          iou_threshold=<span class="hljs-number">0.5</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;将最接近的真实边界框分配给锚框&quot;&quot;&quot;</span><br>    num_anchors, num_gt_boxes = (<br>        anchors.shape[<span class="hljs-number">0</span>], ground_truth.shape[<span class="hljs-number">0</span>]<br>    )<br>    <span class="hljs-comment"># 锚框数、真实框数</span><br><br>    jaccard = box_iou(anchors, ground_truth)<br>    <span class="hljs-comment"># (num_anchors, num_gt_boxes) 的 IoU 矩阵</span><br><br>    anchors_bbox_map = torch.full(<br>        (num_anchors,), -<span class="hljs-number">1</span>, dtype=torch.long, device=device<br>    )<br>    <span class="hljs-comment"># 每个锚框分配的真实框索引；-1 表示背景</span><br><br>    max_ious, indices = torch.<span class="hljs-built_in">max</span>(jaccard, dim=<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 每个锚框对所有真实框的最大 IoU 及对应真实框索引</span><br><br>    anc_i = torch.nonzero(<br>        max_ious &gt;= iou_threshold<br>    ).reshape(-<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># IoU 达到阈值的锚框索引</span><br><br>    box_j = indices[max_ious &gt;= iou_threshold]<br>    <span class="hljs-comment"># 这些锚框对应的真实框索引</span><br><br>    anchors_bbox_map[anc_i] = box_j<br>    <span class="hljs-comment"># 先按阈值分配</span><br><br>    col_discard = torch.full((num_anchors,), -<span class="hljs-number">1</span>)<br>    row_discard = torch.full((num_gt_boxes,), -<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 用于把已分配的行/列置为 -1</span><br>    <span class="hljs-comment"># 注意这里没有指定 device；在现代 GPU 代码里应使用</span><br>    <span class="hljs-comment"># jaccard.new_full(...) 或 device=jaccard.device</span><br><br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_gt_boxes):<br>        max_idx = torch.argmax(jaccard)<br>        <span class="hljs-comment"># 当前矩阵中最大 IoU 的扁平索引</span><br><br>        box_idx = (max_idx % num_gt_boxes).long()<br>        <span class="hljs-comment"># 列索引 = 真实框索引</span><br><br>        anc_idx = (max_idx / num_gt_boxes).long()<br>        <span class="hljs-comment"># 行索引 = 锚框索引</span><br>        <span class="hljs-comment"># 用 // num_gt_boxes 更明确；这里 / 转 long 截断</span><br><br>        anchors_bbox_map[anc_idx] = box_idx<br>        <span class="hljs-comment"># 强制分配：每个真实框至少有一个锚框</span><br><br>        jaccard[:, box_idx] = col_discard<br>        <span class="hljs-comment"># 删除该真实框列</span><br><br>        jaccard[anc_idx, :] = row_discard<br>        <span class="hljs-comment"># 删除该锚框行</span><br><br>    <span class="hljs-keyword">return</span> anchors_bbox_map<br>    <span class="hljs-comment"># -1 表示背景；其他为真实框索引</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>代码的初始阈值分配与“全局最大、删行列”的强制分配可能互相覆盖；最终保证真实框有锚框；</p>
+</li>
+<li><p><code>torch.full</code> 没有 <code>device</code>，在 GPU 上可能设备不匹配；现代写成 <code>jaccard.new_full(...)</code>；</p>
+</li>
+<li><p><code>max_idx / num_gt_boxes</code> 是浮点除法再转 long，可用 <code>//</code>；</p>
+</li>
+<li><p>每个真实框至少一个正样本，避免漏检；</p>
+</li>
+<li><p>阈值 0.5 是可调超参数：低阈值正样本多、背景少；高阈值正样本少、需求更高；</p>
+</li>
+<li><p>现代检测器用更复杂的标签分配（ATSS、SimOTA、任务对齐等）。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-偏移量编码"><a href="#6-偏移量编码" class="headerlink" title="6. 偏移量编码"></a>6. 偏移量编码</h2><h3 id="6-1-公式"><a href="#6-1-公式" class="headerlink" title="6.1 公式"></a>6.1 公式</h3><p>锚框 <script type="math/tex">A</script>、真实框 <script type="math/tex">B</script>，中心 <script type="math/tex">(x_a,y_a)</script>、<script type="math/tex">(x_b,y_b)</script>，宽高 <script type="math/tex">w_a,h_a</script>、<script type="math/tex">w_b,h_b</script>。偏移量：</p>
+<script type="math/tex; mode=display">
+\left(
+\frac{\frac{x_b-x_a}{w_a}-\mu_x}{\sigma_x},
+\frac{\frac{y_b-y_a}{h_a}-\mu_y}{\sigma_y},
+\frac{\log\frac{w_b}{w_a}-\mu_w}{\sigma_w},
+\frac{\log\frac{h_b}{h_a}-\mu_h}{\sigma_h}
+\right)</script><p>默认：</p>
+<script type="math/tex; mode=display">
+\mu_x=\mu_y=\mu_w=\mu_h=0,\quad
+\sigma_x=\sigma_y=0.1,\quad
+\sigma_w=\sigma_h=0.2</script><p>所以：</p>
+<ul>
+<li><p>中心偏移除以锚框宽高，再乘 10；</p>
+</li>
+<li><p>宽高比取 log，再乘 5；</p>
+</li>
+<li><p>log 保证宽高比为正、尺度变化对称；</p>
+</li>
+<li><p>缩放让四维目标分布更接近标准范围，便于回归。</p>
+</li>
+</ul>
+<h3 id="6-2-offset-boxes-逐行说明"><a href="#6-2-offset-boxes-逐行说明" class="headerlink" title="6.2 offset_boxes 逐行说明"></a>6.2 <code>offset_boxes</code> 逐行说明</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">offset_boxes</span>(<span class="hljs-params">anchors, assigned_bb, eps=<span class="hljs-number">1e-6</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;对锚框偏移量的转换&quot;&quot;&quot;</span><br>    c_anc = d2l.box_corner_to_center(anchors)<br>    <span class="hljs-comment"># 锚框转 (cx,cy,w,h)</span><br><br>    c_assigned_bb = d2l.box_corner_to_center(assigned_bb)<br>    <span class="hljs-comment"># 分配的真实框转 (cx,cy,w,h)</span><br><br>    offset_xy = <span class="hljs-number">10</span> * (<br>        c_assigned_bb[:, :<span class="hljs-number">2</span>] - c_anc[:, :<span class="hljs-number">2</span>]<br>    ) / c_anc[:, <span class="hljs-number">2</span>:]<br>    <span class="hljs-comment"># 中心偏移 / 锚框宽高，再乘 10</span><br>    <span class="hljs-comment"># 相当于除以 σ=0.1</span><br><br>    offset_wh = <span class="hljs-number">5</span> * torch.log(<br>        eps + c_assigned_bb[:, <span class="hljs-number">2</span>:] / c_anc[:, <span class="hljs-number">2</span>:]<br>    )<br>    <span class="hljs-comment"># log(真实宽高/锚框宽高) * 5</span><br>    <span class="hljs-comment"># 相当于除以 σ=0.2</span><br>    <span class="hljs-comment"># eps 防止 log(0)</span><br><br>    offset = torch.cat([offset_xy, offset_wh], axis=<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 拼成 (n,4)</span><br><br>    <span class="hljs-keyword">return</span> offset<br></code></pre></td></tr></table></figure>
+<p>背景锚框的 <code>assigned_bb</code> 可能是全 0，<code>offset</code> 会算出一些负值；后面用 mask 清零。现代检测器可能直接用框回归、GIoU/DIoU/CIoU loss，不再用这种手工编码。</p>
+<hr>
+<h2 id="7-multibox-target：生成训练标签"><a href="#7-multibox-target：生成训练标签" class="headerlink" title="7. multibox_target：生成训练标签"></a>7. <code>multibox_target</code>：生成训练标签</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">multibox_target</span>(<span class="hljs-params">anchors, labels</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;使用真实边界框标记锚框&quot;&quot;&quot;</span><br>    batch_size, anchors = labels.shape[<span class="hljs-number">0</span>], anchors.squeeze(<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># labels: (B, 真实框数, 5) — [类别,x1,y1,x2,y2]</span><br>    <span class="hljs-comment"># anchors: (1, 锚框数, 4) → (锚框数,4)</span><br><br>    batch_offset, batch_mask, batch_class_labels = [], [], []<br>    device, num_anchors = anchors.device, anchors.shape[<span class="hljs-number">0</span>]<br>    <span class="hljs-comment"># 设备、锚框数</span><br><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):<br>        label = labels[i, :, :]<br>        <span class="hljs-comment"># 第 i 张图的真实框</span><br><br>        anchors_bbox_map = assign_anchor_to_bbox(<br>            label[:, <span class="hljs-number">1</span>:], anchors, device<br>        )<br>        <span class="hljs-comment"># 只传真实框坐标，不传类别</span><br>        <span class="hljs-comment"># 返回每个锚框对应的真实框索引，-1 背景</span><br><br>        bbox_mask = (<br>            (anchors_bbox_map &gt;= <span class="hljs-number">0</span>).<span class="hljs-built_in">float</span>().unsqueeze(-<span class="hljs-number">1</span>)<br>        ).repeat(<span class="hljs-number">1</span>, <span class="hljs-number">4</span>)<br>        <span class="hljs-comment"># 1 表示正样本，0 表示背景</span><br>        <span class="hljs-comment"># 每个锚框重复 4 次，对应 4 个偏移量</span><br><br>        class_labels = torch.zeros(<br>            num_anchors, dtype=torch.long, device=device<br>        )<br>        <span class="hljs-comment"># 类别标签；0 默认背景</span><br><br>        assigned_bb = torch.zeros(<br>            (num_anchors, <span class="hljs-number">4</span>), dtype=torch.float32, device=device<br>        )<br>        <span class="hljs-comment"># 每个锚框分配到的真实框坐标；背景保持 0</span><br><br>        indices_true = torch.nonzero(anchors_bbox_map &gt;= <span class="hljs-number">0</span>)<br>        <span class="hljs-comment"># 正样本锚框索引</span><br><br>        bb_idx = anchors_bbox_map[indices_true]<br>        <span class="hljs-comment"># 对应的真实框索引</span><br><br>        class_labels[indices_true] = label[bb_idx, <span class="hljs-number">0</span>].long() + <span class="hljs-number">1</span><br>        <span class="hljs-comment"># 类别 +1：背景 0 → 狗 1、猫 2</span><br>        <span class="hljs-comment"># 如果原始标签 0 开始，则这里变成 1 开始</span><br><br>        assigned_bb[indices_true] = label[bb_idx, <span class="hljs-number">1</span>:]<br>        <span class="hljs-comment"># 真实框坐标赋给正样本锚框</span><br><br>        offset = offset_boxes(anchors, assigned_bb) * bbox_mask<br>        <span class="hljs-comment"># 计算偏移量；背景乘 0</span><br><br>        batch_offset.append(offset.reshape(-<span class="hljs-number">1</span>))<br>        batch_mask.append(bbox_mask.reshape(-<span class="hljs-number">1</span>))<br>        batch_class_labels.append(class_labels)<br>        <span class="hljs-comment"># 展平、收集</span><br><br>    bbox_offset = torch.stack(batch_offset)<br>    <span class="hljs-comment"># (B, 锚框数*4)</span><br><br>    bbox_mask = torch.stack(batch_mask)<br>    <span class="hljs-comment"># (B, 锚框数*4)</span><br><br>    class_labels = torch.stack(batch_class_labels)<br>    <span class="hljs-comment"># (B, 锚框数)</span><br><br>    <span class="hljs-keyword">return</span> (bbox_offset, bbox_mask, class_labels)<br></code></pre></td></tr></table></figure>
+<p>输出含义：</p>
+<ul>
+<li><p><code>bbox_offset</code>：每个锚框的 4 个偏移量；</p>
+</li>
+<li><p><code>bbox_mask</code>：正样本 1，背景 0；与 4 个偏移量一一对应；</p>
+</li>
+<li><p><code>class_labels</code>：背景 0，目标类别从 1 开始。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-一个标签例子"><a href="#8-一个标签例子" class="headerlink" title="8. 一个标签例子"></a>8. 一个标签例子</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 人工标注的真实框</span><br>ground_truth = torch.tensor([<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0.1</span>, <span class="hljs-number">0.08</span>, <span class="hljs-number">0.52</span>, <span class="hljs-number">0.92</span>],    <span class="hljs-comment"># 狗：类别0 + 四角坐标</span><br>    [<span class="hljs-number">1</span>, <span class="hljs-number">0.55</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.9</span>, <span class="hljs-number">0.88</span>]      <span class="hljs-comment"># 猫：类别1 + 四角坐标</span><br>])<br><br><span class="hljs-comment"># 算法生成的锚框</span><br>anchors = torch.tensor([<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0.1</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.3</span>],<br>    [<span class="hljs-number">0.15</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.4</span>, <span class="hljs-number">0.4</span>],<br>    [<span class="hljs-number">0.63</span>, <span class="hljs-number">0.05</span>, <span class="hljs-number">0.88</span>, <span class="hljs-number">0.98</span>],<br>    [<span class="hljs-number">0.66</span>, <span class="hljs-number">0.45</span>, <span class="hljs-number">0.8</span>, <span class="hljs-number">0.8</span>],<br>    [<span class="hljs-number">0.57</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0.92</span>, <span class="hljs-number">0.9</span>]<br>])<br>labels = multibox_target(<br>    anchors.unsqueeze(dim=<span class="hljs-number">0</span>),<br>    ground_truth.unsqueeze(dim=<span class="hljs-number">0</span>)<br>)<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>框3应该是前面的算法，即与首次选的框iou没达到阈值被划为背景，沐神讲的有点模糊</p>
+</blockquote>
+<p>返回：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">labels[2] = tensor([[0, 1, 2, 0, 2]])<br></code></pre></td></tr></table></figure>
+<p>含义：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>锚框</th>
+<th>分配</th>
+<th>类别索引</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><script type="math/tex">A_0</script></td>
+<td>背景</td>
+<td>0</td>
+</tr>
+<tr>
+<td><script type="math/tex">A_1</script></td>
+<td>狗</td>
+<td>1</td>
+</tr>
+<tr>
+<td><script type="math/tex">A_2</script></td>
+<td>猫</td>
+<td>2</td>
+</tr>
+<tr>
+<td><script type="math/tex">A_3</script></td>
+<td>背景</td>
+<td>0</td>
+</tr>
+<tr>
+<td><script type="math/tex">A_4</script></td>
+<td>猫</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>过程：</p>
+<ol>
+<li><p><script type="math/tex">A_4</script> 与猫 IoU 最大，先强制分配猫；</p>
+</li>
+<li><p>剩余配对中 <script type="math/tex">A_1</script> 与狗 IoU 最大，分狗；</p>
+</li>
+<li><p>剩余 <script type="math/tex">A_0,A_2,A_3</script>：<script type="math/tex">A_2</script> 与猫 IoU 超过 0.5，分猫；<script type="math/tex">A_0</script>、<script type="math/tex">A_3</script> 最大 IoU 低于阈值，标背景。</p>
+</li>
+</ol>
+<p><code>labels[1]</code> 是 mask：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[0,0,0,0, 1,1,1,1, 1,1,1,1, 0,0,0,0, 1,1,1,1]])<br></code></pre></td></tr></table></figure>
+<p>每个锚框 4 个位置：背景 4 个 0；正样本 4 个 1。</p>
+<p><code>labels[0]</code> 是偏移量：背景位置为 0，正样本有对应偏移值。</p>
+<p>注意：</p>
+<ul>
+<li><p>训练里类别索引 0 是背景，狗 1、猫 2；预测时 <code>multibox_detection</code> 会把背景去掉，输出类别 0 狗、1 猫，使用时注意偏移；</p>
+</li>
+<li><p>正负样本极不均衡：200 万锚框，真实框只有几个；常配合 focal loss、正负样本采样、忽略低 IoU 背景；</p>
+</li>
+<li><p>每个真实框强制分锚框可保证至少有一个正样本。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-从偏移量反推预测框"><a href="#9-从偏移量反推预测框" class="headerlink" title="9. 从偏移量反推预测框"></a>9. 从偏移量反推预测框</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">offset_inverse</span>(<span class="hljs-params">anchors, offset_preds</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;根据带有预测偏移量的锚框来预测边界框&quot;&quot;&quot;</span><br>    anc = d2l.box_corner_to_center(anchors)<br>    <span class="hljs-comment"># 锚框转中心宽高</span><br><br>    pred_bbox_xy = (<br>        offset_preds[:, :<span class="hljs-number">2</span>] * anc[:, <span class="hljs-number">2</span>:] / <span class="hljs-number">10</span><br>    ) + anc[:, :<span class="hljs-number">2</span>]<br>    <span class="hljs-comment"># 中心偏移反变换：offset * 锚框宽高 / 10 + 锚框中心</span><br><br>    pred_bbox_wh = torch.exp(<br>        offset_preds[:, <span class="hljs-number">2</span>:] / <span class="hljs-number">5</span><br>    ) * anc[:, <span class="hljs-number">2</span>:]<br>    <span class="hljs-comment"># 宽高反变换：exp(offset/5) * 锚框宽高</span><br><br>    pred_bbox = torch.cat(<br>        (pred_bbox_xy, pred_bbox_wh), axis=<span class="hljs-number">1</span><br>    )<br>    <span class="hljs-comment"># 拼成中心宽高 (n,4)</span><br><br>    predicted_bbox = d2l.box_center_to_corner(pred_bbox)<br>    <span class="hljs-comment"># 转回左上右下</span><br><br>    <span class="hljs-keyword">return</span> predicted_bbox<br></code></pre></td></tr></table></figure>
+<p>这是 <code>offset_boxes</code> 的逆变换。模型预测偏移量后，用它可以得到实际框。</p>
+<hr>
+<h2 id="10-非极大值抑制-NMS"><a href="#10-非极大值抑制-NMS" class="headerlink" title="10. 非极大值抑制 NMS"></a>10. 非极大值抑制 NMS</h2><p>许多锚框会围绕同一目标产生高度重叠的预测框，需要去重。</p>
+<h3 id="10-1-算法"><a href="#10-1-算法" class="headerlink" title="10.1 算法"></a>10.1 算法</h3><ol>
+<li><p>所有预测框按置信度降序；</p>
+</li>
+<li><p>选最高置信度框 <script type="math/tex">B_1</script> 作为基准；</p>
+</li>
+<li><p>删除与 <script type="math/tex">B_1</script> IoU 超过阈值 <script type="math/tex">\epsilon</script> 的其他框；</p>
+</li>
+<li><p>对剩余框重复，直到所有框都被处理；</p>
+</li>
+<li><p>保留的框即为输出。</p>
+</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">nms</span>(<span class="hljs-params">boxes, scores, iou_threshold</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;对预测边界框的置信度进行排序&quot;&quot;&quot;</span><br>    B = torch.argsort(scores, dim=-<span class="hljs-number">1</span>, descending=<span class="hljs-literal">True</span>)<br>    <span class="hljs-comment"># 按置信度降序的索引</span><br><br>    keep = []<br>    <span class="hljs-comment"># 保留的框索引</span><br><br>    <span class="hljs-keyword">while</span> B.numel() &gt; <span class="hljs-number">0</span>:<br>        i = B[<span class="hljs-number">0</span>]<br>        <span class="hljs-comment"># 当前最高置信度框</span><br><br>        keep.append(i)<br>        <span class="hljs-keyword">if</span> B.numel() == <span class="hljs-number">1</span>:<br>            <span class="hljs-keyword">break</span><br><br>        iou = box_iou(<br>            boxes[i, :].reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">4</span>),<br>            boxes[B[<span class="hljs-number">1</span>:], :].reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">4</span>)<br>        ).reshape(-<span class="hljs-number">1</span>)<br>        <span class="hljs-comment"># 当前框与其余框的 IoU</span><br><br>        inds = torch.nonzero(iou &lt;= iou_threshold).reshape(-<span class="hljs-number">1</span>)<br>        <span class="hljs-comment"># 保留 IoU 不超过阈值的框</span><br><br>        B = B[inds + <span class="hljs-number">1</span>]<br>        <span class="hljs-comment"># B[1:] 的索引要加 1 才能回到 B</span><br><br>    <span class="hljs-keyword">return</span> torch.tensor(keep, device=boxes.device)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>这是<strong>类别无关 NMS</strong>：不同类别的框重叠也可能被抑制；</p>
+</li>
+<li><p>现代常用按类别 NMS（<code>torchvision.ops.batched_nms</code>）；</p>
+</li>
+<li><p>Soft-NMS 不直接删除，而是按 IoU 衰减置信度；</p>
+</li>
+<li><p>NMS 是贪心算法，可能抑制掉挨得很近的不同目标；</p>
+</li>
+<li><p>现代 DETR 等模型使用二分匹配，不需要 NMS；</p>
+</li>
+<li><p>NMS 不可微，常用作后处理。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-multibox-detection"><a href="#11-multibox-detection" class="headerlink" title="11. multibox_detection"></a>11. <code>multibox_detection</code></h2><p>来自 13.4.4：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">multibox_detection</span>(<span class="hljs-params">cls_probs, offset_preds, anchors,</span><br><span class="hljs-params">                       nms_threshold=<span class="hljs-number">0.5</span>,</span><br><span class="hljs-params">                       pos_threshold=<span class="hljs-number">0.009999999</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;使用非极大值抑制来预测边界框&quot;&quot;&quot;</span><br>    device, batch_size = cls_probs.device, cls_probs.shape[<span class="hljs-number">0</span>]<br>    <span class="hljs-comment"># 设备、批量</span><br><br>    anchors = anchors.squeeze(<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># anchors: (1,na,4) → (na,4)</span><br><br>    num_classes, num_anchors = (<br>        cls_probs.shape[<span class="hljs-number">1</span>], cls_probs.shape[<span class="hljs-number">2</span>]<br>    )<br>    <span class="hljs-comment"># 类别数（含背景）、锚框数</span><br><br>    out = []<br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(batch_size):<br>        cls_prob = cls_probs[i]<br>        <span class="hljs-comment"># (类别数, 锚框数)</span><br><br>        offset_pred = offset_preds[i].reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">4</span>)<br>        <span class="hljs-comment"># (锚框数,4)</span><br><br>        conf, class_id = torch.<span class="hljs-built_in">max</span>(cls_prob[<span class="hljs-number">1</span>:], <span class="hljs-number">0</span>)<br>        <span class="hljs-comment"># 排除背景（第0行），每框取最高前景类别的概率和索引</span><br><br>        predicted_bb = offset_inverse(anchors, offset_pred)<br>        <span class="hljs-comment"># 锚框 + 偏移 → 预测框</span><br><br>        keep = nms(predicted_bb, conf, nms_threshold)<br>        <span class="hljs-comment"># NMS 保留索引</span><br><br>        all_idx = torch.arange(<br>            num_anchors, dtype=torch.long, device=device<br>        )<br>        combined = torch.cat((keep, all_idx))<br>        <span class="hljs-comment"># keep 中的索引出现两次；其他出现一次</span><br><br>        uniques, counts = combined.unique(return_counts=<span class="hljs-literal">True</span>)<br>        non_keep = uniques[counts == <span class="hljs-number">1</span>]<br>        <span class="hljs-comment"># 只出现一次的索引 = 被 NMS 去掉的框</span><br><br>        all_id_sorted = torch.cat((keep, non_keep))<br>        class_id[non_keep] = -<span class="hljs-number">1</span><br>        <span class="hljs-comment"># 被去掉的框类别设为 -1（背景）</span><br><br>        class_id = class_id[all_id_sorted]<br>        conf, predicted_bb = (<br>            conf[all_id_sorted], predicted_bb[all_id_sorted]<br>        )<br>        <span class="hljs-comment"># 按 keep 在前、non_keep 在后的顺序重排</span><br><br>        below_min_idx = (conf &lt; pos_threshold)<br>        class_id[below_min_idx] = -<span class="hljs-number">1</span><br>        conf[below_min_idx] = <span class="hljs-number">1</span> - conf[below_min_idx]<br>        <span class="hljs-comment"># 低于正样本阈值：类别设背景，置信度转为 1-conf</span><br><br>        pred_info = torch.cat((<br>            class_id.unsqueeze(<span class="hljs-number">1</span>),<br>            conf.unsqueeze(<span class="hljs-number">1</span>),<br>            predicted_bb<br>        ), dim=<span class="hljs-number">1</span>)<br>        <span class="hljs-comment"># (锚框数,6)：[类别, 置信度, x1,y1,x2,y2]</span><br><br>        out.append(pred_info)<br><br>    <span class="hljs-keyword">return</span> torch.stack(out)<br>    <span class="hljs-comment"># (B, 锚框数, 6)</span><br></code></pre></td></tr></table></figure>
+<p>输出含义：</p>
+<ul>
+<li><p>第一列：类别索引；<code>-1</code> 表示背景/被 NMS 去掉；</p>
+</li>
+<li><p>第二列：置信度；</p>
+</li>
+<li><p>后四列：预测框的左上、右下坐标，归一化。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>代码中 <code>torch.max(cls_prob[1:], 0)</code> 的类别索引从 0 开始（狗 0、猫 1）；训练标签是背景 0、狗 1、猫 2；需要映射时注意；</p>
+</li>
+<li><p>NMS 是类别无关的；</p>
+</li>
+<li><p>输出仍包含所有锚框，只是非保留框类别为 -1；可视化时过滤；</p>
+</li>
+<li><p><code>pos_threshold</code> 很小（约 0.01），会把极低置信度框标记为背景；</p>
+</li>
+<li><p>现代可直接用 <code>torchvision.ops.nms</code>/<code>batched_nms</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-一个-NMS-示例"><a href="#12-一个-NMS-示例" class="headerlink" title="12. 一个 NMS 示例"></a>12. 一个 NMS 示例</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python">anchors = torch.tensor([<br>    [<span class="hljs-number">0.1</span>, <span class="hljs-number">0.08</span>, <span class="hljs-number">0.52</span>, <span class="hljs-number">0.92</span>],<br>    [<span class="hljs-number">0.08</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.56</span>, <span class="hljs-number">0.95</span>],<br>    [<span class="hljs-number">0.15</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0.62</span>, <span class="hljs-number">0.91</span>],<br>    [<span class="hljs-number">0.55</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.9</span>, <span class="hljs-number">0.88</span>]<br>])<br>offset_preds = torch.tensor([<span class="hljs-number">0</span>] * anchors.numel())<br><span class="hljs-comment"># 预测偏移全零 → 预测框就是锚框</span><br><br>cls_probs = torch.tensor([<br>    [<span class="hljs-number">0</span>] * <span class="hljs-number">4</span>,                 <span class="hljs-comment"># 背景概率</span><br>    [<span class="hljs-number">0.9</span>, <span class="hljs-number">0.8</span>, <span class="hljs-number">0.7</span>, <span class="hljs-number">0.1</span>],    <span class="hljs-comment"># 狗</span><br>    [<span class="hljs-number">0.1</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0.9</span>]     <span class="hljs-comment"># 猫</span><br>])<br><br>output = multibox_detection(<br>    cls_probs.unsqueeze(dim=<span class="hljs-number">0</span>),<br>    offset_preds.unsqueeze(dim=<span class="hljs-number">0</span>),<br>    anchors.unsqueeze(dim=<span class="hljs-number">0</span>),<br>    nms_threshold=<span class="hljs-number">0.5</span><br>)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[[ 0.00, 0.90, 0.10, 0.08, 0.52, 0.92],   # 狗 0.9<br>         [ 1.00, 0.90, 0.55, 0.20, 0.90, 0.88],   # 猫 0.9<br>         [-1.00, 0.80, 0.08, 0.20, 0.56, 0.95],   # 被抑制的狗 0.8<br>         [-1.00, 0.70, 0.15, 0.30, 0.62, 0.91]]]) # 被抑制的狗 0.7<br></code></pre></td></tr></table></figure>
+<p>前两个是保留的狗/猫；后两个被 NMS 抑制，类别 -1。</p>
+<hr>
+<h2 id="13-注意"><a href="#13-注意" class="headerlink" title="13. 注意"></a>13. 注意</h2><ol>
+<li><p><strong>锚框数量极大。</strong> 561×728、每像素 5 个框 → 204 万框；全部训练很贵；现代检测器只用特征图位置或 anchor-free。</p>
+</li>
+<li><p><strong>每个像素锚框数是 <script type="math/tex">n+m-1</script>，不是 <script type="math/tex">nm</script>。</strong> 组合为 <script type="math/tex">(s_1,\text{所有 }r)</script> 加 <script type="math/tex">(\text{其他 }s,r_1)</script>。</p>
+</li>
+<li><p><strong>宽度公式有 <script type="math/tex">H/W</script> 因子。</strong> 非正方形图像下，归一化宽度要乘 <code>in_height/in_width</code>，否则像素宽高比错误。</p>
+</li>
+<li><p><strong>坐标按图像宽高归一化。</strong> 绘制时用 <code>bbox_scale=(w,h,w,h)</code> 反归一化；不能直接当像素坐标。</p>
+</li>
+<li><p><strong>锚框中心是像素中心。</strong> <code>(i+0.5)/H</code>、<code>(j+0.5)/W</code>，不是 <code>i/H</code>。</p>
+</li>
+<li><p><strong>框会超出图像。</strong> 代码不裁剪；现代需 clip 或忽略出界框。</p>
+</li>
+<li><p><strong>IoU 要求 xyxy。</strong> 输入 <code>[cx,cy,w,h]</code> 或 <code>[x,y,w,h]</code> 时先转换；框要满足 <script type="math/tex">x_1<x_2,y_1<y_2</script>。</p>
+</li>
+<li><p><strong>IoU 矩阵是广播。</strong> <code>(n,4)</code> 与 <code>(m,4)</code> → <code>(n,m)</code>；<code>boxes1[:,None,:2]</code> 与 <code>boxes2[:,:2]</code>。</p>
+</li>
+<li><p><strong>标签分配要保证每个真实框至少一个正样本。</strong> 代码先按阈值分配，再强制每个真实框取最大 IoU 锚框；阈值 0.5 可调。</p>
+</li>
+<li><p><strong>背景 0、类别从 1 开始。</strong> <code>multibox_target</code> 返回 <code>class_labels = 原始类别 + 1</code>；检测输出把背景去掉，类别从 0 开始；要映射。</p>
+</li>
+<li><p><strong>偏移量编码用 10/5、0.1/0.2。</strong> 中心偏移归一化乘 10；宽高 log 乘 5；<code>eps</code> 防 log(0)。</p>
+</li>
+<li><p><strong>背景偏移必须 mask。</strong> <code>multibox_target</code> 返回 mask，背景偏移乘 0；训练损失只对正样本偏移计算。</p>
+</li>
+<li><p><strong>NMS 是贪心、类别无关的。</strong> 代码 <code>nms</code> 没按类别分组；不同类别重叠也会互相抑制；现代用 <code>batched_nms</code>。</p>
+</li>
+<li><p><strong>NMS 可能误删有用框。</strong> 密集/重叠目标；Soft-NMS 按 IoU 衰减；不是所有检测器都需要 NMS（DETR）。</p>
+</li>
+<li><p><strong>RPN/SSD 的 anchor 是启发式。</strong> 现代 anchor-free（FCOS、CenterNet、YOLOv8 等）和 DETR 用中心点/query；但 IoU、标签分配、NMS 仍是基础。</p>
+</li>
+<li><p><strong>正负样本严重不平衡。</strong> 200 万 anchor 中只有少数正样本；用 focal loss、采样、忽略背景等。</p>
+</li>
+<li><p><strong><code>assign_anchor_to_bbox</code> 的 <code>col_discard</code>/<code>row_discard</code> 未指定 device。</strong> GPU 上可能设备不匹配；改用 <code>jaccard.new_full</code>。</p>
+</li>
+<li><p><strong><code>max_idx / num_gt_boxes</code> 是浮点除法。</strong> 用 <code>//</code> 更明确；<code>.long()</code> 截断。</p>
+</li>
+<li><p><strong><code>multibox_prior</code> 输出未裁剪。</strong> 一些框中心在边缘时坐标 <0 或 >1；现代需裁剪。</p>
+</li>
+<li><p><strong>锚框只是“候选框”，不是最终检测结果。</strong> 还要分类、回归、NMS、阈值、去重。</p>
+</li>
+</ol>
+<hr>
+<h2 id="14-练习解答"><a href="#14-练习解答" class="headerlink" title="14. 练习解答"></a>14. 练习解答</h2><h3 id="练习-1：更改-sizes-和-ratios"><a href="#练习-1：更改-sizes-和-ratios" class="headerlink" title="练习 1：更改 sizes 和 ratios"></a>练习 1：更改 <code>sizes</code> 和 <code>ratios</code></h3><ul>
+<li><p>增加 <code>sizes</code>：更多尺度；锚框变大/变小；每像素数 <script type="math/tex">n+m-1</script> 增加；总锚框数增加；</p>
+</li>
+<li><p>增加 <code>ratios</code>：更多宽高比（更宽/更高）；每像素数增加；</p>
+</li>
+<li><p>增大 <code>sizes</code>：框更大，覆盖率更高，但可能包含多个目标；</p>
+</li>
+<li><p>减小 <code>sizes</code>：小目标更匹配，但可能只覆盖局部；</p>
+</li>
+<li><p>改变 <code>ratios</code>：适应长条/高瘦目标；</p>
+</li>
+<li><p>锚框数量线性增长，但生成/训练成本也增长；</p>
+</li>
+<li><p>监控正负样本比、IoU 分布、NMS 后框数；</p>
+</li>
+<li><p>现代根据数据集的 GT 尺寸聚类选择 anchor 尺寸/比例（k-means），或用 anchor-free。</p>
+</li>
+</ul>
+<h3 id="练习-2：两个-IoU-0-5-的框"><a href="#练习-2：两个-IoU-0-5-的框" class="headerlink" title="练习 2：两个 IoU=0.5 的框"></a>练习 2：两个 IoU=0.5 的框</h3><p>简单例子：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">A = torch.tensor([[<span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">2.0</span>, <span class="hljs-number">2.0</span>]])<br>B = torch.tensor([[<span class="hljs-number">2</span>/<span class="hljs-number">3</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">8</span>/<span class="hljs-number">3</span>, <span class="hljs-number">2.0</span>]])<br>box_iou(A, B)<br></code></pre></td></tr></table></figure>
+<p>A 面积 4；B 面积 4；交集：</p>
+<ul>
+<li><p>x 方向交集 <script type="math/tex">[2/3,2]</script>，宽 <script type="math/tex">4/3</script>；</p>
+</li>
+<li><p>y 方向交集 <script type="math/tex">[0,2]</script>，高 2；</p>
+</li>
+<li><p>交面积 <script type="math/tex">8/3</script>；</p>
+</li>
+<li><p>并面积 <script type="math/tex">4+4-8/3=16/3</script>；</p>
+</li>
+<li><p>IoU <script type="math/tex">(8/3)/(16/3)=0.5</script>。</p>
+</li>
+</ul>
+<p>也就是同样大小的两个框水平错开 <script type="math/tex">2/3</script> 个宽度、垂直完全对齐，IoU 为 0.5。可视化可见它们大部分重叠，但都不是完全包含。</p>
+<h3 id="练习-3：修改-anchors"><a href="#练习-3：修改-anchors" class="headerlink" title="练习 3：修改 anchors"></a>练习 3：修改 <code>anchors</code></h3><p>修改 anchors 会影响：</p>
+<ul>
+<li><p><code>assign_anchor_to_bbox</code> 的 IoU 矩阵和正负样本；</p>
+</li>
+<li><p>每个真实框匹配的锚框；</p>
+</li>
+<li><p><code>offset_boxes</code> 的偏移量；</p>
+</li>
+<li><p><code>multibox_target</code> 的类别、mask、offset；</p>
+</li>
+<li><p><code>offset_inverse</code> 的预测框；</p>
+</li>
+<li><p><code>nms</code> 的输入和输出；</p>
+</li>
+<li><p>最终检测框数量/位置。</p>
+</li>
+</ul>
+<p>如果锚框更贴近真实框，正样本 IoU 更高，回归更容易；如果锚框太大/太小/比例不对，正样本少，检测变差。要调整 anchor 的尺度和比例，或换 anchor-free。</p>
+<h3 id="练习-4：NMS-会不会删掉有用的框？如何柔和抑制？"><a href="#练习-4：NMS-会不会删掉有用的框？如何柔和抑制？" class="headerlink" title="练习 4：NMS 会不会删掉有用的框？如何柔和抑制？"></a>练习 4：NMS 会不会删掉有用的框？如何柔和抑制？</h3><p>会。例子：</p>
+<ul>
+<li><p>两个不同目标靠得很近，框重叠 IoU &gt; 阈值，NMS 可能把低置信度那个删掉；</p>
+</li>
+<li><p>不同类别重叠（类别无关 NMS）；</p>
+</li>
+<li><p>遮挡/人群；</p>
+</li>
+<li><p>一个目标多个局部框；</p>
+</li>
+<li><p>低置信度真实目标被高置信度误检框抑制；</p>
+</li>
+<li><p>类别无关 NMS 可能用狗框抑制猫框。</p>
+</li>
+</ul>
+<p>Soft-NMS（Bodla et al., 2017）：</p>
+<ul>
+<li><p>不直接删除重叠框，而是按 IoU 衰减其置信度；</p>
+</li>
+<li><p>线性：<script type="math/tex">s_i\leftarrow s_i(1-\mathrm{IoU})</script> 或分段；</p>
+</li>
+<li><p>高斯：<script type="math/tex">s_i\leftarrow s_i\exp(-\mathrm{IoU}^2/\sigma)</script>；</p>
+</li>
+<li><p>保留更多框，但可能增加重复；</p>
+</li>
+<li><p>阈值、衰减函数需要调。</p>
+</li>
+</ul>
+<p>其他：</p>
+<ul>
+<li><p>按类别 NMS（每类单独做）；</p>
+</li>
+<li><p>DIoU-NMS、GIoU-NMS；</p>
+</li>
+<li><p>Matrix NMS、Fast NMS；</p>
+</li>
+<li><p>可学习 NMS；</p>
+</li>
+<li><p>DETR 用二分匹配，不用 NMS。</p>
+</li>
+</ul>
+<h3 id="练习-5：NMS-可以被学习吗？"><a href="#练习-5：NMS-可以被学习吗？" class="headerlink" title="练习 5：NMS 可以被学习吗？"></a>练习 5：NMS 可以被学习吗？</h3><p>可以研究，但 NMS 本身是排序/删除的离散操作，不可微。学习方式包括：</p>
+<ul>
+<li><p>学习抑制分数/保留概率；</p>
+</li>
+<li><p>可学习 NMS 网络；</p>
+</li>
+<li><p>Soft-NMS 的衰减参数学习；</p>
+</li>
+<li><p>端到端检测器用集合预测（DETR）避免 NMS；</p>
+</li>
+<li><p>用强化/离散优化；</p>
+</li>
+<li><p>现代检测器仍有 NMS，但 DETR 类模型不需要。</p>
+</li>
+</ul>
+<p>“非手动 NMS”不是简单的事；还要考虑不同类别、密集目标、推理速度。</p>
+<hr>
+<h2 id="15-现代视角"><a href="#15-现代视角" class="headerlink" title="15. 现代视角"></a>15. 现代视角</h2><h3 id="15-1-锚框的演化"><a href="#15-1-锚框的演化" class="headerlink" title="15.1 锚框的演化"></a>15.1 锚框的演化</h3><ul>
+<li><p>两阶段：Faster R-CNN 用 RPN 生成 anchor，再分类/回归；</p>
+</li>
+<li><p>一阶段：SSD、RetinaNet 用多尺度 feature map 的 anchor；</p>
+</li>
+<li><p>现代 anchor-free：FCOS、CenterNet、YOLOX、YOLOv8 等用中心点/关键点回归；</p>
+</li>
+<li><p>Transformer：DETR、Deformable DETR 用 object query + 二分匹配，不需要 anchor/NMS；</p>
+</li>
+<li><p>Anchor 仍是理解检测标签分配、IoU、NMS 的基础。</p>
+</li>
+</ul>
+<h3 id="15-2-现代标签分配"><a href="#15-2-现代标签分配" class="headerlink" title="15.2 现代标签分配"></a>15.2 现代标签分配</h3><ul>
+<li><p>固定 IoU 阈值 → ATSS、SimOTA、任务对齐、动态分配；</p>
+</li>
+<li><p>正负样本定义、采样、focal loss；</p>
+</li>
+<li><p>训练更稳定、性能更好；</p>
+</li>
+<li><p>不是所有 anchor 都参与损失。</p>
+</li>
+</ul>
+<h3 id="15-3-现代-NMS-与-IoU"><a href="#15-3-现代-NMS-与-IoU" class="headerlink" title="15.3 现代 NMS 与 IoU"></a>15.3 现代 NMS 与 IoU</h3><ul>
+<li><p><code>torchvision.ops.batched_nms</code> 按类别；</p>
+</li>
+<li><p>Soft-NMS、Matrix NMS、Fast NMS；</p>
+</li>
+<li><p>IoU loss / GIoU / DIoU / CIoU；</p>
+</li>
+<li><p>DETR 不用 NMS；</p>
+</li>
+<li><p>NMS 可能成为部署瓶颈。</p>
+</li>
+</ul>
+<h3 id="15-4-现代检测框架"><a href="#15-4-现代检测框架" class="headerlink" title="15.4 现代检测框架"></a>15.4 现代检测框架</h3><ul>
+<li><p><code>torchvision.models.detection</code>：Faster R-CNN、RetinaNet、SSD、FCOS；</p>
+</li>
+<li><p>Detectron2、MMDetection；</p>
+</li>
+<li><p>YOLO 系列；</p>
+</li>
+<li><p>DETR/Deformable DETR；</p>
+</li>
+<li><p>数据增强、mAP、TTA。</p>
+</li>
+</ul>
+<hr>
+<h2 id="16-小结"><a href="#16-小结" class="headerlink" title="16. 小结"></a>16. 小结</h2><ul>
+<li><p>锚框在每个像素位置生成多尺度、多宽高比候选框；每像素 <script type="math/tex">n+m-1</script> 个，总数为 <script type="math/tex">HW(n+m-1)</script>。</p>
+</li>
+<li><p>锚框坐标归一化，中心在像素中心；宽度按 <script type="math/tex">s\sqrt r</script>、高度按 <script type="math/tex">s/\sqrt r</script>，非正方形图宽度还要乘 <script type="math/tex">H/W</script>。</p>
+</li>
+<li><p>IoU 是交面积/并面积，用于 anchor 分配、NMS、评价；<code>box_iou</code> 用广播一次算出 <script type="math/tex">n\times m</script> 矩阵。</p>
+</li>
+<li><p>训练时每个 anchor 有类别、偏移量和 mask：正样本类别从 1 开始、背景 0；偏移量做中心和宽高的归一化编码；背景 mask 为 0。</p>
+</li>
+<li><p><code>multibox_target</code> 把真实框分配给 anchor：先强制每个真实框至少一个正样本，再按 IoU 阈值分配其余；输出 offset、mask、class。</p>
+</li>
+<li><p>预测时 <code>offset_inverse</code> 把偏移量还原为框；NMS 按置信度排序、删除重叠，<code>multibox_detection</code> 输出类别/置信度/框。</p>
+</li>
+<li><p>代码的 NMS 是类别无关的，检测输出类别从 0 开始、训练标签从 1 开始，使用时要注意索引；现代用 per-class NMS。</p>
+</li>
+<li><p>现代检测器有 anchor-based、anchor-free、Transformer 等；DETR 不需要 NMS；IoU、标签分配、NMS 仍是基础。</p>
+</li>
+</ul>
+<h1 id="课件-——-锚框"><a href="#课件-——-锚框" class="headerlink" title="课件 —— 锚框"></a>课件 —— 锚框</h1 class='item-img' data-src='/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-14.png'><img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-14.png" class="" title="锚框">
+<img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-42.png" class="" title="IoU - 交并比" class='item-img' data-src='/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-42.png'><img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-38-42.png" class="" title="IoU - 交并比">
+<blockquote>
+<p>二分类，要不就是背景，要不就是真实物体的标号<br>一张图片可能生成很多的锚框，其中大多数是背景</p>
+</blockquote>
+<hr class='item-img' data-src='/2026/12/25/d2l-39/Snipaste_2026-12-28_09-39-56.png'><img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-39-56.png" class="" title="赋予锚框标号图解">
+<p>目标检测（比如 SSD 这类基于锚框的模型）在训练时，怎么把提前生成的<strong>锚框</strong>和人工标注的<strong>真实边缘框（Ground Truth）</strong>配对，给每个锚框分配标签。</p>
+<blockquote>
+<p>赋予锚框标号是每一次图片读进来都要进行的操作<br>锚框和边缘框一般是标好的<br>有9个锚框就有9个训练样本<br>赋予标号的算法有很多种</p>
+</blockquote>
+<h3 id="一、符号与网格含义"><a href="#一、符号与网格含义" class="headerlink" title="一、符号与网格含义"></a>一、符号与网格含义</h3><p>行号 <script type="math/tex">1 \sim 9</script>：一共预先设了 9 个锚框（Anchor Box），纵轴标着“锚框”。</p>
+<p>列号 <script type="math/tex">1 \sim 4</script>：一张图里有 4 个真实标注框，横轴标着“边缘框”（即真实物体框）。</p>
+<p>单元格 <script type="math/tex">x_{i,j}</script>：第 <script type="math/tex">i</script> 个锚框和第 <script type="math/tex">j</script> 个边缘框之间的 IoU 值（交并比）。</p>
+<script type="math/tex; mode=display">
+\text{IoU} = \frac{\text{两个框交集面积}}{\text{两个框并集面积}} \in [0,1]</script><p>“IoU 值”，表示锚框 7 和边缘框 1 的重合程度。矩阵里所有值都在 <script type="math/tex">0</script> 到 <script type="math/tex">1</script> 之间，越大表示这个锚框越贴合那个真实物体。</p>
+<p>颜色含义：</p>
+<ul>
+<li>蓝色格子：当前还没被划掉、可参与比较的候选；</li>
+<li>白色格子：已被选走或对应的行/列已经被划掉（屏蔽）。</li>
+</ul>
+<hr>
+<h3 id="二、为什么要这样配对"><a href="#二、为什么要这样配对" class="headerlink" title="二、为什么要这样配对"></a>二、为什么要这样配对</h3><p>如果直接对每个锚框找最大 IoU 的边缘框，会出现冲突：</p>
+<ul>
+<li>好几个锚框可能都抢同一个边缘框；</li>
+<li>有的边缘框可能没有任何锚框愿意认领（IoU 都偏低）。</li>
+</ul>
+<p>训练时：</p>
+<ol>
+<li>每个真实边缘框<strong>至少</strong>分到一个锚框来负责预测它，否则这个物体永远没人学；</li>
+<li>一个锚框<strong>最多</strong>只负责一个真实边缘框，避免监督信号混乱。</li>
+</ol>
+<p>所以用贪心顺序匹配：每次找全局剩余最大的 IoU，配对后把这一行和这一列都划掉。</p>
+<hr>
+<h3 id="三、匹配过程"><a href="#三、匹配过程" class="headerlink" title="三、匹配过程"></a>三、匹配过程</h3><p>设 9 行锚框、4 列边缘框，目标是给 4 个边缘框各找 1 个主锚框。</p>
+<h4 id="第一步，全局最大值"><a href="#第一步，全局最大值" class="headerlink" title="第一步，全局最大值"></a>第一步，全局最大值</h4><p>在整张表里挑最大的数，图中标出来的是：</p>
+<script type="math/tex; mode=display">
+x_{23}</script><p>“最高值，将边缘框3给锚框2”。</p>
+<p>意思是第 2 个锚框和第 3 个真实框重合度最高，配对：</p>
+<script type="math/tex; mode=display">
+\text{锚框 }2 \longleftrightarrow \text{边缘框 }3</script><p>配对后，锚框 2 已经有任务了，边缘框 3 也已经有人认领，所以<strong>把第 2 行、第 3 列划掉</strong>（变成白色）。剩下的蓝色格子继续下一步。</p>
+<h4 id="第二步，在剩余里找最大"><a href="#第二步，在剩余里找最大" class="headerlink" title="第二步，在剩余里找最大"></a>第二步，在剩余里找最大</h4><p>现在不能再用行 2 和列 3，表里剩下的最大值是：</p>
+<script type="math/tex; mode=display">
+x_{71}</script><p>配对：</p>
+<script type="math/tex; mode=display">
+\text{锚框 }7 \longleftrightarrow \text{边缘框 }1</script><p>然后把第 7 行、第 1 列划掉。图中列 1、列 3、行 2、行 7 都变成白色，剩下蓝色区域就是还没用过的锚框和边缘框。</p>
+<p>“不在行2和列3的最大值”，指；到第二步结束，还要把行 7 和列 1 也划掉。</p>
+<h4 id="第三步及收尾"><a href="#第三步及收尾" class="headerlink" title="第三步及收尾"></a>第三步及收尾</h4><p>剩下的候选中，不在行 2、7 和列 3、1 的最大值是：</p>
+<script type="math/tex; mode=display">
+x_{54}</script><p>配：</p>
+<script type="math/tex; mode=display">
+\text{锚框 }5 \longleftrightarrow \text{边缘框 }4</script><p>划掉行 5、列 4。此时四个边缘框只剩列 2 还没分配。</p>
+<p>最后剩下的列 2 里，去掉已划掉的行 2、5、7 后，最大的是：</p>
+<script type="math/tex; mode=display">
+x_{92}</script><p>配：</p>
+<script type="math/tex; mode=display">
+\text{锚框 }9 \longleftrightarrow \text{边缘框 }2</script><p>到此 4 个边缘框全部分到了主锚框：</p>
+<script type="math/tex; mode=display">
+\begin{aligned}
+\text{边缘框 }1 &\to \text{锚框 }7 \\
+\text{边缘框 }2 &\to \text{锚框 }9 \\
+\text{边缘框 }3 &\to \text{锚框 }2 \\
+\text{边缘框 }4 &\to \text{锚框 }5
+\end{aligned}</script><p>右图里只剩列 2 蓝着，是因为列 3、1、4 已依次被划掉，列 2 是最后处理的那一列。</p>
+<hr>
+<h3 id="四、数学-算法形式"><a href="#四、数学-算法形式" class="headerlink" title="四、数学/算法形式"></a>四、数学/算法形式</h3><p>输入：IoU 矩阵 <script type="math/tex">X \in \mathbb{R}^{9\times 4}</script>，阈值 <script type="math/tex">\theta</script>（比如 <script type="math/tex">0.5</script>）。</p>
+<p>第一阶段：保证每个真实框至少有一个锚框：</p>
+<p>对 <script type="math/tex">t=1,2,3,4</script>（共 4 个边缘框）：</p>
+<ol>
+<li>找剩余矩阵里最大元素 <script type="math/tex">(i,j) = \arg\max_{p,q} X_{p,q}</script>；</li>
+<li>记录分配 <script type="math/tex">\text{anchor}[i] = j</script>；</li>
+<li>把整行和整列屏蔽：</li>
+</ol>
+<script type="math/tex; mode=display">
+X_{i,:} = -\infty,\quad X_{:,j} = -\infty</script><ol>
+<li>重复直到 4 个边缘框都被分配。</li>
+</ol>
+<p>伪代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>):<br>    (i, j) = argmax(X)<br>    assign(anchor=i, gt=j)<br>    X[i, :] = -inf<br>    X[:, j] = -inf<br></code></pre></td></tr></table></figure>
+<p>第二阶段：给剩下的锚框分配标签。</p>
+<p>对还没分配的锚框（行 1、3、4、6、8）：</p>
+<ul>
+<li>找它和所有边缘框的最大 IoU；</li>
+<li>如果这个最大值 <script type="math/tex">> \theta</script>，就分配给对应的边缘框，作为正样本；</li>
+<li>如果 <script type="math/tex">\le \theta</script>，标成背景（负样本），不负责预测物体。</li>
+</ul>
+<p>这样既保证每个真实物体有人管，又让大量不重合的锚框学会当背景。</p>
+<hr>
+<h3 id="五、注意"><a href="#五、注意" class="headerlink" title="五、注意"></a>五、注意</h3><p>右图橙框“不在行2、7和列3、1的最大值”指向 <script type="math/tex">x_{54}</script>，表达的是第三步的选择条件：候选不能来自已经用掉的行 2、7，也不能来自列 3、1。这一步选出 <script type="math/tex">x_{54}</script> 后，行 5 和列 4 也会被划掉，所以右图里列 4 也变白了。</p>
+<p>另外，为什么按“行/列划掉”而不是简单每个列取最大：因为一个锚框可能同时是两个真实框的最大值候选，只能二选一；划掉行就强制了一对一，不会重复占用。</p class='item-img' data-src='/2026/12/25/d2l-39/Snipaste_2026-12-28_09-40-28.png'><img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-40-28.png" class="" title="使用非极大值抑制（NMS）输出">
+<blockquote>
+<p>去除相似的框</p>
+</blockquote>
+<p>极大值抑制（Non-Maximum Suppression，NMS）。神经网络在每个锚框上都会输出一个预测框和类别概率，但同一只狗周围有很多锚框都会预测“狗”，如果不处理，输出里会有很多是重复框。NMS按分数从高到低挑，把重叠太多的重复框删掉。</p>
+<h3 id="一、符号与图里元素"><a href="#一、符号与图里元素" class="headerlink" title="一、符号与图里元素"></a>一、符号与图里元素</h3><p>锚框（anchor box）：预先在特征图每个位置铺好的候选框，模型基于它做偏移预测。</p>
+<p>预测值/置信度分数：比如 <code>dog=0.9</code>，表示该框预测类别为狗、分数 0.9。分数越接近 1 越确信。</p>
+<p>非背景类：目标检测里除了物体类别（狗、猫等），还有一个“背景”类。输出时只考虑物体类，背景预测不参与选框。</p>
+<p>IoU：交并比，衡量两个框的重合程度：</p>
+<script type="math/tex; mode=display">
+\text{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|}\in[0,1]</script><p>两个框完全重合为 1，完全不挨着为 0。</p>
+<p>阈值 <script type="math/tex">\theta</script>：判断“重叠到算不算同一个物体重复框”的门槛，常见取 0.5 或 0.7。</p>
+<ul>
+<li>紫色框：<code>dog=0.9</code></li>
+<li>绿色框：<code>dog=0.8</code></li>
+<li>红色框：<code>dog=0.7</code></li>
+<li>品红色框：<code>cat=0.9</code></li>
+</ul>
+<p>三个狗框都罩在左边同一只狗身上，互相高度重叠；右边猫框单独罩在猫身上，和狗框基本不重叠。</p>
+<h3 id="二、NM"><a href="#二、NM" class="headerlink" title="二、NM"></a>二、NM</h3><p>初始候选集合有四个框：</p>
+<script type="math/tex; mode=display">
+\text{dog }0.9,\quad \text{dog }0.8,\quad \text{dog }0.7,\quad \text{cat }0.9</script><p><strong>第1步：找当前非背景类里分数最大的</strong></p>
+<p>最高分有并列 0.9（狗和猫），通常实现是按类别分开做NMS，或者分数相同按任意顺序先取一个。这里先取出 <code>dog=0.9</code> 作为保留框。</p>
+<p><strong>第2步：拿它和剩下所有同类框算IoU，超过阈值 <script type="math/tex">\theta</script> 的删掉</strong></p>
+<p><code>dog=0.9</code> 与 <code>dog=0.8</code>、<code>dog=0.7</code> 套在同一只狗上，IoU 远大于 <script type="math/tex">\theta</script>，于是绿色和红色狗框被抑制、删掉。</p>
+<p>猫框与狗框位置基本不重叠，IoU≈0；而且类别不同，即使空间有点交叠，一般也不互相抑制。所以 <code>cat=0.9</code> 保留在候选里。</p>
+<p><strong>第3步：在剩余候选里继续选最大</strong></p>
+<p>现在剩下 <code>cat=0.9</code>，把它选中保留。</p>
+<p>其他没有与它同类高重叠的框，过程结束。</p>
+<p><strong>最终输出（右下图）</strong></p>
+<p>只剩两个框：</p>
+<script type="math/tex; mode=display">
+\text{dog }0.9,\quad \text{cat }0.9</script><p>一只狗一个框，一只猫一个框，重复预测被清掉。</p>
+<h3 id="三、算法流程"><a href="#三、算法流程" class="headerlink" title="三、算法流程"></a>三、算法流程</h3><p>设候选框集合为 <script type="math/tex">B</script>，每个框对应分数 <script type="math/tex">s</script>，最终保留集合 <script type="math/tex">K=\emptyset</script>。</p>
+<ol>
+<li>选出 <script type="math/tex">B</script> 中分数最大的框 <script type="math/tex">b^*=\arg\max_{b\in B}s_b</script>。</li>
+<li>把 <script type="math/tex">b^*</script> 加入 <script type="math/tex">K</script>，并从 <script type="math/tex">B</script> 移除。</li>
+<li>对 <script type="math/tex">B</script> 中剩下的每个框 <script type="math/tex">b</script>：<ul>
+<li>如果 <script type="math/tex">b</script> 和 <script type="math/tex">b^*</script> 属于同一类别，且 <script type="math/tex">\text{IoU}(b^*,b)>\theta</script>，则把 <script type="math/tex">b</script> 从 <script type="math/tex">B</script> 删除；</li>
+<li>否则保留在 <script type="math/tex">B</script> 里。</li>
+</ul>
+</li>
+<li>重复 1～3，直到 <script type="math/tex">B</script> 为空。</li>
+<li>返回 <script type="math/tex">K</script>。</li>
+</ol>
+<p>伪代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">while</span> B 非空:<br>    b* = argmax(B.scores)<br>    K.append(b*)<br>    B.remove(b*)<br>    <span class="hljs-keyword">for</span> b <span class="hljs-keyword">in</span> B:<br>        <span class="hljs-keyword">if</span> b.<span class="hljs-keyword">class</span> == b*.<span class="hljs-keyword">class</span> <span class="hljs-title class_">and</span> IoU(b*, b) &gt; θ:<br>            B.remove(b)<br><span class="hljs-keyword">return</span> K<br></code></pre></td></tr></table></figure>
+<h3 id="四、几个细节"><a href="#四、几个细节" class="headerlink" title="四、几个细节"></a>四、几个细节</h3><p><strong>1. 为什么按类别分开做</strong></p>
+<p>一只狗和一只猫如果刚好站得很近，框可能重叠，但不能因为狗框分数高就把猫框删了，所以NMS通常在同一个类别内部做。</p>
+<p><strong>2. 阈值 <script type="math/tex">\theta</script> 怎么选</strong></p>
+<ul>
+<li>太大（比如0.9）：只有几乎完全重合才删，容易留下多个重复框；</li>
+<li>太小（比如0.1）：稍微挨着就删，密集物体、遮挡场景里会把另一个物体的框误删；</li>
+<li>常见取0.5左右。</li>
+</ul>
+<p><strong>3. NMS的局限</strong></p>
+<ul>
+<li><p>密集场景：两只同类的羊靠得很近，高IoU时NMS可能把其中一只误当成重复框删掉。后续有 Soft-NMS（不是直接删，而是按重叠程度给分数打折）、DIoU-NMS 等改进。</p>
+</li>
+<li><p>顺序依赖：先选最高分再删别人，结果是贪心的，不一定全局最优。</p>
+</li>
+<li><p>计算开销：每个类别、每一轮都要算IoU，框多的时候有迭代成本。</p>
+</li>
+<li><p>需要手工阈值 <script type="math/tex">\theta</script>。</p>
+</li>
+</ul>
+<h3 id="五、和前面对应的关系"><a href="#五、和前面对应的关系" class="headerlink" title="五、和前面对应的关系"></a>五、和前面对应的关系</h3><ul>
+<li><p>锚框标号，是训练时决定哪些锚框当正样本学物体；</p>
+</li>
+<li><p>这里是推理时模型已经给每个锚框预测了框和分数，NMS负责把大量重叠的重复输出合并成最终结果；</p>
+</li>
+<li><p>一对一分配的 DETR 之类模型不需要 NMS，因为训练时就限制一个真实物体只匹配一个预测；而基于锚框的一对多模型（Faster R-CNN、SSD、YOLO早期等）都需要靠NMS去重。</p>
+</li>
+</ul class='item-img' data-src='/2026/12/25/d2l-39/Snipaste_2026-12-28_09-41-25.png'><img src="/2026/12/25/d2l-39/Snipaste_2026-12-28_09-41-25.png" class="" title="总结">
+<h1 id="附录-——-赋予标号的算法"><a href="#附录-——-赋予标号的算法" class="headerlink" title="附录 —— 赋予标号的算法"></a>附录 —— 赋予标号的算法</h1><p><strong>分配的依据是什么</strong>。最早只看锚框和真实框的几何重合度（IoU），后来引入统计量或概率模型，再后来把分配当成优化问题，现在则允许网络自己学。下面按这个主线列出各流派及其代表方法。</p>
+<hr>
+<h3 id="静态规则分配"><a href="#静态规则分配" class="headerlink" title="静态规则分配"></a>静态规则分配</h3><p>规则不随网络预测变化。</p>
+<ul>
+<li><p><strong>Max-IoU</strong>：每个真实框选一个IoU最大的锚框作为正样本，其余为负。SSD、早期YOLO用的就是这类。</p>
+</li>
+<li><p><strong>固定IoU阈值</strong>：IoU大于阈值（如0.5）标正，低于另一阈值标负，中间忽略。Faster R-CNN的做法，优点是简单，缺点是阈值一刀切，小目标和密集场景容易分错。</p>
+</li>
+<li><p><strong>YOLOv5的跨网格匹配</strong>：除了中心网格，还把真实框附近的相邻网格也纳入候选，放宽正样本数量。</p>
+</li>
+<li><p><strong>Anchor-Free的中心先验</strong>：FCOS把真实框中心附近的特征点当正样本；CenterNet用高斯核给中心点周围不同位置赋不同权重。这类没有锚框，但分配逻辑同样是静态几何先验。</p>
+</li>
+</ul>
+<p>静态规则的共同缺陷是<strong>不考虑网络当前学到了什么</strong>。一个IoU不高但特征很干净的锚框，和一个IoU尚可但落在背景干扰里的锚框，静态规则无法区分。</p>
+<h3 id="动态-自适应分配"><a href="#动态-自适应分配" class="headerlink" title="动态/自适应分配"></a>动态/自适应分配</h3><p>分配依据从“固定阈值”变成“根据数据或预测动态算”。</p>
+<ul>
+<li><p><strong>ATSS</strong>：对每个真实框，先在每个特征层取中心最近的若干候选，然后计算这些候选与真实框IoU的<strong>均值和标准差</strong>，把阈值设为均值加标准差。这样每个目标有自己的阈值，比全局固定阈值合理。</p>
+</li>
+<li><p><strong>PAA</strong>：把正负样本划分建模为<strong>概率高斯混合模型</strong>，根据训练信号拟合分布来分配。</p>
+</li>
+<li><p><strong>GFL</strong>：把分类和定位质量联合建模，用广义焦点损失让分配更关注高质量锚框。</p>
+</li>
+<li><p><strong>TOOD</strong>：强调<strong>任务对齐</strong>，分类和定位两个分支共同决定哪些锚框是正样本。</p>
+</li>
+<li><p><strong>SimOTA / OTA</strong>：把分配视为<strong>全局优化</strong>，为每个真实框动态决定正样本数量，选分类和回归联合成本最低的若干个锚框。</p>
+</li>
+<li><p><strong>AutoAssign</strong>：用<strong>可学习的置信度加权</strong>生成软标签，分配过程本身由网络参与。</p>
+</li>
+</ul>
+<p>这一类方法在COCO上普遍比静态规则高2~4个AP，但会引入额外超参数或计算开销。</p>
+<h3 id="全局优化-最优传输"><a href="#全局优化-最优传输" class="headerlink" title="全局优化/最优传输"></a>全局优化/最优传输</h3><p>把每个真实框看作“供应方”，每个锚框看作“需求方”，目标是让所有匹配对的<strong>总运输成本最小</strong>。</p>
+<ul>
+<li><strong>OTA</strong>：正式的最优传输形式，用Sinkhorn-Knopp算法求解，理论上能达到全局最优，但计算较重。</li>
+<li><strong>SimOTA</strong>：OTA的高效近似，简化了求解过程，是YOLOX采用的方案。</li>
+</ul>
+<p>这类方法和前面的SimOTA有重叠，单独列出来是因为它的数学视角不同：不是逐个真实框独立决策，而是<strong>全局资源分配</strong>。</p>
+<h3 id="可学习-数据驱动分配"><a href="#可学习-数据驱动分配" class="headerlink" title="可学习/数据驱动分配"></a>可学习/数据驱动分配</h3><p>分配规则本身不再手工设计，而是让网络学出来。</p>
+<ul>
+<li><p><strong>AutoAssign</strong>：同时属于动态和可学习，它没有手工匹配规则，通过CNN预测每个位置的权重来自动分配正负样本。</p>
+</li>
+<li><p><strong>FreeAnchor</strong>：把检测器训练重新表述为极大似然估计，让匹配过程在概率框架下自适应完成，不依赖手工阈值。</p>
+</li>
+<li><p><strong>IQDet</strong>：对每个真实框提取区域特征，用<strong>高斯混合模型</strong>估计实例级质量分布，再按概率采样正样本，推理阶段完全不增加开销。</p>
+</li>
+<li><p><strong>FSS</strong>：不只看最高IoU的锚框，而是把<strong>次优但质量尚可的样本</strong>逐步提升为正样本，用统一概率评分重加权。</p>
+</li>
+</ul>
+<p>这类方法自由度最高，但实现复杂，可解释性相对弱。</p>
+<h3 id="一对一分配"><a href="#一对一分配" class="headerlink" title="一对一分配"></a>一对一分配</h3><p>传统检测器一个真实框可以匹配多个锚框（一对多），需要NMS去重。一对一分配强制<strong>每个真实框最多匹配一个预测</strong>。</p>
+<ul>
+<li><strong>DETR的匈牙利匹配</strong>：生成固定数量的预测框，用匈牙利算法在预测和真实框之间做全局一对一匹配，直接端到端输出，不需要NMS。问题是正样本极度稀疏，训练收敛慢，后续DN-DETR、H-DETR都在缓解这个问题。</li>
+</ul>
+<p>一对一分配本质上是把“分配”和“去重”合并成一步，是检测框架层面的变化，不只是分配策略的微调。</p>
+<h3 id="补充：软分配与权重调整"><a href="#补充：软分配与权重调整" class="headerlink" title="补充：软分配与权重调整"></a>补充：软分配与权重调整</h3><p>上面几类大多在回答“谁是正样本”，还有一类在回答“每个样本该占多少权重”。</p>
+<ul>
+<li><strong>PISA</strong>：正样本按IoU排序，负样本按分类分数排序，用排名归一化给不同样本不同权重。</li>
+<li><strong>DW（Dual Weighting）</strong>：对正样本和负样本分别设计独立的加权机制，动态调整标签重要性。</li>
+</ul>
+<p>这类方法通常不改变正负样本的硬性划分，而是改损失里的贡献度，经常和前面的分配策略叠加使用。</p>
+<h3 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>分配依据</th>
+<th>代表方法</th>
+<th>主要局限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态规则</td>
+<td>固定IoU阈值或中心/形状先验</td>
+<td>Max-IoU、Faster R-CNN阈值、FCOS、CenterNet</td>
+<td>一刀切，小目标/密集场景弱</td>
+</tr>
+<tr>
+<td>动态自适应</td>
+<td>统计量、概率模型或预测质量</td>
+<td>ATSS、PAA、GFL、TOOD</td>
+<td>额外超参数或计算</td>
+</tr>
+<tr>
+<td>全局优化</td>
+<td>最小化总匹配成本</td>
+<td>OTA、SimOTA</td>
+<td>OTA计算重，SimOTA是近似</td>
+</tr>
+<tr>
+<td>可学习</td>
+<td>网络学出的权重或分布</td>
+<td>AutoAssign、FreeAnchor、IQDet、FSS</td>
+<td>实现复杂，可解释性弱</td>
+</tr>
+<tr>
+<td>一对一</td>
+<td>全局唯一匹配</td>
+<td>DETR匈牙利匹配</td>
+<td>正样本稀疏，收敛慢</td>
+</tr>
+<tr>
+<td>软加权</td>
+<td>按质量调整样本权重</td>
+<td>PISA、DW</td>
+<td>通常作为附加组件，不独立决定正负</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>整体趋势是从“几何先验写死”走向“用训练信号动态决定”，再到“把分配本身交给优化或学习”。但静态规则在算力受限或简单场景下仍然实用</p>
+<h1 id="个人QA"><a href="#个人QA" class="headerlink" title="个人QA"></a>个人QA</h1><h2 id="最后的那个已确认的正框是手动设置的真实框，还是前面前面算法确定的？"><a href="#最后的那个已确认的正框是手动设置的真实框，还是前面前面算法确定的？" class="headerlink" title="最后的那个已确认的正框是手动设置的真实框，还是前面前面算法确定的？"></a>最后的那个已确认的正框是手动设置的真实框，还是前面前面算法确定的？</h2><blockquote>
+<p>GT（人工真实框）：用于训练阶段的标签分配。李沐代码里 multibox_target(ground_truth, anchors) 就是拿 GT 和 anchor 算 IoU，决定哪些 anchor 是正样本、哪些是背景/忽略。这里参照是 GT。</p>
+<p>NMS：用于推理阶段的后处理。模型已经输出预测框和分数，NMS 在这些预测框之间按分数排序、算 IoU、删重复框。这里参照是预测框之间的 IoU 和分数，不需要 GT。</p>
+</blockquote>
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-10：到底用-C-还是-Python-做三维视觉，主要取决于产品的芯片性能，可以这么理解吗"><a href="#问题-10：到底用-C-还是-Python-做三维视觉，主要取决于产品的芯片性能，可以这么理解吗" class="headerlink" title="问题 10：到底用 C++ 还是 Python 做三维视觉，主要取决于产品的芯片性能，可以这么理解吗"></a>问题 10：到底用 C++ 还是 Python 做三维视觉，主要取决于产品的芯片性能，可以这么理解吗</h2><blockquote>
+<p>反正我喜欢python</p>
+</blockquote>
+<p>芯片性能是因素之一，但不是决定性的。更准确的决定因素是运行环境和延迟约束，芯片性能只是它的一个子集：</p>
+<p>延迟要求（毫秒级硬实时？）→ 部署平台（嵌入式/ROS？）→ 团队和生态（算法迭代速度重要还是运行时性能重要）。三者都指向嵌入式实时产品时用 C++（或最终用 C++ 重写关键路径），否则 Python 起步、性能不够再局部优化，“先 Python 后 C++ 热点”的策略在大多数项目里是对的。</p>
+<h2 id="问题-11：算法能不能仅通过视频（2D）来推测视频中物体的前后关系（3D）"><a href="#问题-11：算法能不能仅通过视频（2D）来推测视频中物体的前后关系（3D）" class="headerlink" title="问题 11：算法能不能仅通过视频（2D）来推测视频中物体的前后关系（3D）"></a>问题 11：算法能不能仅通过视频（2D）来推测视频中物体的前后关系（3D）</h2><blockquote>
+<p>时序的</p>
+</blockquote>
+<p>可以，这是立体视觉和视频深度估计：</p>
+<p>几何线索（多帧）。相机移动时，同一物体在不同帧里的位置变化（视差）包含深度信息：近的物体视差大、远的视差小。这是人眼立体视觉的原理，也是 SFM/SLAM 的基础——从视频序列恢复相机轨迹和稀疏/稠密三维结构（Structure from Motion）。条件是相机和场景之间要有相对运动（单目纯旋转不行，平移才有视差），且两帧基线不能太短。</p>
+<p>单帧也能“猜”深度（学习线索）。即使没有运动视差，单张图也能估计深度，靠的是先验知识：近大远小、遮挡关系（被挡住的在后面）、纹理梯度（近处纹理清晰）、地面透视、物体 familiarity（知道行人通常 1.7 米高）。深度学习模型（MiDaS、Depth Anything 系列）从海量数据学到了这些先验，单目深度估计的当前精度已相当可用，但本质是“基于统计先验的推断”，可能被反常场景骗（照片里的玩具士兵被当成真人）。</p>
+<p>运动线索。物体自身的运动也有深度信息：同样角速度下，近的物体横穿视野快。以及光流场全局扩张的散度（聚焦扩张，time-to-contact）直接给出接近速率。</p>
+<p>局限：单目视频的深度估计有尺度不确定性——从 2D 恢复的 3D 结构形状对，但整体大小和距离差一个未知比例因子（视频里一辆车是真车 10 米远还是模型车 1 米远，单看视频分不清，除非有其他参照物或已知相机运动幅度）。视频前后关系（遮挡顺序、谁在谁前面）倒是估计得相当可靠，比绝对距离容易得多。实践上，对精度要求高的场景（自动驾驶）仍会上双目/激光雷达，单目视频 3D 推断用在成本敏感或作为补充。</p>
+<h2 id="问题-12：怎么算锚框框住了一个物体呢？阈值怎么确定"><a href="#问题-12：怎么算锚框框住了一个物体呢？阈值怎么确定" class="headerlink" title="问题 12：怎么算锚框框住了一个物体呢？阈值怎么确定"></a>问题 12：怎么算锚框框住了一个物体呢？阈值怎么确定</h2><p>IoU = 两个框交集面积 / 并集面积，取值 0 到 1，1 是完全重合，0 是不相交。锚框和某个真实框的 IoU 超过阈值，就认为这个锚框“框住”了物体。</p>
+<p>训练时正样本分配常用 0.5（IoU ≥ 0.5 算正样本），更严格的方案用 0.7 做高质量正样本、0.3 以下做负样本，中间段（0.3~0.5 的“模糊区”）丢弃不参与损失，这是 Faster R-CNN 的经典配置。</p>
+<p>为什么 0.5 ：IoU 0.5 时两个框重合约一半，中心大概率落在物体上，回归头有足够信息把框修正精确；低于这个数锚框可能只碰到物体边缘，让网络学“边缘也算物体”会污染训练。</p>
+<p>评估时的 IoU 阈值和训练时是两回事——COCO 的 mAP 用 0.5 到 0.95 多档阈值取平均（比 Pascal VOC 单一 0.5 严格得多）；小目标对 IoU 敏感（框偏几个像素 IoU 就掉很多），所以小目标检测常用更宽松的阈值或 IoU 变体（GIoU、CIoU，把距离和长宽比差异纳入度量）。锚框分配还有一种更常用的补充规则：不管 IoU 够不够阈值，每个真实框强制指定 IoU 最大的那个锚框为正样本，保证每个目标都有代言人（否则小目标可能没有任何锚框过阈值，学不到）。</p>
+<h2 id="问题-13：一个锚框只能对应一个真实框吗"><a href="#问题-13：一个锚框只能对应一个真实框吗" class="headerlink" title="问题 13：一个锚框只能对应一个真实框吗"></a>问题 13：一个锚框只能对应一个真实框吗</h2><p>是的：</p>
+<p>分配过程是每个真实框找自己 IoU 最高的锚框，加上每个锚框过阈值就标记为对应类别。当一个锚框和两个真实框的 IoU 都过阈值时，标准做法是取 IoU 最大的那个——锚框只输出一组（类别， 偏移量），输出结构决定了它只能“认领”一个目标。反过来不成立：一个真实框可以对应多个锚框（不同大小/长宽比的几个锚框都可能和它高 IoU），多个锚框共同负责一个目标是常态，等于多人竞争做同一道题，训练时都算正样本。</p>
+<p>这个“一对多、多对一”的不对称设计有一个著名后遗症：如果两个真实框高度重叠（IoU 彼此也很大，比如人群里两个紧挨的人），它们可能抢到同一批锚框，其中一个目标可能没有足够的专属锚框，漏检就发生在这里。针对它的改进： softer-NMS 类方法、以及 anchor-free 时代的关键点/中心匹配（CenterNet 按中心点落在哪个格子分配，天然一一对应）；DETR 用二分图匹配（匈牙利算法）强制“一个目标恰好一个预测”，从机制上杜绝重复——这是它最优雅的设计点之一。</p>
+<h2 id="问题-14：为什么要生成多个训练样本？直接从一张图上不同位置-crop-多次出来不行吗"><a href="#问题-14：为什么要生成多个训练样本？直接从一张图上不同位置-crop-多次出来不行吗" class="headerlink" title="问题 14：为什么要生成多个训练样本？直接从一张图上不同位置 crop 多次出来不行吗"></a>问题 14：为什么要生成多个训练样本？直接从一张图上不同位置 crop 多次出来不行吗</h2><p>可以的</p>
+<p>“一张图派生多个样本进同一个 batch”（在线但显式复制），这确实是某些技术的做法：重复增强（MultiAugment，同图 N 种增强版本当 N 个样本训练，小数据集上有收益）、Mixup/CutMix（两张图混合生成新样本）、以及检测里的 copy-paste（把目标抠出来贴到别的图上）。</p>
+<p>但它替代不了整图训练：只喂裁剪片段，模型学不到“整图构图里目标在哪、多大”的上下文，而 RandomResizedCrop 的设计是“概率覆盖全图到局部”的完整尺度分布，目的是让模型同时见过目标和目标的局部。还有一点：预先 crop 是人对“哪里重要”的一次性判断，随机 crop 让损失函数来筛选有效视野（裁到背景的样本梯度小，等于自动降权）。</p>
+<h2 id="问题-15：为什么用锚框后再识别边缘框效果比直接识别边缘框效果更好？理论上不是步骤越少误差积累越少吗"><a href="#问题-15：为什么用锚框后再识别边缘框效果比直接识别边缘框效果更好？理论上不是步骤越少误差积累越少吗" class="headerlink" title="问题 15：为什么用锚框后再识别边缘框效果比直接识别边缘框效果更好？理论上不是步骤越少误差积累越少吗"></a>问题 15：为什么用锚框后再识别边缘框效果比直接识别边缘框效果更好？理论上不是步骤越少误差积累越少吗</h2><p>“步骤越少误差积累越少”这个直觉适合串联式流水线（A 的输出是 B 的输入，A 错 B 一起错），锚框不是这种结构，所以直觉在这里不适用。</p>
+<p>锚框法里“预测偏移”和“直接回归坐标”的网络结构完全一样（都是同样的特征图过同样的卷积头），锚框没有增加一个串联的处理步骤，它改变的是回归目标的数值形态。直接回归“框的绝对坐标”，目标值范围横跨 0 到几百像素，且同一张图里大框小框的目标值差异巨大，网络要在很宽的输出空间里拟合；用锚框后回归的是相对偏移 (tx, ty, tw, th)，数值集中在 0 附近（宽高是指数偏移，0 表示不变），目标分布紧凑且与物体大小无关。对神经网络来说，学“离预设框差多少”远比学“绝对坐标”容易。</p>
+<p>另一层原因是先验提供了“搜索起点”。直接回归要求网络凭特征凭空指出框在哪；锚框体系里每个位置已经预设了“大概这么大的框”，网络只需做小修正。检测失败的常见情形（框偏了、大小不对）在锚框体系里被先验兜住了一大半。还有训练稳定性的收益：偏移量的损失函数数值行为一致（不管物体多大，偏移都在同一量级），梯度稳定，等于给优化也帮了忙。</p>
+<p>误差积累的担心在锚框体系里也不成立：锚框是固定的先验，不是上游模型的输出，它没有“预测错了往下传”的问题——错的那一环（分类错、偏移回归错）在直接回归法里同样存在。</p>
+<h2 id="问题-16：不使用-anchor-box-的算法怎么进行目标的判断"><a href="#问题-16：不使用-anchor-box-的算法怎么进行目标的判断" class="headerlink" title="问题 16：不使用 anchor box 的算法怎么进行目标的判断"></a>问题 16：不使用 anchor box 的算法怎么进行目标的判断</h2><p>anchor-free 的两大流派：</p>
+<p>关键点法（CenterNet、CornerNet 为代表）：不再预设任何框，直接在网络输出上找“目标的中心点”。Heatmap 分支对特征图每个位置输出“这里是某类目标中心的概率”，训练目标是把真实框中心位置标成 1、周围按高斯衰减到 0，推理时找 heatmap 上的局部峰值就是目标中心；再由附加分支回归出宽高和偏移，中心点 + 宽高直接拼出框。目标判断 = 中心点分类 + 几何量回归，连偏移框的概念都省了。</p>
+<p>逐像素回归法（FCOS、YOLOX 等为代表）：特征图每个像素位置都直接预测“以我为起点，目标框四条边的距离 (l, t, r, b)”加上类别。正负样本分配不靠 IoU 阈值对锚框，而靠几何规则（FCOS：像素落在真实框内部就是候选正样本，且限制每层的回归范围让浅层管小目标、深层管大目标），再辅以质量分支（centerness，预测该像素离中心多近，压低边缘位置的预测权重）。</p>
+<p>DETR 流派：彻底放弃位置预设，用一组可学习的 object query（可理解为“目标候选槽位”，一般 100 个）去和图像特征做交叉注意力，每个 query 输出一个（类别，框）。训练时用匈牙利匹配给每个真实框指定唯一最优的 query 负责，其余 query 输出“无目标”。目标判断 = 学出来的查询 + 全局二分匹配。</p>
+<p>万法归一：锚框承担的两个职能（提供位置先验、提供正负样本分配的依据）被分别替代——位置先验被“中心点热图/逐像素回归/可学习 query”替代，样本分配被几何规则或匈牙利匹配替代。</p>
+<p>现在：YOLOX 之后主流检测器基本都转 anchor-free，再也不用调 anchor 超参。</p>
+<h2 id="问题-17：最大的预测值，指的是分类的置信度，还是锚框预测的置信度？这两个置信度是混在一起预测的吗"><a href="#问题-17：最大的预测值，指的是分类的置信度，还是锚框预测的置信度？这两个置信度是混在一起预测的吗" class="headerlink" title="问题 17：最大的预测值，指的是分类的置信度，还是锚框预测的置信度？这两个置信度是混在一起预测的吗"></a>问题 17：最大的预测值，指的是分类的置信度，还是锚框预测的置信度？这两个置信度是混在一起预测的吗</h2><blockquote>
+<p>锚框是一个回归问题，不经过sotfmax，没有置信度</p>
+</blockquote>
+<p>检测器通常只有一个“分数”，但它是一个综合值，不同框架的合成方式不同：</p>
+<p>YOLOv1/v2 风格：每个锚框输出一个置信度（confidence = Pr(有物体) × IoUpredpred-ground-truth 的预测值，即“有物体的概率 × 框回归得有多准”的期望），加上各类别条件概率，最终分数 = 置信度 × 类别概率。两者分开预测、推理时相乘——这是“混在一起”感觉的来源。</p>
+<p>YOLOv3/v5 风格：输出 objectness（有没有物体的概率）+ 类别分数，最终检测分数 = objectness × max(类别概率)。</p>
+<p>现代主流（Faster R-CNN、FCOS、DETR）：干脆去掉独立的 objectness 头，每个位置/查询只输出各类别概率（背景算第 0 类），排序和过滤直接用“最大类别概率”当置信度。你看到的“最大的预测值”在这个语境下就是各类别概率里的最大者——既表达了“这里有个目标”（背景类概率被压低时它自然高），也表达了“是哪类”。</p>
+<p>所以：如果代码里是“取所有预测中分数最大的那个”，这个分数在现代实现里通常就是类别置信度本身；在老式 YOLO 实现里是 objectness 和类别概率的乘积。判断自己遇到的是哪种，看网络输出的通道数：输出里有一个独立的单通道 objectness 头的是前者，只输出 C 个类别通道（含背景）的是后者。设计上“框回归得准不准”在训练时通过回归损失影响模型，但推理时一般不显式参与置信度（除了 v1 的定义式）——框的质量体现在 IoU 上，由 NMS 和评估指标间接体现。</p>
+<h2 id="问题-18：识别完狗之后还需要对狗内部进一步分类（大狗和小狗），这时大狗小狗的正确率是不是肯定低于整体狗的预测？如果是进一步预测狗头和狗尾巴呢"><a href="#问题-18：识别完狗之后还需要对狗内部进一步分类（大狗和小狗），这时大狗小狗的正确率是不是肯定低于整体狗的预测？如果是进一步预测狗头和狗尾巴呢" class="headerlink" title="问题 18：识别完狗之后还需要对狗内部进一步分类（大狗和小狗），这时大狗小狗的正确率是不是肯定低于整体狗的预测？如果是进一步预测狗头和狗尾巴呢"></a>问题 18：识别完狗之后还需要对狗内部进一步分类（大狗和小狗），这时大狗小狗的正确率是不是肯定低于整体狗的预测？如果是进一步预测狗头和狗尾巴呢</h2><blockquote>
+<p>可能 单独标出狗头和狗尾巴</p>
+</blockquote>
+<p>逻辑关系：狗的判别错误必然导致大狗/小狗判错（细分类依赖粗类正确），所以细任务正确率 ≤ 粗任务正确率。等号可能取到的情形：狗全部判对时，细分类的错误只来自“狗内部的混淆”，如果内部反而好分（大狗小狗特征差异大），细正确率可以几乎等于粗正确率。所以更准确的表述是：细分类正确率不会超过粗类，且通常低于它，低多少取决于子类之间的可分性。细粒度分类（犬种识别正是教科书案例）比粗分类难的原因是类内方差大（同一犬种的姿态毛色千差万别）而类间差异小（不同犬种整体轮廓相似），判别信息集中在细微局部（脸型、耳形、毛质），这正是细粒度识别用高分辨率特征和注意力定位判别区域的原因。</p>
+<p>如果连“狗”本身判错的样本都算上（层级任务的端到端错误率），那就是两级错误率之和的形式，一定更差。</p>
+<p>从分类变成检测/定位（部分检测）。难度结构不同——狗头狗尾是狗身上视觉模式很强的部位（有明确外观、位置相对固定），分类本身的难度不高；难点转移到“找到它们在哪”（定位），以及遮挡问题（尾巴被身体挡住）。所以不能用“整体狗的预测率”直接比：部位识别的正确率上限由部位的可见性决定（背对相机的狗永远看不到脸），任务指标也要换成检测指标（mAP）而不是分类准确率。实践上有专门的方向：部位检测/关键点检测（宠物界的头部关键点检测是成熟应用），层级任务（先检测狗再分割部位）比端到端直接预测更优。</p>
+<h2 id="问题-19：nms-是不是和标负类差不多"><a href="#问题-19：nms-是不是和标负类差不多" class="headerlink" title="问题 19：nms 是不是和标负类差不多"></a>问题 19：nms 是不是和标负类差不多</h2><p>不是一回事。</p>
+<p>NMS（非极大值抑制）是推理阶段的后处理：模型已经输出一堆候选框（同一个物体附近常有几个高度重叠的预测），NMS 按分数排序，保留最高分框，删掉与它 IoU 超过阈值（如 0.5）的其余框，再在剩余框里重复这个过程。目的只有一个——去重，把“多个框报同一个物体”合并成每个物体一个框。它不参与训练，不影响模型学什么，只清理输出。</p>
+<p>标负类是训练阶段的数据分配：把没有物体的锚框/位置标为背景类，让损失函数在这些位置上教模型输出“无目标”。它塑造模型本身的学习信号。</p>
+<p>标负类解决“模型该不该在这里喊有物体”（训练期的抑制学习），NMS 解决“推理时重复喊怎么办”（输出期去重）。</p>
+<p>交集处 soft-NMS：不直接删除重叠框而是按 IoU 降权其分数，这是后处理的改良版，仍然不干预训练。样本分配策略里对重叠目标的处理（密集场景下 NMS 可能把互相重叠的两个真目标误删一个），这是 NMS 的固有缺陷，由此发展了 learning NMS、以及 DETR 用二分匹配从根上免除 NMS 的路线。</p>
+<h2 id="问题-20：标记锚框之后，偏移是怎么计算的？怎么根据锚框变换到边缘框"><a href="#问题-20：标记锚框之后，偏移是怎么计算的？怎么根据锚框变换到边缘框" class="headerlink" title="问题 20：标记锚框之后，偏移是怎么计算的？怎么根据锚框变换到边缘框"></a>问题 20：标记锚框之后，偏移是怎么计算的？怎么根据锚框变换到边缘框</h2><p>这套变换是逐参数定义的，四个偏移量各有公式。记锚框为 (xa, ya, wa, ha)（中心坐标和宽高），真实框为 (x, y, w, h)，则：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">tx = (x − xa) / w_a        <span class="hljs-comment"># 中心水平偏移，以锚框宽度为单位</span><br>ty = (y − ya) / h_a        <span class="hljs-comment"># 中心垂直偏移，以锚框高度为单位</span><br>tw = log(w / wa)           <span class="hljs-comment"># 宽度的对数比</span><br>th = log(h / ha)           <span class="hljs-comment"># 高度的对数比</span><br></code></pre></td></tr></table></figure></p>
+<p>网络学的就是这四个数。反方向（推理时从预测偏移还原成框）就是逆变换：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">x = wa · tx + xa          <span class="hljs-comment"># 同理 y = ha · ty + ya</span><br>w = wa · exp(tw)           <span class="hljs-comment"># 同理 h = ha · exp(th)</span><br></code></pre></td></tr></table></figure></p>
+<p>中心偏移除以宽高是尺度归一化——大框偏 10 像素微不足道，小框偏 10 像素就偏得离谱，除以宽高后“偏移的严重程度”变成无量纲量，大目标小目标的学习信号均匀。宽高用对数比而不是直接相除，是因为宽高必须是正数：exp(t) 恒正，天然保证预测框不会出现负宽高；而且当 w = wa 时 tw = 0，与“偏移量以 0 为中心”的设计一致，训练目标数值范围紧凑。</p>
+<p>训练时损失函数对这四个量用 L1 或 smooth L1 回归（Faster R-CNN 还给 tx, ty 乘个归一化系数和权重平衡四项）；推理时网络输出 t̂，套用逆变换得到预测框。实践细节：偏移量里的 tx 理论无界，很多实现（YOLO 系）给中心偏移套 sigmoid 把它限制在锚框附近 ±1 个格子内，防止预测中心跑到锚框很远处造成不稳定；边框编码/解码还有向量化的批量写法（boxcoder 类），原理就是上面的公式。</p>
+<h2 id="问题-21：每次做-NMS-时，是只针对相同类别过滤去除，还是不同类别都做过滤去除"><a href="#问题-21：每次做-NMS-时，是只针对相同类别过滤去除，还是不同类别都做过滤去除" class="headerlink" title="问题 21：每次做 NMS 时，是只针对相同类别过滤去除，还是不同类别都做过滤去除"></a>问题 21：每次做 NMS 时，是只针对相同类别过滤去除，还是不同类别都做过滤去除</h2><blockquote>
+<p>两种都有，沐神这里是后者，标准是前者</p>
+</blockquote>
+<p>标准做法是按类别分别做 NMS：把预测框按类别分组，在每个类别内部独立排序、独立抑制，猫组里最高分的猫框不会影响狗组的狗框，两组各自输出自己的保留框。</p>
+<p>理由：不同类别的框高度重叠是合法场景——一个人和他手里的狗框重叠很大但都该保留，如果跨类别抑制，先出现的类别会吃掉后出现的类别。逐类 NMS 保证多类别重叠目标都能存活。</p>
+<p>实现和变体：实现上有两种等价写法——显式按类循环，或把每框表示为 (类别, 坐标) 后做一次全局 NMS（不同类别的框 IoU 计算互不干扰时等价，常用给坐标加类别偏移的技巧实现）；例外是类别无关 NMS（class-agnostic NMS），跨类别抑制，用在只需要“有没有物体”不区分类别的场景，或两阶段检测器的第一阶段 RPN（那里只关心是不是前景，不管什么类，重叠的猫框和狗框确实该只留一个）。多轮次 fine-grained 场景还有 soft-NMS（降权不删除，密集目标友好）、以及现在端到端检测器（DETR 系）用集合预测免除 NMS 的路线。</p>
+<h2 id="问题-22：一阶段算法是不是就是锚框和分类同时预测，二阶段算法就是分开预测"><a href="#问题-22：一阶段算法是不是就是锚框和分类同时预测，二阶段算法就是分开预测" class="headerlink" title="问题 22：一阶段算法是不是就是锚框和分类同时预测，二阶段算法就是分开预测"></a>问题 22：一阶段算法是不是就是锚框和分类同时预测，二阶段算法就是分开预测</h2><p>一阶段（YOLO、SSD、FCOS）：单个网络一次前向，在特征图的每个位置上同时输出“这里有物体吗、是什么类、框在哪”，没有中间候选环节，所有位置的预测（含大量背景误报）直接经历 NMS 出结果。快是本质优点，早期精度吃亏（正负样本极度不平衡，背景位置压倒性地多）。</p>
+<p>二阶段（Faster R-CNN 家族）：第一个网络（RPN，区域建议网络）只干一件事——判断每个锚框“是前景还是背景”并粗回归框，输出一两千个“可能有物体”的候选区域；第二个网络对这些候选逐个精细分类（具体是什么类）和精细回归（框修正）。所以分开的不是“锚框和分类”，而是“是不是物体”和“是什么物体”这两个问题：RPN 只答第一问，第二网络答第二问。你说的“锚框和分类同时预测”如果指“有没有物体和偏移在一阶段同时出”，对；但一阶段也同时预测类别，真正的分界是“有没有物体”的判断是否单独走了一个专门阶段。</p>
+<p>两阶段的好处是“由粗到细”：候选被过滤后，精细分类面对的是一千个真候选而不是十万个原始位置，正负样本平衡、回归范围小，所以精度历来更高；代价是两阶段串行的计算开销。中间态值得一提：一阶段的 focal loss（RetinaNet）通过给难样本加权解决了类别不平衡，把一阶段精度追平了二阶段；Cascade R-CNN 则把二阶段的“粗到细”扩成三级级联。选型惯例：要实时（视频流、端侧）用一阶段（YOLO 系），追求最高精度、算力充足用二阶段系或 DETR 系（DETR 也算广义的一阶段端到端，但机制上继承了由粗到细的思想——query 的选择就是粗筛）。</p>
+<h2 id="问题-23：为什么每个像素-5-个锚框？为什么是单个像素级别的？一个锚框不是包含很多像素吗"><a href="#问题-23：为什么每个像素-5-个锚框？为什么是单个像素级别的？一个锚框不是包含很多像素吗" class="headerlink" title="问题 23：为什么每个像素 5 个锚框？为什么是单个像素级别的？一个锚框不是包含很多像素吗"></a>问题 23：为什么每个像素 5 个锚框？为什么是单个像素级别的？一个锚框不是包含很多像素吗</h2><blockquote>
+<p>以每个像素为中心画锚框</p>
+</blockquote>
+<p>锚框“放在”哪个像素上，和锚框“覆盖”多大区域，是两回事。</p>
+<p>锚框定义在特征图的格子（像素）上，指它的中心锚定在这个格子上；框本身的大小按原图尺度设定，可以覆盖原图上几百个像素的范围。特征图一个格子对应原图一块感受野（stride 16 的特征图，一个格子对应原图 16×16 的区域），锚框以这块区域的中心为出发点、按预设的 (w, h) 展开——所以“单像素级别”只指锚定位置，锚框面积通常远大于一个像素。这正是设计本意：密集采样位置（特征图每个格子都出锚框，如 7×7 特征图就是 49 个锚定中心）保证目标无论出现在哪里都有一个格子负责它。</p>
+<p>为什么是 5 个（或 9 个等）：单个格子放多个不同大小/长宽比的锚框，是让每个位置预置多种“目标假设”。同一位置可能站着高瘦的行人、矮胖的车、方形交通标志，5 个锚框（比如 3 种面积 × 长宽比组合，SSD/Faster R-CNN 的惯例是每位置 4~6 个，YOLOv2/v3 是 3 或 9 个按 FPN 层分摊）让网络总能找到一个和真实框 IoU 较高的起点，回归量小、好学。个数是算力和召回的折中：锚框翻倍，计算和正负样本失衡都翻倍，而召回收益递减——5 到 9 个是这个折中的经验值。</p>
+<p>这个“每个位置多个预设框”的密集先验， anchor-free 方法批评的对象——大量锚框其实是负样本（一张图几个目标、几十万锚框），正负失衡是训练难的主要原因；FPN 多层预测把“多种大小”的职责从“同一位置的多个锚框”转给了“不同深度的特征图层”（浅层管小目标、深层管大目标），每层每位置只需 1 个锚框甚至 0 个（anchor-free），也是 YOLOv3 之后的事实标准。</p>
+<h2 id="问题-24：assign-anchor-to-bbox-函数中的真实边缘框是从哪里得到的？既然我们还不知道真实的边缘框在哪里，又怎么计算出每个锚框的-IoU"><a href="#问题-24：assign-anchor-to-bbox-函数中的真实边缘框是从哪里得到的？既然我们还不知道真实的边缘框在哪里，又怎么计算出每个锚框的-IoU" class="headerlink" title="问题 24：assign_anchor_to_bbox 函数中的真实边缘框是从哪里得到的？既然我们还不知道真实的边缘框在哪里，又怎么计算出每个锚框的 IoU"></a>问题 24：assign_anchor_to_bbox 函数中的真实边缘框是从哪里得到的？既然我们还不知道真实的边缘框在哪里，又怎么计算出每个锚框的 IoU</h2><blockquote>
+<p>真实边缘框是手标的，直接和图片一起读进来，训练时有，预测时没有</p>
+</blockquote>
+<p>真实边缘框（ground truth box）来自人工标注——数据集准备阶段，标注员在每张训练图上把每个目标框出来（LabelImg/CVAT 这类工具画矩形框，存成 XML/JSON），训练图里的每个物体都有人告诉模型“狗在这里，框是 (xmin, ymin, xmax, ymax)”。这就是有监督学习的“监督”二字：训练时答案是已知的。</p>
+<p>训练流程：图片 + 人工标注的真实框 → 算法生成锚框 → 对每个锚框计算它和每个真实框的 IoU → 按规则分配（真实框找 IoU 最高的锚框认领、锚框过阈值标正样本、其余标背景）→ 网络学习预测“相对被认领锚框的偏移和类别”。IoU 的计算对象“锚框 vs 人工框”，两者在训练开始前就都存在。</p>
+<h2 id="问题-25：锚框的宽度和高度分别是-ws√r-和-hs-√r，是怎么计算的"><a href="#问题-25：锚框的宽度和高度分别是-ws√r-和-hs-√r，是怎么计算的" class="headerlink" title="问题 25：锚框的宽度和高度分别是 ws√r 和 hs/√r，是怎么计算的"></a>问题 25：锚框的宽度和高度分别是 ws√r 和 hs/√r，是怎么计算的</h2><p>这是 d2l 的 multibox_prior 里从“面积 s 和长宽比 r”生成锚框的公式。设计目标：生成一个面积为 s、宽高比为 r 的框。设宽 w、高 h，两个约束联立：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">w · h = s · h²  ← 要求面积 = s<br>w / h = r      ← 要求宽高比 = r<br></code></pre></td></tr></table></figure></p>
+<p>由 w = rh 代入面积约束得 r·h² = s，解出：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">h = √(s/r) = √s/√r<br>w = r·h = r·√s/√r = √s·√r = √s·√r<br></code></pre></td></tr></table></figure></p>
+<p>即 w = √s · √r，h = √s / √r（d2l 记号里 s 对应 ws = hs = √s 的量纲写法）。验证一下：w·h = √s·√r · √s/√r = s ✓；w/h = (√s·√r)/(√s/√r) = r ✓，两个约束都满足。</p>
+<p>这个参数化（用面积和比例而不是直接给 w, h）的便利在于：s 和 r 两个旋钮互相独立——改 s 等比缩放框的大小、框的形状不变；改 r 只改变胖瘦、面积不变。生成锚框集合时就是两个列表做笛卡尔积（s ∈ {s₁, …, sₙ} × r ∈ {r₁, …, rₘ}），每个组合套这个公式得一个框，代码里一行广播乘法搞定。数值例子：s = 0.25（归一化面积，即边长 0.5 的正方形），r = 4（宽是高的 4 倍），则 w = 0.5×2 = 1，h = 0.5/2 = 0.25，得到 1×0.25 的扁框，面积 0.25、比例 4，符合设计。</p>
+<h2 id="问题-26：蓝色、紫色、淡蓝色三个框都是-0-75，都一样好？怎么进一步比较呢？根据模型预测的分类置信度？为什么狗没有更好的锚框来表示它呢？只有一个小锚框"><a href="#问题-26：蓝色、紫色、淡蓝色三个框都是-0-75，都一样好？怎么进一步比较呢？根据模型预测的分类置信度？为什么狗没有更好的锚框来表示它呢？只有一个小锚框" class="headerlink" title="问题 26：蓝色、紫色、淡蓝色三个框都是 0.75，都一样好？怎么进一步比较呢？根据模型预测的分类置信度？为什么狗没有更好的锚框来表示它呢？只有一个小锚框"></a>问题 26：蓝色、紫色、淡蓝色三个框都是 0.75，都一样好？怎么进一步比较呢？根据模型预测的分类置信度？为什么狗没有更好的锚框来表示它呢？只有一个小锚框</h2><p>一样好怎么办：训练时的分配不看模型的分类置信度——训练时模型还没训好，它的输出不可信，分配依据只用几何 IoU。d2l 的 assignanchorto_bbox 里对并列的处理是取 argmax 的第一个（数值上完全并列极少见，实数 IoU 几乎总有微小差异，打印出来同样只是舍入显示），推理时如果多个预测框分数相同，NMS 按顺序保留第一个、删掉与其重叠的其余者。所以“进一步比较”的答案：训练期靠确定性规则打破平局（IoU 最大者优先，并列取序号在前的），不需要也不应该用未训好的模型输出当裁判。</p>
+<p>“为什么狗没有更好的锚框、只有一个小锚框”</p>
+<p>每个锚框认领与自己 IoU 最大的真实框（或判为背景）。狗附近那个小锚框对狗的 IoU 最高，它认领了狗。</p>
+<p>每个真实框强制认领与自己 IoU 最高的锚框，即使这个 IoU 很低——这条保证任何真实框都至少有一个锚框负责，不会因为预设锚框尺寸不合就失学。</p>
+<p>把这个“最不坏”的锚框派给狗，回归头从这个小锚框出发学一个较大的偏移修正。这就是锚框方法的固有短板：锚框库的大小/比例设计不匹配数据集里的目标尺寸分布时，狗只能拿到低质量起点，学习负担转嫁给回归头。解法历史给出的正是一路演化：按数据集统计锚框尺寸（k-means 聚类真实框宽高，YOLOv2 的做法）、FPN 把不同大小的目标分配给不同感受野的层（大目标去深层找大锚框，狗问题在 FPN 体系里由深层的大锚框解决）、直至 anchor-free（CenterNet/FCOS 直接省去预设，不依赖锚框库设计得好不好）。</p>
+<h2 id="问题-27：为什么要给每个像素做锚框？能合并像素来减少吗"><a href="#问题-27：为什么要给每个像素做锚框？能合并像素来减少吗" class="headerlink" title="问题 27：为什么要给每个像素做锚框？能合并像素来减少吗"></a>问题 27：为什么要给每个像素做锚框？能合并像素来减少吗</h2><p>可以，而且实际系统就是这么干的——“下采样”和“特征金字塔”两个正解。</p>
+<p>给每个位置放锚框是为了密集覆盖：目标可能出现在图上任何位置，训练时必须保证“每个可能的目标位置都有锚框待命”，否则目标恰好落在没有锚框负责的格子上，就学不到也测不出。锚框密度决定召回上限</p>
+<p>减少锚框量：</p>
+<p>下采样特征图。锚框铺在特征图上而不是原图像素上——stride 16 的特征图上每个格子对应原图 16×16 区域，锚框数量已经是原图像素数的 1/256。特征图分辨率（即“合并像素”的程度）是计算量和定位精度的折中：太粗则小目标（只有几个格子大）没有锚框能盖住它，太细则计算爆炸。FPN 就是这个折中的系统化解法：不做一张巨大的特征图，而是用好几个 stride（8/16/32）的特征图层，各自铺锚框——浅层管小目标、深层管大目标，总量可控而覆盖完整。现代检测器每层每位置只需 1 个锚框（甚至 0 个，anchor-free），比 SSD 时代每层 4~6 个又减了一档。</p>
+<p>丢弃明显无锚必要的区域。比如只在可能含有目标的区域铺锚框（文字检测里的文本区域先验），或者按感受野有效性裁剪。</p>
+<p>换范式。DETR 系用 100 个可学习 query 替代几十万个锚框，这是数量级级别的削减，代价是要大模型大训练量。</p>
+<p>注意不是锚框越少越好：锚框提供的密集先验正是训练稳定、收敛快的原因之一，DETR 收敛慢的著名缺点就与放弃了密集监督有关（后来靠 denoising 训练技巧补回）。所以答案是：可以合并（下采样、分层、减每位置的锚框数），现代检测器也都做了，但“每个可能的目标位置有预测器负责”这个密集原则依然保存</p>
+<h2 id="问题-28：锚框的损失函数怎么定义？标记框里面东西是什么的时候用图片分类么"><a href="#问题-28：锚框的损失函数怎么定义？标记框里面东西是什么的时候用图片分类么" class="headerlink" title="问题 28：锚框的损失函数怎么定义？标记框里面东西是什么的时候用图片分类么"></a>问题 28：锚框的损失函数怎么定义？标记框里面东西是什么的时候用图片分类么</h2><p>锚框（准确说每个锚框位置）的损失由两部分组成，对应两个头：</p>
+<p>分类损失：判断这个锚框覆盖的是哪一类（或背景）。正样本锚框上算“预测类别 vs 真实类别”的交叉熵；负样本（背景锚框）算“预测背景 vs 背景”。是的，本质就是图片分类的交叉熵，只是分类的对象从“整张图”变成了“每个锚框位置看到的区域”。</p>
+<p>回归损失：只对正样本锚框计算（背景锚框没有框可回归），即问题 20 那四个偏移量 (tx, ty, tw, th) 的预测值与真实偏移的 smooth L1 或 IoU 系损失。</p>
+<p>总损失 = 分类项 + λ·回归项，两个头同时训练，不是先分类再回归的串联。一阶段（SSD/YOLO）直接对所有锚框位置求这两项之和；二阶段（Faster R-CNN）分两处：RPN 上有一套（二分类“前景/背景”+ 回归），第二阶段对候选区域再有更细的一套（多类分类 + 精回归）。</p>
+<p>正负样本极度不平衡（一张图几十万个锚框、正样本几十个），直接加总的话损失被背景淹没，所以要么采样（Faster R-CNN 采 1:3 的正负比例）、要么 focal loss 降易样本权重（RetinaNet）；类别不平衡时分类损失也常用 focal loss 或标签平滑。回归损失的现代趋势是用 IoU 家族（GIoU/DIoU/CIoU）直接优化重叠度，比回归坐标偏移更对齐最终指标。</p>
+<h2 id="问题-29：目标检测的-loss-是怎么计算呢？是看锚框跟实际框的坐标偏差吗"><a href="#问题-29：目标检测的-loss-是怎么计算呢？是看锚框跟实际框的坐标偏差吗" class="headerlink" title="问题 29：目标检测的 loss 是怎么计算呢？是看锚框跟实际框的坐标偏差吗"></a>问题 29：目标检测的 loss 是怎么计算呢？是看锚框跟实际框的坐标偏差吗</h2><p>检测的损失 = 分类损失 + 回归损失，“锚框跟实际框的坐标偏差”是回归损失那半，但完整 loss 不止于此，且“偏差怎么算”有讲究。</p>
+<p>回归部分，不是直接比四个坐标数的差，而是比编码后的偏移量：网络预测 (t̂x, t̂y, t̂w, t̂h)，训练目标是从锚框和真实框按问题 20 的公式算出的 (tx, ty, tw, th)，损失 = smooth L1(t̂ − t)。直接比原始坐标会出问题：坐标绝对值大（几百像素）的框损失占主导，小目标的偏差被淹没；编码成相对偏移后大小目标公平。现代变体直接回归框再算 IoU 系损失（GIoU 等），绕开编码但目的一致——衡量“框和真实框差多远”。</p>
+<p>分类部分再强调一次易错点：负样本锚框也进分类损失（教它输出背景），回归损失对它们不算（没有框可学）。总形式（以 SSD 为例）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">L = (1/Npos)·Σ正样本 [Lcls + α·Lreg] + 负样本的 Lcls（经难例挖掘或 focal 加权）<br></code></pre></td></tr></table></figure>
+<p>评估和训练的区别：训练 loss 是上面这些项的和，人可以设计；评估指标 mAP 不是 loss——它看预测框和真实框按 IoU 0.5:0.95 匹配后的查准/查全曲线面积。模型 loss 降了 mAP 不一定升（尤其 IoU 阈值严格时），比赛里盯榜不盯 loss 的原因就在这。</p>
+<h2 id="问题-30：两个真实框离得很近或者重叠时怎么办，比如行人站在汽车前面，或两个离得很近的人"><a href="#问题-30：两个真实框离得很近或者重叠时怎么办，比如行人站在汽车前面，或两个离得很近的人" class="headerlink" title="问题 30：两个真实框离得很近或者重叠时怎么办，比如行人站在汽车前面，或两个离得很近的人"></a>问题 30：两个真实框离得很近或者重叠时怎么办，比如行人站在汽车前面，或两个离得很近的人</h2><p>训练时的锚框分配没问题：分配按 IoU 逐框独立进行，行人框和汽车框各自找自己 IoU 最高的锚框，只要它们各自有锚框认领，监督信号互不干扰。潜在冲突发生在“一个锚框和两个真实框的 IoU 都高”——规则是取 IoU 更大者，另一个框从剩余锚框里再找，极端情况（两个框几乎完全重叠）可能其中一个分不到好的锚框，这是上一问 26 讨论过的边界案例，密集目标数据集靠更密的锚框或 anchor-free 的中心点分配缓解。</p>
+<p>推理时的真正麻烦在 NMS：两个预测框如果分属不同类别（行人类、汽车类），逐类 NMS 互不干扰，都能保留，没问题；但如果两个同类目标重叠（你说的两个离得近的人），各自的最佳预测框彼此 IoU 可能超过 NMS 阈值（0.5），NMS 会把低分的那个删掉——漏检一个真目标，这是 NMS 最著名的固有缺陷，密集人群场景的重灾区。改进方案按代际：soft-NMS 不删除而是按重叠度衰减低分框的分数，重叠的真目标有机会存活；设置类内距离/中心距离判据而非纯 IoU；密集场景专用后处理（CrowdHuman 数据集上发展的 recall 优先策略）；以及根本解法 DETR 的集合预测——二分匹配保证每个目标恰好一个预测框，从机制上不存在“删掉别人”的步骤。工业上做人群/车流检测，选 anchor-free 检测器 + soft-NMS 或直接 DETR 系是现在的标准配置。</p>
+<p>重叠造成标签模糊（行人身上的像素属于行人还是背景边界模糊），分割任务里有专门的边界区域降权处理，检测里影响较小，靠足够数据和增强消化。</p>
+<h2 id="问题-31：能根据特征点筛选像素再进行添加锚框吗"><a href="#问题-31：能根据特征点筛选像素再进行添加锚框吗" class="headerlink" title="问题 31：能根据特征点筛选像素再进行添加锚框吗"></a>问题 31：能根据特征点筛选像素再进行添加锚框吗</h2><p>能，但不是“先筛像素再补锚框”，而是“用特征判断哪里有目标，只在那里出预测”。</p>
+<p>稀疏候选生成——两阶段检测器的 RPN 本质就是“用特征给每个锚框打分（objectness），低分的不再送后续计算”，计算集中到了可能有目标的位置；Guided anchoring（锚框生成网络）更进一步——用网络预测每个位置“该不该放锚框、放多大比例的”，即按特征动态生成锚框的形状和位置，替代手工的固定 5 个；注意力式稀疏——DETR 的 object query 通过 cross-attention 自己学着聚焦到可能有目标的空间位置，稀疏性是学出来的；关键点先行——CenterNet 先出中心点热图（这就是“根据特征点筛选位置”），只在峰值位置解码框，天然稀疏。</p>
+<p>自由形态的极端是稀疏检测/开放词表检测近年的一些工作，用外部知识或 proposal 网络把上百万候选位置压到几百个再做精细判断。</p>
+<p>稀疏化省计算，但“特征说这里没目标”的判断如果错了，目标就彻底漏掉，没有第二次机会——密集铺锚框是召回保险。所以实践节奏是：密集出预测（召回高）→ 廉价过滤（objectness 阈值、NMS）→ 精细处理，这个“先密后疏”的漏斗在可预见的将来仍是检测系统的基本形。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-40/">← 下一篇 物体检测算法——区域卷积神经网络（R-CNN）系列</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-38/">目标检测 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-4-%E9%94%9A%E6%A1%86"><span class="toc-number">1.</span> <span class="toc-text">13.4 锚框</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%90%86%E8%AE%BA%E6%B5%81%E7%A8%8B"><span class="toc-number">2.</span> <span class="toc-text">理论流程</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E9%94%9A%E6%A1%86%E8%A6%81%E8%A7%A3%E5%86%B3%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">2.1.</span> <span class="toc-text">1. 锚框要解决的问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E9%94%9A%E6%A1%86%E7%9A%84%E7%94%9F%E6%88%90"><span class="toc-number">2.2.</span> <span class="toc-text">2. 锚框的生成</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%B0%BA%E5%AF%B8%E5%85%AC%E5%BC%8F"><span class="toc-number">2.2.1.</span> <span class="toc-text">2.1 尺寸公式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E5%A4%9A%E5%B0%91%E4%B8%AA%E9%94%9A%E6%A1%86"><span class="toc-number">2.2.2.</span> <span class="toc-text">2.2 每个像素多少个锚框</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-multibox-prior-%E9%80%90%E8%A1%8C%E8%AF%B4%E6%98%8E"><span class="toc-number">2.2.3.</span> <span class="toc-text">2.3 multibox_prior 逐行说明</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E5%BD%A2%E7%8A%B6%E4%B8%8E%E6%95%B0%E9%87%8F"><span class="toc-number">2.2.4.</span> <span class="toc-text">2.4 形状与数量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E7%BB%98%E5%88%B6%E9%94%9A%E6%A1%86"><span class="toc-number">2.3.</span> <span class="toc-text">3. 绘制锚框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%BA%A4%E5%B9%B6%E6%AF%94-IoU"><span class="toc-number">2.4.</span> <span class="toc-text">4. 交并比 IoU</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%AE%9A%E4%B9%89"><span class="toc-number">2.4.1.</span> <span class="toc-text">4.1 定义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-box-iou-%E9%80%90%E8%A1%8C%E8%AF%B4%E6%98%8E"><span class="toc-number">2.4.2.</span> <span class="toc-text">4.2 box_iou 逐行说明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%BB%99%E9%94%9A%E6%A1%86%E5%88%86%E9%85%8D%E7%9C%9F%E5%AE%9E%E8%BE%B9%E7%95%8C%E6%A1%86"><span class="toc-number">2.5.</span> <span class="toc-text">5. 给锚框分配真实边界框</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E7%AE%97%E6%B3%95"><span class="toc-number">2.5.1.</span> <span class="toc-text">5.1 算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-assign-anchor-to-bbox-%E9%80%90%E8%A1%8C%E8%AF%B4%E6%98%8E"><span class="toc-number">2.5.2.</span> <span class="toc-text">5.2 assign_anchor_to_bbox 逐行说明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E5%81%8F%E7%A7%BB%E9%87%8F%E7%BC%96%E7%A0%81"><span class="toc-number">2.6.</span> <span class="toc-text">6. 偏移量编码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E5%85%AC%E5%BC%8F"><span class="toc-number">2.6.1.</span> <span class="toc-text">6.1 公式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-offset-boxes-%E9%80%90%E8%A1%8C%E8%AF%B4%E6%98%8E"><span class="toc-number">2.6.2.</span> <span class="toc-text">6.2 offset_boxes 逐行说明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-multibox-target%EF%BC%9A%E7%94%9F%E6%88%90%E8%AE%AD%E7%BB%83%E6%A0%87%E7%AD%BE"><span class="toc-number">2.7.</span> <span class="toc-text">7. multibox_target：生成训练标签</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E4%B8%80%E4%B8%AA%E6%A0%87%E7%AD%BE%E4%BE%8B%E5%AD%90"><span class="toc-number">2.8.</span> <span class="toc-text">8. 一个标签例子</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E4%BB%8E%E5%81%8F%E7%A7%BB%E9%87%8F%E5%8F%8D%E6%8E%A8%E9%A2%84%E6%B5%8B%E6%A1%86"><span class="toc-number">2.9.</span> <span class="toc-text">9. 从偏移量反推预测框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E9%9D%9E%E6%9E%81%E5%A4%A7%E5%80%BC%E6%8A%91%E5%88%B6-NMS"><span class="toc-number">2.10.</span> <span class="toc-text">10. 非极大值抑制 NMS</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E7%AE%97%E6%B3%95"><span class="toc-number">2.10.1.</span> <span class="toc-text">10.1 算法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-multibox-detection"><span class="toc-number">2.11.</span> <span class="toc-text">11. multibox_detection</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E4%B8%80%E4%B8%AA-NMS-%E7%A4%BA%E4%BE%8B"><span class="toc-number">2.12.</span> <span class="toc-text">12. 一个 NMS 示例</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E6%B3%A8%E6%84%8F"><span class="toc-number">2.13.</span> <span class="toc-text">13. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">2.14.</span> <span class="toc-text">14. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%9B%B4%E6%94%B9-sizes-%E5%92%8C-ratios"><span class="toc-number">2.14.1.</span> <span class="toc-text">练习 1：更改 sizes 和 ratios</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%A4%E4%B8%AA-IoU-0-5-%E7%9A%84%E6%A1%86"><span class="toc-number">2.14.2.</span> <span class="toc-text">练习 2：两个 IoU&#x3D;0.5 的框</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E4%BF%AE%E6%94%B9-anchors"><span class="toc-number">2.14.3.</span> <span class="toc-text">练习 3：修改 anchors</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9ANMS-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%88%A0%E6%8E%89%E6%9C%89%E7%94%A8%E7%9A%84%E6%A1%86%EF%BC%9F%E5%A6%82%E4%BD%95%E6%9F%94%E5%92%8C%E6%8A%91%E5%88%B6%EF%BC%9F"><span class="toc-number">2.14.4.</span> <span class="toc-text">练习 4：NMS 会不会删掉有用的框？如何柔和抑制？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-5%EF%BC%9ANMS-%E5%8F%AF%E4%BB%A5%E8%A2%AB%E5%AD%A6%E4%B9%A0%E5%90%97%EF%BC%9F"><span class="toc-number">2.14.5.</span> <span class="toc-text">练习 5：NMS 可以被学习吗？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">2.15.</span> <span class="toc-text">15. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#15-1-%E9%94%9A%E6%A1%86%E7%9A%84%E6%BC%94%E5%8C%96"><span class="toc-number">2.15.1.</span> <span class="toc-text">15.1 锚框的演化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#15-2-%E7%8E%B0%E4%BB%A3%E6%A0%87%E7%AD%BE%E5%88%86%E9%85%8D"><span class="toc-number">2.15.2.</span> <span class="toc-text">15.2 现代标签分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#15-3-%E7%8E%B0%E4%BB%A3-NMS-%E4%B8%8E-IoU"><span class="toc-number">2.15.3.</span> <span class="toc-text">15.3 现代 NMS 与 IoU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#15-4-%E7%8E%B0%E4%BB%A3%E6%A3%80%E6%B5%8B%E6%A1%86%E6%9E%B6"><span class="toc-number">2.15.4.</span> <span class="toc-text">15.4 现代检测框架</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#16-%E5%B0%8F%E7%BB%93"><span class="toc-number">2.16.</span> <span class="toc-text">16. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E9%94%9A%E6%A1%86"><span class="toc-number">3.</span> <span class="toc-text">课件 —— 锚框</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E7%AC%A6%E5%8F%B7%E4%B8%8E%E7%BD%91%E6%A0%BC%E5%90%AB%E4%B9%89"><span class="toc-number">3.1.</span> <span class="toc-text">一、符号与网格含义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E8%BF%99%E6%A0%B7%E9%85%8D%E5%AF%B9"><span class="toc-number">3.2.</span> <span class="toc-text">二、为什么要这样配对</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%8C%B9%E9%85%8D%E8%BF%87%E7%A8%8B"><span class="toc-number">3.3.</span> <span class="toc-text">三、匹配过程</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%8C%E5%85%A8%E5%B1%80%E6%9C%80%E5%A4%A7%E5%80%BC"><span class="toc-number">3.3.1.</span> <span class="toc-text">第一步，全局最大值</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%8C%E5%9C%A8%E5%89%A9%E4%BD%99%E9%87%8C%E6%89%BE%E6%9C%80%E5%A4%A7"><span class="toc-number">3.3.2.</span> <span class="toc-text">第二步，在剩余里找最大</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E6%AD%A5%E5%8F%8A%E6%94%B6%E5%B0%BE"><span class="toc-number">3.3.3.</span> <span class="toc-text">第三步及收尾</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E6%95%B0%E5%AD%A6-%E7%AE%97%E6%B3%95%E5%BD%A2%E5%BC%8F"><span class="toc-number">3.4.</span> <span class="toc-text">四、数学&#x2F;算法形式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E6%B3%A8%E6%84%8F"><span class="toc-number">3.5.</span> <span class="toc-text">五、注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E7%AC%A6%E5%8F%B7%E4%B8%8E%E5%9B%BE%E9%87%8C%E5%85%83%E7%B4%A0"><span class="toc-number">3.6.</span> <span class="toc-text">一、符号与图里元素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81NM"><span class="toc-number">3.7.</span> <span class="toc-text">二、NM</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E7%AE%97%E6%B3%95%E6%B5%81%E7%A8%8B"><span class="toc-number">3.8.</span> <span class="toc-text">三、算法流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%87%A0%E4%B8%AA%E7%BB%86%E8%8A%82"><span class="toc-number">3.9.</span> <span class="toc-text">四、几个细节</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E5%92%8C%E5%89%8D%E9%9D%A2%E5%AF%B9%E5%BA%94%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">3.10.</span> <span class="toc-text">五、和前面对应的关系</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%99%84%E5%BD%95-%E2%80%94%E2%80%94-%E8%B5%8B%E4%BA%88%E6%A0%87%E5%8F%B7%E7%9A%84%E7%AE%97%E6%B3%95"><span class="toc-number">4.</span> <span class="toc-text">附录 —— 赋予标号的算法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%9D%99%E6%80%81%E8%A7%84%E5%88%99%E5%88%86%E9%85%8D"><span class="toc-number">4.1.</span> <span class="toc-text">静态规则分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8A%A8%E6%80%81-%E8%87%AA%E9%80%82%E5%BA%94%E5%88%86%E9%85%8D"><span class="toc-number">4.2.</span> <span class="toc-text">动态&#x2F;自适应分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E5%B1%80%E4%BC%98%E5%8C%96-%E6%9C%80%E4%BC%98%E4%BC%A0%E8%BE%93"><span class="toc-number">4.3.</span> <span class="toc-text">全局优化&#x2F;最优传输</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%AD%A6%E4%B9%A0-%E6%95%B0%E6%8D%AE%E9%A9%B1%E5%8A%A8%E5%88%86%E9%85%8D"><span class="toc-number">4.4.</span> <span class="toc-text">可学习&#x2F;数据驱动分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E5%AF%B9%E4%B8%80%E5%88%86%E9%85%8D"><span class="toc-number">4.5.</span> <span class="toc-text">一对一分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85%EF%BC%9A%E8%BD%AF%E5%88%86%E9%85%8D%E4%B8%8E%E6%9D%83%E9%87%8D%E8%B0%83%E6%95%B4"><span class="toc-number">4.6.</span> <span class="toc-text">补充：软分配与权重调整</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">4.7.</span> <span class="toc-text">总结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BAQA"><span class="toc-number">5.</span> <span class="toc-text">个人QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E5%90%8E%E7%9A%84%E9%82%A3%E4%B8%AA%E5%B7%B2%E7%A1%AE%E8%AE%A4%E7%9A%84%E6%AD%A3%E6%A1%86%E6%98%AF%E6%89%8B%E5%8A%A8%E8%AE%BE%E7%BD%AE%E7%9A%84%E7%9C%9F%E5%AE%9E%E6%A1%86%EF%BC%8C%E8%BF%98%E6%98%AF%E5%89%8D%E9%9D%A2%E5%89%8D%E9%9D%A2%E7%AE%97%E6%B3%95%E7%A1%AE%E5%AE%9A%E7%9A%84%EF%BC%9F"><span class="toc-number">5.1.</span> <span class="toc-text">最后的那个已确认的正框是手动设置的真实框，还是前面前面算法确定的？</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">6.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E5%88%B0%E5%BA%95%E7%94%A8-C-%E8%BF%98%E6%98%AF-Python-%E5%81%9A%E4%B8%89%E7%BB%B4%E8%A7%86%E8%A7%89%EF%BC%8C%E4%B8%BB%E8%A6%81%E5%8F%96%E5%86%B3%E4%BA%8E%E4%BA%A7%E5%93%81%E7%9A%84%E8%8A%AF%E7%89%87%E6%80%A7%E8%83%BD%EF%BC%8C%E5%8F%AF%E4%BB%A5%E8%BF%99%E4%B9%88%E7%90%86%E8%A7%A3%E5%90%97"><span class="toc-number">6.1.</span> <span class="toc-text">问题 10：到底用 C++ 还是 Python 做三维视觉，主要取决于产品的芯片性能，可以这么理解吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E7%AE%97%E6%B3%95%E8%83%BD%E4%B8%8D%E8%83%BD%E4%BB%85%E9%80%9A%E8%BF%87%E8%A7%86%E9%A2%91%EF%BC%882D%EF%BC%89%E6%9D%A5%E6%8E%A8%E6%B5%8B%E8%A7%86%E9%A2%91%E4%B8%AD%E7%89%A9%E4%BD%93%E7%9A%84%E5%89%8D%E5%90%8E%E5%85%B3%E7%B3%BB%EF%BC%883D%EF%BC%89"><span class="toc-number">6.2.</span> <span class="toc-text">问题 11：算法能不能仅通过视频（2D）来推测视频中物体的前后关系（3D）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9A%E6%80%8E%E4%B9%88%E7%AE%97%E9%94%9A%E6%A1%86%E6%A1%86%E4%BD%8F%E4%BA%86%E4%B8%80%E4%B8%AA%E7%89%A9%E4%BD%93%E5%91%A2%EF%BC%9F%E9%98%88%E5%80%BC%E6%80%8E%E4%B9%88%E7%A1%AE%E5%AE%9A"><span class="toc-number">6.3.</span> <span class="toc-text">问题 12：怎么算锚框框住了一个物体呢？阈值怎么确定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E4%B8%80%E4%B8%AA%E9%94%9A%E6%A1%86%E5%8F%AA%E8%83%BD%E5%AF%B9%E5%BA%94%E4%B8%80%E4%B8%AA%E7%9C%9F%E5%AE%9E%E6%A1%86%E5%90%97"><span class="toc-number">6.4.</span> <span class="toc-text">问题 13：一个锚框只能对应一个真实框吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E7%94%9F%E6%88%90%E5%A4%9A%E4%B8%AA%E8%AE%AD%E7%BB%83%E6%A0%B7%E6%9C%AC%EF%BC%9F%E7%9B%B4%E6%8E%A5%E4%BB%8E%E4%B8%80%E5%BC%A0%E5%9B%BE%E4%B8%8A%E4%B8%8D%E5%90%8C%E4%BD%8D%E7%BD%AE-crop-%E5%A4%9A%E6%AC%A1%E5%87%BA%E6%9D%A5%E4%B8%8D%E8%A1%8C%E5%90%97"><span class="toc-number">6.5.</span> <span class="toc-text">问题 14：为什么要生成多个训练样本？直接从一张图上不同位置 crop 多次出来不行吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E9%94%9A%E6%A1%86%E5%90%8E%E5%86%8D%E8%AF%86%E5%88%AB%E8%BE%B9%E7%BC%98%E6%A1%86%E6%95%88%E6%9E%9C%E6%AF%94%E7%9B%B4%E6%8E%A5%E8%AF%86%E5%88%AB%E8%BE%B9%E7%BC%98%E6%A1%86%E6%95%88%E6%9E%9C%E6%9B%B4%E5%A5%BD%EF%BC%9F%E7%90%86%E8%AE%BA%E4%B8%8A%E4%B8%8D%E6%98%AF%E6%AD%A5%E9%AA%A4%E8%B6%8A%E5%B0%91%E8%AF%AF%E5%B7%AE%E7%A7%AF%E7%B4%AF%E8%B6%8A%E5%B0%91%E5%90%97"><span class="toc-number">6.6.</span> <span class="toc-text">问题 15：为什么用锚框后再识别边缘框效果比直接识别边缘框效果更好？理论上不是步骤越少误差积累越少吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E4%B8%8D%E4%BD%BF%E7%94%A8-anchor-box-%E7%9A%84%E7%AE%97%E6%B3%95%E6%80%8E%E4%B9%88%E8%BF%9B%E8%A1%8C%E7%9B%AE%E6%A0%87%E7%9A%84%E5%88%A4%E6%96%AD"><span class="toc-number">6.7.</span> <span class="toc-text">问题 16：不使用 anchor box 的算法怎么进行目标的判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E6%9C%80%E5%A4%A7%E7%9A%84%E9%A2%84%E6%B5%8B%E5%80%BC%EF%BC%8C%E6%8C%87%E7%9A%84%E6%98%AF%E5%88%86%E7%B1%BB%E7%9A%84%E7%BD%AE%E4%BF%A1%E5%BA%A6%EF%BC%8C%E8%BF%98%E6%98%AF%E9%94%9A%E6%A1%86%E9%A2%84%E6%B5%8B%E7%9A%84%E7%BD%AE%E4%BF%A1%E5%BA%A6%EF%BC%9F%E8%BF%99%E4%B8%A4%E4%B8%AA%E7%BD%AE%E4%BF%A1%E5%BA%A6%E6%98%AF%E6%B7%B7%E5%9C%A8%E4%B8%80%E8%B5%B7%E9%A2%84%E6%B5%8B%E7%9A%84%E5%90%97"><span class="toc-number">6.8.</span> <span class="toc-text">问题 17：最大的预测值，指的是分类的置信度，还是锚框预测的置信度？这两个置信度是混在一起预测的吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E8%AF%86%E5%88%AB%E5%AE%8C%E7%8B%97%E4%B9%8B%E5%90%8E%E8%BF%98%E9%9C%80%E8%A6%81%E5%AF%B9%E7%8B%97%E5%86%85%E9%83%A8%E8%BF%9B%E4%B8%80%E6%AD%A5%E5%88%86%E7%B1%BB%EF%BC%88%E5%A4%A7%E7%8B%97%E5%92%8C%E5%B0%8F%E7%8B%97%EF%BC%89%EF%BC%8C%E8%BF%99%E6%97%B6%E5%A4%A7%E7%8B%97%E5%B0%8F%E7%8B%97%E7%9A%84%E6%AD%A3%E7%A1%AE%E7%8E%87%E6%98%AF%E4%B8%8D%E6%98%AF%E8%82%AF%E5%AE%9A%E4%BD%8E%E4%BA%8E%E6%95%B4%E4%BD%93%E7%8B%97%E7%9A%84%E9%A2%84%E6%B5%8B%EF%BC%9F%E5%A6%82%E6%9E%9C%E6%98%AF%E8%BF%9B%E4%B8%80%E6%AD%A5%E9%A2%84%E6%B5%8B%E7%8B%97%E5%A4%B4%E5%92%8C%E7%8B%97%E5%B0%BE%E5%B7%B4%E5%91%A2"><span class="toc-number">6.9.</span> <span class="toc-text">问题 18：识别完狗之后还需要对狗内部进一步分类（大狗和小狗），这时大狗小狗的正确率是不是肯定低于整体狗的预测？如果是进一步预测狗头和狗尾巴呢</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9Anms-%E6%98%AF%E4%B8%8D%E6%98%AF%E5%92%8C%E6%A0%87%E8%B4%9F%E7%B1%BB%E5%B7%AE%E4%B8%8D%E5%A4%9A"><span class="toc-number">6.10.</span> <span class="toc-text">问题 19：nms 是不是和标负类差不多</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E6%A0%87%E8%AE%B0%E9%94%9A%E6%A1%86%E4%B9%8B%E5%90%8E%EF%BC%8C%E5%81%8F%E7%A7%BB%E6%98%AF%E6%80%8E%E4%B9%88%E8%AE%A1%E7%AE%97%E7%9A%84%EF%BC%9F%E6%80%8E%E4%B9%88%E6%A0%B9%E6%8D%AE%E9%94%9A%E6%A1%86%E5%8F%98%E6%8D%A2%E5%88%B0%E8%BE%B9%E7%BC%98%E6%A1%86"><span class="toc-number">6.11.</span> <span class="toc-text">问题 20：标记锚框之后，偏移是怎么计算的？怎么根据锚框变换到边缘框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E6%AF%8F%E6%AC%A1%E5%81%9A-NMS-%E6%97%B6%EF%BC%8C%E6%98%AF%E5%8F%AA%E9%92%88%E5%AF%B9%E7%9B%B8%E5%90%8C%E7%B1%BB%E5%88%AB%E8%BF%87%E6%BB%A4%E5%8E%BB%E9%99%A4%EF%BC%8C%E8%BF%98%E6%98%AF%E4%B8%8D%E5%90%8C%E7%B1%BB%E5%88%AB%E9%83%BD%E5%81%9A%E8%BF%87%E6%BB%A4%E5%8E%BB%E9%99%A4"><span class="toc-number">6.12.</span> <span class="toc-text">问题 21：每次做 NMS 时，是只针对相同类别过滤去除，还是不同类别都做过滤去除</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E4%B8%80%E9%98%B6%E6%AE%B5%E7%AE%97%E6%B3%95%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E6%98%AF%E9%94%9A%E6%A1%86%E5%92%8C%E5%88%86%E7%B1%BB%E5%90%8C%E6%97%B6%E9%A2%84%E6%B5%8B%EF%BC%8C%E4%BA%8C%E9%98%B6%E6%AE%B5%E7%AE%97%E6%B3%95%E5%B0%B1%E6%98%AF%E5%88%86%E5%BC%80%E9%A2%84%E6%B5%8B"><span class="toc-number">6.13.</span> <span class="toc-text">问题 22：一阶段算法是不是就是锚框和分类同时预测，二阶段算法就是分开预测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0-5-%E4%B8%AA%E9%94%9A%E6%A1%86%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF%E5%8D%95%E4%B8%AA%E5%83%8F%E7%B4%A0%E7%BA%A7%E5%88%AB%E7%9A%84%EF%BC%9F%E4%B8%80%E4%B8%AA%E9%94%9A%E6%A1%86%E4%B8%8D%E6%98%AF%E5%8C%85%E5%90%AB%E5%BE%88%E5%A4%9A%E5%83%8F%E7%B4%A0%E5%90%97"><span class="toc-number">6.14.</span> <span class="toc-text">问题 23：为什么每个像素 5 个锚框？为什么是单个像素级别的？一个锚框不是包含很多像素吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9Aassign-anchor-to-bbox-%E5%87%BD%E6%95%B0%E4%B8%AD%E7%9A%84%E7%9C%9F%E5%AE%9E%E8%BE%B9%E7%BC%98%E6%A1%86%E6%98%AF%E4%BB%8E%E5%93%AA%E9%87%8C%E5%BE%97%E5%88%B0%E7%9A%84%EF%BC%9F%E6%97%A2%E7%84%B6%E6%88%91%E4%BB%AC%E8%BF%98%E4%B8%8D%E7%9F%A5%E9%81%93%E7%9C%9F%E5%AE%9E%E7%9A%84%E8%BE%B9%E7%BC%98%E6%A1%86%E5%9C%A8%E5%93%AA%E9%87%8C%EF%BC%8C%E5%8F%88%E6%80%8E%E4%B9%88%E8%AE%A1%E7%AE%97%E5%87%BA%E6%AF%8F%E4%B8%AA%E9%94%9A%E6%A1%86%E7%9A%84-IoU"><span class="toc-number">6.15.</span> <span class="toc-text">问题 24：assign_anchor_to_bbox 函数中的真实边缘框是从哪里得到的？既然我们还不知道真实的边缘框在哪里，又怎么计算出每个锚框的 IoU</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9A%E9%94%9A%E6%A1%86%E7%9A%84%E5%AE%BD%E5%BA%A6%E5%92%8C%E9%AB%98%E5%BA%A6%E5%88%86%E5%88%AB%E6%98%AF-ws%E2%88%9Ar-%E5%92%8C-hs-%E2%88%9Ar%EF%BC%8C%E6%98%AF%E6%80%8E%E4%B9%88%E8%AE%A1%E7%AE%97%E7%9A%84"><span class="toc-number">6.16.</span> <span class="toc-text">问题 25：锚框的宽度和高度分别是 ws√r 和 hs&#x2F;√r，是怎么计算的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9A%E8%93%9D%E8%89%B2%E3%80%81%E7%B4%AB%E8%89%B2%E3%80%81%E6%B7%A1%E8%93%9D%E8%89%B2%E4%B8%89%E4%B8%AA%E6%A1%86%E9%83%BD%E6%98%AF-0-75%EF%BC%8C%E9%83%BD%E4%B8%80%E6%A0%B7%E5%A5%BD%EF%BC%9F%E6%80%8E%E4%B9%88%E8%BF%9B%E4%B8%80%E6%AD%A5%E6%AF%94%E8%BE%83%E5%91%A2%EF%BC%9F%E6%A0%B9%E6%8D%AE%E6%A8%A1%E5%9E%8B%E9%A2%84%E6%B5%8B%E7%9A%84%E5%88%86%E7%B1%BB%E7%BD%AE%E4%BF%A1%E5%BA%A6%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E7%8B%97%E6%B2%A1%E6%9C%89%E6%9B%B4%E5%A5%BD%E7%9A%84%E9%94%9A%E6%A1%86%E6%9D%A5%E8%A1%A8%E7%A4%BA%E5%AE%83%E5%91%A2%EF%BC%9F%E5%8F%AA%E6%9C%89%E4%B8%80%E4%B8%AA%E5%B0%8F%E9%94%9A%E6%A1%86"><span class="toc-number">6.17.</span> <span class="toc-text">问题 26：蓝色、紫色、淡蓝色三个框都是 0.75，都一样好？怎么进一步比较呢？根据模型预测的分类置信度？为什么狗没有更好的锚框来表示它呢？只有一个小锚框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E7%BB%99%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E5%81%9A%E9%94%9A%E6%A1%86%EF%BC%9F%E8%83%BD%E5%90%88%E5%B9%B6%E5%83%8F%E7%B4%A0%E6%9D%A5%E5%87%8F%E5%B0%91%E5%90%97"><span class="toc-number">6.18.</span> <span class="toc-text">问题 27：为什么要给每个像素做锚框？能合并像素来减少吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9A%E9%94%9A%E6%A1%86%E7%9A%84%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E6%80%8E%E4%B9%88%E5%AE%9A%E4%B9%89%EF%BC%9F%E6%A0%87%E8%AE%B0%E6%A1%86%E9%87%8C%E9%9D%A2%E4%B8%9C%E8%A5%BF%E6%98%AF%E4%BB%80%E4%B9%88%E7%9A%84%E6%97%B6%E5%80%99%E7%94%A8%E5%9B%BE%E7%89%87%E5%88%86%E7%B1%BB%E4%B9%88"><span class="toc-number">6.19.</span> <span class="toc-text">问题 28：锚框的损失函数怎么定义？标记框里面东西是什么的时候用图片分类么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-29%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E7%9A%84-loss-%E6%98%AF%E6%80%8E%E4%B9%88%E8%AE%A1%E7%AE%97%E5%91%A2%EF%BC%9F%E6%98%AF%E7%9C%8B%E9%94%9A%E6%A1%86%E8%B7%9F%E5%AE%9E%E9%99%85%E6%A1%86%E7%9A%84%E5%9D%90%E6%A0%87%E5%81%8F%E5%B7%AE%E5%90%97"><span class="toc-number">6.20.</span> <span class="toc-text">问题 29：目标检测的 loss 是怎么计算呢？是看锚框跟实际框的坐标偏差吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9A%E4%B8%A4%E4%B8%AA%E7%9C%9F%E5%AE%9E%E6%A1%86%E7%A6%BB%E5%BE%97%E5%BE%88%E8%BF%91%E6%88%96%E8%80%85%E9%87%8D%E5%8F%A0%E6%97%B6%E6%80%8E%E4%B9%88%E5%8A%9E%EF%BC%8C%E6%AF%94%E5%A6%82%E8%A1%8C%E4%BA%BA%E7%AB%99%E5%9C%A8%E6%B1%BD%E8%BD%A6%E5%89%8D%E9%9D%A2%EF%BC%8C%E6%88%96%E4%B8%A4%E4%B8%AA%E7%A6%BB%E5%BE%97%E5%BE%88%E8%BF%91%E7%9A%84%E4%BA%BA"><span class="toc-number">6.21.</span> <span class="toc-text">问题 30：两个真实框离得很近或者重叠时怎么办，比如行人站在汽车前面，或两个离得很近的人</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E8%83%BD%E6%A0%B9%E6%8D%AE%E7%89%B9%E5%BE%81%E7%82%B9%E7%AD%9B%E9%80%89%E5%83%8F%E7%B4%A0%E5%86%8D%E8%BF%9B%E8%A1%8C%E6%B7%BB%E5%8A%A0%E9%94%9A%E6%A1%86%E5%90%97"><span class="toc-number">6.22.</span> <span class="toc-text">问题 31：能根据特征点筛选像素再进行添加锚框吗</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

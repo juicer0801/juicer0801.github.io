@@ -1,15 +1,29 @@
-<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>d2l_11 | juicer的工坊</title><meta name="keywords" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts"><meta name="description" content="这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。">
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>权重衰退 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="4.5 权重衰减4.4 节留下了一个问题：如果无法继续收集更多训练数据，怎样限制模型能力来缓解过拟合？权重衰减（weight decay）就是最常用的正则化方法之一，它通常也被称为 L_2 正则化。核心做法是在原来的损失函数中加入一项与权重大小有关的惩罚，使模型在拟合数据的同时倾向于使用较小的权重。 4.5.1 为什么用权重衰减在多项式回归中，限制模型复杂度的方法是降低多项式阶数，也就是限制特征数">
 <meta property="og:type" content="article">
-<meta property="og:title" content="d2l_11">
+<meta property="og:title" content="权重衰退">
 <meta property="og:url" content="http://example.com/2026/12/18/d2l-11/index.html">
 <meta property="og:site_name" content="juicer的工坊">
-<meta property="og:description" content="这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。">
+<meta property="og:description" content="4.5 权重衰减4.4 节留下了一个问题：如果无法继续收集更多训练数据，怎样限制模型能力来缓解过拟合？权重衰减（weight decay）就是最常用的正则化方法之一，它通常也被称为 L_2 正则化。核心做法是在原来的损失函数中加入一项与权重大小有关的惩罚，使模型在拟合数据的同时倾向于使用较小的权重。 4.5.1 为什么用权重衰减在多项式回归中，限制模型复杂度的方法是降低多项式阶数，也就是限制特征数">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_10-38-49.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_10-39-53.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_10-46-50.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-55-45.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-56-11.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-56-28.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_09-30-09.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-10.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-44.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_08-58-10.png">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_11-07-52.png">
 <meta property="article:published_time" content="2026-12-18T04:32:06.000Z">
-<meta property="article:modified_time" content="2026-12-18T04:32:06.233Z">
+<meta property="article:modified_time" content="2026-12-30T15:46:54.843Z">
 <meta property="article:author" content="Juicer">
-<meta property="article:tag" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts">
-<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/18/d2l-11/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-11/Snipaste_2026-12-21_10-38-49.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-11/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
   font-family: Bender;
   src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
 }
@@ -21,7 +35,7 @@
   font-family: 'JetBrains Mono';
   src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
 }
-</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
 var page_config = {
   code_fold: null
 };
@@ -62,7 +76,7 @@ if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(
 }</style><style>:root {
  --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
  --light-background: url('/img/bk.jpg');
- --theme-encrypt-confirm: 'confirm'
+ --theme-encrypt-confirm: '确认'
 }</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
 window.mermaid = mermaid;
 code.paintMermaid();
@@ -136,4 +150,586 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
  const script = document.createElement('script');
  script.src = 'https://vercount.one/js';
  document.head.appendChild(script);
-});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>d2l_11</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:32:06.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-18T04:32:06.233Z" id="updated"> 2026-12-18</time></div></span><br><span>Read Time: <div class="control">1 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/19/python18/">← Next 重温一下简单的类与继承</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-10/">d2l_10 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>权重衰退</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-18T04:32:06.000Z" id="date"> 2026-12-18</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:46:54.843Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">15.5k</div></span><br><span>预计阅读时间: <div class="control">58 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="4-5-权重衰减"><a href="#4-5-权重衰减" class="headerlink" title="4.5 权重衰减"></a>4.5 权重衰减</h1><p>4.4 节留下了一个问题：如果无法继续收集更多训练数据，怎样限制模型能力来缓解过拟合？权重衰减（weight decay）就是最常用的正则化方法之一，它通常也被称为 <script type="math/tex">L_2</script> 正则化。核心做法是在原来的损失函数中加入一项与权重大小有关的惩罚，使模型在拟合数据的同时倾向于使用较小的权重。</p>
+<h2 id="4-5-1-为什么用权重衰减"><a href="#4-5-1-为什么用权重衰减" class="headerlink" title="4.5.1 为什么用权重衰减"></a>4.5.1 为什么用权重衰减</h2><p>在多项式回归中，限制模型复杂度的方法是降低多项式阶数，也就是限制特征数量。在多层感知机里，可以限制隐藏层宽度、层数，但这些做法都比较粗粒度：削减一个隐藏单元或一排特征，可能直接把有用的表达也删掉了；而减少一层，可能让模型能力突然下降。</p>
+<p>权重衰减提供了另一种更连续的控制方式：不直接删除特征或神经元，而是惩罚较大的权重，让模型自己权衡哪些权重值得保留。<script type="math/tex">\lambda</script> 越大，对大权重的惩罚越强；<script type="math/tex">\lambda</script> 越小，约束越弱；<script type="math/tex">\lambda=0</script> 时恢复原始损失。</p>
+<p>在多元线性回归中，如果输入有 <script type="math/tex">k</script> 个变量，加入所有 <script type="math/tex">d</script> 阶单项式（monomials），单项式数量是</p>
+<script type="math/tex; mode=display">
+\binom{k-1+d}{d}
+=
+\frac{(k-1+d)!}{d!(k-1)!}.</script><p>例如两个变量时，2 阶单项式有 <script type="math/tex">x_1^2</script>、<script type="math/tex">x_1x_2</script>、<script type="math/tex">x_2^2</script> 三项；三个变量时，3 阶单项式有 10 项。随着 <script type="math/tex">k</script> 和 <script type="math/tex">d</script> 增大，特征数量会迅速增长。仅靠限制阶数或特征数量来控制复杂度，会显得很粗糙；权重衰减则可以在不改变特征集合的情况下，连续地调节模型复杂度。</p>
+<blockquote>
+<p>原文：权重衰减（weight decay）是最广泛使用的正则化的技术之一，它通常也被称为L2正则化。</p>
+</blockquote>
+<h3 id="权重向量的范数"><a href="#权重向量的范数" class="headerlink" title="权重向量的范数"></a>权重向量的范数</h3><p>在线性模型 <script type="math/tex">f(\mathbf{x})=\mathbf{w}^{\top}\mathbf{x}</script> 中，权重向量越大，函数对输入越敏感，模型能产生的变化越剧烈。可以用权重向量的某个范数来衡量这种复杂度，例如</p>
+<script type="math/tex; mode=display">
+\|\mathbf{w}\|_2^2=\sum_{i=1}^d w_i^2=\mathbf{w}^{\top}\mathbf{w}.</script><p>这里用的是平方的 <script type="math/tex">L_2</script> 范数，不带平方根。它比 <script type="math/tex">\|\mathbf{w}\|_2</script> 更方便：平方后方差和梯度都很简洁，没有根号；加 <script type="math/tex">1/2</script> 后求导时系数 2 正好抵消。</p>
+<p><script type="math/tex">L_2</script> 范数和 <script type="math/tex">L_1</script> 范数都是 <script type="math/tex">L_p</script> 范数的特例：</p>
+<script type="math/tex; mode=display">
+\|\mathbf{w}\|_1=\sum_i |w_i|,\qquad
+\|\mathbf{w}\|_2=\sqrt{\sum_i w_i^2},\qquad
+\|\mathbf{w}\|_p=\left(\sum_i |w_i|^p\right)^{1/p}.</script><p><script type="math/tex">L_2</script> 惩罚是光滑的，<script type="math/tex">L_1</script> 在 0 点不可导。两者的几何形状也不同：<script type="math/tex">L_2</script> 的约束区域是圆，解倾向于让权重分散；<script type="math/tex">L_1</script> 的约束区域是菱形，解倾向于落在坐标轴上，把一部分权重精确压到 0，因此有特征选择的效果。</p>
+<h3 id="正则化后的目标函数"><a href="#正则化后的目标函数" class="headerlink" title="正则化后的目标函数"></a>正则化后的目标函数</h3><p>原始线性回归的平方误差损失是</p>
+<script type="math/tex; mode=display">
+L(\mathbf{w},b)
+=
+\frac{1}{n}\sum_{i=1}^n
+\frac{1}{2}
+\left(\mathbf{w}^{\top}\mathbf{x}^{(i)}+b-y^{(i)}\right)^2.</script><p>加入 <script type="math/tex">L_2</script> 惩罚后：</p>
+<script type="math/tex; mode=display">
+L(\mathbf{w},b)
++
+\frac{\lambda}{2}\|\mathbf{w}\|_2^2.</script><p><script type="math/tex">\lambda</script> 是非负超参数，通常用验证集或交叉验证选择。当 <script type="math/tex">\lambda=0</script> 时恢复原始损失；当 <script type="math/tex">\lambda>0</script> 时，权重会被限制在较小的范围。除以 2 是为了求导时方便：二次函数的导数会吐出因子 2，正好和 1/2 抵消。</p>
+<p>这里的关键是，惩罚的是权重 <script type="math/tex">\mathbf{w}</script>，不是偏置 <script type="math/tex">b</script>。</p>
+<blockquote>
+<p>原文：通常，网络输出层的偏置项不会被正则化。</p>
+</blockquote>
+<p>偏置只控制输出的整体平移，不会像权重那样放大输入变化，对模型复杂度和方差的影响较小。把偏置也惩罚掉，可能会让模型更难拟合数据的整体水平，一般没有必要。不同研究、不同层的做法可能不同，但输出层偏置不加正则化是常见选择。</p>
+<h3 id="为什么用-L-2，而不是-L-1"><a href="#为什么用-L-2，而不是-L-1" class="headerlink" title="为什么用 L_2，而不是 L_1"></a>为什么用 <script type="math/tex">L_2</script>，而不是 <script type="math/tex">L_1</script></h3><p><script type="math/tex">L_2</script> 惩罚对大分量施加的惩罚是平方级的，会强烈地把权重往小值拉。这使模型倾向于把权重均匀分散到大量特征上，而不是把全部权重集中到少数特征上。对每个特征的观测噪声更稳健。</p>
+<p><script type="math/tex">L_1</script> 惩罚对每个权重施加线性惩罚，容易把很多小权重压到精确的 0，留下少数非零权重。这称为特征选择（feature selection）。如果真实数据中只有少数特征有用，<script type="math/tex">L_1</script> 可能更好；如果真实权重是稠密的、很多特征都有小贡献，<script type="math/tex">L_1</script> 可能会把有用的小贡献也压掉，<script type="math/tex">L_2</script> 的分散特性更合适。</p>
+<p>这个高维例子中，真实权重全部是 0.01，200 个特征都有贡献，是稠密权重，因此书里用 <script type="math/tex">L_2</script> 演示。如果真实权重是稀疏的，更适合比较 <script type="math/tex">L_1</script> 或 Elastic Net。</p>
+<h3 id="权重衰减的更新公式"><a href="#权重衰减的更新公式" class="headerlink" title="权重衰减的更新公式"></a>权重衰减的更新公式</h3><p>对平方损失加上 <script type="math/tex">L_2</script> 惩罚，梯度为</p>
+<script type="math/tex; mode=display">
+\nabla_{\mathbf{w}} L
+=
+\frac{1}{|\mathcal{B}|}
+\sum_{i\in\mathcal{B}}
+\left(\mathbf{w}^{\top}\mathbf{x}^{(i)}+b-y^{(i)}\right)\mathbf{x}^{(i)}
++
+\lambda\mathbf{w},</script><p>其中 <script type="math/tex">\mathcal{B}</script> 是当前小批量。SGD 更新为</p>
+<script type="math/tex; mode=display">
+\mathbf{w}
+\leftarrow
+\mathbf{w}
+-
+\eta\left(
+\frac{1}{|\mathcal{B}|}
+\sum_{i\in\mathcal{B}}
+\left(\mathbf{w}^{\top}\mathbf{x}^{(i)}+b-y^{(i)}\right)\mathbf{x}^{(i)}
++
+\lambda\mathbf{w}
+\right),</script><p>整理得</p>
+<script type="math/tex; mode=display">
+\mathbf{w}
+\leftarrow
+(1-\eta\lambda)\mathbf{w}
+-
+\frac{\eta}{|\mathcal{B}|}
+\sum_{i\in\mathcal{B}}
+\left(\mathbf{w}^{\top}\mathbf{x}^{(i)}+b-y^{(i)}\right)\mathbf{x}^{(i)}.</script><p>每一步更新时，权重先乘上 <script type="math/tex">(1-\eta\lambda)</script>，再减去数据梯度。这个乘性因子就是“权重衰减”名称的来源。偏置的更新没有这个因子：</p>
+<script type="math/tex; mode=display">
+b
+\leftarrow
+b
+-
+\frac{\eta}{|\mathcal{B}|}
+\sum_{i\in\mathcal{B}}
+\left(\mathbf{w}^{\top}\mathbf{x}^{(i)}+b-y^{(i)}\right).</script><p><script type="math/tex">\eta\lambda</script> 通常远小于 1；如果太大，权重会衰减过快，模型欠拟合，甚至数值不稳定。较小的 <script type="math/tex">\lambda</script> 对权重的约束较弱，较大的 <script type="math/tex">\lambda</script> 约束较强。</p>
+<blockquote>
+<p>原文：我们仅考虑惩罚项，优化算法在训练的每一步衰减权重。</p>
+</blockquote>
+<h3 id="岭回归与套索回归"><a href="#岭回归与套索回归" class="headerlink" title="岭回归与套索回归"></a>岭回归与套索回归</h3><p><script type="math/tex">L_2</script> 正则化线性回归就是岭回归（ridge regression）：</p>
+<script type="math/tex; mode=display">
+\mathbf{w}
+=
+(\mathbf{X}^{\top}\mathbf{X}+\lambda\mathbf{I})^{-1}
+\mathbf{X}^{\top}\mathbf{y}.</script><p>若截距 <script type="math/tex">b</script> 不惩罚，需要先对 <script type="math/tex">\mathbf{X}</script> 和 <script type="math/tex">\mathbf{y}</script> 中心化，或者把截距单独处理。<script type="math/tex">L_1</script> 正则化线性回归是套索回归（lasso regression），没有简单的闭式解，通常用坐标下降、近端梯度等方法求解。</p>
+<p>在 <script type="math/tex">p>n</script> 的高维情形下，<script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 是奇异的，最小二乘解不唯一；岭回归加上 <script type="math/tex">\lambda\mathbf{I}</script> 后矩阵可逆，解唯一，从而稳定。这是高维线性回归中 <script type="math/tex">L_2</script> 正则化的重要作用。</p>
+<h3 id="权重衰减与框架优化器"><a href="#权重衰减与框架优化器" class="headerlink" title="权重衰减与框架优化器"></a>权重衰减与框架优化器</h3><p>深度学习框架通常把权重衰减集成到优化器里，通过 <code>weight_decay</code> 参数指定。对于 SGD，优化器里的权重衰减和损失里加 <script type="math/tex">L_2</script> 惩罚在数学上等价；对于 Adam 这类自适应优化器，两者不完全等价。Adam 的 <script type="math/tex">L_2</script> 惩罚会被自适应学习率缩放；AdamW 把权重衰减从梯度更新中解耦出来，通常效果更好。</p>
+<blockquote>
+<p>原文：在同一个训练代码实现中，不同的参数集可以有不同的更新行为。</p>
+</blockquote>
+<p>PyTorch 的优化器可以按参数组设置不同的 <code>weight_decay</code>。默认情况下，<code>weight_decay</code> 会作用到所有参数，包括偏置；如果只想衰减权重，需要像 4.5.3 那样把权重和偏置放进不同的参数组。</p>
+<h2 id="4-5-2-高维线性回归例子"><a href="#4-5-2-高维线性回归例子" class="headerlink" title="4.5.2 高维线性回归例子"></a>4.5.2 高维线性回归例子</h2><p>书中用一个高维线性回归来展示权重衰减：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">n_train, n_test = 20, 100<br>num_inputs = 200<br>batch_size = 5<br>true_w = 0.01  # 200 个权重全是 0.01<br>true_b = 0.05<br></code></pre></td></tr></table></figure>
+<p>数据生成公式：</p>
+<script type="math/tex; mode=display">
+y = 0.05 + \sum_{i=1}^{200} 0.01x_i + \epsilon,
+\qquad
+\epsilon \sim \mathcal{N}(0,0.01^2).</script><p>200 个特征，只有 20 个训练样本，是典型的 <script type="math/tex">p\gg n</script> 高维情形。模型有 201 个参数，可以完全拟合 20 个训练点；但训练集太小，模型会利用大量自由度去拟合噪声，测试集上很可能表现很差。</p>
+<p>真实权重向量每个分量都是 0.01，它的 <script type="math/tex">L_2</script> 范数是</p>
+<script type="math/tex; mode=display">
+\|\mathbf{w}^*\|_2
+=
+\sqrt{200\times 0.01^2}
+=
+\sqrt{0.02}
+\approx 0.1414.</script><p>如果没有正则化，模型学出来的权重范数远大于这个值；加入权重衰减后，范数会被拉近。</p>
+<h3 id="从零开始实现"><a href="#从零开始实现" class="headerlink" title="从零开始实现"></a>从零开始实现</h3><p>生成数据：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">n_train, n_test, num_inputs, batch_size = <span class="hljs-number">20</span>, <span class="hljs-number">100</span>, <span class="hljs-number">200</span>, <span class="hljs-number">5</span><br>true_w, true_b = torch.ones((num_inputs, <span class="hljs-number">1</span>)) * <span class="hljs-number">0.01</span>, <span class="hljs-number">0.05</span><br>train_data = d2l.synthetic_data(true_w, true_b, n_train)<br>train_iter = d2l.load_array(train_data, batch_size)<br>test_data = d2l.synthetic_data(true_w, true_b, n_test)<br>test_iter = d2l.load_array(test_data, batch_size, is_train=<span class="hljs-literal">False</span>)<br></code></pre></td></tr></table></figure>
+<p><code>d2l.synthetic_data</code> 会生成特征 <script type="math/tex">\mathbf{X}\sim\mathcal{N}(0,1)^{n\times200}</script>，标签 <script type="math/tex">\mathbf{y}=\mathbf{X}\mathbf{w}+b+\epsilon</script>，噪声标准差 0.01。<code>d2l.load_array</code> 把数据包装成小批量迭代器。训练集只有 20 个样本，批量大小 5，每个 epoch 有 4 个批次；测试集 100 个样本。</p>
+<p>初始化模型参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_params</span>():<br>    w = torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, size=(num_inputs, <span class="hljs-number">1</span>), requires_grad=<span class="hljs-literal">True</span>)<br>    b = torch.zeros(<span class="hljs-number">1</span>, requires_grad=<span class="hljs-literal">True</span>)<br>    <span class="hljs-keyword">return</span> [w, b]<br></code></pre></td></tr></table></figure>
+<p>权重从标准正态分布随机初始化，200 维；偏置初始化为 0。这里没有使用很小的初始化，目的是让无正则化时的过拟合现象更明显。实际高维线性回归中，初始化的尺度会影响优化路径；在 <script type="math/tex">p>n</script> 时，无正则化的解不唯一，SGD 最终到达哪个解与初始化、优化算法有关。</p>
+<p>定义 <script type="math/tex">L_2</script> 惩罚：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">l2_penalty</span>(<span class="hljs-params">w</span>):<br>    <span class="hljs-keyword">return</span> torch.<span class="hljs-built_in">sum</span>(w.<span class="hljs-built_in">pow</span>(<span class="hljs-number">2</span>)) / <span class="hljs-number">2</span><br></code></pre></td></tr></table></figure>
+<p>这就是 <script type="math/tex">\frac{1}{2}\|\mathbf{w}\|_2^2</script>。</p>
+<hr>
+<p>训练函数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">lambd</span>):<br>    w, b = init_params()<br>    net, loss = <span class="hljs-keyword">lambda</span> X: d2l.linreg(X, w, b), d2l.squared_loss<br>    num_epochs, lr = <span class="hljs-number">100</span>, <span class="hljs-number">0.003</span><br>    animator = d2l.Animator(xlabel=<span class="hljs-string">&#x27;epochs&#x27;</span>, ylabel=<span class="hljs-string">&#x27;loss&#x27;</span>, yscale=<span class="hljs-string">&#x27;log&#x27;</span>,<br>                            xlim=[<span class="hljs-number">5</span>, num_epochs], legend=[<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;test&#x27;</span>])<br>    <br>    <span class="hljs-comment"># 经典循环</span><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br><br>            <span class="hljs-comment"># 计算损失，不过这里要加上正则项</span><br>            l = loss(net(X), y) + lambd * l2_penalty(w)<br>            <br>            l.<span class="hljs-built_in">sum</span>().backward()<br>            d2l.sgd([w, b], lr, batch_size)<br><br>        <span class="hljs-keyword">if</span> (epoch + <span class="hljs-number">1</span>) % <span class="hljs-number">5</span> == <span class="hljs-number">0</span>:<br>            animator.add(epoch + <span class="hljs-number">1</span>,<br>                         (d2l.evaluate_loss(net, train_iter, loss),<br>                          d2l.evaluate_loss(net, test_iter, loss)))<br><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;w的L2范数是：&#x27;</span>, torch.norm(w).item())<br></code></pre></td></tr></table></figure>
+<p>说明：</p>
+<ul>
+<li><p>变量名用 <code>lambd</code>，因为 <code>lambda</code> 是 Python 关键字。</p>
+</li>
+<li><p><code>d2l.squared_loss</code> 是 <script type="math/tex">\frac{1}{2}(\hat{y}-y)^2</script>，它已经包含 1/2。</p>
+</li>
+<li><p><code>l2_penalty(w)</code> 是 <script type="math/tex">\frac{1}{2}\|\mathbf{w}\|^2</script>。惩罚项是一个标量，加到每个样本的损失上时会自动广播。</p>
+</li>
+<li><p><code>l.sum().backward()</code> 对批量损失求和。<code>d2l.sgd</code> 内部会除以 <code>batch_size</code>，所以最终使用的是平均数据损失加上 <script type="math/tex">\frac{\lambda}{2}\|\mathbf{w}\|^2</script>。</p>
+</li>
+<li><p>这里没有用 <code>torch.optim.SGD</code>，而是用 3.2 节的手写 <code>d2l.sgd</code>。手写 SGD 会执行 <code>param -= lr * param.grad / batch_size</code>，然后清空梯度。</p>
+</li>
+<li><p>偏置 <script type="math/tex">b</script> 只参与数据损失的梯度，不参与 <script type="math/tex">L_2</script> 惩罚。</p>
+</li>
+</ul>
+<hr>
+<h4 id="不加正则化："><a href="#不加正则化：" class="headerlink" title="不加正则化："></a>不加正则化：</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">train(lambd=<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">w的L2范数是： 12.963241577148438<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_10-38-49.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_10-38-49.png" class="" title="不加正则化">
+<p>训练损失可以降得很低，但测试损失保持很高；权重范数约 12.96，远大于真实值 0.1414。这就是典型的过拟合：20 个样本、200 个特征，模型有足够的自由度把训练数据拟合到接近 0，但泛化能力很差。</p>
+<h4 id="使用权重衰减："><a href="#使用权重衰减：" class="headerlink" title="使用权重衰减："></a>使用权重衰减：</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">train(lambd=<span class="hljs-number">3</span>)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">w的L2范数是： 0.3556520938873291<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_10-39-53.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_10-39-53.png" class="" title="加正则化（即有权重衰减）">
+<p>权重范数从约 12.96 降到约 0.36，更接近真实值 0.1414。训练损失比 <script type="math/tex">\lambda=0</script> 时高（因为模型被正则化约束），但测试损失明显下降。这正是正则化希望达到的效果：牺牲一部分训练集拟合，换来更好的泛化。</p>
+<p><script type="math/tex">\lambda=3</script> 时权重范数仍然大于真实值，说明正则化有偏差：它系统性地把权重往 0 拉，即使真实权重并不为 0。<script type="math/tex">\lambda</script> 越大，这种偏差越强，最终可能欠拟合。<script type="math/tex">\lambda</script> 的选择需要通过验证集权衡偏差和方差。</p>
+<blockquote>
+<p>注意：从零实现用的是 <script type="math/tex">\frac{1}{2}</script> 平方损失，4.5.3 的 <code>nn.MSELoss</code> 没有 <script type="math/tex">\frac{1}{2}</script>。两者的损失绝对值相差 2 倍，因此同样的 <code>lambd</code> 和 <code>weight_decay</code> 数值不一定对应完全相同的正则化强度。比较实验结果时，要确认损失定义是否一致；书中的曲线形状和定性结论相同，但严格比较时应统一损失函数。</p>
+</blockquote>
+<h2 id="4-5-3-简洁实现"><a href="#4-5-3-简洁实现" class="headerlink" title="4.5.3 简洁实现"></a>4.5.3 简洁实现</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_concise</span>(<span class="hljs-params">wd</span>):<br>    net = nn.Sequential(nn.Linear(num_inputs, <span class="hljs-number">1</span>))<br>    <span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> net.parameters():<br>        param.data.normal_()<br><br>    loss = nn.MSELoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br>    num_epochs, lr = <span class="hljs-number">100</span>, <span class="hljs-number">0.003</span><br><br>    trainer = torch.optim.SGD([<br>        &#123;<span class="hljs-string">&quot;params&quot;</span>: net[<span class="hljs-number">0</span>].weight, <span class="hljs-string">&#x27;weight_decay&#x27;</span>: wd&#125;,<br>        &#123;<span class="hljs-string">&quot;params&quot;</span>: net[<span class="hljs-number">0</span>].bias&#125;], lr=lr)<br><br>    animator = d2l.Animator(xlabel=<span class="hljs-string">&#x27;epochs&#x27;</span>, ylabel=<span class="hljs-string">&#x27;loss&#x27;</span>, yscale=<span class="hljs-string">&#x27;log&#x27;</span>,<br>                            xlim=[<span class="hljs-number">5</span>, num_epochs], legend=[<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;test&#x27;</span>])<br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>            trainer.zero_grad()<br>            l = loss(net(X), y)<br>            l.mean().backward()<br>            trainer.step()<br><br>        <span class="hljs-keyword">if</span> (epoch + <span class="hljs-number">1</span>) % <span class="hljs-number">5</span> == <span class="hljs-number">0</span>:<br>            animator.add(epoch + <span class="hljs-number">1</span>,<br>                         (d2l.evaluate_loss(net, train_iter, loss),<br>                          d2l.evaluate_loss(net, test_iter, loss)))<br><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;w的L2范数：&#x27;</span>, net[<span class="hljs-number">0</span>].weight.norm().item())<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>那个阀即(1−ηλ),既可以写在目标函数里面。也可以写在训练算法里面。说白了就是在更新之前把你当前的w乘以一个(1−ηλ)这样的值，也就是上面代码里的weight_decay=wd*（这是在训练算法里的(1−ηλ)）</p>
+</blockquote>
+<p>说明：</p>
+<ul>
+<li><p><code>nn.Linear(num_inputs, 1)</code> 创建一个线性层，权重形状 <code>(1, 200)</code>，偏置形状 <code>(1,)</code>。</p>
+</li>
+<li><p><code>for param in net.parameters(): param.data.normal_()</code> 把所有参数重新初始化为标准正态分布。<code>.data</code> 是旧写法，现代代码用 <code>nn.init.normal_(param)</code>。</p>
+</li>
+<li><p><code>nn.MSELoss(reduction=&#39;none&#39;)</code> 返回每个样本的平方误差，没有 1/2。</p>
+</li>
+<li><p>优化器使用参数组：</p>
+<ul>
+<li><p><code>net[0].weight</code> 设置 <code>weight_decay=wd</code>。</p>
+</li>
+<li><p><code>net[0].bias</code> 不设置 <code>weight_decay</code>，因此偏置不衰减。</p>
+</li>
+</ul>
+</li>
+<li><p>如果不分组，<code>torch.optim.SGD(net.parameters(), lr=lr, weight_decay=wd)</code> 会同时衰减权重和偏置。书中特意只衰减权重。</p>
+</li>
+<li><p>每个 batch 先 <code>trainer.zero_grad()</code>，再前向计算、<code>l.mean().backward()</code>、<code>trainer.step()</code>。</p>
+</li>
+<li><p>这里没有把 <script type="math/tex">L_2</script> 项加进损失，而是由优化器的 <code>weight_decay</code> 实现。对于 SGD，这两者等价；如果同时加损失项又设置 <code>weight_decay</code>，会造成双重正则化。</p>
+</li>
+</ul>
+<p>结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">train_concise(0)  # w的L2范数：13.727912902832031<br>train_concise(3)  # w的L2范数：0.3890590965747833<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_10-46-50.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_10-46-50.png" class="" title="加正则化（即有权重衰减）">
+<p>和无正则化相比，权重范数从约 13.73 降到约 0.39；和从零实现的数值略有差异，是因为初始化不同，但趋势一致。曲线形状也基本相同：无正则化时训练损失继续下降、测试损失保持高位；有权重衰减时训练损失受惩罚项限制、测试损失明显改善。</p>
+<blockquote>
+<p>原文：PyTorch同时衰减权重和偏移。这里我们只为权重设置了weight_decay，所以偏置参数b不会衰减。</p>
+<p>注意：<code>torch.optim.SGD</code> 的 <code>weight_decay</code> 在 SGD 中等价于 <script type="math/tex">L_2</script> 正则化；在 Adam 中，<script type="math/tex">L_2</script> 惩罚会被自适应学习率缩放，和 <code>weight_decay</code> 不完全等价。现代代码更常用 <code>torch.optim.AdamW</code>，它把权重衰减解耦出来，不再和梯度更新混在一起。</p>
+</blockquote>
+<h3 id="权重衰减与岭回归的闭式解"><a href="#权重衰减与岭回归的闭式解" class="headerlink" title="权重衰减与岭回归的闭式解"></a>权重衰减与岭回归的闭式解</h3><p>对没有偏置的高维线性回归，加入 <script type="math/tex">L_2</script> 惩罚后的闭式解是</p>
+<script type="math/tex; mode=display">
+\hat{\mathbf{w}}
+=
+(\mathbf{X}^{\top}\mathbf{X}+\lambda\mathbf{I})^{-1}
+\mathbf{X}^{\top}\mathbf{y}.</script><p>当 <script type="math/tex">p>n</script> 时，<script type="math/tex">\mathbf{X}^{\top}\mathbf{X}</script> 的秩最多是 <script type="math/tex">n</script>，是奇异矩阵，<script type="math/tex">\lambda\mathbf{I}</script> 使它可逆；这也是岭回归在高维问题中的稳定性来源。<script type="math/tex">\lambda</script> 越大，<script type="math/tex">\hat{\mathbf{w}}</script> 越接近 0；<script type="math/tex">\lambda\to0</script>，解趋向最小二乘解，但 <script type="math/tex">p>n</script> 时最小二乘解不唯一，数值上也不稳定。</p>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="AdamW-与解耦权重衰减"><a href="#AdamW-与解耦权重衰减" class="headerlink" title="AdamW 与解耦权重衰减"></a>AdamW 与解耦权重衰减</h3><p>现代深度学习中最常用的优化器之一是 AdamW。Adam 在其更新中会对梯度做自适应缩放，如果把 <script type="math/tex">L_2</script> 惩罚直接加进损失，惩罚项的梯度也会被同样的自适应学习率缩放，导致正则化效果和 SGD 中的权重衰减不一致。AdamW 把权重衰减从梯度更新中分离出来，直接对参数做衰减：</p>
+<script type="math/tex; mode=display">
+\mathbf{w}
+\leftarrow
+\mathbf{w}
+-
+\eta\left(
+\frac{\hat{\mathbf{m}}}{\sqrt{\hat{\mathbf{v}}}+\epsilon}
++
+\lambda\mathbf{w}
+\right).</script><p>PyTorch 中的用法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">optimizer = torch.optim.AdamW(<br>    net.parameters(), lr=<span class="hljs-number">1e-3</span>, weight_decay=<span class="hljs-number">0.01</span>)<br></code></pre></td></tr></table></figure>
+<p>现代 Transformer 训练通常使用 AdamW，<code>weight_decay</code> 常用 0.01、0.1 等，并配合学习率调度、梯度裁剪、混合精度训练。具体值取决于模型、数据、批量大小和训练预算，不能直接套用。</p>
+<h3 id="哪些参数不加权重衰减"><a href="#哪些参数不加权重衰减" class="headerlink" title="哪些参数不加权重衰减"></a>哪些参数不加权重衰减</h3><p>现代实践中，偏置和归一化层的缩放/平移参数通常不加权重衰减。常见做法是按参数名或维度分组：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python">decay, no_decay = [], []<br><br><span class="hljs-keyword">for</span> name, p <span class="hljs-keyword">in</span> net.named_parameters():<br>    <span class="hljs-keyword">if</span> p.ndim &lt; <span class="hljs-number">2</span> <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;bias&quot;</span> <span class="hljs-keyword">in</span> name <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;norm&quot;</span> <span class="hljs-keyword">in</span> name:<br>        no_decay.append(p)<br>    <span class="hljs-keyword">else</span>:<br>        decay.append(p)<br><br>optimizer = torch.optim.AdamW([<br>    &#123;<span class="hljs-string">&quot;params&quot;</span>: decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: <span class="hljs-number">0.01</span>&#125;,<br>    &#123;<span class="hljs-string">&quot;params&quot;</span>: no_decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: <span class="hljs-number">0.0</span>&#125;,<br>], lr=<span class="hljs-number">1e-3</span>)<br></code></pre></td></tr></table></figure>
+<p>这只是常见做法，不是绝对规则。不同模型、不同任务的最佳选择可能不同，重要的是意识到参数组可以有不同的更新行为，并且要用验证集验证。</p>
+<h3 id="特征尺度与权重衰减"><a href="#特征尺度与权重衰减" class="headerlink" title="特征尺度与权重衰减"></a>特征尺度与权重衰减</h3><p>权重衰减惩罚的是权重的大小，而权重大小和特征尺度直接相关。如果某个特征的量纲很大，模型只需要很小的权重就能产生同样的输出；如果特征量纲很小，就需要很大的权重。把不同尺度的特征直接放入带权重衰减的模型，会不公平地惩罚某些特征。</p>
+<p>因此，在线性回归、岭回归、神经网络之前，通常要对输入做标准化（减均值、除标准差）。对于带截距的线性模型，还要注意截距不惩罚；可以用 <code>StandardScaler</code>、<code>Ridge</code> 等工具处理。</p>
+<h3 id="其他正则化方法"><a href="#其他正则化方法" class="headerlink" title="其他正则化方法"></a>其他正则化方法</h3><p>权重衰减只是正则化的一种。现代深度学习中还会使用：</p>
+<ul>
+<li><p><strong>Dropout</strong>：训练时随机丢弃神经元，减少共适应。</p>
+</li>
+<li><p><strong>早停</strong>：验证损失不再改善时停止训练，控制有效训练时间。</p>
+</li>
+<li><p><strong>数据增强</strong>：对图像、文本、音频做变换，增加有效数据量。</p>
+</li>
+<li><p><strong>Label smoothing</strong>：把 one-hot 标签软化，减少过度自信。</p>
+</li>
+<li><p><strong>Mixup/CutMix</strong>：在样本之间做线性插值或裁剪混合。</p>
+</li>
+<li><p><strong>集成</strong>：训练多个模型并平均预测，降低方差。</p>
+</li>
+<li><p><strong>预训练/迁移学习</strong>：利用大规模数据学习表示，再用小数据微调。</p>
+</li>
+<li><p><strong>噪声注入</strong>：在输入、权重或标签上加噪声，提高鲁棒性。</p>
+</li>
+<li><p><strong>贝叶斯方法</strong>：用先验分布表达对参数的偏好，得到后验不确定度。</p>
+</li>
+<li><p><strong>对抗训练</strong>：在对抗扰动下训练，提高鲁棒性。</p>
+</li>
+</ul>
+<p>这些方法可以组合使用，但并不是越多越好。正则化太强会造成欠拟合；选择强度仍然要靠验证集。</p>
+<h3 id="权重衰减与函数的复杂度"><a href="#权重衰减与函数的复杂度" class="headerlink" title="权重衰减与函数的复杂度"></a>权重衰减与函数的复杂度</h3><p>书里提到再生核希尔伯特空间（RKHS）。在核方法中，函数的复杂度可以用 RKHS 范数来衡量；线性模型 <script type="math/tex">f(\mathbf{x})=\mathbf{w}^{\top}\mathbf{x}</script> 上的 <script type="math/tex">L_2</script> 惩罚，可以对应到某个再生核希尔伯特空间中的函数范数惩罚。核岭回归、高斯过程、支持向量机都利用了这种思想。</p>
+<p>核方法的优点是凸优化、理论清晰；缺点是核矩阵是 <script type="math/tex">n\times n</script>，样本量大时计算和存储开销很高，高维特征、大规模数据上不如深度网络实用。深度网络中的权重衰减可以看成一种启发式的函数复杂度控制，但它并不严格等同于某个 RKHS 范数。现代理论中的神经正切核（NTK）把宽神经网络的训练和核方法联系起来，是理解权重衰减和泛化的一个角度，但两者并不完全等同。</p>
+<h3 id="高维回归中的双下降"><a href="#高维回归中的双下降" class="headerlink" title="高维回归中的双下降"></a>高维回归中的双下降</h3><p>在 <script type="math/tex">p>n</script> 的过参数化线性回归中，随着模型复杂度增加，测试误差可能先上升、再下降，这就是双下降现象。权重衰减会改变插值阈值附近的行为：较小的 <script type="math/tex">\lambda</script> 允许模型插值训练数据，但方差很大；较大的 <script type="math/tex">\lambda</script> 把解拉向较小的范数，降低方差。现代深度学习中，参数量远大于样本量但仍然能泛化，和双下降、隐式正则化、优化算法等因素有关。权重衰减是解释和控制这种现象的重要工具，但并不能单独解决所有泛化问题。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：正则化是处理过拟合的常用方法：在训练集的损失函数中加入惩罚项，以降低学习到的模型的复杂度。</p>
+<p>原文：保持模型简单的一个特别的选择是使用L2惩罚的权重衰减。这会导致学习算法更新步骤中的权重衰减。</p>
+<p>原文：权重衰减功能在深度学习框架的优化器中提供。</p>
+</blockquote>
+<p>权重衰减就是在线性回归的平方损失中加入 <script type="math/tex">\frac{\lambda}{2}\|\mathbf{w}\|_2^2</script>，或者在神经网络参数的损失中加入 <script type="math/tex">\frac{\lambda}{2}\|\mathbf{W}\|_F^2</script>。它通过惩罚大权重来控制模型复杂度，产生连续的正则化路径。更新时权重会乘以 <script type="math/tex">(1-\eta\lambda)</script>，所以叫权重衰减；偏置通常不衰减。<script type="math/tex">L_2</script> 正则化对应岭回归，权重分散；<script type="math/tex">L_1</script> 正则化对应套索回归，权重稀疏、有特征选择效果。</p>
+<p>高维线性回归例子中，20 个训练样本、200 个特征，没有正则化时权重范数约 13，测试损失高，过拟合严重；加入权重衰减后，范数降到约 0.36，测试损失明显改善，训练损失有所上升。这正是偏差—方差权衡：正则化增加偏差，降低方差。</p>
+<p>现代实践更常用 AdamW 的解耦权重衰减，并通常会排除偏置和归一化参数；<code>weight_decay</code> 的具体数值需要结合学习率、批量大小、模型和验证集来选。权重衰减只是正则化工具箱中的一件，数据增强、dropout、早停、集成、预训练等方法同样重要。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>在 SGD 中，损失里的 <script type="math/tex">L_2</script> 惩罚和优化器的 <code>weight_decay</code> 等价；在 Adam 中不完全等价，AdamW 才是解耦的权重衰减。不要同时加 <script type="math/tex">L_2</script> 损失和 <code>weight_decay</code>，否则是双重正则化。</p>
+</li>
+<li><p>从零实现的 <code>d2l.squared_loss</code> 带 1/2，<code>nn.MSELoss</code> 不带；损失数值相差 2 倍，<code>lambd</code> 和 <code>weight_decay</code> 的数值不能直接严格对比。</p>
+</li>
+<li><p>PyTorch 优化器默认会对所有参数做权重衰减，包括偏置。只想衰减权重时，要用参数组把偏置排除。</p>
+</li>
+<li><p>权重衰减惩罚的是权重，不是偏置；偏置通常不衰减，归一化层的缩放/平移参数也常被排除。</p>
+</li>
+<li><p>权重衰减和特征尺度有关。特征量纲不同，权重的尺度也不同；建模前应标准化输入。</p>
+</li>
+<li><p>权重衰减太弱会过拟合，太强会欠拟合。<script type="math/tex">\lambda</script> 要用验证集或交叉验证选择，不能用测试集反复挑。</p>
+</li>
+<li><p>在高维 <script type="math/tex">p>n</script> 的最小二乘中，解不唯一；岭回归的 <script type="math/tex">\lambda\mathbf{I}</script> 使解唯一、稳定，但会有偏差。</p>
+</li>
+<li><p><script type="math/tex">L_2</script> 不会产生稀疏解，只是把权重整体缩小；需要特征选择或稀疏性时，考虑 <script type="math/tex">L_1</script> 或 Elastic Net。若真实权重是稠密的，<script type="math/tex">L_2</script> 更合适。</p>
+</li>
+<li><p>高维例子中测试损失没有正则化时很高，是因为模型记住了 20 个训练点，权重范数远大于真实值；训练损失低不代表泛化好。</p>
+</li>
+<li><p>RKHS、核方法在理论上很漂亮，但在大规模、高维问题中可扩展性有限；深度网络里的权重衰减是更实用的启发式方法，不等于严格的函数范数约束。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-对不同-lambda-做实验，绘制训练和测试损失随-lambda-的变化"><a href="#1-对不同-lambda-做实验，绘制训练和测试损失随-lambda-的变化" class="headerlink" title="1. 对不同 \lambda 做实验，绘制训练和测试损失随 \lambda 的变化"></a>1. 对不同 <script type="math/tex">\lambda</script> 做实验，绘制训练和测试损失随 <script type="math/tex">\lambda</script> 的变化</h3><p>这里回归任务应该画损失（MSE），不是分类准确率。可以取</p>
+<script type="math/tex; mode=display">
+\lambda\in\{0,0.01,0.1,1,3,10,100\},</script><p>对每个 <script type="math/tex">\lambda</script> 训练同一个模型，记录训练损失、测试损失和权重 <script type="math/tex">L_2</script> 范数。观察：</p>
+<ul>
+<li><p><script type="math/tex">\lambda=0</script>：训练损失可以很低，测试损失高，权重范数大，过拟合。</p>
+</li>
+<li><p><script type="math/tex">\lambda</script> 增大：训练损失上升，测试损失先下降后上升，权重范数下降。</p>
+</li>
+<li><p><script type="math/tex">\lambda</script> 很大：权重被压到接近 0，模型近似只输出偏置，训练和测试损失都很高，欠拟合。</p>
+</li>
+<li><p>测试损失关于 <script type="math/tex">\lambda</script> 呈 U 形；最优 <script type="math/tex">\lambda</script> 在中间。</p>
+</li>
+<li><p>用对数坐标画 <script type="math/tex">\lambda</script> 更容易看清 0.01 到 10 之间的变化。</p>
+</li>
+</ul>
+<p>这和偏差—方差分解一致：增大 <script type="math/tex">\lambda</script> 增大偏差、降低方差；最优 <script type="math/tex">\lambda</script> 使总误差最小。实际选择要用验证集，不是测试集。</p>
+<h3 id="2-用验证集找最佳-lambda，它真的是最优值吗？"><a href="#2-用验证集找最佳-lambda，它真的是最优值吗？" class="headerlink" title="2. 用验证集找最佳 \lambda，它真的是最优值吗？"></a>2. 用验证集找最佳 <script type="math/tex">\lambda</script>，它真的是最优值吗？</h3><p>验证集估计的 <script type="math/tex">\lambda</script> 不一定等于真实的最优 <script type="math/tex">\lambda</script>。原因：</p>
+<ul>
+<li><p>验证集是有限样本，估计有噪声。</p>
+</li>
+<li><p>每次训练本身也有随机性：初始化、数据顺序、GPU 计算顺序都会影响结果。</p>
+</li>
+<li><p>验证集太小，方差大；20 个训练样本的情况下尤其明显。</p>
+</li>
+<li><p>试的 <script type="math/tex">\lambda</script> 太多，会过拟合验证集。</p>
+</li>
+</ul>
+<p>但“验证集上的最优值是不是理论最优”并不重要。我们只需要在未见数据上表现好的 <script type="math/tex">\lambda</script>；验证集是对泛化误差的估计，足够用来做选择。更严谨的做法是：</p>
+<ul>
+<li><p>用 K 折交叉验证估计每个 <script type="math/tex">\lambda</script> 的验证误差。</p>
+</li>
+<li><p>用嵌套交叉验证避免在评估时重复使用同一份验证集。</p>
+</li>
+<li><p>多次随机种子，报告均值±标准差。</p>
+</li>
+<li><p>先用验证集选出若干候选，再用独立测试集做最终评估。</p>
+</li>
+</ul>
+<p>高维例子中训练集只有 20 个样本，验证集可能只有 4 个样本，估计会很不稳定；可以用 5 折交叉验证，或者增加数据。书里为了方便直接用了测试集，这在严格意义上是不规范的。</p>
+<h3 id="3-使用-sum-i-w-i-作为惩罚（L-1-正则化），更新方程是什么？"><a href="#3-使用-sum-i-w-i-作为惩罚（L-1-正则化），更新方程是什么？" class="headerlink" title="3. 使用 \sum_i |w_i| 作为惩罚（L_1 正则化），更新方程是什么？"></a>3. 使用 <script type="math/tex">\sum_i |w_i|</script> 作为惩罚（<script type="math/tex">L_1</script> 正则化），更新方程是什么？</h3><p><script type="math/tex">L_1</script> 正则化的损失为</p>
+<script type="math/tex; mode=display">
+L(\mathbf{w},b)
++
+\lambda\sum_i |w_i|.</script><p>对 <script type="math/tex">w_i\neq0</script>，导数为</p>
+<script type="math/tex; mode=display">
+\frac{\partial}{\partial w_i}|w_i|=\operatorname{sign}(w_i),</script><p>所以 SGD 更新为</p>
+<script type="math/tex; mode=display">
+w_i
+\leftarrow
+w_i
+-
+\eta\left(g_i+\lambda\operatorname{sign}(w_i)\right),</script><p>其中 <script type="math/tex">g_i</script> 是数据损失的梯度。偏置不惩罚。</p>
+<p>在 <script type="math/tex">w_i=0</script> 处，<script type="math/tex">|w_i|</script> 不可导，<script type="math/tex">0</script> 点的次梯度是区间 <script type="math/tex">[-1,1]</script>。实现时可以用次梯度方法，也可以用近端梯度/软阈值。如果数据损失是二次的，近端更新为</p>
+<script type="math/tex; mode=display">
+w_i
+\leftarrow
+\operatorname{sign}(z_i)
+\max(|z_i|-\eta\lambda,0),</script><p>其中 <script type="math/tex">z_i=w_i-\eta g_i</script> 是先做一次数据梯度下降后的值。这个操作会把小权重精确压到 0，因此 <script type="math/tex">L_1</script> 产生稀疏解，相当于特征选择。</p>
+<p><script type="math/tex">L_1</script> 的缺点是不可导、没有简单闭式解、优化收敛性不如 <script type="math/tex">L_2</script>；常用坐标下降、近端梯度、ADMM 等算法。<script type="math/tex">L_1</script> 对应拉普拉斯先验，<script type="math/tex">L_2</script> 对应高斯先验。两者可以组合成 Elastic Net。</p>
+<h3 id="4-mathbf-w-2-mathbf-w-top-mathbf-w-，矩阵的类似形式是什么？"><a href="#4-mathbf-w-2-mathbf-w-top-mathbf-w-，矩阵的类似形式是什么？" class="headerlink" title="4. \|\mathbf{w}\|^2=\mathbf{w}^{\top}\mathbf{w}，矩阵的类似形式是什么？"></a>4. <script type="math/tex">\|\mathbf{w}\|^2=\mathbf{w}^{\top}\mathbf{w}</script>，矩阵的类似形式是什么？</h3><p>对于权重矩阵 <script type="math/tex">\mathbf{W}\in\mathbb{R}^{p\times q}</script>，对应的范数是 Frobenius 范数：</p>
+<script type="math/tex; mode=display">
+\|\mathbf{W}\|_F^2
+=
+\operatorname{tr}(\mathbf{W}^{\top}\mathbf{W})
+=
+\sum_{i=1}^p\sum_{j=1}^q W_{ij}^2.</script><p>权重衰减项为</p>
+<script type="math/tex; mode=display">
+\frac{\lambda}{2}\|\mathbf{W}\|_F^2.</script><p>它的梯度是</p>
+<script type="math/tex; mode=display">
+\nabla_{\mathbf{W}}
+\left(\frac{\lambda}{2}\|\mathbf{W}\|_F^2\right)
+=
+\lambda\mathbf{W}.</script><p>所以更新为</p>
+<script type="math/tex; mode=display">
+\mathbf{W}
+\leftarrow
+(1-\eta\lambda)\mathbf{W}
+-
+\eta\nabla_{\mathbf{W}}L.</script><p>对于线性模型 <script type="math/tex">\mathbf{Y}=\mathbf{X}\mathbf{W}+\mathbf{b}</script>，若只惩罚 <script type="math/tex">\mathbf{W}</script>、不惩罚 <script type="math/tex">\mathbf{b}</script>，岭回归的闭式解是</p>
+<script type="math/tex; mode=display">
+\hat{\mathbf{W}}
+=
+(\mathbf{X}^{\top}\mathbf{X}+\lambda\mathbf{I})^{-1}
+\mathbf{X}^{\top}\mathbf{Y},</script><p>（若截距不惩罚，需要先中心化数据或把截距单独处理）。Frobenius 范数就是对矩阵所有元素平方求和再开根号，权重衰减把整个矩阵的每个元素都按 <script type="math/tex">(1-\eta\lambda)</script> 缩小。神经网络中每个线性层的权重矩阵都用 Frobenius 范数平方惩罚；偏置向量不惩罚。</p>
+<h3 id="5-除了权重衰减、增加数据、调整模型复杂度，还有哪些方法处理过拟合？"><a href="#5-除了权重衰减、增加数据、调整模型复杂度，还有哪些方法处理过拟合？" class="headerlink" title="5. 除了权重衰减、增加数据、调整模型复杂度，还有哪些方法处理过拟合？"></a>5. 除了权重衰减、增加数据、调整模型复杂度，还有哪些方法处理过拟合？</h3><p>可以从数据、模型、损失、优化和推理几个层面看：</p>
+<ul>
+<li><p><strong>数据层面</strong>：增加数据、数据增强、清洗噪声、去重、检查数据泄漏、平衡类别、合成数据、自监督预训练。</p>
+</li>
+<li><p><strong>模型层面</strong>：简化模型、特征选择、降维、减少层数/宽度、使用合适的归纳偏置（卷积、注意力、残差）、集成、蒸馏。</p>
+</li>
+<li><p><strong>损失层面</strong>：<script type="math/tex">L_1</script>/<script type="math/tex">L_2</script> 正则化、Elastic Net、dropout、label smoothing、mixup、CutMix、对抗训练、噪声注入。</p>
+</li>
+<li><p><strong>优化层面</strong>：早停、学习率调度、权重衰减、梯度裁剪、SWA、EMA、贝叶斯优化。</p>
+</li>
+<li><p><strong>推理层面</strong>：集成、测试时增强（TTA）、模型平均、校准。</p>
+</li>
+<li><p><strong>迁移学习</strong>：预训练模型微调，小数据上非常有效。</p>
+</li>
+<li><p><strong>贝叶斯方法</strong>：用先验表达偏好，用后验不确定度做决策。</p>
+</li>
+</ul>
+<p>这些方法不是互相替代的。实际中会组合使用，但强度要由验证集决定。正则化太强会欠拟合，数据增强方式不合适也会损害性能。</p>
+<h3 id="6-贝叶斯统计中，如何得到带正则化的-P-w-？"><a href="#6-贝叶斯统计中，如何得到带正则化的-P-w-？" class="headerlink" title="6. 贝叶斯统计中，如何得到带正则化的 P(w)？"></a>6. 贝叶斯统计中，如何得到带正则化的 <script type="math/tex">P(w)</script>？</h3><p>贝叶斯公式是</p>
+<script type="math/tex; mode=display">
+P(\mathbf{w}\mid \mathbf{X},\mathbf{y})
+\propto
+P(\mathbf{y}\mid \mathbf{X},\mathbf{w})
+P(\mathbf{w}).</script><p>其中 <script type="math/tex">P(\mathbf{y}\mid\mathbf{X},\mathbf{w})</script> 是似然，<script type="math/tex">P(\mathbf{w})</script> 是先验。正则化相当于对先验的选择：</p>
+<ul>
+<li>若假设似然是高斯噪声 <script type="math/tex">\mathbf{y}=\mathbf{X}\mathbf{w}+\epsilon</script>，<script type="math/tex">\epsilon\sim\mathcal{N}(0,\sigma^2\mathbf{I})</script>，则负对数似然为<script type="math/tex; mode=display">
+\frac{1}{2\sigma^2}\|\mathbf{y}-\mathbf{X}\mathbf{w}\|^2+\text{常数}.</script></li>
+<li>若选择高斯先验<script type="math/tex; mode=display">
+\mathbf{w}\sim\mathcal{N}(0,\tau^2\mathbf{I}),</script>则负对数先验为<script type="math/tex; mode=display">
+\frac{1}{2\tau^2}\|\mathbf{w}\|^2+\text{常数}.</script></li>
+<li>最大后验（MAP）等价于最小化<script type="math/tex; mode=display">
+\frac{1}{2\sigma^2}\|\mathbf{y}-\mathbf{X}\mathbf{w}\|^2
++
+\frac{1}{2\tau^2}\|\mathbf{w}\|^2.</script>乘以 <script type="math/tex">\sigma^2</script>：<script type="math/tex; mode=display">
+\frac{1}{2}\|\mathbf{y}-\mathbf{X}\mathbf{w}\|^2
++
+\frac{\sigma^2}{2\tau^2}\|\mathbf{w}\|^2.</script>因此 <script type="math/tex">L_2</script> 正则化系数 <script type="math/tex">\lambda=\sigma^2/\tau^2</script>。若数据损失按样本平均而不是求和，<script type="math/tex">\lambda</script> 还会多一个 <script type="math/tex">1/n</script> 的缩放，具体取决于损失定义。</li>
+</ul>
+<p>所以：</p>
+<ul>
+<li><p>高斯先验对应 <script type="math/tex">L_2</script> 惩罚，也就是权重衰减。</p>
+</li>
+<li><p>拉普拉斯先验 <script type="math/tex">P(w)\propto\exp(-|w|/b)</script> 对应 <script type="math/tex">L_1</script> 惩罚，带来稀疏性。</p>
+</li>
+<li><p>先验方差 <script type="math/tex">\tau^2</script> 越大，惩罚越弱；噪声方差 <script type="math/tex">\sigma^2</script> 越大（数据越不可靠），惩罚相对越强。</p>
+</li>
+<li><p>高斯似然加高斯先验时，后验也是高斯分布，可以解析计算；MAP 对应岭回归。贝叶斯方法不仅给出点估计，还给出后验分布和预测不确定性。</p>
+</li>
+<li><p>深度网络中的权重衰减可以看成一种高斯先验的近似；更完整的贝叶斯神经网络会用变分推断、MC dropout、深度集成等近似后验，但计算成本更高，也不是所有场景都必要。</p>
+</li>
+</ul>
+<p>正则化系数可以通过经验贝叶斯、证据最大化或交叉验证选择。实际深度学习中更常见的是把权重衰减当作超参数，用验证集选，而不是显式构造先验分布。</p>
+<h1 id="课件解释"><a href="#课件解释" class="headerlink" title="课件解释"></a>课件解释</h1 class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_08-55-45.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-55-45.png" class="" title="导图">
+<img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-56-11.png" class="" title="使用均方范数作为硬性限制">
+<blockquote>
+<p>怎么控制模型的容量？</p>
+<ol>
+<li>模型的参数变少</li>
+<li>参数取值范围小</li>
+</ol>
+</blockquote>
+<p>权重衰减的出发点：用均方范数作硬性限制</p>
+<hr>
+<ol>
+<li>思路本身</li>
+</ol>
+<p>上一部分讲过，控制过拟合的方向之一是限制参数的取值范围（容量由参数个数和参数取值范围共同决定）。这个想法写成约束优化问题就是：</p>
+<script type="math/tex; mode=display">\min \ell(w, b) \quad \text{subject to} \quad \|w\|^2 \le \theta</script><p>含义：在“所有权重向量的平方和不超过 <script type="math/tex">\theta</script>”这个约束条件下，最小化训练损失。<script type="math/tex">\|w\|^2</script> 是权重向量各分量的平方和（L2 范数的平方）。<script type="math/tex">\theta</script> 越小，允许的权重越小，模型的有效容量越小，正则化越强；<script type="math/tex">\theta</script> 很大时约束几乎不起作用，退回普通训练。</p>
+<ol>
+<li>为什么通常不限制偏置 <script type="math/tex">b</script></li>
+</ol>
+<p>偏置 <script type="math/tex">b</script> 只控制函数的平移，不改变输入到输出的敏感程度。权重 <script type="math/tex">w</script> 才决定“输入变化一点点，输出跟着变多少”，过拟合（函数对输入过度敏感、剧烈震荡）是 <script type="math/tex">w</script> 造成的，<script type="math/tex">b</script> 再大也不会让函数变陡。所以正则化针对 <script type="math/tex">w</script>，放过 <script type="math/tex">b</script>。理论上限不限都差不多（<script type="math/tex">b</script> 的个数相对 <script type="math/tex">w</script> 很少，影响微弱），实践上几乎所有框架的权重衰减也确实只作用于权重。</p>
+<ol>
+<li>从硬约束到软惩罚</li>
+</ol>
+<p>直接解带约束的优化问题不方便（每步都要检查约束是否越界）。拉格朗日乘子法给出等价形式：约束优化可以改写成“原目标加一个惩罚项”：</p>
+<script type="math/tex; mode=display">\min \ell(w, b) + \frac{\lambda}{2}\|w\|^2</script><p>也就是说“权重的平方和不超过 <script type="math/tex">\theta</script>”这个硬性规定，数学上等价于“每一步都为权重的大小付罚金”。这个惩罚项 <script type="math/tex">\frac{\lambda}{2}\|w\|^2</script> 就是 L2 正则化，加上它训练就叫权重衰减（weight decay）。<script type="math/tex">\lambda</script> 就是原问题里 <script type="math/tex">\theta</script> 的对偶变量：<script type="math/tex">\theta</script> 越小对应 <script type="math/tex">\lambda</script> 越大——课件说“小的 <script type="math/tex">\theta</script> 意味着更强的正则”，换成惩罚形式后就是“大的 <script type="math/tex">\lambda</script> 意味着更强的正则”，一句话两说。下一页会从惩罚形式推出“衰减”这个名字的来历。</p>
+<blockquote>
+<p>θ = 0 时正则项最强，所以 w 都为0</p>
+</blockquote>
+<ol>
+<li>拓展：L1 与 L2</li>
+</ol>
+<p>同一个思路换个范数得到 L1 正则化：惩罚项换成 <script type="math/tex">\lambda\|w\|_1</script>（绝对值之和）。两者的行为差异是经典考点：L2 把权重整体压小但不压到零（平方惩罚在权重小的地方梯度也小，轻轻推）；L1 倾向于把一部分权重精确压到零（绝对值惩罚的梯度恒定，权重小时推力相对更强），于是产生稀疏权重，兼具“特征选择”效果。深度学习里默认用 L2（权重衰减），L1 主要在传统机器学习和需要稀疏化的场景使用。</p>
+<ol>
+<li>注意</li>
+</ol>
+<p>正则项惩罚的是 <script type="math/tex">w</script> 不是 <script type="math/tex">b</script>，PyTorch 的 <code>torch.optim.SGD(model.parameters(), weight_decay=λ)</code> 默认对全部参数施加衰减，严格来说应该排除偏置和 LayerNorm 参数（现代实践中常给它们设 <code>weight_decay=0</code>），这是书成书后工程界逐渐形成的惯例。<br><script type="math/tex">\lambda</script> 是超参数，取值常用 <script type="math/tex">10^{-4}</script> 到 <script type="math/tex">10^{-2}</script> 量级（随任务变化），用验证集调。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_08-56-28.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-56-28.png" class="" title="使用均方范数作为柔性限制">
+<p>柔性限制：从硬约束到惩罚项</p>
+<ol>
+<li>等价改写</li>
+</ol>
+<p>上一页的硬约束问题</p>
+<script type="math/tex; mode=display">\min \ell(w, b) \quad \text{subject to} \quad \|w\|^2 \le \theta</script><p>对每个 <script type="math/tex">\theta</script> 都存在一个 <script type="math/tex">\lambda</script>，使得它等价于无约束问题</p>
+<script type="math/tex; mode=display">\min \ell(w, b) + \frac{\lambda}{2}\|w\|^2</script><p>这就是拉格朗日乘子法的结论：带不等式约束的优化问题可以转化成“原目标 + 约束项乘以乘子”的无约束形式，乘子 <script type="math/tex">\lambda</script> 就是约束 <script type="math/tex">\theta</script> 的“价格”。约束越紧（<script type="math/tex">\theta</script> 越小），价格越高（<script type="math/tex">\lambda</script> 越大）。之后只跟 <script type="math/tex">\lambda</script> 打交道，<script type="math/tex">\theta</script> 不再出现——调正则化强度就是调 <script type="math/tex">\lambda</script>。</p>
+<ol>
+<li><script type="math/tex">\lambda</script> 的两个极端</li>
+</ol>
+<p><script type="math/tex">\lambda = 0</script>：惩罚项消失，回到原始的损失最小化，正则化无作用。<br><script type="math/tex">\lambda \to \infty</script>：惩罚无穷重，唯一的选择是 <script type="math/tex">w^* = 0</script>（任何非零权重都要付无穷罚金），模型容量压到最小，退化成只用偏置的常数模型。<br>中间的 <script type="math/tex">\lambda</script> 在两个极端之间连续过渡：<script type="math/tex">\lambda</script> 越大权重被压得越小，模型越平滑、容量越小。<script type="math/tex">\lambda</script> 从 0 往上扫，模型从“可能过拟合”滑向“必定欠拟合”，验证误差 U 形曲线的最低点就是合适的 <script type="math/tex">\lambda</script>。</p>
+<ol>
+<li>“权重衰减”名字的来历</li>
+</ol>
+<p>对惩罚形式的目标做梯度下降，梯度是两部分之和：</p>
+<script type="math/tex; mode=display">\frac{\partial}{\partial w}\left[\ell(w, b) + \frac{\lambda}{2}\|w\|^2\right]
+= \frac{\partial \ell}{\partial w} + \lambda w</script><p>代入更新公式 <script type="math/tex">w \leftarrow w - \eta\left(\frac{\partial \ell}{\partial w} + \lambda w\right)</script>，整理得：</p>
+<script type="math/tex; mode=display">w \leftarrow (1 - \eta\lambda)w - \eta\cdot\frac{\partial \ell}{\partial w}</script><p>和普通梯度下降相比，多了一个因子 <script type="math/tex">(1 - \eta\lambda)</script>。由于 <script type="math/tex">\eta\lambda > 0</script> 且通常很小，每一步更新都先把现有权重乘一个略小于 1 的数再走梯度步——权重在每一步更新里被“缩水”了一点，故称权重衰减（weight decay）。这也是为什么惩罚项里带个 <script type="math/tex">\frac12</script>：求导后恰好把 2 消掉，得到干净的 <script type="math/tex">\lambda w</script>。</p>
+<ol>
+<li>注意</li>
+</ol>
+<p>直觉理解：数据通过损失项 <script type="math/tex">\frac{\partial \ell}{\partial w}</script> “想”把权重推大去拟合训练样本，惩罚项 <script type="math/tex">\lambda w</script> 每步都把权重往回拉。最终的权重是两股力量的平衡——权重整体偏小的模型对输入扰动不敏感，不易记住噪声。<br>书中这段对应 4.5 节“权重衰减”，手写实现时把 <script type="math/tex">\lambda w</script> 显式加进梯度；后面的现代写法里 PyTorch 把这件事封装进了优化器，见下一页的实现笔记。<br>L2 正则化和权重衰减在很多教材里混用（本书也如此），严格说两者在 SGD 下等价，在 Adam 这类自适应优化器下不等价，这个区别后面实现部分会展开。</p class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_09-30-09.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_09-30-09.png" class="" title="参数更新法则">
+<blockquote>
+<p>降低模型复杂度就调高λ</p>
+</blockquote>
+<hr class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-10.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-10.png" class="" title="演示最优解的影响">
+<p>正则化对最优解的影响（图示解读）</p>
+<p>图里画的是什么</p>
+<p>横轴纵轴是两个权重分量 <script type="math/tex">x_1, x_2</script>（把权重空间画成平面，每个点是一组候选权重）。图上有两族等高线：</p>
+<p>绿色椭圆：损失函数 <script type="math/tex">\ell(\mathbf{w}, b)</script> 的等高线，中心 <script type="math/tex">\tilde{\mathbf{w}}^*</script> 是不加正则化时的损失最小点（无约束最优解）。<br>橙色同心圆：惩罚项 <script type="math/tex">\frac{\lambda}{2}\|\mathbf{w}\|^2</script> 的等高线，圆心在原点，离原点越远罚金越高。</p>
+<p>两股力量的角力</p>
+<p>总目标 <script type="math/tex">\ell + \frac{\lambda}{2}\|\mathbf{w}\|^2</script> 的最优解 <script type="math/tex">\mathbf{w}^*</script> 是两个吸引子妥协的位置：</p>
+<p>损失想把解拉向自己的谷底 <script type="math/tex">\tilde{\mathbf{w}}^*</script>；<br>惩罚想把解拉向原点（权重归零）。</p>
+<p><script type="math/tex">\mathbf{w}^*</script> 落在两者之间的位置：比 <script type="math/tex">\tilde{\mathbf{w}}^*</script> 明显更靠近原点（权重整体被压小了），但不等于 0（否则损失项太亏）。图中红色标记处即是妥协点，它满足的几何条件是：在该点，损失的等高线与惩罚的等高线相切——两个梯度方向恰好抵消，任何移动都让总目标变大。</p>
+<p><script type="math/tex">\lambda</script> 如何控制妥协点</p>
+<p><script type="math/tex">\lambda</script> 增大：橙色圆的“坡度”变陡，惩罚话语权变大，<script type="math/tex">\mathbf{w}^*</script> 被进一步推向原点；<br><script type="math/tex">\lambda \to 0</script>：惩罚失效，<script type="math/tex">\mathbf{w}^*</script> 退回 <script type="math/tex">\tilde{\mathbf{w}}^*</script>；<br><script type="math/tex">\lambda \to \infty</script>：<script type="math/tex">\mathbf{w}^*</script> 被压到原点附近，权重趋零（上一页的两个极端在此具象化）。</p>
+<p>这为什么能抗过拟合</p>
+<p>过拟合的模型往往需要大权重来制造剧烈弯曲的决策边界（比如高阶多项式回归里，高阶项系数巨大）。把权重压小后，模型对输入扰动的敏感度下降，函数变平滑，记噪声的成本变高。图中解从谷底移向原点的过程，就是模型从“完全迁就训练数据”回到“更简单的函数”的过程。</p>
+<p>为什么图里损失等高线是椭圆不是圆</p>
+<p>椭圆说明损失在不同权重方向上的陡峭程度不同（海森矩阵特征值差异），某些方向损失变化快、某些方向慢。损失越扁（方向敏感度差异越大），无约束最优解越可能落在离原点很远的位置，正则化的“拉近”作用就越明显。</p>
+<p>注意</p>
+<p>这张图是二维权重空间的示意，深度网络的权重空间是百万维的，但几何直觉不变：正则化把整个最优解朝原点方向收缩。<br>严格等价性有一层细节：硬约束 <script type="math/tex">\|\mathbf{w}\|^2 \le \theta</script> 对应的解在约束边界与损失等高线的切点上（如果约束起作用），拉格朗日等价说的正是“每个 <script type="math/tex">\theta</script> 存在对应的 <script type="math/tex">\lambda</script> 使切点一致”。</p>
+<p>拓展：L1 版本的同一张图</p>
+<p>把橙色圆换成菱形（L1 惩罚 <script type="math/tex">\lambda\|\mathbf{w}\|_1</script> 的等高线是旋转 45° 的正方形），妥协点几何随之改变：菱形有尖角，且尖角恰好在坐标轴上。损失等高线最先接触到的往往是菱形的角，于是最优解常落在坐标轴上——某个权重分量恰好为 0。这就是 L1 产生稀疏解的几何解释，和 L2（圆，任何方向都一样，很少恰好压到零）的对照。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-44.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-57-44.png" class="" title="参数更新法则">
+<p>权重衰减的更新公式推导</p>
+<blockquote>
+<p>从公式可知，权重衰退的由来就是那个ηλ，这个会使得权重不断变小</p>
+</blockquote>
+<ol>
+<li>求梯度</li>
+</ol>
+<p>对惩罚形式的目标求导，两项分别求：</p>
+<script type="math/tex; mode=display">\dfrac{\partial}{\partial \mathbf{w}}\left(\ell(\mathbf{w}, b) + \dfrac{\lambda}{2}\|\mathbf{w}\|^2\right) = \dfrac{\partial \ell(\mathbf{w}, b)}{\partial \mathbf{w}} + \lambda\mathbf{w}</script><p>其中惩罚项的导数用到 <script type="math/tex">\frac{\partial}{\partial \mathbf{w}}\frac{\lambda}{2}\|\mathbf{w}\|^2 = \lambda\mathbf{w}</script>（<script type="math/tex">\|\mathbf{w}\|^2 = \sum_i w_i^2</script>，对每个 <script type="math/tex">w_i</script> 求导得 <script type="math/tex">2w_i</script>，系数 <script type="math/tex">\frac{\lambda}{2}</script> 把 2 消掉）。原书手写实现时就是把 <script type="math/tex">\lambda\mathbf{w}</script> 加进梯度里。</p>
+<ol>
+<li>代入 SGD 更新</li>
+</ol>
+<p>普通 SGD 更新：<script type="math/tex">\mathbf{w}_{t+1} = \mathbf{w}_t - \eta \dfrac{\partial \ell}{\partial \mathbf{w}_t}</script></p>
+<blockquote>
+<p>可以看到普通的公式是没有ηλ，故而就不会梯度下降</p>
+</blockquote>
+<p>把正则化后的梯度代进去：</p>
+<script type="math/tex; mode=display">
+\begin{aligned}
+\mathbf{w}_{t+1}
+&= \mathbf{w}_t - \eta\left(\dfrac{\partial \ell(\mathbf{w}_t, b_t)}{\partial \mathbf{w}_t} + \lambda\mathbf{w}_t\right) \\
+&= (1 - \eta\lambda)\mathbf{w}_t - \eta\dfrac{\partial \ell(\mathbf{w}_t, b_t)}{\partial \mathbf{w}_t}
+\end{aligned}</script><ol>
+<li>公式怎么读</li>
+</ol>
+<p>对比普通更新只多了一处：权重先乘 <script type="math/tex">(1 - \eta\lambda)</script> 再减梯度项。深度学习里管这个系数叫权重衰减：</p>
+<p>通常 <script type="math/tex">\eta\lambda < 1</script>，所以 <script type="math/tex">(1 - \eta\lambda)</script> 是一个略小于 1 的正数，比如 <script type="math/tex">\eta = 0.1</script>、<script type="math/tex">\lambda = 0.5</script> 时每步权重缩为原来的 0.95；<br>直觉：每个更新步骤里，先“衰减”一下历史权重（忘掉一小部分旧知识，向零收缩），再根据数据梯度走一步。权重不可能无限增长——衰减项和梯度项最终平衡，权重大小被 <script type="math/tex">\lambda</script> 钳制；<br><script type="math/tex">\lambda</script> 越大衰减越狠，权重整体越小，正则化越强。<script type="math/tex">\lambda = 0</script> 就退化回普通 SGD。</p>
+<ol>
+<li>偏置 <script type="math/tex">b</script> 的更新</li>
+</ol>
+<p>推导只写了 <script type="math/tex">\mathbf{w}</script>，<script type="math/tex">b</script> 不参与衰减，更新就是普通 SGD：</p>
+<script type="math/tex; mode=display">b_{t+1} = b_t - \eta\dfrac{\partial \ell}{\partial b_t}</script><ol>
+<li>注意</li>
+</ol>
+<p><script type="math/tex">(1-\eta\lambda)</script> 说明权重衰减强度和学习率耦合：调大学习率等于顺带加强了衰减。这种耦合在 Adam 等自适应优化器下会产生更实质的偏差（Adam 的“L2 正则化”被自适应分母缩放，衰减力度对每个参数不一致），于是出现了 AdamW（Loshchilov &amp; Hutter, 2019）：把衰减从梯度里拆出来，直接对权重乘 <script type="math/tex">(1-\eta\lambda)</script> 后再走 Adam 更新，解耦后正则化行为更稳定可控。现代训练 Transformer 等模型默认 AdamW，这是书成书时刚出现、如今已是标配的方法，PyTorch 里一行 <code>torch.optim.AdamW</code> 即可。<br>本页对应书 4.5.1.1 节的内容，下一部分是代码实现（书里给的是从零开始版和 <code>torch.optim</code> 简洁版）。</p>
+<hr class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_08-58-10.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_08-58-10.png" class="" title="总结">
+<hr>
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-1：PyTorch-是否支持复数神经网络？（输入输出权重激活函数都是复数，loss-是复数到实数的映射）"><a href="#问题-1：PyTorch-是否支持复数神经网络？（输入输出权重激活函数都是复数，loss-是复数到实数的映射）" class="headerlink" title="问题 1：PyTorch 是否支持复数神经网络？（输入输出权重激活函数都是复数，loss 是复数到实数的映射）"></a>问题 1：PyTorch 是否支持复数神经网络？（输入输出权重激活函数都是复数，loss 是复数到实数的映射）</h2><blockquote>
+<p>复数把一个变成两维，你也可以直接实现</p>
+</blockquote>
+<p>支持。PyTorch 从 1.5/1.6 版本起原生支持复数张量（<code>torch.complex64</code>、<code>torch.complex128</code>），线性层、卷积层可以直接作用于复数输入，<code>torch.optim.SGD/Adam</code> 也能更新复数参数（内部对复数梯度按共轭处理，等价于对实部虚部分别求导的 Wirtinger 微积分）。复数到实数的 loss 只需最后取模（<code>torch.abs</code>）或取实部，得到实数张量即可正常反传。</p>
+<p>应用场景是信号处理方向：复数神经网络用于雷达成像、MRI 重建、通信均衡、量子物理模拟等，数据本身就是复数（傅里叶系数、射频采样）。实践中的替代方案是把复数拆成实部虚部两个通道（2 通道实数网络）处理，效果通常相近且生态兼容性更好，多数论文两种做法都有人用。课程和常规任务里完全用不到，知道有这回事即可。</p>
+<h2 id="问题-2：为什么参数不过大复杂度就低呢？"><a href="#问题-2：为什么参数不过大复杂度就低呢？" class="headerlink" title="问题 2：为什么参数不过大复杂度就低呢？"></a>问题 2：为什么参数不过大复杂度就低呢？</h2><blockquote>
+<p>参数大了就容易拟合一个复杂曲线</p>
+</blockquote>
+<p>从“能表达的函数数量”来理解。模型输出的每个数值都是参数的函数，参数多，能调整的自由度就多，同一段输入到输出的映射就能有更多种花样。</p>
+<p>极端化说明最清楚。2 个样本 1 个特征的线性拟合（参数 2 个：<script type="math/tex">w</script> 和 <script type="math/tex">b</script>），拟合函数只有直线一种形态，复杂度封顶了。升到 3 次多项式（参数 4 个），曲线可以出现两个弯，能精确穿过 4 个点。参数的个数限制了函数能拐几个弯、能分几个区域、能记住多少个样本的细节——参数不够时，想记忆样本都记不住，只能抓住样本间共性的粗规律。所谓复杂度低，就是“可表达的函数集合”小，集合里大部分函数都是平滑、简单的，坏模型混在里面的空间小。</p>
+<p>反过来参数多也不必然复杂度高：训练过程（初始化、SGD、早停）可能只触碰到这个大函数集合里很小且偏好平滑的一角，这就是大模型也能泛化好的原因（双下降现象的解释方向）。所以精确的说法是：参数量决定复杂度的上限，训练 dynamics 决定实际到达的复杂度。</p>
+<h2 id="问题-3：如果是用-L1-范数的话如何更新权重？"><a href="#问题-3：如果是用-L1-范数的话如何更新权重？" class="headerlink" title="问题 3：如果是用 L1 范数的话如何更新权重？"></a>问题 3：如果是用 L1 范数的话如何更新权重？</h2><p>和 L2 完全平行地推一遍。目标函数换成：</p>
+<script type="math/tex; mode=display">\min \ell(w, b) + \lambda\|w\|_1</script><p>求梯度时麻烦在于 <script type="math/tex">\|w\|_1 = \sum|w_i|</script> 在 <script type="math/tex">w_i = 0</script> 处不可导，其余位置导数是符号函数：</p>
+<script type="math/tex; mode=display">\frac{\partial}{\partial w_i}\big(\lambda|w_i|\big) = \lambda\cdot \mathrm{sign}(w_i)</script><p>（<script type="math/tex">w_i > 0</script> 时为 <script type="math/tex">\lambda</script>，<script type="math/tex">w_i < 0</script> 时为 <script type="math/tex">-\lambda</script>）</p>
+<p>代入 SGD 更新：</p>
+<script type="math/tex; mode=display">w_i \leftarrow w_i - \eta\left(\frac{\partial \ell}{\partial w_i} + \lambda\cdot \mathrm{sign}(w_i)\right)</script><p>对照 L2 的更新 <script type="math/tex">w_i \leftarrow (1-\eta\lambda)w_i - \eta\cdot\frac{\partial \ell}{\partial w_i}</script>，L1 的特殊之处在于：惩罚项每步推权重一个固定距离 <script type="math/tex">\eta\lambda</script>，与权重大小无关。权重较小时这个固定推力相对显著，足以把权重推过零点；推过零之后，只要数据梯度的拉力不超过 <script type="math/tex">\eta\lambda</script>，权重就停在 0 附近不再离开——这就是 L1 产生精确零权重（稀疏性）的动力学原因，而 L2 的推力 <script type="math/tex">\lambda w</script> 随权重变小而变小，永远轻轻拉、永远拉不到零。</p>
+<p>工程上没人手动实现：PyTorch 不在优化器里提供 L1（<code>weight_decay</code> 参数只做 L2），常见做法是把 L1 惩罚手动加进 loss：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = criterion(y_hat, y) + lamda * <span class="hljs-built_in">sum</span>(p.<span class="hljs-built_in">abs</span>().<span class="hljs-built_in">sum</span>() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters())<br>loss.backward()<br></code></pre></td></tr></table></figure>
+<h2 id="问题-4：实践中权重衰减的值一般设置为多少为好？之前跑代码总觉得权重衰减的效果并不那么好。"><a href="#问题-4：实践中权重衰减的值一般设置为多少为好？之前跑代码总觉得权重衰减的效果并不那么好。" class="headerlink" title="问题 4：实践中权重衰减的值一般设置为多少为好？之前跑代码总觉得权重衰减的效果并不那么好。"></a>问题 4：实践中权重衰减的值一般设置为多少为好？之前跑代码总觉得权重衰减的效果并不那么好。</h2><p>经验范围。从头训练 CNN 或 MLP，常用 <script type="math/tex">5\mathrm{e}{-4}</script> 到 <script type="math/tex">1\mathrm{e}{-2}</script>（本书实验用 <script type="math/tex">\lambda=3</script> 一类数值，配合其特定的学习率和损失尺度，不必照搬）；微调预训练模型常用 <script type="math/tex">1\mathrm{e}{-4}</script> 到 <script type="math/tex">1\mathrm{e}{-2}</script>；训练 Transformer 时 AdamW 的典型值是 <script type="math/tex">0.01</script> 到 <script type="math/tex">0.1</script>。没有任何默认值跨任务可靠，<script type="math/tex">\lambda</script> 和学习率、数据量、模型大小全部耦合，唯一的确定方法是验证集搜索 —— 且因为它不是最重要的超参数，粗搜（比如在 <script type="math/tex">\{10^{-4},10^{-3},10^{-2},10^{-1}\}</script> 里对数采样）通常就够了。</p>
+<p>“感觉效果不好” 通常有这些原因，逐个对号：</p>
+<p>过拟合的瓶颈不在权重范数。数据增强缺失、早停没用、验证集本身太小导致评估噪声大，这些因素淹没了权重衰减的贡献。权重衰减是温和的正则化，期望它单独翻盘不现实。</p>
+<p>和学习率耦合。<script type="math/tex">\eta\lambda</script> 联合决定衰减强度，学习率本身就大时，同等 <script type="math/tex">\lambda</script> 的衰减被放大，<script type="math/tex">\lambda</script> 调大了直接欠拟合，显得 “没用还帮倒忙”。</p>
+<p>模型还没到过拟合区。训练误差都降不下去（欠拟合区）时加正则化只有害处。先确认训练集上能拟合，再加正则。</p>
+<p>Adam 系优化器用了 <code>weight_decay</code> 而不是 AdamW：L2 惩罚被自适应分母缩放，对历史梯度大的参数几乎不衰减，正则化失效且不成比例 —— 这是 “感觉没用” 的高频技术原因，换成 AdamW 常有明显改善。<br>偏置和归一化层参数也被衰减了，压掉了模型本该有的自由度，正确做法是给它们豁免。</p>
+<h2 id="问题-5：正则项中的-2-为什么是上标不是下标？之前介绍-L2-范数用的是下标，是相同的概念吗？"><a href="#问题-5：正则项中的-2-为什么是上标不是下标？之前介绍-L2-范数用的是下标，是相同的概念吗？" class="headerlink" title="问题 5：正则项中的 2 为什么是上标不是下标？之前介绍 L2 范数用的是下标，是相同的概念吗？"></a>问题 5：正则项中的 2 为什么是上标不是下标？之前介绍 L2 范数用的是下标，是相同的概念吗？</h2><p>不是一回事，两个 “2” 指不同的东西。</p>
+<p><script type="math/tex">\|w\|_2</script>（下标）：L2 范数本身的记号，下标 2 表示 “这是 2 - 范数”，即向量各分量平方和的平方根 <script type="math/tex">\sqrt{\sum w_i^2}</script>。下标是范数的 “阶数”。</p>
+<p><script type="math/tex">\|w\|^2</script>（上标）：对整个范数取平方，即 <script type="math/tex">\big(\sqrt{\sum w_i^2}\big)^2 = \sum w_i^2</script>。上标是普通的乘方运算。</p>
+<blockquote>
+<p>理论上确实有一个下标2，但是默认是这个，就省略了</p>
+</blockquote>
+<p>课件惩罚项写成 <script type="math/tex">\frac{\lambda}{2}\|w\|^2</script>，展开就是 <script type="math/tex">\frac{\lambda}{2}\sum w_i^2</script>。用平方不用范数本身有两个原因：求导干净，<script type="math/tex">\|w\|^2</script> 对 w 的导数是 2w，配上半系数 <script type="math/tex">\lambda/2</script> 恰好得 <script type="math/tex">\lambda w</script>；避免在 <script type="math/tex">w = 0</script> 处的不可导问题（<script type="math/tex">\|w\|</script> 本身在原点是尖点）。所以 “L2 正则化” 这个名字里的 2 来自下标记号（用的是 2 - 范数），而公式里的上标 2 是平方，两者在记号上并存、含义不同。</p>
+<p>顺带把记号体系说全：<script type="math/tex">\|w\|_1</script> 是 1 - 范数（绝对值和），<script type="math/tex">\|w\|_\infty</script> 是无穷范数（最大绝对值分量）。机器学习文献里 <script type="math/tex">\|w\|</script> 不写下标时默认指 2 - 范数。</p>
+<h2 id="问题-6：为什么要把-w-往小拉？如果最优解的-w-就是比较大的数，那权重衰减是不是会有反作用？"><a href="#问题-6：为什么要把-w-往小拉？如果最优解的-w-就是比较大的数，那权重衰减是不是会有反作用？" class="headerlink" title="问题 6：为什么要把 w 往小拉？如果最优解的 w 就是比较大的数，那权重衰减是不是会有反作用？"></a>问题 6：为什么要把 w 往小拉？如果最优解的 w 就是比较大的数，那权重衰减是不是会有反作用？</h2><p>会，而且这个反作用是真实存在的，权重衰减并非万金油。</p>
+<p>如果真实模型（数据生成的规律）本来就需要大权重，比如特征量纲极小（输入是 0.001 量级，拟合它需要 w 在 1000 量级），那么压权重确实伤害拟合能力。这就是为什么标准化输入是标配预处理：把各特征缩到均值 0 方差 1 之后，合理权重天然在 1 附近量级，正则化的 “往小拉” 才不至于拉扯真正需要的大权重。输入没归一化就用权重衰减，效果差是活该的。</p>
+<p>更一般地，损失和惩罚是竞争关系，最终解是妥协的产物：数据证据充分的方向，梯度拉力强，权重即使大也能撑住（损失项赢）；数据证据弱的方向（样本少、噪声大、特征和标签关系弱），拉力弱，权重被压小。这个机制恰好处在正确的方向上 —— 证据充分的大权重留得住，证据不足的大权重被压掉，而后者正是过拟合的来源。退回课件那张等高线图：最优解 <script type="math/tex">\tilde{w}^*</script> 附近如果损失等高线非常陡峭（数据强烈要求那个位置），加 <script type="math/tex">\lambda</script> 后解只移开一点点；损失平坦的区域（数据无所谓），解被大幅拉向零。</p>
+<p>反作用真正发生的场景是 <script type="math/tex">\lambda</script> 调过头：验证误差 U 形曲线的右半段（欠拟合区）就是这个现象的实证。所以结论不是 “不拉”，而是 <script type="math/tex">\lambda</script> 用验证集调到 U 形最低点，让 “该大的大、该小的小” 由数据自己说话。</p class='item-img' data-src='/2026/12/18/d2l-11/Snipaste_2026-12-21_11-07-52.png'><img src="/2026/12/18/d2l-11/Snipaste_2026-12-21_11-07-52.png" class="" title="演示最优解的影响">
+<h2 id="问题-7：L2-norm-我的理解是让-w-的值变得更平均，没有突出的值，为什么这种调整可以使得拟合更好呢？"><a href="#问题-7：L2-norm-我的理解是让-w-的值变得更平均，没有突出的值，为什么这种调整可以使得拟合更好呢？" class="headerlink" title="问题 7：L2 norm 我的理解是让 w 的值变得更平均，没有突出的值，为什么这种调整可以使得拟合更好呢？"></a>问题 7：L2 norm 我的理解是让 w 的值变得更平均，没有突出的值，为什么这种调整可以使得拟合更好呢？</h2><p>这个理解需要修正一处：L2 不是让权重“平均”，是让权重“整体偏小”。两者效果不同——“平均化”指各分量彼此接近，L2 并不追求这个（它对各分量一视同仁地收缩，分量间的差异该保留还是保留）。</p>
+<p>压小权重为什么改善拟合，机理有这几层：</p>
+<p>敏感度角度。模型的输出对输入的变化率由权重决定（线性部分 <script type="math/tex">\partial y/\partial x = w</script>）。权重大意味着输入的微小扰动会被放大成输出的剧烈变化。训练数据里的噪声恰好就是这种“输入/标签的微小扰动”，大权重的模型会把噪声也放大着拟合进去；权重小的模型函数平滑，噪声扰动在输出端被压平，只有数据里一致、可复现的规律才能在损失里留下不可忽视的梯度。</p>
+<p>记忆容量角度。拟合真实规律需要的权重，和记忆个别噪声样本需要的权重，性质不同：规律是所有样本共同要求的，梯度来源稳定；噪声只被少数样本要求，且互相矛盾。权重预算被压缩后，模型优先把“预算”花在所有样本一致要求的规律上，噪声贡献的那部分权重分量最先被牺牲。这就是“证据不足的权重先被压掉”的具体机制。</p>
+<p>一个反例帮着划清边界：如果“平均化”真是目标，那把所有权重初始化成完全相等反而灾难（对称性不被打破，网络学不动）；可见目标从来不是分量均匀，而是总量克制。</p>
+<blockquote>
+<p>当然没有过拟合其效果肯定微乎其微</p>
+</blockquote>
+<h2 id="问题-8：weight-decay-的值一般怎么选择，有哪些实践经验？"><a href="#问题-8：weight-decay-的值一般怎么选择，有哪些实践经验？" class="headerlink" title="问题 8：weight_decay 的值一般怎么选择，有哪些实践经验？"></a>问题 8：weight_decay 的值一般怎么选择，有哪些实践经验？</h2><p>前面问题 4 已给出量级范围，这里补操作层面的经验。</p>
+<p>搜索方式：对数网格粗扫，取 <script type="math/tex">1\mathrm{e}{-5}</script>、<script type="math/tex">1\mathrm{e}{-4}</script>、<script type="math/tex">1\mathrm{e}{-3}</script>、<script type="math/tex">1\mathrm{e}{-2}</script>、<script type="math/tex">1\mathrm{e}{-1}</script> 五个点各训一次（或用较少 epoch 的短训练代替），看验证误差走势，再在最好值附近加密。线性网格没意义，<script type="math/tex">\lambda</script> 的影响横跨数量级。</p>
+<p>和其他旋钮的配合顺序：先把学习率调到大致能用，再扫 <script type="math/tex">\lambda</script>；因为 <script type="math/tex">\eta\lambda</script> 联合决定衰减强度，学习率大改之后 <script type="math/tex">\lambda</script> 值得重扫一次。</p>
+<p>工程惯例：PyTorch 里对偏置和归一化层（BatchNorm/LayerNorm）的参数关闭衰减，只衰减权重矩阵，Transformer 训练里这是标准配置；视觉 CNN 从头训练的起点值常用 <script type="math/tex">5\mathrm{e}{-4}</script>（这个数字源于 AlexNet 时代的传统，沿用至今）；微调预训练模型时 <script type="math/tex">\lambda</script> 取小值甚至 0，预训练权重本身已经是“好权重”，大幅衰减等于破坏它。</p>
+<p>判断信号：训练误差和验证误差的间隙依然很大 → <script type="math/tex">\lambda</script> 可以加大；训练误差降不下去、两曲线贴得很近 → <script type="math/tex">\lambda</script> 太大或模型太小。权重范数也可以直接监控，训练中权重范数持续暴涨说明正则形同虚设。</p>
+<h2 id="问题-9：实际应用中，-lambda-作为超参数是一次次在训练后调整优化了吗？调整到什么时候达到满意的效果有什么方法论或最佳实践吗？"><a href="#问题-9：实际应用中，-lambda-作为超参数是一次次在训练后调整优化了吗？调整到什么时候达到满意的效果有什么方法论或最佳实践吗？" class="headerlink" title="问题 9：实际应用中，\lambda 作为超参数是一次次在训练后调整优化了吗？调整到什么时候达到满意的效果有什么方法论或最佳实践吗？"></a>问题 9：实际应用中，<script type="math/tex">\lambda</script> 作为超参数是一次次在训练后调整优化了吗？调整到什么时候达到满意的效果有什么方法论或最佳实践吗？</h2><p>是的，<script type="math/tex">\lambda</script> 就是靠“训练 → 看验证误差 → 调整”这个循环定的，没有解析方法能直接算出最优 <script type="math/tex">\lambda</script>。方法论上按这个流程走：</p>
+<p>第一步，确认处在可调状态。模型先要在训练集上具备过拟合能力（训练误差能压低），欠拟合状态下调 <script type="math/tex">\lambda</script> 没有意义。一个常用技巧：先不带正则化训到过拟合，证明模型容量足够，再引入 <script type="math/tex">\lambda</script> 控制它——李沐在课里也建议过“先过拟合再正则化”这个次序。</p>
+<p>第二步，粗扫对数网格（问题 8 的五个点），短训练即可，比较验证误差。得到大致的最优区间。</p>
+<p>第三步，区间内加密细扫，同时观察两条曲线的形态：目标是验证误差最低点，且训练/验证间隙收敛到合理程度。<script type="math/tex">\lambda</script> 的收益曲线通常很平缓——最优值附近一个数量级内的差异都不大，所以扫到“这一档”即可，不必精雕。</p>
+<p>停止标准：验证误差不再有实质改善（比如提升小于噪声水平），或者计算预算用完。不要追求 <script type="math/tex">\lambda</script> 的精确最优，它和随机种子、数据划分的随机性在同一量级上，追这个精度是白花算力。</p>
+<p>自动化选项：Optuna 这类工具把“训练 → 评估 → 建议下一组”的循环自动化，配合剪枝（提前终止没希望的试验）能省大量算力，超参数多于三个时值得用；只有 <script type="math/tex">\lambda</script> 一个要调时手扫更快。</p>
+<p>最后校准一下预期：在多数任务里，<script type="math/tex">\lambda</script> 从 0 调到合理值带来的提升是“百分之零点几”级别的稳健改善，不是质变。真正决定成败的通常是数据质量和模型结构，超参数调优的作用是把系统推到它该有的水平，而不是无中生有。</p>
+<h2 id="问题-10：老师刚才在解释数据噪音的时候，好像是说如果噪音越大，w-就比较大。这个是经验所得还是可以证明？"><a href="#问题-10：老师刚才在解释数据噪音的时候，好像是说如果噪音越大，w-就比较大。这个是经验所得还是可以证明？" class="headerlink" title="问题 10：老师刚才在解释数据噪音的时候，好像是说如果噪音越大，w 就比较大。这个是经验所得还是可以证明？"></a>问题 10：老师刚才在解释数据噪音的时候，好像是说如果噪音越大，w 就比较大。这个是经验所得还是可以证明？</h2><blockquote>
+<p>看划线</p>
+</blockquote>
+<p>可以证明，在明确的数学设定下有严格结论，不是拍脑袋的经验。先说直觉，再说定理化的版本。</p>
+<p>直觉链条。噪声（标签错误、测量误差）只能由模型的“自由度”去吸收——损失函数要求预测贴近标签，而标签里有一段是与 <script type="math/tex">x</script> 无关的随机量，任何只依赖 <script type="math/tex">x</script> 的函数都拟合不了它。唯一的办法是让函数变“弯”：在样本所在的位置各自凸起、贴上去。函数要弯，权重要大（回顾多项式回归：高阶项系数越大，曲线摆动越剧烈）。所以“拟合噪声”与“大权重”之间有因果通道。</p>
+<p>定理化的版本举两个代表性结论：</p>
+<p>线性回归的有限样本情形。设 <script type="math/tex">y = Xw + \varepsilon</script>，<script type="math/tex">\varepsilon</script> 是方差 <script type="math/tex">\sigma^2</script> 的噪声。用最小二乘解 <script type="math/tex">\hat{w} = (X^\top X)^{-1}X^\top y</script>，代入可算出期望 <script type="math/tex">\mathbb{E}[\|\hat{w} - w\|^2] = \sigma^2\cdot d/n</script>（<script type="math/tex">d</script> 是特征维数、<script type="math/tex">n</script> 是样本数）。这个经典公式说明：估计出的权重偏离真实权重的量，随噪声方差 <script type="math/tex">\sigma^2</script> 线性增长——噪声越大，最小化训练损失逼出来的权重越“离谱”地大。在过参数化、解不唯一的情形更极端：模型要完全插值带噪声的训练集（训练误差压到 0），唯一途径就是大范数权重，且可以证明最小范数解的范数随 <script type="math/tex">\sigma^2</script> 增长。</p>
+<p>正则化的统计理论。反过来陈述同一件事：对带噪声的数据，无约束最优解的范数期望有下界（正比于噪声水平），而加上 <script type="math/tex">\lambda\|w\|^2</script> 惩罚后的估计量，其期望误差在噪声大时显著更小。这是统计学习理论里“正则化偏差换方差”的标准结果——压权重引入一点偏差，换来对噪声敏感度（方差项）的下降，噪声越大这笔交易越划算。</p>
+<p>需要给这条规律限定适用范围，它不是无条件成立的：</p>
+<p>噪声“逼大权重”的前提是模型有能力且被要求去拟合噪声（训练误差被压得很低）。如果训练早早停在欠拟合区、或数据增强/标签平滑在阻止模型记忆，噪声就传导不到权重上。<br>量纲问题。权重绝对大小依赖输入尺度，跨设定比较权重范数要先归一化，否则结论没有意义。<br>深度网络里“范数大 <script type="math/tex">\Rightarrow</script> 过拟合”只是统计趋势，不是一一对应：存在范数大但泛化好的解（隐式正则化的研究对象），所以实践中监控权重范数只能当作参考信号，不能当判决。</p>
+<p>老师的陈述在标准设定下可证（上面的 <script type="math/tex">\sigma^2 d/n</script> 就是可直接验证的例子），但它是关于“训练损失最优化产物”的定理，不是关于任何训练方式的普适定律。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/19/python18/">← 下一篇 重温一下简单的类与继承</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-10/">模型选择 + 欠拟合和过拟合 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#4-5-%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">1.</span> <span class="toc-text">4.5 权重衰减</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-5-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">1.1.</span> <span class="toc-text">4.5.1 为什么用权重衰减</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E5%90%91%E9%87%8F%E7%9A%84%E8%8C%83%E6%95%B0"><span class="toc-number">1.1.1.</span> <span class="toc-text">权重向量的范数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E5%88%99%E5%8C%96%E5%90%8E%E7%9A%84%E7%9B%AE%E6%A0%87%E5%87%BD%E6%95%B0"><span class="toc-number">1.1.2.</span> <span class="toc-text">正则化后的目标函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8-L-2%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF-L-1"><span class="toc-number">1.1.3.</span> <span class="toc-text">为什么用 L_2，而不是 L_1</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E7%9A%84%E6%9B%B4%E6%96%B0%E5%85%AC%E5%BC%8F"><span class="toc-number">1.1.4.</span> <span class="toc-text">权重衰减的更新公式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B2%AD%E5%9B%9E%E5%BD%92%E4%B8%8E%E5%A5%97%E7%B4%A2%E5%9B%9E%E5%BD%92"><span class="toc-number">1.1.5.</span> <span class="toc-text">岭回归与套索回归</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E4%B8%8E%E6%A1%86%E6%9E%B6%E4%BC%98%E5%8C%96%E5%99%A8"><span class="toc-number">1.1.6.</span> <span class="toc-text">权重衰减与框架优化器</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-5-2-%E9%AB%98%E7%BB%B4%E7%BA%BF%E6%80%A7%E5%9B%9E%E5%BD%92%E4%BE%8B%E5%AD%90"><span class="toc-number">1.2.</span> <span class="toc-text">4.5.2 高维线性回归例子</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%A7%8B%E5%AE%9E%E7%8E%B0"><span class="toc-number">1.2.1.</span> <span class="toc-text">从零开始实现</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%8D%E5%8A%A0%E6%AD%A3%E5%88%99%E5%8C%96%EF%BC%9A"><span class="toc-number">1.2.1.1.</span> <span class="toc-text">不加正则化：</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%EF%BC%9A"><span class="toc-number">1.2.1.2.</span> <span class="toc-text">使用权重衰减：</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-5-3-%E7%AE%80%E6%B4%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">1.3.</span> <span class="toc-text">4.5.3 简洁实现</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E4%B8%8E%E5%B2%AD%E5%9B%9E%E5%BD%92%E7%9A%84%E9%97%AD%E5%BC%8F%E8%A7%A3"><span class="toc-number">1.3.1.</span> <span class="toc-text">权重衰减与岭回归的闭式解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.4.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#AdamW-%E4%B8%8E%E8%A7%A3%E8%80%A6%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">1.4.1.</span> <span class="toc-text">AdamW 与解耦权重衰减</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B%E5%8F%82%E6%95%B0%E4%B8%8D%E5%8A%A0%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">1.4.2.</span> <span class="toc-text">哪些参数不加权重衰减</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E5%BE%81%E5%B0%BA%E5%BA%A6%E4%B8%8E%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">1.4.3.</span> <span class="toc-text">特征尺度与权重衰减</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B6%E4%BB%96%E6%AD%A3%E5%88%99%E5%8C%96%E6%96%B9%E6%B3%95"><span class="toc-number">1.4.4.</span> <span class="toc-text">其他正则化方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E4%B8%8E%E5%87%BD%E6%95%B0%E7%9A%84%E5%A4%8D%E6%9D%82%E5%BA%A6"><span class="toc-number">1.4.5.</span> <span class="toc-text">权重衰减与函数的复杂度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AB%98%E7%BB%B4%E5%9B%9E%E5%BD%92%E4%B8%AD%E7%9A%84%E5%8F%8C%E4%B8%8B%E9%99%8D"><span class="toc-number">1.4.6.</span> <span class="toc-text">高维回归中的双下降</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.5.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.6.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.7.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%AF%B9%E4%B8%8D%E5%90%8C-lambda-%E5%81%9A%E5%AE%9E%E9%AA%8C%EF%BC%8C%E7%BB%98%E5%88%B6%E8%AE%AD%E7%BB%83%E5%92%8C%E6%B5%8B%E8%AF%95%E6%8D%9F%E5%A4%B1%E9%9A%8F-lambda-%E7%9A%84%E5%8F%98%E5%8C%96"><span class="toc-number">1.7.1.</span> <span class="toc-text">1. 对不同 \lambda 做实验，绘制训练和测试损失随 \lambda 的变化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E7%94%A8%E9%AA%8C%E8%AF%81%E9%9B%86%E6%89%BE%E6%9C%80%E4%BD%B3-lambda%EF%BC%8C%E5%AE%83%E7%9C%9F%E7%9A%84%E6%98%AF%E6%9C%80%E4%BC%98%E5%80%BC%E5%90%97%EF%BC%9F"><span class="toc-number">1.7.2.</span> <span class="toc-text">2. 用验证集找最佳 \lambda，它真的是最优值吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%BD%BF%E7%94%A8-sum-i-w-i-%E4%BD%9C%E4%B8%BA%E6%83%A9%E7%BD%9A%EF%BC%88L-1-%E6%AD%A3%E5%88%99%E5%8C%96%EF%BC%89%EF%BC%8C%E6%9B%B4%E6%96%B0%E6%96%B9%E7%A8%8B%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.7.3.</span> <span class="toc-text">3. 使用 \sum_i |w_i| 作为惩罚（L_1 正则化），更新方程是什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-mathbf-w-2-mathbf-w-top-mathbf-w-%EF%BC%8C%E7%9F%A9%E9%98%B5%E7%9A%84%E7%B1%BB%E4%BC%BC%E5%BD%A2%E5%BC%8F%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.7.4.</span> <span class="toc-text">4. \|\mathbf{w}\|^2&#x3D;\mathbf{w}^{\top}\mathbf{w}，矩阵的类似形式是什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E9%99%A4%E4%BA%86%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E3%80%81%E5%A2%9E%E5%8A%A0%E6%95%B0%E6%8D%AE%E3%80%81%E8%B0%83%E6%95%B4%E6%A8%A1%E5%9E%8B%E5%A4%8D%E6%9D%82%E5%BA%A6%EF%BC%8C%E8%BF%98%E6%9C%89%E5%93%AA%E4%BA%9B%E6%96%B9%E6%B3%95%E5%A4%84%E7%90%86%E8%BF%87%E6%8B%9F%E5%90%88%EF%BC%9F"><span class="toc-number">1.7.5.</span> <span class="toc-text">5. 除了权重衰减、增加数据、调整模型复杂度，还有哪些方法处理过拟合？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E8%B4%9D%E5%8F%B6%E6%96%AF%E7%BB%9F%E8%AE%A1%E4%B8%AD%EF%BC%8C%E5%A6%82%E4%BD%95%E5%BE%97%E5%88%B0%E5%B8%A6%E6%AD%A3%E5%88%99%E5%8C%96%E7%9A%84-P-w-%EF%BC%9F"><span class="toc-number">1.7.6.</span> <span class="toc-text">6. 贝叶斯统计中，如何得到带正则化的 P(w)？</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E8%A7%A3%E9%87%8A"><span class="toc-number">2.</span> <span class="toc-text">课件解释</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9APyTorch-%E6%98%AF%E5%90%A6%E6%94%AF%E6%8C%81%E5%A4%8D%E6%95%B0%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%EF%BC%9F%EF%BC%88%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E6%9D%83%E9%87%8D%E6%BF%80%E6%B4%BB%E5%87%BD%E6%95%B0%E9%83%BD%E6%98%AF%E5%A4%8D%E6%95%B0%EF%BC%8Closs-%E6%98%AF%E5%A4%8D%E6%95%B0%E5%88%B0%E5%AE%9E%E6%95%B0%E7%9A%84%E6%98%A0%E5%B0%84%EF%BC%89"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：PyTorch 是否支持复数神经网络？（输入输出权重激活函数都是复数，loss 是复数到实数的映射）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%82%E6%95%B0%E4%B8%8D%E8%BF%87%E5%A4%A7%E5%A4%8D%E6%9D%82%E5%BA%A6%E5%B0%B1%E4%BD%8E%E5%91%A2%EF%BC%9F"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：为什么参数不过大复杂度就低呢？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E5%A6%82%E6%9E%9C%E6%98%AF%E7%94%A8-L1-%E8%8C%83%E6%95%B0%E7%9A%84%E8%AF%9D%E5%A6%82%E4%BD%95%E6%9B%B4%E6%96%B0%E6%9D%83%E9%87%8D%EF%BC%9F"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：如果是用 L1 范数的话如何更新权重？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E5%AE%9E%E8%B7%B5%E4%B8%AD%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E7%9A%84%E5%80%BC%E4%B8%80%E8%88%AC%E8%AE%BE%E7%BD%AE%E4%B8%BA%E5%A4%9A%E5%B0%91%E4%B8%BA%E5%A5%BD%EF%BC%9F%E4%B9%8B%E5%89%8D%E8%B7%91%E4%BB%A3%E7%A0%81%E6%80%BB%E8%A7%89%E5%BE%97%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E7%9A%84%E6%95%88%E6%9E%9C%E5%B9%B6%E4%B8%8D%E9%82%A3%E4%B9%88%E5%A5%BD%E3%80%82"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：实践中权重衰减的值一般设置为多少为好？之前跑代码总觉得权重衰减的效果并不那么好。</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E6%AD%A3%E5%88%99%E9%A1%B9%E4%B8%AD%E7%9A%84-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF%E4%B8%8A%E6%A0%87%E4%B8%8D%E6%98%AF%E4%B8%8B%E6%A0%87%EF%BC%9F%E4%B9%8B%E5%89%8D%E4%BB%8B%E7%BB%8D-L2-%E8%8C%83%E6%95%B0%E7%94%A8%E7%9A%84%E6%98%AF%E4%B8%8B%E6%A0%87%EF%BC%8C%E6%98%AF%E7%9B%B8%E5%90%8C%E7%9A%84%E6%A6%82%E5%BF%B5%E5%90%97%EF%BC%9F"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：正则项中的 2 为什么是上标不是下标？之前介绍 L2 范数用的是下标，是相同的概念吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E6%8A%8A-w-%E5%BE%80%E5%B0%8F%E6%8B%89%EF%BC%9F%E5%A6%82%E6%9E%9C%E6%9C%80%E4%BC%98%E8%A7%A3%E7%9A%84-w-%E5%B0%B1%E6%98%AF%E6%AF%94%E8%BE%83%E5%A4%A7%E7%9A%84%E6%95%B0%EF%BC%8C%E9%82%A3%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E6%98%AF%E4%B8%8D%E6%98%AF%E4%BC%9A%E6%9C%89%E5%8F%8D%E4%BD%9C%E7%94%A8%EF%BC%9F"><span class="toc-number">3.6.</span> <span class="toc-text">问题 6：为什么要把 w 往小拉？如果最优解的 w 就是比较大的数，那权重衰减是不是会有反作用？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9AL2-norm-%E6%88%91%E7%9A%84%E7%90%86%E8%A7%A3%E6%98%AF%E8%AE%A9-w-%E7%9A%84%E5%80%BC%E5%8F%98%E5%BE%97%E6%9B%B4%E5%B9%B3%E5%9D%87%EF%BC%8C%E6%B2%A1%E6%9C%89%E7%AA%81%E5%87%BA%E7%9A%84%E5%80%BC%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%99%E7%A7%8D%E8%B0%83%E6%95%B4%E5%8F%AF%E4%BB%A5%E4%BD%BF%E5%BE%97%E6%8B%9F%E5%90%88%E6%9B%B4%E5%A5%BD%E5%91%A2%EF%BC%9F"><span class="toc-number">3.7.</span> <span class="toc-text">问题 7：L2 norm 我的理解是让 w 的值变得更平均，没有突出的值，为什么这种调整可以使得拟合更好呢？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9Aweight-decay-%E7%9A%84%E5%80%BC%E4%B8%80%E8%88%AC%E6%80%8E%E4%B9%88%E9%80%89%E6%8B%A9%EF%BC%8C%E6%9C%89%E5%93%AA%E4%BA%9B%E5%AE%9E%E8%B7%B5%E7%BB%8F%E9%AA%8C%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">问题 8：weight_decay 的值一般怎么选择，有哪些实践经验？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E5%AE%9E%E9%99%85%E5%BA%94%E7%94%A8%E4%B8%AD%EF%BC%8C-lambda-%E4%BD%9C%E4%B8%BA%E8%B6%85%E5%8F%82%E6%95%B0%E6%98%AF%E4%B8%80%E6%AC%A1%E6%AC%A1%E5%9C%A8%E8%AE%AD%E7%BB%83%E5%90%8E%E8%B0%83%E6%95%B4%E4%BC%98%E5%8C%96%E4%BA%86%E5%90%97%EF%BC%9F%E8%B0%83%E6%95%B4%E5%88%B0%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E8%BE%BE%E5%88%B0%E6%BB%A1%E6%84%8F%E7%9A%84%E6%95%88%E6%9E%9C%E6%9C%89%E4%BB%80%E4%B9%88%E6%96%B9%E6%B3%95%E8%AE%BA%E6%88%96%E6%9C%80%E4%BD%B3%E5%AE%9E%E8%B7%B5%E5%90%97%EF%BC%9F"><span class="toc-number">3.9.</span> <span class="toc-text">问题 9：实际应用中，\lambda 作为超参数是一次次在训练后调整优化了吗？调整到什么时候达到满意的效果有什么方法论或最佳实践吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E8%80%81%E5%B8%88%E5%88%9A%E6%89%8D%E5%9C%A8%E8%A7%A3%E9%87%8A%E6%95%B0%E6%8D%AE%E5%99%AA%E9%9F%B3%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E5%A5%BD%E5%83%8F%E6%98%AF%E8%AF%B4%E5%A6%82%E6%9E%9C%E5%99%AA%E9%9F%B3%E8%B6%8A%E5%A4%A7%EF%BC%8Cw-%E5%B0%B1%E6%AF%94%E8%BE%83%E5%A4%A7%E3%80%82%E8%BF%99%E4%B8%AA%E6%98%AF%E7%BB%8F%E9%AA%8C%E6%89%80%E5%BE%97%E8%BF%98%E6%98%AF%E5%8F%AF%E4%BB%A5%E8%AF%81%E6%98%8E%EF%BC%9F"><span class="toc-number">3.10.</span> <span class="toc-text">问题 10：老师刚才在解释数据噪音的时候，好像是说如果噪音越大，w 就比较大。这个是经验所得还是可以证明？</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

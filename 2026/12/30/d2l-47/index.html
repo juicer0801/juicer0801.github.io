@@ -1,0 +1,1044 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>样式迁移 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.12 风格迁移原文摘录 摄影爱好者可能用过图像滤镜：它改变照片的颜色风格，使风景照更锐利、人像更美白。但一个滤镜通常只能改变图像的某个方面；要达到理想风格，可能需要尝试大量组合。 本节介绍如何用卷积神经网络，自动把一张图像的风格应用到另一张图像，即风格迁移（style transfer，Gatys et al., 2016）。需要两张输入图像：内容图像和风格图像。我们用神经网络修改内容图像，">
+<meta property="og:type" content="article">
+<meta property="og:title" content="样式迁移">
+<meta property="og:url" content="http://example.com/2026/12/30/d2l-47/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.12 风格迁移原文摘录 摄影爱好者可能用过图像滤镜：它改变照片的颜色风格，使风景照更锐利、人像更美白。但一个滤镜通常只能改变图像的某个方面；要达到理想风格，可能需要尝试大量组合。 本节介绍如何用卷积神经网络，自动把一张图像的风格应用到另一张图像，即风格迁移（style transfer，Gatys et al., 2016）。需要两张输入图像：内容图像和风格图像。我们用神经网络修改内容图像，">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-22.png">
+<meta property="og:image" content="http://example.com/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-57.png">
+<meta property="article:published_time" content="2026-12-30T08:22:48.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:49:08.288Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-22.png"><link rel="canonical" href="http://example.com/2026/12/30/d2l-47/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>样式迁移</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-30T08:22:48.000Z" id="date"> 2026-12-30</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:49:08.288Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">10.1k</div></span><br><span>预计阅读时间: <div class="control">38 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-12-风格迁移"><a href="#13-12-风格迁移" class="headerlink" title="13.12 风格迁移"></a>13.12 风格迁移</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>摄影爱好者可能用过图像滤镜：它改变照片的颜色风格，使风景照更锐利、人像更美白。但一个滤镜通常只能改变图像的某个方面；要达到理想风格，可能需要尝试大量组合。</p>
+<p>本节介绍如何用卷积神经网络，自动把一张图像的风格应用到另一张图像，即风格迁移（style transfer，Gatys et al., 2016）。需要两张输入图像：内容图像和风格图像。我们用神经网络修改内容图像，使它在风格上接近风格图像。合成图像应用了风格图像的油画笔触和色彩，同时保留内容图像中物体的形状。</p>
+<p><strong>13.12.1 方法</strong></p>
+<p>首先初始化合成图像（例如直接复制内容图像）。合成图像是风格迁移中唯一需要更新的变量，也就是优化时的“模型参数”。然后选一个预训练卷积神经网络提取特征，其模型参数不更新。深度网络逐层提取特征，可选择某些层的输出作为内容特征或风格特征。</p>
+<p>前向传播计算风格迁移损失，反向传播更新合成图像。损失函数由三部分组成：</p>
+<ol>
+<li>内容损失：合成图像与内容图像在内容特征上接近；</li>
+<li>风格损失：合成图像与风格图像在风格特征上接近；</li>
+<li>全变分损失：减少合成图像中的噪点。</li>
+</ol>
+<p>训练结束时，输出风格迁移的模型参数，即最终合成图像。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>风格迁移常用损失由三部分组成：内容损失、风格损失、全变分损失。</li>
+<li>通过预训练卷积神经网络抽取特征，最小化损失不断更新合成图像，把它当作模型参数。</li>
+<li>使用格拉姆矩阵表达风格层输出的风格。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-风格迁移在优化什么"><a href="#1-风格迁移在优化什么" class="headerlink" title="1. 风格迁移在优化什么"></a>1. 风格迁移在优化什么</h2><p>风格迁移不是训练一个新网络来输出风格图像，而是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">输入：<br>  内容图像 C<br>  风格图像 S<br>  预训练 VGG19（固定）<br><br>可训练变量：<br>  合成图像 X<br><br>目标：<br>  让 X 的内容特征接近 C 的内容特征<br>  让 X 的风格特征接近 S 的风格特征<br>  让 X 平滑、少噪点<br></code></pre></td></tr></table></figure>
+<p>和普通分类训练的区别：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>分类/分割</th>
+<th>风格迁移</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>优化网络参数</td>
+<td>优化图像像素</td>
+</tr>
+<tr>
+<td>输入图像固定</td>
+<td>输入图像是变量</td>
+</tr>
+<tr>
+<td>网络可训练</td>
+<td>预训练 VGG 固定</td>
+</tr>
+<tr>
+<td>输出类别/掩码</td>
+<td>输出合成图像</td>
+</tr>
+<tr>
+<td>一次前向得到结果</td>
+<td>迭代优化几百轮</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>所以风格迁移更接近“以图像为参数的优化”，不是判别式模型训练。</p>
+<hr>
+<h2 id="2-读取内容图像和风格图像"><a href="#2-读取内容图像和风格图像" class="headerlink" title="2. 读取内容图像和风格图像"></a>2. 读取内容图像和风格图像</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># PyTorch 张量</span><br><br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-comment"># torchvision 模型/图像变换</span><br><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-comment"># 神经网络模块</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python">d2l.set_figsize()<br><br>content_img = d2l.Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&#x27;../img/rainier.jpg&#x27;</span>)<br><span class="hljs-comment"># 内容图像：风景照</span><br><span class="hljs-comment"># PIL 图像</span><br><br>d2l.plt.imshow(content_img)<br><span class="hljs-comment"># 显示内容图像</span><br><br>style_img = d2l.Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&#x27;../img/autumn-oak.jpg&#x27;</span>)<br><span class="hljs-comment"># 风格图像：秋天橡树油画</span><br><br>d2l.plt.imshow(style_img)<br><span class="hljs-comment"># 显示风格图像</span><br></code></pre></td></tr></table></figure>
+<p>两张图尺寸不同；后续会统一 resize 到同一个 <code>image_shape</code>。</p>
+<hr>
+<h2 id="3-预处理与后处理"><a href="#3-预处理与后处理" class="headerlink" title="3. 预处理与后处理"></a>3. 预处理与后处理</h2><h3 id="3-1-归一化参数"><a href="#3-1-归一化参数" class="headerlink" title="3.1 归一化参数"></a>3.1 归一化参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">rgb_mean = torch.tensor([<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>])<br>rgb_std = torch.tensor([<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>])<br><span class="hljs-comment"># ImageNet RGB 均值/标准差</span><br><span class="hljs-comment"># VGG19 预训练时用的标准化</span><br></code></pre></td></tr></table></figure>
+<h3 id="3-2-preprocess"><a href="#3-2-preprocess" class="headerlink" title="3.2 preprocess"></a>3.2 <code>preprocess</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">preprocess</span>(<span class="hljs-params">img, image_shape</span>):<br>    transforms = torchvision.transforms.Compose([<br>        torchvision.transforms.Resize(image_shape),<br>        <span class="hljs-comment"># 把图像缩放到 (H, W)</span><br>        <span class="hljs-comment"># 内容图和风格图使用同一尺寸</span><br><br>        torchvision.transforms.ToTensor(),<br>        <span class="hljs-comment"># PIL → Tensor，形状 (C,H,W)，值 [0,1]</span><br><br>        torchvision.transforms.Normalize(<br>            mean=rgb_mean, std=rgb_std<br>        )<br>        <span class="hljs-comment"># 按 ImageNet 均值/标准差标准化</span><br>    ])<br><br>    <span class="hljs-keyword">return</span> transforms(img).unsqueeze(<span class="hljs-number">0</span>)<br>    <span class="hljs-comment"># 输出 (1,C,H,W)，加 batch 维</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>Resize(image_shape)</code>：统一尺寸；</p>
+</li>
+<li><p><code>ToTensor</code>：值 0~1；</p>
+</li>
+<li><p><code>Normalize</code>：和预训练 VGG 输入分布一致；</p>
+</li>
+<li><p><code>unsqueeze(0)</code>：加 batch 维；</p>
+</li>
+<li><p>内容图、风格图、合成图都要使用同一预处理；</p>
+</li>
+<li><p>后续损失在 VGG 特征空间计算。</p>
+</li>
+</ul>
+<h3 id="3-3-postprocess"><a href="#3-3-postprocess" class="headerlink" title="3.3 postprocess"></a>3.3 <code>postprocess</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">postprocess</span>(<span class="hljs-params">img</span>):<br>    img = img[<span class="hljs-number">0</span>].to(rgb_std.device)<br>    <span class="hljs-comment"># 去掉 batch 维；转移到 rgb_std 所在设备</span><br><br>    img = torch.clamp(<br>        img.permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>) * rgb_std + rgb_mean,<br>        <span class="hljs-number">0</span>, <span class="hljs-number">1</span><br>    )<br>    <span class="hljs-comment"># (C,H,W) → (H,W,C)</span><br>    <span class="hljs-comment"># 反标准化：x * std + mean</span><br>    <span class="hljs-comment"># clamp 到 [0,1]，供图像显示</span><br><br>    <span class="hljs-keyword">return</span> torchvision.transforms.ToPILImage()(<br>        img.permute(<span class="hljs-number">2</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>)<br>    )<br>    <span class="hljs-comment"># ToPILImage 需要 (C,H,W)</span><br>    <span class="hljs-comment"># 再 permute 回 CHW，返回 PIL 图像</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>合成图像在 VGG 归一化空间里优化；</p>
+</li>
+<li><p>显示前要反标准化；</p>
+</li>
+<li><p><code>clamp</code> 到 [0,1]；</p>
+</li>
+<li><p><code>ToPILImage</code> 需要 CHW；</p>
+</li>
+<li><p>后处理只在显示/保存时使用，训练时仍用归一化张量。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-用-VGG19-抽取特征"><a href="#4-用-VGG19-抽取特征" class="headerlink" title="4. 用 VGG19 抽取特征"></a>4. 用 VGG19 抽取特征</h2><h3 id="4-1-加载-VGG19"><a href="#4-1-加载-VGG19" class="headerlink" title="4.1 加载 VGG19"></a>4.1 加载 VGG19</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">pretrained_net = torchvision.models.vgg19(pretrained=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># 加载 ImageNet 预训练 VGG19</span><br><span class="hljs-comment"># 现代写法：</span><br><span class="hljs-comment"># from torchvision.models import VGG19_Weights</span><br><span class="hljs-comment"># pretrained_net = torchvision.models.vgg19(</span><br><span class="hljs-comment">#     weights=VGG19_Weights.IMAGENET1K_V1</span><br><span class="hljs-comment"># )</span><br></code></pre></td></tr></table></figure>
+<p>VGG19 包含：</p>
+<ul>
+<li><p><code>features</code>：卷积/ReLU/池化；</p>
+</li>
+<li><p><code>avgpool</code>；</p>
+</li>
+<li><p><code>classifier</code>：全连接；</p>
+</li>
+<li><p>风格迁移只用 <code>features</code>。</p>
+</li>
+</ul>
+<h3 id="4-2-选择内容层和风格层"><a href="#4-2-选择内容层和风格层" class="headerlink" title="4.2 选择内容层和风格层"></a>4.2 选择内容层和风格层</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">style_layers, content_layers = (<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">5</span>, <span class="hljs-number">10</span>, <span class="hljs-number">19</span>, <span class="hljs-number">28</span>],<br>    [<span class="hljs-number">25</span>]<br>)<br><span class="hljs-comment"># 风格层：5 个卷积块的第一个卷积层</span><br><span class="hljs-comment"># 内容层：第 4 个卷积块的最后一个卷积层</span><br></code></pre></td></tr></table></figure>
+<p>VGG19 <code>features</code> 的索引含义（当前 torchvision）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">0  : 第1个卷积块的第1个卷积<br>5  : 第2个卷积块的第1个卷积<br>10 : 第3个卷积块的第1个卷积<br>19 : 第4个卷积块的第1个卷积<br>25 : 第4个卷积块的最后一个卷积<br>28 : 第5个卷积块的第1个卷积<br></code></pre></td></tr></table></figure>
+<p>为什么选这些层：</p>
+<ul>
+<li><p>内容层较深：保留物体/场景的全局结构，避免过多细节；</p>
+</li>
+<li><p>风格层跨多个尺度：浅层抓局部纹理/笔触，深层抓更大范围风格；</p>
+</li>
+<li><p>这是 Gatys 方法的经典选择；</p>
+</li>
+<li><p>不同层组合会改变结果。</p>
+</li>
+</ul>
+<h3 id="4-3-只保留需要的层"><a href="#4-3-只保留需要的层" class="headerlink" title="4.3 只保留需要的层"></a>4.3 只保留需要的层</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(*[<br>    pretrained_net.features[i]<br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<br>        <span class="hljs-built_in">max</span>(content_layers + style_layers) + <span class="hljs-number">1</span><br>    )<br>])<br><span class="hljs-comment"># 保留 features[0] 到 features[28]</span><br><span class="hljs-comment"># 共 0..28 层</span><br><span class="hljs-comment"># 不包含 classifier，也不需要后面层</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>最大层号 28；</p>
+</li>
+<li><p><code>range(29)</code> 生成 0..28；</p>
+</li>
+<li><p>保留到最深的风格层；</p>
+</li>
+<li><p><code>net</code> 仍是 VGG 子网络；</p>
+</li>
+<li><p>预训练权重不更新；</p>
+</li>
+<li><p>但代码没有显式 <code>requires_grad=False</code>；现代应冻结。</p>
+</li>
+</ul>
+<h3 id="4-4-逐层提取特征"><a href="#4-4-逐层提取特征" class="headerlink" title="4.4 逐层提取特征"></a>4.4 逐层提取特征</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">extract_features</span>(<span class="hljs-params">X, content_layers, style_layers</span>):<br>    contents = []<br>    styles = []<br>    <span class="hljs-comment"># 内容特征、风格特征列表</span><br><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(net)):<br>        X = net[i](X)<br>        <span class="hljs-comment"># 逐层前向；X 更新为当前层输出</span><br>        <span class="hljs-comment"># 这样才能同时拿到中间层</span><br><br>        <span class="hljs-keyword">if</span> i <span class="hljs-keyword">in</span> style_layers:<br>            styles.append(X)<br>            <span class="hljs-comment"># 记录风格层输出</span><br><br>        <span class="hljs-keyword">if</span> i <span class="hljs-keyword">in</span> content_layers:<br>            contents.append(X)<br>            <span class="hljs-comment"># 记录内容层输出</span><br><br>    <span class="hljs-keyword">return</span> contents, styles<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>不能简单 <code>net(X)</code>，因为那只会返回最后一层；</p>
+</li>
+<li><p>必须逐层调用，才能收集中间层；</p>
+</li>
+<li><p>内容层 25、风格层 0/5/10/19/28；</p>
+</li>
+<li><p>特征图 <code>(1,C,H,W)</code>；</p>
+</li>
+<li><p>内容特征只取 25；</p>
+</li>
+<li><p>风格特征取 5 个层；</p>
+</li>
+<li><p>这里的 <code>X</code> 是合成图像，需要梯度；</p>
+</li>
+<li><p><code>net</code> 参数不需要梯度，但代码未显式冻结。</p>
+</li>
+</ul>
+<h3 id="4-5-预计算内容特征和风格特征"><a href="#4-5-预计算内容特征和风格特征" class="headerlink" title="4.5 预计算内容特征和风格特征"></a>4.5 预计算内容特征和风格特征</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_contents</span>(<span class="hljs-params">image_shape, device</span>):<br>    content_X = preprocess(content_img, image_shape).to(device)<br>    <span class="hljs-comment"># 内容图像预处理 + 放设备</span><br><br>    contents_Y, _ = extract_features(<br>        content_X, content_layers, style_layers<br>    )<br>    <span class="hljs-comment"># 只取内容层输出</span><br>    <span class="hljs-comment"># 返回 list</span><br><br>    <span class="hljs-keyword">return</span> content_X, contents_Y<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_styles</span>(<span class="hljs-params">image_shape, device</span>):<br>    style_X = preprocess(style_img, image_shape).to(device)<br>    <span class="hljs-comment"># 风格图像预处理</span><br><br>    _, styles_Y = extract_features(<br>        style_X, content_layers, style_layers<br>    )<br>    <span class="hljs-comment"># 只取风格层输出</span><br><br>    <span class="hljs-keyword">return</span> style_X, styles_Y<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>VGG 固定，内容/风格图像的 feature 可以预先算好；</p>
+</li>
+<li><p><code>contents_Y</code>：内容目标特征；</p>
+</li>
+<li><p><code>styles_Y</code>：风格目标特征，之后进一步算 Gram；</p>
+</li>
+<li><p>合成图像的 feature 必须在每轮重新算，因为图像在变；</p>
+</li>
+<li><p>预计算可省时间；</p>
+</li>
+<li><p>代码没有 <code>torch.no_grad</code>；现代应在预计算时用 no_grad，减少显存。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-内容损失"><a href="#5-内容损失" class="headerlink" title="5. 内容损失"></a>5. 内容损失</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">content_loss</span>(<span class="hljs-params">Y_hat, Y</span>):<br>    <span class="hljs-comment"># 从动态计算梯度的树中分离目标：</span><br>    <span class="hljs-comment"># 这是一个规定的值，而不是一个变量。</span><br>    <span class="hljs-keyword">return</span> torch.square(Y_hat - Y.detach()).mean()<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>Y_hat</code>：合成图像在内容层的特征；</p>
+</li>
+<li><p><code>Y</code>：内容图像在内容层的特征；</p>
+</li>
+<li><p><code>Y.detach()</code>：目标不参与梯度；</p>
+</li>
+<li><p>平方误差，逐元素；</p>
+</li>
+<li><p><code>.mean()</code> 对所有元素平均；</p>
+</li>
+<li><p>内容损失拉近合成图像和内容图像；</p>
+</li>
+<li><p>只用内容层（本书只有 layer 25）。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-风格损失与格拉姆矩阵"><a href="#6-风格损失与格拉姆矩阵" class="headerlink" title="6. 风格损失与格拉姆矩阵"></a>6. 风格损失与格拉姆矩阵</h2><h3 id="6-1-Gram-矩阵"><a href="#6-1-Gram-矩阵" class="headerlink" title="6.1 Gram 矩阵"></a>6.1 Gram 矩阵</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">gram</span>(<span class="hljs-params">X</span>):<br>    num_channels, n = X.shape[<span class="hljs-number">1</span>], X.numel() // X.shape[<span class="hljs-number">1</span>]<br>    <span class="hljs-comment"># C：通道数</span><br>    <span class="hljs-comment"># n = H*W；代码假设 batch=1</span><br><br>    X = X.reshape((num_channels, n))<br>    <span class="hljs-comment"># (1,C,H,W) → (C,H*W)</span><br><br>    <span class="hljs-keyword">return</span> torch.matmul(X, X.T) / (num_channels * n)<br>    <span class="hljs-comment"># Gram = X X^T</span><br>    <span class="hljs-comment"># 形状 (C,C)</span><br>    <span class="hljs-comment"># 除以 C*n 做归一化</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>第 (i, j) 个元素 = 通道 i 和通道 j 的内积，也就是它们在空间上的相似度 / 相关性</p>
+</li>
+<li><p>直观理解：如果通道 i 和通道 j 在同样的位置同时激活，值就大 → 反映了纹理/风格的”共现模式”</p>
+</li>
+<li><p>特征图每个通道拉成一个长度 <code>&lt;span data-kramed-math=&quot;0&quot;&gt;</code> 的向量；</p>
+</li>
+<li><p>Gram 矩阵元素 <code>&lt;span data-kramed-math=&quot;1&quot;&gt;</code>；</p>
+</li>
+<li><p>描述通道之间的相关/协同模式；</p>
+</li>
+<li><p>形状 <code>&lt;span data-kramed-math=&quot;2&quot;&gt;</code>，与空间尺寸无关；</p>
+</li>
+<li><p>除以 <code>&lt;span data-kramed-math=&quot;3&quot;&gt;</code> 控制数值尺度；</p>
+</li>
+<li><p>对风格图像，Gram 可以预先算好；</p>
+</li>
+<li><p>对合成图像，每轮重算。</p>
+</li>
+</ul>
+<p>为什么 Gram 能表示风格：</p>
+<ul>
+<li><p>内容：物体/空间结构；</p>
+</li>
+<li><p>风格：纹理、颜色、笔触、局部统计；</p>
+</li>
+<li><p>Gram 捕获通道间相关性，对空间排列不敏感；</p>
+</li>
+<li><p>深层的 Gram 捕获更大范围风格，浅层捕获局部纹理。</p>
+</li>
+</ul>
+<h3 id="6-2-风格损失"><a href="#6-2-风格损失" class="headerlink" title="6.2 风格损失"></a>6.2 风格损失</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">style_loss</span>(<span class="hljs-params">Y_hat, gram_Y</span>):<br>    <span class="hljs-keyword">return</span> torch.square(<br>        gram(Y_hat) - gram_Y.detach()<br>    ).mean()<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>Y_hat</code>：合成图像的风格层特征；</p>
+</li>
+<li><p><code>gram_Y</code>：风格图像的 Gram（预先算好）；</p>
+</li>
+<li><p>对 Gram 做平方误差；</p>
+</li>
+<li><p>只使用 Gram，不直接比较特征图；</p>
+</li>
+<li><p>多个风格层分别计算，最后相加；</p>
+</li>
+<li><p>目标 Gram detach。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-全变分损失"><a href="#7-全变分损失" class="headerlink" title="7. 全变分损失"></a>7. 全变分损失</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">tv_loss</span>(<span class="hljs-params">Y_hat</span>):<br>    <span class="hljs-keyword">return</span> <span class="hljs-number">0.5</span> * (<br>        torch.<span class="hljs-built_in">abs</span>(<br>            Y_hat[:, :, <span class="hljs-number">1</span>:, :] - Y_hat[:, :, :-<span class="hljs-number">1</span>, :]<br>        ).mean() +<br>        torch.<span class="hljs-built_in">abs</span>(<br>            Y_hat[:, :, :, <span class="hljs-number">1</span>:] - Y_hat[:, :, :, :-<span class="hljs-number">1</span>]<br>        ).mean()<br>    )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>垂直方向相邻像素差；</p>
+</li>
+<li><p>水平方向相邻像素差；</p>
+</li>
+<li><p>取绝对值、平均；</p>
+</li>
+<li><p>两个方向相加，乘 0.5；</p>
+</li>
+<li><p>鼓励相邻像素值接近；</p>
+</li>
+<li><p>减少高频噪点/颗粒；</p>
+</li>
+<li><p>不是内容/风格，而是正则项；</p>
+</li>
+<li><p>对合成图像 X 计算；</p>
+</li>
+<li><p>过高会使图像模糊。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-总损失"><a href="#8-总损失" class="headerlink" title="8. 总损失"></a>8. 总损失</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python">content_weight, style_weight, tv_weight = <span class="hljs-number">1</span>, <span class="hljs-number">1e3</span>, <span class="hljs-number">10</span><br><span class="hljs-comment"># 内容权重 1</span><br><span class="hljs-comment"># 风格权重 1000</span><br><span class="hljs-comment"># TV 权重 10</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">compute_loss</span>(<span class="hljs-params"></span><br><span class="hljs-params">    X, contents_Y_hat, styles_Y_hat,</span><br><span class="hljs-params">    contents_Y, styles_Y_gram</span><br><span class="hljs-params"></span>):<br>    contents_l = [<br>        content_loss(Y_hat, Y) * content_weight<br>        <span class="hljs-keyword">for</span> Y_hat, Y <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(contents_Y_hat, contents_Y)<br>    ]<br>    <span class="hljs-comment"># 每个内容层一个 loss，乘权重</span><br>    <span class="hljs-comment"># 本书只有 1 个内容层</span><br><br>    styles_l = [<br>        style_loss(Y_hat, Y) * style_weight<br>        <span class="hljs-keyword">for</span> Y_hat, Y <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(styles_Y_hat, styles_Y_gram)<br>    ]<br>    <span class="hljs-comment"># 每个风格层一个 loss，乘权重</span><br><br>    tv_l = tv_loss(X) * tv_weight<br>    <span class="hljs-comment"># TV loss</span><br><br>    l = <span class="hljs-built_in">sum</span>(<span class="hljs-number">10</span> * styles_l + contents_l + [tv_l])<br>    <span class="hljs-comment"># 风格损失再乘 10</span><br>    <span class="hljs-comment"># 所有内容/风格/TV 求和</span><br>    <span class="hljs-comment"># 返回</span><br><br>    <span class="hljs-keyword">return</span> contents_l, styles_l, tv_l, l<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>权重控制三者平衡；</p>
+</li>
+<li><p><code>style_weight=1e3</code>，又乘 10，等效风格权重 1e4；</p>
+</li>
+<li><p><code>content_weight=1</code>；</p>
+</li>
+<li><p><code>tv_weight=10</code>；</p>
+</li>
+<li><p>风格层有 5 个，损失求和；</p>
+</li>
+<li><p>内容层有 1 个，损失求和；</p>
+</li>
+<li><p>风格损失被额外乘 10，是代码中的额外缩放；</p>
+</li>
+<li><p>返回加权列表，便于画图；</p>
+</li>
+<li><p>最终标量 <code>l</code> 用于 backward。</p>
+</li>
+</ul>
+<p>给定<strong>生成图</strong> <code>X</code> 经过各层 CNN 产生的特征 <code>contents_Y_hat</code> / <code>styles_Y_hat</code>，和目标<strong>内容图特征</strong> <code>contents_Y</code>、<strong>风格图 Gram 矩阵</strong> <code>styles_Y_gram</code>，计算：</p>
+<ul>
+<li><p>每层内容损失列表 <code>contents_l</code></p>
+</li>
+<li><p>每层风格损失列表 <code>styles_l</code></p>
+</li>
+<li><p>TV 平滑损失 <code>tv_l</code></p>
+</li>
+<li><p><strong>加权求和的总损失 <code>l</code></strong>（反向传播优化的就是这个）</p>
+</li>
+</ul>
+<hr>
+<h3 id="1-内容损失-contents-l"><a href="#1-内容损失-contents-l" class="headerlink" title="1. 内容损失 contents_l"></a>1. 内容损失 <code>contents_l</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">content_loss(Y_hat, Y) * content_weight<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>content_loss</code> 通常是 <strong>MSE</strong>：<code>‖Y_hat − Y‖²</code></p>
+</li>
+<li><p><code>Y_hat</code>：生成图在某内容层（通常是较浅的层，如 <code>relu1_2</code>/<code>relu2_2</code>）的特征</p>
+</li>
+<li><p><code>Y</code>：<strong>内容图</strong>（比如一张风景照）在同一层的特征</p>
+</li>
+<li><p>权重 <code>content_weight = 1</code>：基准权重</p>
+</li>
+</ul>
+<h3 id="2-风格损失-styles-l"><a href="#2-风格损失-styles-l" class="headerlink" title="2. 风格损失 styles_l"></a>2. 风格损失 <code>styles_l</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">style_loss(Y_hat, Y) * style_weight<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>style_loss</code> = <code>MSE(gram(Y_hat), Y_gram)</code>，即比较<strong>生成图特征图 Gram 矩阵</strong>和<strong>风格图特征图 Gram 矩阵</strong></p>
+</li>
+<li><p>在多个较深层（如 <code>relu1_1, relu2_1, relu3_1, relu4_1, relu5_1</code>）上各算一次</p>
+</li>
+<li><p>作用：<strong>学习风格图的纹理、色彩、笔触结构</strong></p>
+</li>
+<li><p><code>style_weight = 1000</code>：<strong>比内容权重大 1000 倍</strong> —— 风格迁移通常让”风格占主导”</p>
+</li>
+</ul>
+<h3 id="3-TV-损失-tv-l"><a href="#3-TV-损失-tv-l" class="headerlink" title="3. TV 损失 tv_l"></a>3. TV 损失 <code>tv_l</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">tv_loss(X) * tv_weight<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><strong>Total Variation Loss</strong>（全变差损失）：</p>
+<script type="math/tex; mode=display">
+TV(X) = \sum_{i,j}\left(|X_{i+1,j}-X_{i,j}| + |X_{i,j+1}-X_{i,j}|\right)</script></li>
+<li><p>作用：<strong>惩罚相邻像素的剧烈差异</strong>，抑制噪声、让生成图更平滑</p>
+</li>
+<li><p>注意它作用于 <strong><code>X</code> 本身（像素层面）</strong>，不是特征图</p>
+</li>
+<li><p><code>tv_weight = 10</code>：较强的平滑约束</p>
+</li>
+</ul>
+<h3 id="4-总损失-l"><a href="#4-总损失-l" class="headerlink" title="4. 总损失 l"></a>4. 总损失 <code>l</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">l = <span class="hljs-built_in">sum</span>(<span class="hljs-number">10</span> * styles_l + contents_l + [tv_l])<br></code></pre></td></tr></table></figure>
+<p>这是<strong>最值得注意的一行</strong>：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>代码中的实际权重</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内容</td>
+<td><code>content_weight = 1</code></td>
+</tr>
+<tr>
+<td>风格</td>
+<td><code>style_weight × 10 = 1e3 × 10 = 1e4</code></td>
+</tr>
+<tr>
+<td>TV</td>
+<td><code>tv_weight = 10</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>sum(...)</code> 把三部分（列表 + 列表 + <code>[tv_l]</code>）<strong>首尾相接后求和</strong>，得到标量总损失 <code>l</code>。</p>
+<hr>
+<h3 id="设计？"><a href="#设计？" class="headerlink" title="设计？"></a>设计？</h3><p>风格迁移是<strong>多目标优化</strong>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">总损失 = λ_content · 内容损失 + λ_style · 风格损失 + λ_tv · 平滑惩罚<br></code></pre></td></tr></table></figure>
+<p>各权重的直观含义：</p>
+<ul>
+<li><p><strong>内容权重太小</strong> → 生成图变成”风格图复刻”，内容丢失</p>
+</li>
+<li><p><strong>风格权重太小</strong> → 生成图只是把内容图重绘了一遍，没有风格感</p>
+</li>
+<li><p><strong>TV 权重太大</strong> → 图像被过度平滑，看起来糊、没有笔触细节</p>
+</li>
+<li><p><strong>TV 权重太小</strong> → 图像里出现大量高频噪声/颗粒</p>
+</li>
+</ul>
+<p>这套 <code>1 : 1e4 : 10</code> 是经验值，。</p>
+<hr>
+<h3 id="调用"><a href="#调用" class="headerlink" title="调用"></a>调用</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">X = X.detach().requires_grad_(<span class="hljs-literal">True</span>)          <span class="hljs-comment"># 待优化的像素（生成图）</span><br><br>features_Y = extract_features(X, content_layers, style_layers)<br>contents_Y_hat = [features_Y[l] <span class="hljs-keyword">for</span> l <span class="hljs-keyword">in</span> content_layers]  <span class="hljs-comment"># 生成图内容层特征</span><br>styles_Y_hat  = [gram(features_Y[l]) <span class="hljs-keyword">for</span> l <span class="hljs-keyword">in</span> style_layers]  <span class="hljs-comment"># 生成图风格层 Gram</span><br><br>contents_Y     = [extract_features(content_img,...)[l] ...]     <span class="hljs-comment"># 内容图特征</span><br>styles_Y_gram  = [gram(extract_features(style_img,...)[l]) ...] <span class="hljs-comment"># 风格图 Gram</span><br><br>_, _, _, l = compute_loss(X, contents_Y_hat, styles_Y_hat,<br>                          contents_Y, styles_Y_gram)<br>l.backward()<br>optimizer.step()                              <span class="hljs-comment"># 直接优化图像像素 X</span><br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="9-合成图像作为模型参数"><a href="#9-合成图像作为模型参数" class="headerlink" title="9. 合成图像作为模型参数"></a>9. 合成图像作为模型参数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">SynthesizedImage</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, img_shape, **kwargs</span>):<br>        <span class="hljs-built_in">super</span>(SynthesizedImage, <span class="hljs-variable language_">self</span>).__init__(**kwargs)<br>        <span class="hljs-variable language_">self</span>.weight = nn.Parameter(torch.rand(*img_shape))<br>        <span class="hljs-comment"># 合成图像本身是可训练参数</span><br>        <span class="hljs-comment"># 初始随机</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.weight<br>        <span class="hljs-comment"># 前向只返回参数</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>不定义卷积层；</p>
+</li>
+<li><p>只是把图像张量包装成 <code>nn.Parameter</code>；</p>
+</li>
+<li><p>把生成图片当作参数，直接对图片进行更新</p>
+</li>
+<li><p>优化器会更新 <code>weight</code>；</p>
+</li>
+<li><p>形状 <code>(1,3,300,450)</code>；</p>
+</li>
+<li><p>用 <code>forward()</code> 无输入；</p>
+</li>
+<li><p>这是“以图像为参数”的实现；</p>
+</li>
+<li><p>初始随机，但后面复制内容图像。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-初始化合成图像与优化器"><a href="#10-初始化合成图像与优化器" class="headerlink" title="10. 初始化合成图像与优化器"></a>10. 初始化合成图像与优化器</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_inits</span>(<span class="hljs-params">X, device, lr, styles_Y</span>):<br>    gen_img = SynthesizedImage(X.shape).to(device)<br>    <span class="hljs-comment"># 创建合成图像参数</span><br><br>    gen_img.weight.data.copy_(X.data)<br>    <span class="hljs-comment"># 用内容图像初始化</span><br>    <span class="hljs-comment"># 从内容图开始优化</span><br><br>    trainer = torch.optim.Adam(<br>        gen_img.parameters(), lr=lr<br>    )<br>    <span class="hljs-comment"># 只优化合成图像；Adam</span><br><br>    styles_Y_gram = [gram(Y) <span class="hljs-keyword">for</span> Y <span class="hljs-keyword">in</span> styles_Y]<br>    <span class="hljs-comment"># 预计算风格图像的 Gram</span><br><br>    <span class="hljs-keyword">return</span> gen_img(), styles_Y_gram, trainer<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>初始化用内容图像；</p>
+</li>
+<li><p>只优化图像；</p>
+</li>
+<li><p>学习率 0.3；</p>
+</li>
+<li><p>Adam；</p>
+</li>
+<li><p>风格 Gram 一次性预计算；</p>
+</li>
+<li><p>返回图像、Gram 列表、优化器。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-训练循环"><a href="#11-训练循环" class="headerlink" title="11. 训练循环"></a>11. 训练循环</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">X, contents_Y, styles_Y, device, lr,</span><br><span class="hljs-params">          num_epochs, lr_decay_epoch</span>):<br>    X, styles_Y_gram, trainer = get_inits(<br>        X, device, lr, styles_Y<br>    )<br>    <span class="hljs-comment"># 初始化图像、Gram、优化器</span><br><br>    scheduler = torch.optim.lr_scheduler.StepLR(<br>        trainer, lr_decay_epoch, <span class="hljs-number">0.8</span><br>    )<br>    <span class="hljs-comment"># 每 lr_decay_epoch 轮，lr 乘 0.8</span><br><br>    animator = d2l.Animator(<br>        xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, ylabel=<span class="hljs-string">&#x27;loss&#x27;</span>,<br>        xlim=[<span class="hljs-number">10</span>, num_epochs],<br>        legend=[<span class="hljs-string">&#x27;content&#x27;</span>, <span class="hljs-string">&#x27;style&#x27;</span>, <span class="hljs-string">&#x27;TV&#x27;</span>],<br>        ncols=<span class="hljs-number">2</span>, figsize=(<span class="hljs-number">7</span>, <span class="hljs-number">2.5</span>)<br>    )<br>    <span class="hljs-comment"># 左侧损失曲线，右侧合成图</span><br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        trainer.zero_grad()<br>        <span class="hljs-comment"># 清空图像梯度</span><br><br>        contents_Y_hat, styles_Y_hat = extract_features(<br>            X, content_layers, style_layers<br>        )<br>        <span class="hljs-comment"># 对当前合成图像重新提取内容/风格特征</span><br><br>        contents_l, styles_l, tv_l, l = compute_loss(<br>            X, contents_Y_hat, styles_Y_hat,<br>            contents_Y, styles_Y_gram<br>        )<br>        <span class="hljs-comment"># 计算三项损失</span><br><br>        l.backward()<br>        <span class="hljs-comment"># 反向传播，计算图像像素梯度</span><br><br>        trainer.step()<br>        <span class="hljs-comment"># 更新合成图像</span><br><br>        scheduler.step()<br>        <span class="hljs-comment"># 学习率衰减</span><br><br>        <span class="hljs-keyword">if</span> (epoch + <span class="hljs-number">1</span>) % <span class="hljs-number">10</span> == <span class="hljs-number">0</span>:<br>            animator.axes[<span class="hljs-number">1</span>].imshow(postprocess(X))<br>            <span class="hljs-comment"># 每 10 轮更新显示图像</span><br><br>            animator.add(<br>                epoch + <span class="hljs-number">1</span>,<br>                [<br>                    <span class="hljs-built_in">float</span>(<span class="hljs-built_in">sum</span>(contents_l)),<br>                    <span class="hljs-built_in">float</span>(<span class="hljs-built_in">sum</span>(styles_l)),<br>                    <span class="hljs-built_in">float</span>(tv_l)<br>                ]<br>            )<br>            <span class="hljs-comment"># 记录损失</span><br><br>    <span class="hljs-keyword">return</span> X<br>    <span class="hljs-comment"># 返回优化后的合成图像</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>优化变量是 X，不是 VGG 参数；</p>
+</li>
+<li><p>每轮重新提取 X 的特征；</p>
+</li>
+<li><p>计算内容/风格/TV；</p>
+</li>
+<li><p>反向传播到像素；</p>
+</li>
+<li><p>Adam 更新图像；</p>
+</li>
+<li><p>StepLR 每 50 轮乘 0.8；</p>
+</li>
+<li><p>500 轮；</p>
+</li>
+<li><p>每 10 轮展示图像/损失；</p>
+</li>
+<li><p><code>extract_features</code> 中的 VGG 参数没有梯度更新，但仍是可训练参数；现代应冻结；</p>
+</li>
+<li><p><code>net</code> 没有 <code>eval</code>，但 VGG features 没有 BN/Dropout；</p>
+</li>
+<li><p>目标 feature 没有 <code>no_grad</code>，但 loss 里 detach；</p>
+</li>
+<li><p>训练慢：每轮 VGG forward + backward。</p>
+</li>
+</ul>
+<h3 id="11-1-运行"><a href="#11-1-运行" class="headerlink" title="11.1 运行"></a>11.1 运行</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python">device, image_shape = d2l.try_gpu(), (<span class="hljs-number">300</span>, <span class="hljs-number">450</span>)<br><span class="hljs-comment"># 设备；输出尺寸 300×450</span><br><br>net = net.to(device)<br><span class="hljs-comment"># VGG 放 GPU</span><br><br>content_X, contents_Y = get_contents(<br>    image_shape, device<br>)<br><span class="hljs-comment"># 内容图像预处理 + 内容特征</span><br><br>_, styles_Y = get_styles(image_shape, device)<br><span class="hljs-comment"># 风格图像预处理 + 风格特征</span><br><br>output = train(<br>    content_X, contents_Y, styles_Y,<br>    device, <span class="hljs-number">0.3</span>, <span class="hljs-number">500</span>, <span class="hljs-number">50</span><br>)<br><span class="hljs-comment"># lr=0.3；500 轮；每 50 轮衰减</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>内容图像和风格图像都被 resize 到 300×450；</p>
+</li>
+<li><p>合成图像初始化为内容图像；</p>
+</li>
+<li><p>500 轮优化；</p>
+</li>
+<li><p>输出 X 是归一化空间中的张量；</p>
+</li>
+<li><p>显示用 <code>postprocess(X)</code>；</p>
+</li>
+<li><p>结果保留内容图像的景物/物体，同时具有风格图像的色彩和笔触；</p>
+</li>
+<li><p>输出 300×450；</p>
+</li>
+<li><p>训练较慢，因为每轮都过 VGG。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-注意"><a href="#12-注意" class="headerlink" title="12. 注意"></a>12. 注意</h2><ol>
+<li><p><strong>风格迁移优化的是图像，不是 VGG。</strong> <code>SynthesizedImage</code> 的权重才是参数；VGG 固定。</p>
+</li>
+<li><p><strong>VGG 参数应冻结。</strong> 代码没有显式 <code>requires_grad=False</code>；虽然优化器不收 VGG 参数，但反向仍会计算 VGG 梯度，浪费显存/时间。现代应冻结。</p>
+</li>
+<li><p><strong>预计算内容/风格特征。</strong> <code>get_contents</code>、<code>get_styles</code> 在训练前执行；合成图像特征每轮重算。</p>
+</li>
+<li><p><strong>预计算应用 <code>torch.no_grad()</code>。</strong> 代码没有；现代应加。</p>
+</li>
+<li><p><strong>VGG <code>net</code> 应在 eval 模式。</strong> VGG features 没有 BN/Dropout，影响小；现代仍建议。</p>
+</li>
+<li><p><strong>内容层和风格层选择影响结果。</strong> 内容层越深，内容越语义化/越少细节；风格层越多，风格越丰富。</p>
+</li>
+<li><p><strong>风格层索引是 VGG features 的索引。</strong> 不是“第几层”的抽象编号；当前 torchvision VGG19 的 0/5/10/19/28/25 对应特定卷积。</p>
+</li>
+<li><p><strong>Gram 矩阵用通道相关性表示风格。</strong> 与空间位置无关，适合纹理/色彩/笔触。</p>
+</li>
+<li><p><strong>Gram 要归一化。</strong> 代码除以 <code>C*HW</code>；否则不同尺度/层数值差异大。</p>
+</li>
+<li><p><strong>Gram 代码假设 batch=1。</strong> <code>X.numel()//X.shape[1]</code> 包含 batch；如果 batch&gt;1 会出错；这里只有一张图。</p>
+</li>
+<li><p><strong>内容损失是 MSE。</strong> <code>Y.detach</code> 固定目标；<code>Y_hat</code> 是合成图像内容层特征。</p>
+</li>
+<li><p><strong>风格损失是 Gram 的 MSE。</strong> <code>gram_Y.detach</code>；目标 Gram 预先计算。</p>
+</li>
+<li><p><strong>TV loss 去噪。</strong> 对相邻像素差做 L1/mean；权重过大会使图像平滑/模糊。</p>
+</li>
+<li><p><strong>权重极不平衡。</strong> 内容 1、风格 1e3、TV 10；<code>compute_loss</code> 又对风格乘 10，等效 1e4；是为了平衡尺度。</p>
+</li>
+<li><p><strong><code>l = sum(10*styles_l + contents_l + [tv_l])</code>。</strong> 注意这里的额外 10；改权重时先看清。</p>
+</li>
+<li><p><strong>合成图像初始化。</strong> 代码用内容图像；随机初始化也可，但收敛/结果不同。</p>
+</li>
+<li><p><strong>Adam 学习率 0.3。</strong> 对图像像素较大；500 轮；StepLR 每 50 轮乘 0.8。</p>
+</li>
+<li><p><strong>输出是归一化空间图像。</strong> 显示前 <code>postprocess</code> 反标准化；不要直接显示 <code>X</code>。</p>
+</li>
+<li><p><strong><code>postprocess</code> clamp 到 [0,1]。</strong> 避免溢出/负值；显示/保存需要。</p>
+</li>
+<li><p><strong><code>Resize</code> 改变内容图像尺寸。</strong> 输出 300×450；内容/风格都缩放到同尺寸；风格图的比例会变。</p>
+</li>
+<li><p><strong><code>preprocess</code> 用 ImageNet 均值/标准差。</strong> 必须和 VGG19 预训练一致。</p>
+</li>
+<li><p><strong><code>pretrained=True</code> 已弃用。</strong> 现代用 <code>weights=VGG19_Weights.IMAGENET1K_V1</code>。</p>
+</li>
+<li><p><strong>VGG19 很大（约 548MB）。</strong> 显存/磁盘；只保留 features 到 28 层，但权重仍加载。</p>
+</li>
+<li><p><strong>VGG19 特征层没有 BN/Dropout。</strong> 所以 <code>train/eval</code> 影响小；但现代模型要注意。</p>
+</li>
+<li><p><strong><code>net</code> 只保留 features[0..28]。</strong> 不包含 classifier；内容/风格层都在其中。</p>
+</li>
+<li><p><strong><code>extract_features</code> 不能直接 <code>net(X)</code>。</strong> 因为需要中间层；必须逐层。</p>
+</li>
+<li><p><strong><code>contents_Y_hat</code>/<code>styles_Y_hat</code> 每轮随 X 变。</strong> 内容/风格目标固定。</p>
+</li>
+<li><p><strong>Gram 目标 detach。</strong> 防止目标也更新；内容目标也 detach。</p>
+</li>
+<li><p><strong>训练不做数据增广。</strong> 不需要；是在优化单张图。</p>
+</li>
+<li><p><strong>每次运行结果可能不同。</strong> 初始化、Adam、随机；风格迁移没有唯一答案。</p>
+</li>
+<li><p><strong>内容/风格权重是超参数。</strong> 风格权重高 → 更风格化但内容可能变形；内容权重高 → 更保留内容；TV 高 → 更平滑。</p>
+</li>
+<li><p><strong>风格迁移不是图像分类。</strong> 不输出类别；输出图像。</p>
+</li>
+<li><p><strong>Gram 不是内容。</strong> Gram 丢弃空间排列；内容损失保留空间结构。</p>
+</li>
+<li><p><strong>深层/浅层权衡。</strong> 浅层风格更局部纹理；深层风格更大结构；内容层过浅会保留太多细节；过深会丢失小结构。</p>
+</li>
+<li><p><strong>现代方法更快。</strong> Gatys 是逐图优化；前馈风格网络、AdaIN、扩散模型可一次/少步生成。</p>
+</li>
+<li><p><strong>视频风格迁移</strong>需时间一致性。</p>
+</li>
+<li><p><strong>文本风格迁移</strong>是另一类问题；可用“文本风格迁移”调研（Hu et al., 2020）。</p>
+</li>
+<li><p><strong> <code>net</code> 没有冻结/<code>no_grad</code></strong> 是本书实现的一个效率问题；不是结果错误，但显存/速度差。</p>
+</li>
+<li><p><strong><code>X</code> 是 Parameter，<code>output</code> 是 Tensor</strong>；保存时用 postprocess。</p>
+</li>
+<li><p><strong>VGG 输入尺寸</strong>应支持 300×450；VGG 全卷积 features 可以；分类器不需要。</p>
+</li>
+</ol>
+<hr>
+<h2 id="13-练习解答"><a href="#13-练习解答" class="headerlink" title="13. 练习解答"></a>13. 练习解答</h2><h3 id="练习-1：选择不同的内容层和风格层"><a href="#练习-1：选择不同的内容层和风格层" class="headerlink" title="练习 1：选择不同的内容层和风格层"></a>练习 1：选择不同的内容层和风格层</h3><ul>
+<li><p>内容层越浅：保留更多边缘/纹理/细节；内容更“像像素”；可能不够语义。</p>
+</li>
+<li><p>内容层越深：保留更多全局结构；细节减少；内容更抽象。</p>
+</li>
+<li><p>风格层浅层：局部纹理、笔触、颜色细节。</p>
+</li>
+<li><p>风格层深层：更大范围、全局风格、结构。</p>
+</li>
+<li><p>风格层数量多：风格更强、更复杂；训练更慢。</p>
+</li>
+<li><p>只用一层风格：风格单一。</p>
+</li>
+<li><p>只用一层内容：内容约束弱/强取决于深度。</p>
+</li>
+<li><p>需要实验；常见：</p>
+<ul>
+<li><p>内容层较深（relu4_2 等）；</p>
+</li>
+<li><p>风格层多层（relu1_1, relu2_1, relu3_1, relu4_1, relu5_1）。</p>
+</li>
+</ul>
+</li>
+<li><p>本书 VGG19 的 <code>content_layers=[25]</code>，<code>style_layers=[0,5,10,19,28]</code> 是经典多尺度选择。</p>
+</li>
+</ul>
+<h3 id="练习-2：调权重"><a href="#练习-2：调权重" class="headerlink" title="练习 2：调权重"></a>练习 2：调权重</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">content_weight, style_weight, tv_weight = <span class="hljs-number">1</span>, <span class="hljs-number">1e3</span>, <span class="hljs-number">10</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>提高 <code>content_weight</code>：更保留内容，风格弱；</p>
+</li>
+<li><p>提高 <code>style_weight</code>：风格更强，内容可能扭曲；</p>
+</li>
+<li><p>提高 <code>tv_weight</code>：更平滑、噪点少，但可能模糊；</p>
+</li>
+<li><p>降低 <code>tv_weight</code>：纹理丰富，但噪点/颗粒；</p>
+</li>
+<li><p><code>compute_loss</code> 中风格又乘 10；调参时注意；</p>
+</li>
+<li><p>内容/风格损失量级不同，需看曲线；</p>
+</li>
+<li><p>训练后期可调整权重；</p>
+</li>
+<li><p>Adam lr、epoch 也影响结果。</p>
+</li>
+</ul>
+<h3 id="练习-3：替换内容-风格图像"><a href="#练习-3：替换内容-风格图像" class="headerlink" title="练习 3：替换内容/风格图像"></a>练习 3：替换内容/风格图像</h3><p>可以。注意：</p>
+<ul>
+<li><p>内容图像要保留足够结构；</p>
+</li>
+<li><p>风格图像纹理/色彩要明显；</p>
+</li>
+<li><p>尺寸不同会被 resize 到统一 300×450；</p>
+</li>
+<li><p>不同风格图像适合不同内容；</p>
+</li>
+<li><p>风格权重/层选择需要调整；</p>
+</li>
+<li><p>图像内容太复杂可能被风格吞掉；</p>
+</li>
+<li><p>可以选择油画、水彩、素描等。</p>
+</li>
+</ul>
+<h3 id="练习-4：文本风格迁移"><a href="#练习-4：文本风格迁移" class="headerlink" title="练习 4：文本风格迁移"></a>练习 4：文本风格迁移</h3><p>可以，但不是图像风格迁移。参考：</p>
+<ul>
+<li><p>Hu et al., 2020, “Text Style Transfer: A Review” 类综述；</p>
+</li>
+<li><p>文本风格迁移：改变文本风格（正式/非正式、情感、作者风格），保留内容；</p>
+</li>
+<li><p>方法：属性替换、风格分类器、联合训练、预训练语言模型、强化学习、非平行数据；</p>
+</li>
+<li><p>评价：内容保留、风格强度、流畅度、人工评价；</p>
+</li>
+<li><p>与图像风格迁移的 Gram 不直接对应；</p>
+</li>
+<li><p>现代大语言模型可用 prompt 做风格控制，但仍要评估内容保留；</p>
+</li>
+<li><p>调查论文可作入口。</p>
+</li>
+</ul>
+<hr>
+<h2 id="14-现代视角"><a href="#14-现代视角" class="headerlink" title="14. 现代视角"></a>14. 现代视角</h2><h3 id="14-1-Gatys-方法"><a href="#14-1-Gatys-方法" class="headerlink" title="14.1 Gatys 方法"></a>14.1 Gatys 方法</h3><ul>
+<li><p>2015/2016 提出；</p>
+</li>
+<li><p>逐图优化；</p>
+</li>
+<li><p>VGG19；</p>
+</li>
+<li><p>Gram；</p>
+</li>
+<li><p>500 轮；</p>
+</li>
+<li><p>质量高，速度慢；</p>
+</li>
+<li><p>每次新内容/风格都要重新优化；</p>
+</li>
+<li><p>不能实时。</p>
+</li>
+</ul>
+<h3 id="14-2-前馈风格迁移"><a href="#14-2-前馈风格迁移" class="headerlink" title="14.2 前馈风格迁移"></a>14.2 前馈风格迁移</h3><ul>
+<li><p>Johnson et al., 2016；</p>
+</li>
+<li><p>训练一个前馈网络，直接输出风格化图像；</p>
+</li>
+<li><p>感知损失；</p>
+</li>
+<li><p>一次前向，实时；</p>
+</li>
+<li><p>但通常每风格一个模型。</p>
+</li>
+</ul>
+<h3 id="14-3-任意风格迁移"><a href="#14-3-任意风格迁移" class="headerlink" title="14.3 任意风格迁移"></a>14.3 任意风格迁移</h3><ul>
+<li><p>AdaIN（Adaptive Instance Normalization）；</p>
+</li>
+<li><p>任意风格图，实时；</p>
+</li>
+<li><p>内容/风格统计交换；</p>
+</li>
+<li><p>后续 StyleGAN、StyleTransformer 等。</p>
+</li>
+</ul>
+<h3 id="14-4-扩散模型"><a href="#14-4-扩散模型" class="headerlink" title="14.4 扩散模型"></a>14.4 扩散模型</h3><ul>
+<li><p>基于扩散的风格迁移/图像编辑；</p>
+</li>
+<li><p>文本引导、参考图引导；</p>
+</li>
+<li><p>质量高，速度慢；</p>
+</li>
+<li><p>需要扩散模型。</p>
+</li>
+</ul>
+<h3 id="14-5-视频与文本"><a href="#14-5-视频与文本" class="headerlink" title="14.5 视频与文本"></a>14.5 视频与文本</h3><ul>
+<li><p>视频风格迁移：时间一致性；</p>
+</li>
+<li><p>文本风格迁移：综述；</p>
+</li>
+<li><p>音频/音乐风格迁移；</p>
+</li>
+<li><p>3D 风格迁移；</p>
+</li>
+<li><p>神经风格迁移与 CLIP 结合。</p>
+</li>
+</ul>
+<h3 id="14-6-评价"><a href="#14-6-评价" class="headerlink" title="14.6 评价"></a>14.6 评价</h3><ul>
+<li><p>内容保留；</p>
+</li>
+<li><p>风格相似度；</p>
+</li>
+<li><p>视觉质量；</p>
+</li>
+<li><p>人工评价；</p>
+</li>
+<li><p>时间一致性（视频）；</p>
+</li>
+<li><p>计算成本；</p>
+</li>
+<li><p>无参考指标（Gram 距离、CLIP 相似度）；</p>
+</li>
+<li><p>风格迁移没有唯一正确输出，评价主观。</p>
+</li>
+</ul>
+<h3 id="14-7-本书代码的定位"><a href="#14-7-本书代码的定位" class="headerlink" title="14.7 本书代码的定位"></a>14.7 本书代码的定位</h3><ul>
+<li><p>教学实现；</p>
+</li>
+<li><p>VGG19 + Gram；</p>
+</li>
+<li><p>没有冻结 VGG；</p>
+</li>
+<li><p>没有 no_grad 预计算；</p>
+</li>
+<li><p>500 轮 Adam；</p>
+</li>
+<li><p>300×450；</p>
+</li>
+<li><p>输出单图；</p>
+</li>
+<li><p>现代可换 GPU/前馈/AdaIN/扩散；</p>
+</li>
+<li><p>但它是理解风格迁移损失的基础。</p>
+</li>
+</ul>
+<hr>
+<h2 id="15-小结"><a href="#15-小结" class="headerlink" title="15. 小结"></a>15. 小结</h2><ul>
+<li><p>风格迁移用固定预训练 VGG19 提取内容/风格特征，把合成图像当作唯一可训练参数，迭代优化。</p>
+</li>
+<li><p>内容损失：合成图与内容图在深层内容特征上的 MSE；保留物体/场景结构。</p>
+</li>
+<li><p>风格损失：风格层特征 Gram 矩阵之间的 MSE；Gram 描述通道相关性/纹理风格。</p>
+</li>
+<li><p>全变分损失：相邻像素差；减少高频噪点，使图像平滑。</p>
+</li>
+<li><p>总损失 = 内容权重×内容损失 + 风格权重×风格损失 + TV 权重×TV 损失；本书内容 1、风格 1e3（后又乘 10）、TV 10。</p>
+</li>
+<li><p>合成图像由 <code>SynthesizedImage</code> 包装成 <code>nn.Parameter</code>，用 Adam 更新；初始化复制内容图像；500 轮、lr 0.3、每 50 轮乘 0.8。</p>
+</li>
+<li><p>VGG 参数不更新；但代码没有显式冻结，预计算也没有 no_grad；现代应修复。</p>
+</li>
+<li><p>结果保留内容图像风景/物体，同时迁移风格图像色彩/笔触；不是分类/分割。</p>
+</li>
+<li><p>现代方法：前馈风格网络、AdaIN、扩散模型、视频/文本风格迁移；Gatys 是慢但经典的优化式方法。</p>
+</li>
+</ul>
+<h1 id="课件-——-风格迁移"><a href="#课件-——-风格迁移" class="headerlink" title="课件 —— 风格迁移"></a>课件 —— 风格迁移</h1 class='item-img' data-src='/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-22.png'><img src="/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-22.png" class="" title="风格迁移">
+<img src="/2026/12/30/d2l-47/Snipaste_2026-12-30_18-52-57.png" class="" title="基于CNN的样式迁移">
+<h1 id="个人QA"><a href="#个人QA" class="headerlink" title="个人QA"></a>个人QA</h1><h2 id="层都来自同一个网络吗，这样好难理解怎么做的迁移？"><a href="#层都来自同一个网络吗，这样好难理解怎么做的迁移？" class="headerlink" title="层都来自同一个网络吗，这样好难理解怎么做的迁移？"></a>层都来自同一个网络吗，这样好难理解怎么做的迁移？</h2><p>两张不同的图给出两个目标 → 同一冻结 VGG 的深浅层分别量”结构”和”纹理” → Gram 把风格层的特征变成”与位置无关的纹理统计” → 内容层原样比、风格层 Gram 比，构成双约束损失 → 优化器反复改生成图像素 X，直到两类度量同时逼近目标 → 新图 = 内容骨架 + 风格质地。</p>
+<h2 id="全程冻结的VGG是不是也算一种微调？"><a href="#全程冻结的VGG是不是也算一种微调？" class="headerlink" title="全程冻结的VGG是不是也算一种微调？"></a>全程冻结的VGG是不是也算一种微调？</h2><blockquote>
+<p>两者都属于”迁移学习”的大范畴。</p>
+</blockquote>
+<h3 id="严格说：不算微调。"><a href="#严格说：不算微调。" class="headerlink" title="严格说：不算微调。"></a>严格说：<strong>不算微调</strong>。</h3><p>“微调”（fine-tuning）这个词有明确所指：<strong>用新数据继续训练，更新（全部或部分）预训练权重</strong>。而这里 VGG 的权重<strong>一个都没动</strong>，被优化的是<strong>输入图像的像素</strong>。</p>
+<hr>
+<h3 id="1-对比"><a href="#1-对比" class="headerlink" title="1. 对比"></a>1. 对比</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>微调 (fine-tuning)</th>
+<th>本风格迁移</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>预训练权重</td>
+<td><strong>被更新</strong>（全量或部分层）</td>
+<td><strong>完全冻结</strong>，一个不动</td>
+</tr>
+<tr>
+<td>被优化的对象</td>
+<td>网络<strong>参数</strong> <code>θ</code></td>
+<td>输入<strong>图像像素</strong> <code>X</code></td>
+</tr>
+<tr>
+<td>训练数据</td>
+<td>新数据集</td>
+<td><strong>没有数据集</strong>，只有两张图</td>
+</tr>
+<tr>
+<td>结果产物</td>
+<td>一个新的模型</td>
+<td><strong>一张新图像</strong></td>
+</tr>
+<tr>
+<td>目标</td>
+<td>让模型适配新任务</td>
+<td>让这张图同时满足内容/风格约束</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>微调的核心是 <strong><code>θ ← θ − η∇θ L</code></strong>；这里是 <strong><code>X ← X − η∇X L</code></strong>。更新对象根本不同。</p>
+<hr>
+<h3 id="2-冻结特征提取器"><a href="#2-冻结特征提取器" class="headerlink" title="2. 冻结特征提取器"></a>2. 冻结特征提取器</h3><p>这套做法在文献里通常叫：</p>
+<ul>
+<li><p><strong>冻结特征提取器（frozen feature extractor）</strong> + <strong>输入优化（input optimization / image-space optimization）</strong></p>
+</li>
+<li><p>更学术一点：<strong>test-time optimization</strong>（测试时优化）——模型固定，在推理阶段对输入做梯度优化</p>
+</li>
+<li><p>风格迁移语境下常称 <strong>neural style transfer via image optimization</strong>，与”训练一个风格化网络”（如 fast style transfer / AdaIN 那类<strong>真正微调或训练</strong>的方法）相对</p>
+</li>
+</ul>
+<blockquote>
+<p>注意区分：<strong>fast neural style transfer</strong>（Johnson 等）会训练一个<strong>前馈网络</strong>去学风格迁移——那才是”训练/微调”；而 Gatys 原始方法是<strong>逐图优化</strong>，模型不动。</p>
+</blockquote>
+<hr>
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-14：越靠近输出端内容还原度越高，还是越靠近输入端内容还原度越高？style、content-层的选取是不是也是根据经验"><a href="#问题-14：越靠近输出端内容还原度越高，还是越靠近输入端内容还原度越高？style、content-层的选取是不是也是根据经验" class="headerlink" title="问题 14：越靠近输出端内容还原度越高，还是越靠近输入端内容还原度越高？style、content 层的选取是不是也是根据经验"></a>问题 14：越靠近输出端内容还原度越高，还是越靠近输入端内容还原度越高？style、content 层的选取是不是也是根据经验</h2><p>浅层保留像素级的细节（边缘、颜色、纹理），深层保留语义级的内容（”这是一座桥”），空间细节在逐层下采样中被丢弃。由此推出两端的表现：</p>
+<p>越靠近输入端：特征图分辨率高、和原图逐像素对应紧密，用它”还原”得到的图在像素上最像原图，但只复现了细节和纹理，丢失”画的是什么”。</p>
+<p>越靠近输出端：特征语义强但分辨率低（VGG conv5 是 1/32），从它重建只能恢复出语义内容的大结构，细节全丢。Gatys 论文的重建实验正是这个结论的图示：从浅层特征重建的图和原图几乎一样，从深层重建的图轮廓还在、纹理细节面目全非。</p>
+<p>所以 content 和 style 的选层逻辑不同：content 要”画的是什么”，选<strong>较深的层</strong>（VGG 的 conv4_2 附近是经典选择）——深层特征对像素变化不敏感（同一内容的照片换姿势换光照特征都还算稳定）；</p>
+<p>style 要”用什么笔触画”，纹理特征选<strong>多层浅层</strong>（conv1_1 到 conv5_1 的多层组合，含一层较深）——风格体现在各尺度的纹理统计（Gram 矩阵，通道相关性，学过的内容），多层组合能同时捕捉细颗粒笔触和粗颗粒色块结构，只取一层风格会缺一半。</p>
+<p>“是不是根据经验”：是的，而且是”有原理指导的经验”——选层逻辑有清晰的表征理论支撑（浅细节深语义，如上），但”具体取哪几层、content 和 style 的权重比、每层 style 权重”这些超参数没有公式可算，是作者在 VGG 上试出来的经验值，后续论文换骨干（VGG→ResNet）都要重新试。风格迁移本身超参数敏感：content/style 权重比差十倍效果完全不同。</p>
+<p>取代：快速风格迁移（Johnson，前向网络学一个风格）和任意风格迁移（AdaIN 等）把经验固化进网络，Gatys 的迭代优化法只在教学和离线艺术创作里还用。</p>
+<h2 id="问题-15：为什么这地方不需要算梯度，y-detach-，是因为网络不更新、只有输入更新吗"><a href="#问题-15：为什么这地方不需要算梯度，y-detach-，是因为网络不更新、只有输入更新吗" class="headerlink" title="问题 15：为什么这地方不需要算梯度，y.detach()，是因为网络不更新、只有输入更新吗"></a>问题 15：为什么这地方不需要算梯度，y.detach()，是因为网络不更新、只有输入更新吗</h2><p>网络为什么不算梯度、detach 切断了什么。</p>
+<p>网络为什么不算梯度：风格迁移（Gatys 法）里 VGG 不是被训练的对象，它只是<strong>特征提取器和损失计算器</strong>——content loss 和 style loss 都是”把特征图拿过来比差异”，VGG 权重全程冻结。冻结的网络的参数梯度没有用处（不会更新），但 PyTorch 默认会为所有 requires<em>grad=True 的张量构建计算图——不为它关掉梯度，backward 时照样要花显存和时间算一堆注定丢弃的梯度。所以惯例是先 net.eval() 加 torch.no_grad()（或对参数 requires_grad</em>(False)），把这部分计算图省掉。</p>
+<p>detach() 切断的是什么：detach 返回一个和 y 数值相同、但<strong>不挂在前向计算图上</strong>的新张量——从它往输入方向的反传链被剪断。作用场景：y 是”损失计算里的一个中间量”，但我们不希望损失对 y 的上游（比如生成 y 的某个分支、或预提取的目标特征）传梯度。</p>
+<p>风格迁移里的典型用法：目标 content 特征和 style 特征（从原图和风格图预提取）要 detach——它们是固定的”靶子”，不是优化变量，如果不断开，损失会把梯度传给这些预提取分支的计算图（浪费且语义错误）。而<strong>生成图像 x 本身不 detach</strong> —— 它是优化变量（requires_grad=True 的 nn.Parameter 或叶子张量），损失对它的梯度正是我们要的，optimizer.step() 更新的。</p>
+<p>GAN 训练判别器时对生成样本 detach（不让判别器的损失更新生成器）、目标 Q-learning 里对 target 网络 detach（fixed target）——凡是”这个值只当靶子、不许被当前损失推动”的地方，基本都detach。</p>
+<h2 id="问题-16：二、三、四、五阶统计信息有哪些啊"><a href="#问题-16：二、三、四、五阶统计信息有哪些啊" class="headerlink" title="问题 16：二、三、四、五阶统计信息有哪些啊"></a>问题 16：二、三、四、五阶统计信息有哪些啊</h2><p>风格迁移用特征图的统计量表示”样式”，统计量按矩（moment）的阶数排列，每高一阶多刻画一层分布形状。</p>
+<p>二阶：方差（协方差矩阵）——数据的散布程度和通道间的线性相关性。</p>
+<p>Gram 矩阵就是二阶统计量：G = FFᵀ，元素是两个通道特征的内积和，刻画通道两两共现强度。</p>
+<p>三阶：偏度（skewness）——分布的不对称性，往哪边拖尾。</p>
+<p>四阶：峰度（kurtosis）——分布的尖峰/平坦程度，极端值多不多。</p>
+<p>五阶及以后：更细致的形状修正量，实际中很少用。</p>
+<p>二阶以上合称高阶统计（high-order statistics）。</p>
+<p>一、二阶占信息大头，阶数越高数值越不稳定（样本量要求指数增长），所以大多停在二阶。</p>
+<p>风格迁移只用 Gram（二阶）已经够用”。</p>
+<h2 id="问题-17：协方差矩阵、格莱姆矩阵、统计直方图，这三个之间是互相包含的吗？都能代表样式吗"><a href="#问题-17：协方差矩阵、格莱姆矩阵、统计直方图，这三个之间是互相包含的吗？都能代表样式吗" class="headerlink" title="问题 17：协方差矩阵、格莱姆矩阵、统计直方图，这三个之间是互相包含的吗？都能代表样式吗"></a>问题 17：协方差矩阵、格莱姆矩阵、统计直方图，这三个之间是互相包含的吗？都能代表样式吗</h2><p>不是互相包含关系。</p>
+<p>协方差矩阵：中心化后的二阶统计，Cov = E[(x−μ)(x−μ)ᵀ]。</p>
+<p>先减均值再算相关性，去掉”亮度强弱”，只留通道间的联动模式。</p>
+<p>Gram 矩阵：不中心化的二阶统计，G = FFᵀ。</p>
+<p>内积里既包含相关性也包含各通道的能量（均值/幅度）。</p>
+<p>关系：G = Cov + μμᵀ 的展开项——Gram 比协方差多出的正是均值能量。</p>
+<p>风格迁移选 Gram 而不是协方差，因为风格不仅包含”怎么联动”，也包含”整体浓淡”（一张昏暗画和明亮画的风格不同，协方差会把这点抹掉）。</p>
+<p>统计直方图：一阶边缘分布，只看每个通道各自的取值分布（颜色直方图等），完全不看空间排布和通道联动。</p>
+<p>信息量：直方图（一阶、最粗）&lt; 协方差（二阶、去均值）&lt; Gram（二阶、含能量）。</p>
+<p>都能”代表样式”吗：部分能。</p>
+<p>直方图能抓住色调（梵高的黄色调），抓不住笔触方向性；协方差和 Gram 能抓住笔触联动。</p>
+<p>三者对”平移不变”倒是共同的——都把空间顺序抹掉了，这正是”风格”需要的性质（风格与物体画在哪无关，只与怎么画有关）。</p>
+<p>Gram比较常见。</p>
+<h2 id="问题-18：TV-损失可以理解为图像平滑技术吗"><a href="#问题-18：TV-损失可以理解为图像平滑技术吗" class="headerlink" title="问题 18：TV 损失可以理解为图像平滑技术吗"></a>问题 18：TV 损失可以理解为图像平滑技术吗</h2><p>可以，<strong>平滑先验（regularizer），惩罚相邻像素的差异</strong>。</p>
+<p>定义：TV = Σ |x[i+1,j] − x[i,j]| + |x[i,j+1] − x[i,j]|，即水平和竖直方向相邻像素差分的绝对值之和（总变差，Total Variation）。</p>
+<p>它小时图像处处平缓，等价于鼓励分段常数、块状平滑的图像。</p>
+<p>为什么风格迁移需要它：优化的输入是逐像素自由变量，没有平滑项会冒出大量高频噪声像素（优化过程中的棋盘状伪影），TV 会处理这些。</p>
+<p>作用机制上它和”平滑滤波”（高斯模糊）目标一致，但是：</p>
+<p>平滑滤波是无差别抹平，把边缘和噪声一起糊掉；TV 用 L1 差分，倾向保边缘（分段常数，边缘两侧各自平坦，边缘本身不被抹平）—— 是 ROF 去噪模型（TV 去噪的开山作）的核心思想。</p>
+<p>滤波是后处理，不参与优化；TV 是损失项，与 content/style loss 联合优化，平滑程度可调权重。</p>
+<p>TV 在这里是工程补丁（压噪），不是风格迁移的核心（核心是 Gram 匹配），权重过大会把笔触纹理也压平——风格图本来就依赖高频纹理，TV 权重要小心。</p>
+<h2 id="问题-19：为什么卷积层的-kernel-不需要参加训练"><a href="#问题-19：为什么卷积层的-kernel-不需要参加训练" class="headerlink" title="问题 19：为什么卷积层的 kernel 不需要参加训练"></a>问题 19：为什么卷积层的 kernel 不需要参加训练</h2><p>因为风格迁移（Gatys 法）里 VGG 是<strong>冻结的特征提取器</strong>，不是被训练的模型。</p>
+<p>VGG 已经在 ImageNet 上训练好了，学到的特征（浅层边缘纹理、深层语义）正是提取 content 和 style 需要的。</p>
+<p>被优化的对象换成了一张图：合成图的每个像素值是自由变量（requires_grad=True），损失对它求梯度，optimizer 更新的是像素，不是 kernel。</p>
+<p>训练一个”像素 → 图”的对象和训练一个”图 → 类别”的网络，优化结构一样，只是变量换了。</p>
+<h2 id="问题-20：更新的权重是对图片的。那模型的权重是在哪里训练的"><a href="#问题-20：更新的权重是对图片的。那模型的权重是在哪里训练的" class="headerlink" title="问题 20：更新的权重是对图片的。那模型的权重是在哪里训练的"></a>问题 20：更新的权重是对图片的。那模型的权重是在哪里训练的</h2><p>优化更新的”权重”就是合成图的像素值。</p>
+<p>模型的权重（VGG 的 kernel）是在 ImageNet 分类任务上预训练好的。</p>
+<h2 id="问题-21：核心优化的是一个参数矩阵？每做一张图片的风格前，都要重训训练一遍？有什么方法能一劳永逸吗"><a href="#问题-21：核心优化的是一个参数矩阵？每做一张图片的风格前，都要重训训练一遍？有什么方法能一劳永逸吗" class="headerlink" title="问题 21：核心优化的是一个参数矩阵？每做一张图片的风格前，都要重训训练一遍？有什么方法能一劳永逸吗"></a>问题 21：核心优化的是一个参数矩阵？每做一张图片的风格前，都要重训训练一遍？有什么方法能一劳永逸吗</h2><p>对，Gatys 法每做一张图都要从头跑一遍优化（几百到上千步迭代，CPU/GPU 上数秒到数分钟）——每个新内容图、甚至每个新风格组合，都是一次独立的优化，结果互不通用。</p>
+<p>“把逐图优化变成一次前向”：</p>
+<p>一：快速风格迁移（Johnson 等，Perceptual Losses 论文）。</p>
+<p>预先训练一个前向网络：输入任意内容图，输出指定风格的图。</p>
+<p>每个风格训练一次网络（训练时用 Gram 损失当教师），训练好后每张图只需一次前向，实时速度。</p>
+<p>代价：一个网络绑定一种风格，换风格要重训网络。</p>
+<p>二：任意风格迁移（AdaIN、WCT 等）。</p>
+<p>把”风格”变成可注入的参数：AdaIN 对特征做风格统计（均值方差）对齐，风格图的特征统计当场算、当场注入。</p>
+<p>一个模型支持任意风格对，前向即出图，毫秒级。</p>
+<p>常见于现在 APP 滤镜、AI 换风格功能。</p>
+<h2 id="问题-22：语义分割是不是也可以用样式迁移来实现，原图是内容，label-是样式图片"><a href="#问题-22：语义分割是不是也可以用样式迁移来实现，原图是内容，label-是样式图片" class="headerlink" title="问题 22：语义分割是不是也可以用样式迁移来实现，原图是内容，label 是样式图片"></a>问题 22：语义分割是不是也可以用样式迁移来实现，原图是内容，label 是样式图片</h2><p>思路有创意，但<strong>不成立</strong>。</p>
+<p>风格迁移匹配的是统计量：Gram 矩阵、均值方差这些分布信息。</p>
+<p>它是”宏观质感”的匹配——不关心任何具体像素的对应关系，允许内容完全重构。</p>
+<p>分割标签需要的是精确的逐像素对应：像素 (i,j) 必须严格等于 label 的 (i,j)，一个像素都不能错位。</p>
+<p>用 Gram 匹配 label，得到的只会是一张”颜色分布像 label 图”的图，空间结构完全是内容图的——分割信息全在空间结构里，而 Gram 恰好把空间结构抹掉了。</p>
+<p>换句话说：风格迁移利用了”统计量扔掉空间信息”的性质，分割恰恰依赖空间信息，两者正好相反。</p>
+<h2 id="问题-23：样式迁移目前有很广泛的商业价值应用吗？是不是因为不怎么产品化，大家现在不怎么玩了"><a href="#问题-23：样式迁移目前有很广泛的商业价值应用吗？是不是因为不怎么产品化，大家现在不怎么玩了" class="headerlink" title="问题 23：样式迁移目前有很广泛的商业价值应用吗？是不是因为不怎么产品化，大家现在不怎么玩了"></a>问题 23：样式迁移目前有很广泛的商业价值应用吗？是不是因为不怎么产品化，大家现在不怎么玩了</h2><blockquote>
+<p>万能的@</p>
+</blockquote>
+<h2 id="问题-24：是不是也可以用领域自适应常用的-MDD-距离度量"><a href="#问题-24：是不是也可以用领域自适应常用的-MDD-距离度量" class="headerlink" title="问题 24：是不是也可以用领域自适应常用的 MDD 距离度量"></a>问题 24：是不是也可以用领域自适应常用的 MDD 距离度量</h2><p>可以用，把风格差异理解为”两个特征分布的差异”，用分布距离度量替换 Gram。</p>
+<p>MMD（Maximum Mean Discrepancy，最大均值差异）——注意是 MMD 不是 MDD，核方法把特征映射到再生核希尔伯特空间后比均值。</p>
+<p>MDD（Margin Disparity Discrepancy）是另一个较新的对抗式度量，用于域适应分类器。</p>
+<p>相关性对齐 CORAL：对齐两域特征的协方差矩阵。</p>
+<p>A-distance、对抗判别器（DANN）等。</p>
+<p>对应到风格迁移：MMD 替换 Gram 有论文做过（MMD 是更通用灵活的分布距离）；CORAL 尤其值得注意——它对齐协方差，而协方差与 Gram 只差一个均值项，非常接近；AdaIN 本质上就是对齐一阶和二阶矩（均值+方差），可以看作”逐通道的分布对齐”。</p>
+<p>各种分布度量（MMD/CORAL/Wasserstein 距离）都能当”风格损失”，效果各有差异，Gram 之外 Wasserstein 距离版风格迁移也有论文。</p>
+<h2 id="问题-25：RNN-和一维卷积区别大吗"><a href="#问题-25：RNN-和一维卷积区别大吗" class="headerlink" title="问题 25：RNN 和一维卷积区别大吗"></a>问题 25：RNN 和一维卷积区别大吗</h2><p>区别大，核心差别是<strong>信息流动方式和并行性</strong>。</p>
+<p>一维卷积：固定窗口（如 k=3）看局部，窗口滑动，每层输出只依赖输入的固定范围。</p>
+<p>层级堆叠后感受野线性增长（k 层 k 大小 → 约 k×层数 的范围）。</p>
+<p>所有位置的计算完全独立，可以整条序列并行算，GPU 友好。</p>
+<p>权重共享体现在”同一个核扫所有位置”。</p>
+<p>RNN：按时间步递推，h[t] = f(W·x[t] + U·h[t−1])，每步依赖上一步的全部历史。</p>
+<p>理论上能看无限长的历史（信息压缩在隐状态里），实际长距离依赖会衰减（梯度消失，LSTM/GRU 是补丁）。</p>
+<p>必须逐步串行计算，无法并行，训练慢。</p>
+<p>权重共享体现在”每个时间步用同一组 W、U”。</p>
+<p>RNN 在主流深度学习里已基本被 Transformer 取代，一维卷积仍在音频（WaveNet、Conformer 的卷积模块）和轻量时序模型里活跃。</p>
+<h2 id="问题-26：会介绍-GAN-吗"><a href="#问题-26：会介绍-GAN-吗" class="headerlink" title="问题 26：会介绍 GAN 吗"></a>问题 26：会介绍 GAN 吗</h2><blockquote>
+<p>会</p>
+</blockquote>
+<h2 id="问题-27：新的目标检测竞赛啥时候啊"><a href="#问题-27：新的目标检测竞赛啥时候啊" class="headerlink" title="问题 27：新的目标检测竞赛啥时候啊"></a>问题 27：新的目标检测竞赛啥时候啊</h2><blockquote>
+<p>坐时光机</p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/30/d2l-48/">← 下一篇 实战 Kaggle 比赛：图像分类 (CIFAR-10)</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/30/cpp2/">字符串 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-12-%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB"><span class="toc-number">1.</span> <span class="toc-text">13.12 风格迁移</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB%E5%9C%A8%E4%BC%98%E5%8C%96%E4%BB%80%E4%B9%88"><span class="toc-number">1.2.</span> <span class="toc-text">1. 风格迁移在优化什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E8%AF%BB%E5%8F%96%E5%86%85%E5%AE%B9%E5%9B%BE%E5%83%8F%E5%92%8C%E9%A3%8E%E6%A0%BC%E5%9B%BE%E5%83%8F"><span class="toc-number">1.3.</span> <span class="toc-text">2. 读取内容图像和风格图像</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E9%A2%84%E5%A4%84%E7%90%86%E4%B8%8E%E5%90%8E%E5%A4%84%E7%90%86"><span class="toc-number">1.4.</span> <span class="toc-text">3. 预处理与后处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%BD%92%E4%B8%80%E5%8C%96%E5%8F%82%E6%95%B0"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 归一化参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-preprocess"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 preprocess</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-postprocess"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 postprocess</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E7%94%A8-VGG19-%E6%8A%BD%E5%8F%96%E7%89%B9%E5%BE%81"><span class="toc-number">1.5.</span> <span class="toc-text">4. 用 VGG19 抽取特征</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%8A%A0%E8%BD%BD-VGG19"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 加载 VGG19</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E9%80%89%E6%8B%A9%E5%86%85%E5%AE%B9%E5%B1%82%E5%92%8C%E9%A3%8E%E6%A0%BC%E5%B1%82"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 选择内容层和风格层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E5%8F%AA%E4%BF%9D%E7%95%99%E9%9C%80%E8%A6%81%E7%9A%84%E5%B1%82"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 只保留需要的层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E9%80%90%E5%B1%82%E6%8F%90%E5%8F%96%E7%89%B9%E5%BE%81"><span class="toc-number">1.5.4.</span> <span class="toc-text">4.4 逐层提取特征</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-5-%E9%A2%84%E8%AE%A1%E7%AE%97%E5%86%85%E5%AE%B9%E7%89%B9%E5%BE%81%E5%92%8C%E9%A3%8E%E6%A0%BC%E7%89%B9%E5%BE%81"><span class="toc-number">1.5.5.</span> <span class="toc-text">4.5 预计算内容特征和风格特征</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%86%85%E5%AE%B9%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.6.</span> <span class="toc-text">5. 内容损失</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%A3%8E%E6%A0%BC%E6%8D%9F%E5%A4%B1%E4%B8%8E%E6%A0%BC%E6%8B%89%E5%A7%86%E7%9F%A9%E9%98%B5"><span class="toc-number">1.7.</span> <span class="toc-text">6. 风格损失与格拉姆矩阵</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-Gram-%E7%9F%A9%E9%98%B5"><span class="toc-number">1.7.1.</span> <span class="toc-text">6.1 Gram 矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E9%A3%8E%E6%A0%BC%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.7.2.</span> <span class="toc-text">6.2 风格损失</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%85%A8%E5%8F%98%E5%88%86%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.8.</span> <span class="toc-text">7. 全变分损失</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%80%BB%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.9.</span> <span class="toc-text">8. 总损失</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%86%85%E5%AE%B9%E6%8D%9F%E5%A4%B1-contents-l"><span class="toc-number">1.9.1.</span> <span class="toc-text">1. 内容损失 contents_l</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E9%A3%8E%E6%A0%BC%E6%8D%9F%E5%A4%B1-styles-l"><span class="toc-number">1.9.2.</span> <span class="toc-text">2. 风格损失 styles_l</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-TV-%E6%8D%9F%E5%A4%B1-tv-l"><span class="toc-number">1.9.3.</span> <span class="toc-text">3. TV 损失 tv_l</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E6%80%BB%E6%8D%9F%E5%A4%B1-l"><span class="toc-number">1.9.4.</span> <span class="toc-text">4. 总损失 l</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%BE%E8%AE%A1%EF%BC%9F"><span class="toc-number">1.9.5.</span> <span class="toc-text">设计？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B0%83%E7%94%A8"><span class="toc-number">1.9.6.</span> <span class="toc-text">调用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%90%88%E6%88%90%E5%9B%BE%E5%83%8F%E4%BD%9C%E4%B8%BA%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">1.10.</span> <span class="toc-text">9. 合成图像作为模型参数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%88%9D%E5%A7%8B%E5%8C%96%E5%90%88%E6%88%90%E5%9B%BE%E5%83%8F%E4%B8%8E%E4%BC%98%E5%8C%96%E5%99%A8"><span class="toc-number">1.11.</span> <span class="toc-text">10. 初始化合成图像与优化器</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E8%AE%AD%E7%BB%83%E5%BE%AA%E7%8E%AF"><span class="toc-number">1.12.</span> <span class="toc-text">11. 训练循环</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#11-1-%E8%BF%90%E8%A1%8C"><span class="toc-number">1.12.1.</span> <span class="toc-text">11.1 运行</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.13.</span> <span class="toc-text">12. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.14.</span> <span class="toc-text">13. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E9%80%89%E6%8B%A9%E4%B8%8D%E5%90%8C%E7%9A%84%E5%86%85%E5%AE%B9%E5%B1%82%E5%92%8C%E9%A3%8E%E6%A0%BC%E5%B1%82"><span class="toc-number">1.14.1.</span> <span class="toc-text">练习 1：选择不同的内容层和风格层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E8%B0%83%E6%9D%83%E9%87%8D"><span class="toc-number">1.14.2.</span> <span class="toc-text">练习 2：调权重</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E6%9B%BF%E6%8D%A2%E5%86%85%E5%AE%B9-%E9%A3%8E%E6%A0%BC%E5%9B%BE%E5%83%8F"><span class="toc-number">1.14.3.</span> <span class="toc-text">练习 3：替换内容&#x2F;风格图像</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E6%96%87%E6%9C%AC%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB"><span class="toc-number">1.14.4.</span> <span class="toc-text">练习 4：文本风格迁移</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.15.</span> <span class="toc-text">14. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#14-1-Gatys-%E6%96%B9%E6%B3%95"><span class="toc-number">1.15.1.</span> <span class="toc-text">14.1 Gatys 方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-2-%E5%89%8D%E9%A6%88%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB"><span class="toc-number">1.15.2.</span> <span class="toc-text">14.2 前馈风格迁移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-3-%E4%BB%BB%E6%84%8F%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB"><span class="toc-number">1.15.3.</span> <span class="toc-text">14.3 任意风格迁移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-4-%E6%89%A9%E6%95%A3%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.15.4.</span> <span class="toc-text">14.4 扩散模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-5-%E8%A7%86%E9%A2%91%E4%B8%8E%E6%96%87%E6%9C%AC"><span class="toc-number">1.15.5.</span> <span class="toc-text">14.5 视频与文本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-6-%E8%AF%84%E4%BB%B7"><span class="toc-number">1.15.6.</span> <span class="toc-text">14.6 评价</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#14-7-%E6%9C%AC%E4%B9%A6%E4%BB%A3%E7%A0%81%E7%9A%84%E5%AE%9A%E4%BD%8D"><span class="toc-number">1.15.7.</span> <span class="toc-text">14.7 本书代码的定位</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.16.</span> <span class="toc-text">15. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E9%A3%8E%E6%A0%BC%E8%BF%81%E7%A7%BB"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 风格迁移</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BAQA"><span class="toc-number">3.</span> <span class="toc-text">个人QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B1%82%E9%83%BD%E6%9D%A5%E8%87%AA%E5%90%8C%E4%B8%80%E4%B8%AA%E7%BD%91%E7%BB%9C%E5%90%97%EF%BC%8C%E8%BF%99%E6%A0%B7%E5%A5%BD%E9%9A%BE%E7%90%86%E8%A7%A3%E6%80%8E%E4%B9%88%E5%81%9A%E7%9A%84%E8%BF%81%E7%A7%BB%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">层都来自同一个网络吗，这样好难理解怎么做的迁移？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A8%E7%A8%8B%E5%86%BB%E7%BB%93%E7%9A%84VGG%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B9%9F%E7%AE%97%E4%B8%80%E7%A7%8D%E5%BE%AE%E8%B0%83%EF%BC%9F"><span class="toc-number">3.2.</span> <span class="toc-text">全程冻结的VGG是不是也算一种微调？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A5%E6%A0%BC%E8%AF%B4%EF%BC%9A%E4%B8%8D%E7%AE%97%E5%BE%AE%E8%B0%83%E3%80%82"><span class="toc-number">3.2.1.</span> <span class="toc-text">严格说：不算微调。</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%AF%B9%E6%AF%94"><span class="toc-number">3.2.2.</span> <span class="toc-text">1. 对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%86%BB%E7%BB%93%E7%89%B9%E5%BE%81%E6%8F%90%E5%8F%96%E5%99%A8"><span class="toc-number">3.2.3.</span> <span class="toc-text">2. 冻结特征提取器</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">4.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E8%B6%8A%E9%9D%A0%E8%BF%91%E8%BE%93%E5%87%BA%E7%AB%AF%E5%86%85%E5%AE%B9%E8%BF%98%E5%8E%9F%E5%BA%A6%E8%B6%8A%E9%AB%98%EF%BC%8C%E8%BF%98%E6%98%AF%E8%B6%8A%E9%9D%A0%E8%BF%91%E8%BE%93%E5%85%A5%E7%AB%AF%E5%86%85%E5%AE%B9%E8%BF%98%E5%8E%9F%E5%BA%A6%E8%B6%8A%E9%AB%98%EF%BC%9Fstyle%E3%80%81content-%E5%B1%82%E7%9A%84%E9%80%89%E5%8F%96%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B9%9F%E6%98%AF%E6%A0%B9%E6%8D%AE%E7%BB%8F%E9%AA%8C"><span class="toc-number">4.1.</span> <span class="toc-text">问题 14：越靠近输出端内容还原度越高，还是越靠近输入端内容还原度越高？style、content 层的选取是不是也是根据经验</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%99%E5%9C%B0%E6%96%B9%E4%B8%8D%E9%9C%80%E8%A6%81%E7%AE%97%E6%A2%AF%E5%BA%A6%EF%BC%8Cy-detach-%EF%BC%8C%E6%98%AF%E5%9B%A0%E4%B8%BA%E7%BD%91%E7%BB%9C%E4%B8%8D%E6%9B%B4%E6%96%B0%E3%80%81%E5%8F%AA%E6%9C%89%E8%BE%93%E5%85%A5%E6%9B%B4%E6%96%B0%E5%90%97"><span class="toc-number">4.2.</span> <span class="toc-text">问题 15：为什么这地方不需要算梯度，y.detach()，是因为网络不更新、只有输入更新吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E4%BA%8C%E3%80%81%E4%B8%89%E3%80%81%E5%9B%9B%E3%80%81%E4%BA%94%E9%98%B6%E7%BB%9F%E8%AE%A1%E4%BF%A1%E6%81%AF%E6%9C%89%E5%93%AA%E4%BA%9B%E5%95%8A"><span class="toc-number">4.3.</span> <span class="toc-text">问题 16：二、三、四、五阶统计信息有哪些啊</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E5%8D%8F%E6%96%B9%E5%B7%AE%E7%9F%A9%E9%98%B5%E3%80%81%E6%A0%BC%E8%8E%B1%E5%A7%86%E7%9F%A9%E9%98%B5%E3%80%81%E7%BB%9F%E8%AE%A1%E7%9B%B4%E6%96%B9%E5%9B%BE%EF%BC%8C%E8%BF%99%E4%B8%89%E4%B8%AA%E4%B9%8B%E9%97%B4%E6%98%AF%E4%BA%92%E7%9B%B8%E5%8C%85%E5%90%AB%E7%9A%84%E5%90%97%EF%BC%9F%E9%83%BD%E8%83%BD%E4%BB%A3%E8%A1%A8%E6%A0%B7%E5%BC%8F%E5%90%97"><span class="toc-number">4.4.</span> <span class="toc-text">问题 17：协方差矩阵、格莱姆矩阵、统计直方图，这三个之间是互相包含的吗？都能代表样式吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9ATV-%E6%8D%9F%E5%A4%B1%E5%8F%AF%E4%BB%A5%E7%90%86%E8%A7%A3%E4%B8%BA%E5%9B%BE%E5%83%8F%E5%B9%B3%E6%BB%91%E6%8A%80%E6%9C%AF%E5%90%97"><span class="toc-number">4.5.</span> <span class="toc-text">问题 18：TV 损失可以理解为图像平滑技术吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B7%E7%A7%AF%E5%B1%82%E7%9A%84-kernel-%E4%B8%8D%E9%9C%80%E8%A6%81%E5%8F%82%E5%8A%A0%E8%AE%AD%E7%BB%83"><span class="toc-number">4.6.</span> <span class="toc-text">问题 19：为什么卷积层的 kernel 不需要参加训练</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E6%9B%B4%E6%96%B0%E7%9A%84%E6%9D%83%E9%87%8D%E6%98%AF%E5%AF%B9%E5%9B%BE%E7%89%87%E7%9A%84%E3%80%82%E9%82%A3%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%9D%83%E9%87%8D%E6%98%AF%E5%9C%A8%E5%93%AA%E9%87%8C%E8%AE%AD%E7%BB%83%E7%9A%84"><span class="toc-number">4.7.</span> <span class="toc-text">问题 20：更新的权重是对图片的。那模型的权重是在哪里训练的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E6%A0%B8%E5%BF%83%E4%BC%98%E5%8C%96%E7%9A%84%E6%98%AF%E4%B8%80%E4%B8%AA%E5%8F%82%E6%95%B0%E7%9F%A9%E9%98%B5%EF%BC%9F%E6%AF%8F%E5%81%9A%E4%B8%80%E5%BC%A0%E5%9B%BE%E7%89%87%E7%9A%84%E9%A3%8E%E6%A0%BC%E5%89%8D%EF%BC%8C%E9%83%BD%E8%A6%81%E9%87%8D%E8%AE%AD%E8%AE%AD%E7%BB%83%E4%B8%80%E9%81%8D%EF%BC%9F%E6%9C%89%E4%BB%80%E4%B9%88%E6%96%B9%E6%B3%95%E8%83%BD%E4%B8%80%E5%8A%B3%E6%B0%B8%E9%80%B8%E5%90%97"><span class="toc-number">4.8.</span> <span class="toc-text">问题 21：核心优化的是一个参数矩阵？每做一张图片的风格前，都要重训训练一遍？有什么方法能一劳永逸吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B9%9F%E5%8F%AF%E4%BB%A5%E7%94%A8%E6%A0%B7%E5%BC%8F%E8%BF%81%E7%A7%BB%E6%9D%A5%E5%AE%9E%E7%8E%B0%EF%BC%8C%E5%8E%9F%E5%9B%BE%E6%98%AF%E5%86%85%E5%AE%B9%EF%BC%8Clabel-%E6%98%AF%E6%A0%B7%E5%BC%8F%E5%9B%BE%E7%89%87"><span class="toc-number">4.9.</span> <span class="toc-text">问题 22：语义分割是不是也可以用样式迁移来实现，原图是内容，label 是样式图片</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9A%E6%A0%B7%E5%BC%8F%E8%BF%81%E7%A7%BB%E7%9B%AE%E5%89%8D%E6%9C%89%E5%BE%88%E5%B9%BF%E6%B3%9B%E7%9A%84%E5%95%86%E4%B8%9A%E4%BB%B7%E5%80%BC%E5%BA%94%E7%94%A8%E5%90%97%EF%BC%9F%E6%98%AF%E4%B8%8D%E6%98%AF%E5%9B%A0%E4%B8%BA%E4%B8%8D%E6%80%8E%E4%B9%88%E4%BA%A7%E5%93%81%E5%8C%96%EF%BC%8C%E5%A4%A7%E5%AE%B6%E7%8E%B0%E5%9C%A8%E4%B8%8D%E6%80%8E%E4%B9%88%E7%8E%A9%E4%BA%86"><span class="toc-number">4.10.</span> <span class="toc-text">问题 23：样式迁移目前有很广泛的商业价值应用吗？是不是因为不怎么产品化，大家现在不怎么玩了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9A%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B9%9F%E5%8F%AF%E4%BB%A5%E7%94%A8%E9%A2%86%E5%9F%9F%E8%87%AA%E9%80%82%E5%BA%94%E5%B8%B8%E7%94%A8%E7%9A%84-MDD-%E8%B7%9D%E7%A6%BB%E5%BA%A6%E9%87%8F"><span class="toc-number">4.11.</span> <span class="toc-text">问题 24：是不是也可以用领域自适应常用的 MDD 距离度量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9ARNN-%E5%92%8C%E4%B8%80%E7%BB%B4%E5%8D%B7%E7%A7%AF%E5%8C%BA%E5%88%AB%E5%A4%A7%E5%90%97"><span class="toc-number">4.12.</span> <span class="toc-text">问题 25：RNN 和一维卷积区别大吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9A%E4%BC%9A%E4%BB%8B%E7%BB%8D-GAN-%E5%90%97"><span class="toc-number">4.13.</span> <span class="toc-text">问题 26：会介绍 GAN 吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E6%96%B0%E7%9A%84%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E7%AB%9E%E8%B5%9B%E5%95%A5%E6%97%B6%E5%80%99%E5%95%8A"><span class="toc-number">4.14.</span> <span class="toc-text">问题 27：新的目标检测竞赛啥时候啊</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

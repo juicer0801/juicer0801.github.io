@@ -1,0 +1,1136 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>丢弃法 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="书籍解释4.6 暂退法（Dropout）4.6 介绍另一种正则化方法：dropout。它不直接惩罚权重的大小，而是在训练时随机关闭一部分神经元，让网络不能依赖少数特定单元，从而降低过拟合。4.5 的权重衰减从“权重范数”控制复杂度；dropout 从“扰动稳健性”和“打破共适应”的角度控制复杂度。 4.6.1 重新审视过拟合4.4 和 4.5 都提到一个现象：如果特征很多、样本很少，模型很容易过拟">
+<meta property="og:type" content="article">
+<meta property="og:title" content="丢弃法">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-12/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="书籍解释4.6 暂退法（Dropout）4.6 介绍另一种正则化方法：dropout。它不直接惩罚权重的大小，而是在训练时随机关闭一部分神经元，让网络不能依赖少数特定单元，从而降低过拟合。4.5 的权重衰减从“权重范数”控制复杂度；dropout 从“扰动稳健性”和“打破共适应”的角度控制复杂度。 4.6.1 重新审视过拟合4.4 和 4.5 都提到一个现象：如果特征很多、样本很少，模型很容易过拟">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-56-27.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-20-39.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-11.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-27-13.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-50.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-11.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-42.png">
+<meta property="article:published_time" content="2026-12-21T03:14:37.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:46:58.735Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-12/Snipaste_2026-12-21_11-56-27.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-12/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>丢弃法</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:37.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:46:58.735Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">20.9k</div></span><br><span>预计阅读时间: <div class="control">78 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="书籍解释"><a href="#书籍解释" class="headerlink" title="书籍解释"></a>书籍解释</h1><h1 id="4-6-暂退法（Dropout）"><a href="#4-6-暂退法（Dropout）" class="headerlink" title="4.6 暂退法（Dropout）"></a>4.6 暂退法（Dropout）</h1><p>4.6 介绍另一种正则化方法：dropout。它不直接惩罚权重的大小，而是在训练时随机关闭一部分神经元，让网络不能依赖少数特定单元，从而降低过拟合。4.5 的权重衰减从“权重范数”控制复杂度；dropout 从“扰动稳健性”和“打破共适应”的角度控制复杂度。</p>
+<h2 id="4-6-1-重新审视过拟合"><a href="#4-6-1-重新审视过拟合" class="headerlink" title="4.6.1 重新审视过拟合"></a>4.6.1 重新审视过拟合</h2><p>4.4 和 4.5 都提到一个现象：如果特征很多、样本很少，模型很容易过拟合。线性模型在高维特征下可能过拟合；深度神经网络更灵活，即使样本数超过特征数，也可能记住训练集。</p>
+<p>从偏差—方差的角度看：</p>
+<ul>
+<li><p>线性模型偏差高、方差低。它只能表示一小类函数，可能欠拟合；但在不同随机样本上训练出的结果差异不大。</p>
+</li>
+<li><p>深度神经网络处于另一端：偏差低、方差高。它能表示复杂函数，能学习特征之间的交互作用，但不同训练集、不同初始化下可能得到差异较大的模型。</p>
+</li>
+</ul>
+<p>书里举了垃圾邮件的例子：单独出现“尼日利亚”不一定表示垃圾邮件，单独出现“西联汇款”也不一定；但两者同时出现，垃圾邮件的概率会高很多。线性模型只能给每个词一个固定权重，很难表达这种交互；神经网络可以学习词与词之间的组合关系。</p>
+<p>2017 年有研究者在随机标记的图像上训练深度网络：训练标签是随机分配的，但网络仍能把训练集全部记住，训练准确率接近 100%；测试时因为标签是随机的，10 分类问题只能达到约 10% 的准确率，泛化差距高达 90%。这说明深度网络有极强的记忆能力，也说明低训练误差本身不能保证泛化。正则化的目的，就是不让模型把这种记忆能力过度用在噪声上。</p>
+<p>这种灵活性来自深度网络的低偏差。相应地，它的方差也高：训练数据的微小变化、初始化的随机性、优化路径的差异，都可能让最终模型不同。dropout 主要是在降低方差，让模型更稳定。</p>
+<h2 id="4-6-2-扰动的稳健性"><a href="#4-6-2-扰动的稳健性" class="headerlink" title="4.6.2 扰动的稳健性"></a>4.6.2 扰动的稳健性</h2><p>一个“好”的模型，不仅要在训练集上拟合得好，还应该对输入的微小扰动不敏感。分类一张图片时，在像素上加一点随机噪声，预测结果最好基本不变；如果一点噪声就让预测大变，说明模型可能依赖了不稳定的特征。</p>
+<p>这种“平滑性”要求与经典的 Tikhonov 正则化有关。Bishop 在 1995 年证明，对线性模型输入加入高斯噪声再训练，等价于对权重施加某种 <script type="math/tex">L_2</script> 正则化。可以这样理解：如果模型对输入的每一个方向都过于敏感，那么输入稍微扰动就会改变输出；加入噪声后，模型为了在扰动下仍然拟合标签，会被迫让函数更平滑。于是，“要求函数平滑”和“要求函数对输入噪声有适应性”之间建立了联系。</p>
+<p>dropout 把这个想法推广到神经网络的内部层。Srivastava 等人在 2014 年提出：在训练过程中，把噪声注入到每一层的激活值上，而不只是输入层。由于网络中间层的表示会逐层组合，往内部层注入噪声也会让整个输入—输出映射更平滑。</p>
+<blockquote>
+<p>原文：暂退法在前向传播过程中，计算每一内部层的同时注入噪声，这已经成为训练神经网络的常用技术。</p>
+</blockquote>
+<p>dropout 之所以叫“暂退”，是因为它在前向传播时随机丢弃一部分节点。标准做法是在计算下一层之前，把当前层的一些节点置零。</p>
+<p>原始论文还提到一个生物学类比：神经网络过拟合，和每一层都依赖于前一层特定激活值的组合有关，称为“共适应”（co-adaptation）。如果某个神经元只在另一个神经元也激活时才有用，这两个神经元就形成了过于紧密的依赖。dropout 让神经元随机缺席，迫使每个神经元不能依赖特定的“搭档”，从而削弱共适应。这个类比类似有性繁殖会打破基因的共适应。</p>
+<h3 id="无偏噪声与缩放"><a href="#无偏噪声与缩放" class="headerlink" title="无偏噪声与缩放"></a>无偏噪声与缩放</h3><p>注入噪声的一个关键要求是：它不能系统性地改变每一层的输出。如果噪声把激活值整体拉低，那么训练时和测试时的分布就不一致，测试时模型看到的输入分布会和训练时不同。</p>
+<p>标准 dropout 采用“保留节点并按比例缩放”的做法。每个中间激活值 <script type="math/tex">h</script> 被替换为随机变量 <script type="math/tex">h'</script>：</p>
+<script type="math/tex; mode=display">
+h' =
+\begin{cases}
+0, & \text{概率为 } p,\\
+\dfrac{h}{1-p}, & \text{概率为 } 1-p.
+\end{cases}</script><p>它的期望是</p>
+<script type="math/tex; mode=display">
+\mathbb{E}[h']
+=
+p\cdot 0 + (1-p)\cdot \frac{h}{1-p}
+=
+h.</script><p>也就是说，dropout 保持期望不变，但增加了方差。条件于 <script type="math/tex">h</script>，方差为</p>
+<script type="math/tex; mode=display">
+\operatorname{Var}(h')
+=
+(1-p)\left(\frac{h}{1-p}\right)^2 - h^2
+=
+\frac{p}{1-p}h^2.</script><p><script type="math/tex">p</script> 越大，方差越大；<script type="math/tex">p=0</script> 时没有噪声；<script type="math/tex">p=1</script> 时所有激活变成 0。</p>
+<p>标准 dropout 的缩放是在训练时做的，测试时不缩放。这称为 inverted dropout。如果不做这个缩放，测试时就需要把激活乘以 <script type="math/tex">(1-p)</script> 才能和训练时的期望对齐。</p>
+<blockquote>
+<p>原文：在标准暂退法正则化中，通过按保留（未丢弃）的节点的分数进行规范化来消除每一层的偏差。</p>
+<p>注意：不同框架的 dropout 接口对 <script type="math/tex">p</script> 的定义可能不同。PyTorch 的 <code>nn.Dropout(p)</code> 中 <script type="math/tex">p</script> 是丢弃概率，保留概率是 <script type="math/tex">1-p</script>；有些资料用“保留概率”作为参数。阅读代码时要先确认 <script type="math/tex">p</script> 的含义。</p>
+</blockquote>
+<h2 id="4-6-3-实践中的暂退法"><a href="#4-6-3-实践中的暂退法" class="headerlink" title="4.6.3 实践中的暂退法"></a>4.6.3 实践中的暂退法</h2><p>以两个隐藏层的 MLP 为例，在训练时对隐藏层的激活值做 dropout，每个样本、每个神经元都独立决定是否保留。每次前向传播生成一个随机掩码，掩码不同的子网络可能只使用部分神经元。输出层仍然看到来自所有未丢弃隐藏单元的结果，但每批中具体哪些单元参与是随机的。</p>
+<p>从集成学习角度看，dropout 近似于训练了很多共享权重的子网络，并在测试时把这些子网络的预测平均起来。严格来说，dropout 并不是精确的模型平均，因为子网络的权重是共享的，而且平均是在训练中隐式完成的；但它提供了一种类似集成的正则化效果。测试时使用完整网络，配合 inverted dropout 的缩放，近似于对大量子网络的预测取平均。</p>
+<blockquote>
+<p>原文：通常，我们在测试时不用暂退法。</p>
+</blockquote>
+<p>测试时不丢弃任何节点，所有神经元都参与计算，输出是确定性的。这样评估稳定，也不会因为每次测试的掩码不同而让准确率波动。</p>
+<p>有些研究会故意在测试时保留 dropout，用多个不同的掩码跑多次前向传播，再对结果取平均，用来估计模型的预测不确定性，这称为 Monte Carlo dropout。它的目的不是提高分类准确率，而是获得预测分布的均值、方差或熵。标准部署通常仍然使用 <code>eval()</code> 模式。</p>
+<blockquote>
+<p>注意：Monte Carlo dropout 与常规评估不是一回事。常规准确率评估应使用 <code>net.eval()</code>；MC dropout 需要保持 dropout 的随机性，通常在推理时仍调用 <code>net.train()</code>，或只对 dropout 模块开启训练模式，然后多次采样。它只是贝叶斯近似的一种方法，不是精确的后验推断。</p>
+</blockquote>
+<h2 id="4-6-4-从零开始实现"><a href="#4-6-4-从零开始实现" class="headerlink" title="4.6.4 从零开始实现"></a>4.6.4 从零开始实现</h2><p>先实现单层 dropout：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">dropout_layer</span>(<span class="hljs-params">X, dropout</span>):<br>    <span class="hljs-keyword">assert</span> <span class="hljs-number">0</span> &lt;= dropout &lt;= <span class="hljs-number">1</span>  <span class="hljs-comment"># 断言：如果有其他非法值就停止</span><br>    <span class="hljs-comment"># 全部丢弃</span><br>    <span class="hljs-keyword">if</span> dropout == <span class="hljs-number">1</span>:<br>        <span class="hljs-keyword">return</span> torch.zeros_like(X)<br>    <span class="hljs-comment"># 全部保留</span><br>    <span class="hljs-keyword">if</span> dropout == <span class="hljs-number">0</span>:<br>        <span class="hljs-keyword">return</span> X<br>    <span class="hljs-comment"># 以 dropout 的概率丢弃，保留的节点放大 1/(1-dropout)</span><br>    mask = (torch.rand(X.shape) &gt; dropout).<span class="hljs-built_in">float</span>()<br>    <span class="hljs-keyword">return</span> mask * X / (<span class="hljs-number">1.0</span> - dropout)  <span class="hljs-comment"># 这种乘法的实现是性能最优的</span><br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>这里有一点掩码的思想</p>
+</blockquote>
+<p>逐行说明：</p>
+<ul>
+<li><p>先断言 <code>dropout</code> 在 <script type="math/tex">[0,1]</script> 内。</p>
+</li>
+<li><p><code>dropout == 1</code> 时返回全零，避免后面除以 0。</p>
+</li>
+<li><p><code>dropout == 0</code> 时直接返回输入。</p>
+</li>
+<li><p><code>torch.rand(X.shape) &gt; dropout</code>：每个元素独立生成 <script type="math/tex">[0,1)</script> 的均匀随机数，大于 <script type="math/tex">p</script> 的位置保留，概率是 <script type="math/tex">1-p</script>；小于等于 <script type="math/tex">p</script> 的位置丢弃，概率是 <script type="math/tex">p</script>。<code>.float()</code> 把布尔值转成 0/1 掩码。</p>
+</li>
+<li><p><code>mask * X / (1.0 - dropout)</code>：保留的元素乘以 <script type="math/tex">1/(1-p)</script>，丢弃的元素变成 0。这就是 inverted dropout。</p>
+</li>
+<li><p>掩码是逐元素的，同一个批次中每个样本、每个单元都有独立的掩码。不是整个批次共用同一个掩码。</p>
+</li>
+<li><p>掩码本身不参与梯度，梯度只通过被保留的 <script type="math/tex">X</script> 回传；被丢弃的位置梯度为 0。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">mask = (torch.rand(X.shape) &gt; dropout).<span class="hljs-built_in">float</span>()<br></code></pre></td></tr></table></figure>
+<p><code>torch.rand</code> 生成和 <code>X</code> 同形状、<code>[0,1)</code> 均匀随机数：</p>
+<ul>
+<li>随机数 &gt; dropout → 保留这个位置，mask=1</li>
+<li>随机数 ≤ dropout → 丢弃，mask=0</li>
+</ul>
+<p>mask 就是一张随机开关表。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">return</span> mask * X / (<span class="hljs-number">1.0</span> - dropout)<br></code></pre></td></tr></table></figure>
+<p>两点核心：</p>
+<ol>
+<li><code>mask * X</code>：被 mask 为 0 的位置直接置零，模拟神经元失活；</li>
+<li><code>/ (1-dropout)</code>：<strong>缩放补偿（rescale）</strong>。</li>
+</ol>
+<p>数学理解：<br>单个神经元训练时被保留的概率是 <code>p = 1 - dropout</code>。如果不乘这个系数，训练时的输出期望会变成输入的 <code>p</code> 倍，和推理时（不做 dropout）分布不一致。除以 <code>p</code> 之后，期望不变：</p>
+<script type="math/tex; mode=display">
+E[\text{mask}\cdot X / p]
+= p\cdot X / p
+= X</script><blockquote>
+<p>补充：</p>
+<ul>
+<li>这个写法是<strong>训练时</strong>用的；推理阶段要关掉 dropout（mask 全 1，也不再缩放）；</li>
+<li>说“乘法性能最优”是相对逐元素判断、循环赋值而言，向量化矩阵乘在 GPU 上高度并行；</li>
+<li>PyTorch 内置 <code>torch.nn.Dropout</code> 逻辑和这个思想一致，还额外处理了训练/评估模式切换。</li>
+</ul>
+</blockquote>
+<p>测试：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.arange(<span class="hljs-number">16</span>, dtype=torch.float32).reshape((<span class="hljs-number">2</span>, <span class="hljs-number">8</span>))<br><span class="hljs-built_in">print</span>(X)<br><span class="hljs-built_in">print</span>(dropout_layer(X, <span class="hljs-number">0.0</span>))<br><span class="hljs-built_in">print</span>(dropout_layer(X, <span class="hljs-number">0.5</span>))<br><span class="hljs-built_in">print</span>(dropout_layer(X, <span class="hljs-number">1.0</span>))<br></code></pre></td></tr></table></figure>
+<p><code>dropout=0</code> 时原样输出；<code>dropout=0.5</code> 时大约一半元素保留并乘以 2，另一半变成 0；<code>dropout=1</code> 时全部为 0。由于掩码随机，每次运行结果不同。</p>
+<blockquote>
+<p>注意：这段手动实现的掩码是 CPU 上的张量。如果 <code>X</code> 在 GPU 上，<code>torch.rand(X.shape)</code> 仍然创建 CPU 张量，和 <code>X</code> 相乘会报设备不一致。现代代码应使用 <code>torch.rand_like(X)</code>，或者直接用 <code>nn.Dropout</code>，它会自动处理设备、数据类型和训练/评估模式。</p>
+</blockquote>
+<h3 id="定义网络"><a href="#定义网络" class="headerlink" title="定义网络"></a>定义网络</h3><p>使用 Fashion-MNIST，两个隐藏层，每层 256 个单元：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python">num_inputs, num_outputs, num_hiddens1, num_hiddens2 = <span class="hljs-number">784</span>, <span class="hljs-number">10</span>, <span class="hljs-number">256</span>, <span class="hljs-number">256</span><br><br>dropout1, dropout2 = <span class="hljs-number">0.2</span>, <span class="hljs-number">0.5</span><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">Net</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, num_inputs, num_outputs, num_hiddens1, num_hiddens2,</span><br><span class="hljs-params">                 is_training=<span class="hljs-literal">True</span></span>):<br>        <span class="hljs-built_in">super</span>(Net, <span class="hljs-variable language_">self</span>).__init__()<br>        <span class="hljs-variable language_">self</span>.num_inputs = num_inputs<br>        <span class="hljs-variable language_">self</span>.training = is_training<br>        <span class="hljs-variable language_">self</span>.lin1 = nn.Linear(num_inputs, num_hiddens1)<br>        <span class="hljs-variable language_">self</span>.lin2 = nn.Linear(num_hiddens1, num_hiddens2)<br>        <span class="hljs-variable language_">self</span>.lin3 = nn.Linear(num_hiddens2, num_outputs)<br>        <span class="hljs-variable language_">self</span>.relu = nn.ReLU()<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        H1 = <span class="hljs-variable language_">self</span>.relu(<span class="hljs-variable language_">self</span>.lin1(X.reshape((-<span class="hljs-number">1</span>, <span class="hljs-variable language_">self</span>.num_inputs))))<br>        <span class="hljs-comment"># 经过了激活函数了</span><br>        <span class="hljs-comment"># 只在训练时使用 dropout</span><br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.training == <span class="hljs-literal">True</span>:<br>            H1 = dropout_layer(H1, dropout1)<br><br>        H2 = <span class="hljs-variable language_">self</span>.relu(<span class="hljs-variable language_">self</span>.lin2(H1))<br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.training == <span class="hljs-literal">True</span>:<br>            H2 = dropout_layer(H2, dropout2)<br><br>        <span class="hljs-comment"># 输出不要dropout</span><br>        out = <span class="hljs-variable language_">self</span>.lin3(H2)<br>        <span class="hljs-keyword">return</span> out<br><br>net = Net(num_inputs, num_outputs, num_hiddens1, num_hiddens2)<br></code></pre></td></tr></table></figure>
+<p>说明：</p>
+<ul>
+<li><p>两个隐藏层的 dropout 概率分别是 0.2 和 0.5。靠近输入层的 dropout 通常设得低一些，因为底层特征更接近原始输入，丢弃太多会损失信息；越深的层冗余表示通常更多，可以承受更高的 dropout。这个规则是经验性的，不是绝对定理。</p>
+</li>
+<li><p>dropout 作用在 ReLU 之后的隐藏激活上，而不是作用在输出 logits 上。输出层通常不做 dropout。</p>
+</li>
+<li><p><code>self.training</code> 是 <code>nn.Module</code> 的内置属性。<code>super().__init__()</code> 会把它初始化为 <code>True</code>；之后 <code>net.train()</code> 设成 <code>True</code>，<code>net.eval()</code> 设成 <code>False</code>。这里再次用 <code>is_training</code> 赋值可以正常工作，但 <code>is_training</code> 参数是多余的，现代代码通常直接检查 <code>self.training</code>，不再额外传一个训练标志。</p>
+</li>
+<li><p><code>if self.training == True</code> 可以写成 <code>if self.training:</code>。</p>
+</li>
+<li><p><code>d2l.train_ch3</code> 会在训练时调用 <code>net.train()</code>，评估时调用 <code>net.eval()</code>，所以 dropout 会自动切换。</p>
+</li>
+<li><p>如果使用你自己的训练循环，忘记调用 <code>net.train()</code>，dropout 会保持关闭；忘记调用 <code>net.eval()</code>，dropout 会在测试时继续随机丢弃，导致预测不稳定、准确率下降。这是最常见的错误之一。</p>
+</li>
+</ul>
+<h3 id="训练和测试"><a href="#训练和测试" class="headerlink" title="训练和测试"></a>训练和测试</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">num_epochs, lr, batch_size = <span class="hljs-number">10</span>, <span class="hljs-number">0.5</span>, <span class="hljs-number">256</span><br>loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size)<br>trainer = torch.optim.SGD(net.parameters(), lr=lr)<br>d2l.train_ch3(net, train_iter, test_iter, loss, num_epochs, trainer)<br></code></pre></td></tr></table></figure class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-56-27.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-56-27.png" class="" title="图解">
+<p>这里学习率是 0.5，比前面不使用 dropout 时的 0.1 大。加入 dropout 后梯度噪声变大、有效学习速度变慢，通常需要更多训练轮数或更大的学习率；0.5 是书中的选择，不是通用规则。</p>
+<p>网络参数数量是</p>
+<script type="math/tex; mode=display">
+784\times256+256
++256\times256+256
++256\times10+10
+=
+269322.</script><p>dropout 本身不增加参数；它只是在训练时随机把激活置零。测试时 dropout 关闭，推理成本与普通 MLP 相同（MC dropout 除外）。</p>
+<p>训练曲线和之前没有 dropout 的模型类似：训练损失下降到约 0.35，训练/测试准确率在 0.83 到 0.85 附近。dropout 没有带来特别大的提升，原因是这个 Fashion-MNIST 两层 MLP 在 10 个 epoch 下并没有严重过拟合，dropout 的收益有限；它还可能让训练变慢。dropout 的收益通常在模型容量大、数据少、训练时间长、过拟合明显时更容易体现。</p>
+<blockquote>
+<p>注意：dropout 不是“加了就一定更好”。如果模型本来就在欠拟合，dropout 会让训练更困难；如果数据量非常大、模型有很好的正则化，dropout 的收益也可能很小。是否使用、用多大比例，要通过验证集判断。</p>
+</blockquote>
+<h2 id="4-6-5-简洁实现"><a href="#4-6-5-简洁实现" class="headerlink" title="4.6.5 简洁实现"></a>4.6.5 简洁实现</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    nn.Flatten(),           <span class="hljs-comment"># 把输入拉平成隐藏层形状</span><br>    nn.Linear(<span class="hljs-number">784</span>, <span class="hljs-number">256</span>),<br>    nn.ReLU(),<br>    nn.Dropout(dropout1),<br>    nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">256</span>),<br>    nn.ReLU(),<br>    nn.Dropout(dropout2),<br>    nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>),<br>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_weights</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        nn.init.normal_(m.weight, std=<span class="hljs-number">0.01</span>)<br><br>net.apply(init_weights)<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>dropout放在ReLU前后都一样吗</p>
+</blockquote>
+<p><code>nn.Dropout(p)</code> 已经实现了 inverted dropout：</p>
+<ul>
+<li><p>训练模式下，以概率 <script type="math/tex">p</script> 把输入元素置零，保留的元素乘以 <script type="math/tex">1/(1-p)</script>。</p>
+</li>
+<li><p>评估模式下，直接返回输入，不做随机丢弃和缩放。</p>
+</li>
+<li><p>自动处理设备、数据类型和 <code>self.training</code>。</p>
+</li>
+<li><p>不增加可学习参数。</p>
+</li>
+</ul>
+<p><code>nn.Dropout</code> 应该放在隐藏层的激活函数之后、下一个线性层之前。输出层之前通常不放 dropout。</p>
+<p>训练：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">trainer = torch.optim.SGD(net.parameters(), lr=lr)<br>d2l.train_ch3(net, train_iter, test_iter, loss, num_epochs, trainer)<br></code></pre></td></tr></table></figure>
+<p>使用 <code>nn.Sequential</code> 时，<code>net.train()</code> 和 <code>net.eval()</code> 会递归传播到内部的 <code>nn.Dropout</code> 模块，不需要手动写随机掩码。结果和 4.6.4 基本一致。</p>
+<blockquote>
+<p>注意：<code>nn.Dropout</code> 的 <code>p</code> 是丢弃概率，默认 0.5。不要误以为它是保留概率。<code>nn.Dropout(0.2)</code> 表示每个元素有 20% 的概率被置零，保留的 80% 会被放大 <script type="math/tex">1/0.8=1.25</script> 倍。</p>
+</blockquote>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="Dropout-的现代位置"><a href="#Dropout-的现代位置" class="headerlink" title="Dropout 的现代位置"></a>Dropout 的现代位置</h3><p>dropout 仍然是常用的正则化工具，但今天的用法和早期论文有些不同：</p>
+<ul>
+<li><p>早期全连接网络常用 0.2 到 0.5 的 dropout；现代大模型往往使用更低的概率，甚至 0，尤其是在数据量极大、模型很大时。</p>
+</li>
+<li><p>Transformer 中常见 attention dropout、hidden dropout、residual dropout，典型值是 0.1；大型语言模型经常关闭 dropout，更多依赖海量数据、权重衰减、数据质量和训练技巧。</p>
+</li>
+<li><p>卷积神经网络中，BatchNorm 和大量数据会削弱 dropout 的必要性，但分类器部分仍可能使用 dropout。现代卷积网络还使用 DropBlock、SpatialDropout、Stochastic Depth 等结构化变体。</p>
+</li>
+<li><p>小数据集、全连接层、循环网络、注意力模块中，dropout 仍然有价值。</p>
+</li>
+<li><p>dropout 并不总是提高测试准确率；它有时会减慢收敛，甚至在模型欠拟合时损害性能。应结合验证集和模型容量判断。</p>
+</li>
+</ul>
+<h3 id="常见变体"><a href="#常见变体" class="headerlink" title="常见变体"></a>常见变体</h3><ul>
+<li><p><strong>DropConnect</strong>：随机丢弃权重，而不是激活值。它也可以打破共适应；但掩码在批次内共享，实现复杂，且标准 PyTorch 没有内置的 DropConnect。</p>
+</li>
+<li><p><strong>DropPath / Stochastic Depth</strong>：随机丢弃整个残差块或层，使网络在训练时呈现不同深度。常见于 ResNet、ConvNeXt、Vision Transformer、Swin Transformer 等。</p>
+</li>
+<li><p><strong>DropBlock</strong>：在卷积特征图上丢弃连续的块，而不是单个元素；对 CNN 通常比标准 dropout 更有效，因为相邻像素高度相关。</p>
+</li>
+<li><p><strong>SpatialDropout</strong>：丢弃整个通道或嵌入维度，常用于 NLP 的嵌入层和 CNN。</p>
+</li>
+<li><p><strong>Variational Dropout</strong>：在循环网络中跨时间步使用同一个 mask，避免在时间维度上随机破坏信息；也可以学习 dropout 概率。</p>
+</li>
+<li><p><strong>Concrete Dropout</strong>：把 dropout 概率变成可学习参数，用重参数化技巧优化。</p>
+</li>
+<li><p><strong>AlphaDropout</strong>：用于 SELU 网络，保持均值和方差稳定。</p>
+</li>
+<li><p><strong>Zoneout</strong>：RNN 中随机保留上一时刻的隐藏状态，类似 dropout 的状态版本。</p>
+</li>
+</ul>
+<h3 id="Monte-Carlo-Dropout-与不确定性"><a href="#Monte-Carlo-Dropout-与不确定性" class="headerlink" title="Monte Carlo Dropout 与不确定性"></a>Monte Carlo Dropout 与不确定性</h3><p>标准 dropout 在测试时关闭；MC dropout 则在测试时保持 dropout 开启，多次采样，对预测分布取平均：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">net.train()<br><span class="hljs-keyword">with</span> torch.no_grad():<br>    logits = torch.stack([net(X) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">50</span>)], dim=<span class="hljs-number">0</span>)<br>    probs = torch.softmax(logits, dim=-<span class="hljs-number">1</span>).mean(dim=<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>这可以近似贝叶斯模型的预测分布，用预测的方差、熵来衡量不确定性。它常用于分布外检测、主动学习、医疗等需要不确定性的场景。但要注意：</p>
+<ul>
+<li><p>MC dropout 不是精确的贝叶斯推断，只是近似。</p>
+</li>
+<li><p>如果网络里有 BatchNorm，<code>net.train()</code> 会让 BatchNorm 也进入训练模式，通常不合适；需要把 BatchNorm 保持在 <code>eval()</code>，只让 dropout 保持训练模式。</p>
+</li>
+<li><p>标准准确率评估应使用 <code>net.eval()</code> 和 <code>torch.no_grad()</code>；MC dropout 的结果是随机的，多次运行可能不同。</p>
+</li>
+</ul>
+<h3 id="正则化不是只有-dropout"><a href="#正则化不是只有-dropout" class="headerlink" title="正则化不是只有 dropout"></a>正则化不是只有 dropout</h3><p>dropout 常与以下方法组合使用：</p>
+<ul>
+<li><p>权重衰减。</p>
+</li>
+<li><p>早停。</p>
+</li>
+<li><p>数据增强。</p>
+</li>
+<li><p>label smoothing。</p>
+</li>
+<li><p>mixup、CutMix。</p>
+</li>
+<li><p>集成、模型平均。</p>
+</li>
+<li><p>预训练、迁移学习、自监督学习。</p>
+</li>
+<li><p>梯度裁剪、学习率调度。</p>
+</li>
+<li><p>归一化层（BatchNorm、LayerNorm、RMSNorm）。</p>
+</li>
+</ul>
+<p>这些方法的作用层面不同，效果也不一定可加。dropout 和权重衰减都降低方差，但 dropout 是随机噪声、逐样本、训练专用的；权重衰减是确定性的 <script type="math/tex">L_2</script> 惩罚、作用于参数。两者可以组合，但组合过强会造成欠拟合，需要通过验证集调比例。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：暂退法在前向传播过程中，计算每一内部层的同时丢弃一些神经元。</p>
+<p>原文：暂退法可以避免过拟合，它通常与控制权重向量的维数和大小结合使用。</p>
+<p>原文：暂退法将活性值 <script type="math/tex">h</script> 替换为具有期望值 <script type="math/tex">h</script> 的随机变量。</p>
+<p>原文：暂退法仅在训练期间使用。</p>
+</blockquote>
+<p>dropout 的基本机制是：训练时每个激活值以概率 <script type="math/tex">p</script> 置零，保留的值乘以 <script type="math/tex">1/(1-p)</script>，使期望不变；测试时关闭 dropout，使用完整网络。它通过随机噪声打破神经元之间的共适应，近似于对大量共享权重子网络做集成，从而降低方差、缓解过拟合。</p>
+<p>dropout 的代价是训练更慢、梯度噪声更大，并可能引入额外偏差。它不是万能的；模型欠拟合、数据量很大、或已经有强正则化时，收益可能很小。现代实践中常用 <code>nn.Dropout</code>，注意 <code>train()</code>/<code>eval()</code> 切换、丢弃概率 <script type="math/tex">p</script> 的含义、dropout 位置以及和权重衰减等方法的组合。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>训练时必须调用 <code>net.train()</code>，评估时必须调用 <code>net.eval()</code>。忘记切换是 dropout 最常见的问题：训练时 dropout 没开，正则化失效；测试时 dropout 没关，预测随机、准确率下降。</p>
+</li>
+<li><p><code>nn.Dropout(p)</code> 的 <script type="math/tex">p</script> 是丢弃概率，不是保留概率。保留概率是 <script type="math/tex">1-p</script>。</p>
+</li>
+<li><p>标准 dropout 使用 inverted scaling：训练时保留值乘以 <script type="math/tex">1/(1-p)</script>，测试时不再缩放。不要测试时又乘一次。</p>
+</li>
+<li><p>手动实现的 <code>torch.rand(X.shape)</code> 在 GPU 上会创建 CPU 掩码；应使用 <code>torch.rand_like(X)</code> 或直接使用 <code>nn.Dropout</code>。</p>
+</li>
+<li><p>dropout 作用于激活值，通常放在激活函数之后、下一层线性变换之前；输出层通常不做 dropout。</p>
+</li>
+<li><p>dropout 只在训练时使用；MC dropout 是测试时主动保留 dropout 来估计不确定性，不是标准评估方式。</p>
+</li>
+<li><p>dropout 不增加参数，测试时也没有额外计算（MC dropout 除外）；训练时由于掩码和随机性，通常会慢一些。</p>
+</li>
+<li><p>dropout 不是越强越好。<script type="math/tex">p</script> 太大可能欠拟合、训练缓慢；<script type="math/tex">p</script> 太小则正则化不足。需要验证集选择，不能只看训练损失。</p>
+</li>
+<li><p>dropout 和权重衰减可以组合，但效果不一定可加；两者都太强会造成欠拟合。比较大模型时，权重衰减和数据往往比 dropout 更关键。</p>
+</li>
+<li><p>在循环网络中直接对每个时间步独立 dropout 可能损害时序信息；更常用 variational dropout 或跨时间步共享掩码。</p>
+</li>
+<li><p><code>self.training</code> 是 <code>nn.Module</code> 的内置属性，<code>train()</code>/<code>eval()</code> 会自动设置。自定义 <code>is_training</code> 参数通常没有必要；直接使用 <code>self.training</code> 即可。</p>
+</li>
+<li><p>本书的 <code>d2l.train_ch3</code> 把测试集当作验证集使用，并在最后做固定阈值断言；做自己的实验时，应使用验证集和更通用的训练循环。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-交换第一层和第二层的-dropout-概率"><a href="#1-交换第一层和第二层的-dropout-概率" class="headerlink" title="1. 交换第一层和第二层的 dropout 概率"></a>1. 交换第一层和第二层的 dropout 概率</h3><p>把 <code>dropout1, dropout2 = 0.2, 0.5</code> 改成 <code>0.5, 0.2</code>，并做对照实验。一般结论：</p>
+<ul>
+<li><p>dropout 越靠近输入，丢弃的信息越原始、越难以恢复；第一层 dropout 太高，可能损失过多输入信息，导致欠拟合或收敛变慢。</p>
+</li>
+<li><p>第二层 dropout 高一些，通常因为深层表示更冗余，网络可以承受更多随机丢弃。</p>
+</li>
+<li><p>因此常见做法是靠近输入的地方用较低 dropout，深层用较高 dropout。但这只是经验法则，不是定理。</p>
+</li>
+<li><p>交换后测试准确率可能下降，也可能相近，取决于数据、模型和训练轮数。需要用多个随机种子、相同训练预算做比较，报告最终验证准确率/损失的均值和标准差。</p>
+</li>
+</ul>
+<p>实验设计：</p>
+<ul>
+<li><p>固定模型结构、初始化、优化器、学习率和训练轮数。</p>
+</li>
+<li><p>只改变 <code>dropout1</code>、<code>dropout2</code> 的取值，例如比较 <script type="math/tex">(0.2,0.5)</script>、<script type="math/tex">(0.5,0.2)</script>、<script type="math/tex">(0.2,0.2)</script>、<script type="math/tex">(0.5,0.5)</script>、<script type="math/tex">(0,0)</script>。</p>
+</li>
+<li><p>每个配置跑 3 到 5 个随机种子，记录训练/验证曲线。</p>
+</li>
+<li><p>不要用测试集选择配置。</p>
+</li>
+</ul>
+<h3 id="2-增加训练轮数，比较使用和不使用-dropout"><a href="#2-增加训练轮数，比较使用和不使用-dropout" class="headerlink" title="2. 增加训练轮数，比较使用和不使用 dropout"></a>2. 增加训练轮数，比较使用和不使用 dropout</h3><p>dropout 会减慢训练，因为它降低了有效模型容量并引入梯度噪声。训练 10 个 epoch 时，dropout 的收益可能还没有显现；增加轮数后，不使用 dropout 的模型可能开始过拟合，而 dropout 模型可能保持更好的验证性能。</p>
+<p>比较时注意：</p>
+<ul>
+<li><p>不使用 dropout 的模型可能训练准确率更高、训练损失更低，但验证准确率在后期可能下降。</p>
+</li>
+<li><p>dropout 模型的训练准确率可能更低，但验证准确率可能更稳定。</p>
+</li>
+<li><p>dropout 模型通常需要更多 epoch 或更大的学习率；本书使用 lr=0.5，而不是之前的 0.1。</p>
+</li>
+<li><p>无论是否使用 dropout，都应该用验证集和早停，而不是固定训练到最后一轮。</p>
+</li>
+<li><p>超过一定程度后，dropout 模型也会过拟合；dropout 不能让模型无限期地免疫过拟合。</p>
+</li>
+</ul>
+<h3 id="3-每个隐藏层中激活值的方差"><a href="#3-每个隐藏层中激活值的方差" class="headerlink" title="3. 每个隐藏层中激活值的方差"></a>3. 每个隐藏层中激活值的方差</h3><p>dropout 保持激活均值不变，但会增加方差。对于一个激活值 <script type="math/tex">h</script>，有</p>
+<script type="math/tex; mode=display">
+\mathbb{E}[h']=h,\qquad
+\operatorname{Var}(h')=\frac{p}{1-p}h^2.</script><p>可以用固定的一批验证数据，分别计算每个隐藏层激活的方差：</p>
+<ul>
+<li><p>在 <code>net.eval()</code> 模式下计算，得到没有 dropout 噪声时的表示方差。</p>
+</li>
+<li><p>在 <code>net.train()</code> 模式下计算，得到 dropout 随机掩码下的方差；可以多次采样 mask，取平均。</p>
+</li>
+<li><p>对每个隐藏层，计算每个神经元在样本维度上的方差，再取平均。</p>
+</li>
+<li><p>画出方差随训练 epoch 的变化，比较使用 dropout 和不使用 dropout 的模型。</p>
+</li>
+<li><p>使用 <code>torch.no_grad()</code>，避免构建计算图。</p>
+</li>
+</ul>
+<p>预期现象：</p>
+<ul>
+<li><p>在训练模式下，dropout 层的激活方差会比没有 dropout 时大；<script type="math/tex">p</script> 越大，方差越大。</p>
+</li>
+<li><p>在评估模式下，dropout 关闭，方差回到正常表示方差。</p>
+</li>
+<li><p>经过训练后，dropout 模型的表示分布可能和普通模型不同，方差不一定严格遵循理论公式，因为 <script type="math/tex">h</script> 本身也在变化。</p>
+</li>
+<li><p>方差曲线可能不是单调的；网络表示会随训练演化。</p>
+</li>
+<li><p>不要用测试集做模型选择，使用验证集。</p>
+</li>
+</ul>
+<h3 id="4-为什么测试时通常不使用-dropout"><a href="#4-为什么测试时通常不使用-dropout" class="headerlink" title="4. 为什么测试时通常不使用 dropout"></a>4. 为什么测试时通常不使用 dropout</h3><p>测试时使用 dropout 会让预测变成随机变量：同一个输入，每次前向传播得到不同结果。这样评估准确率会波动，部署时也不可复现。</p>
+<p>标准做法是：</p>
+<ul>
+<li><p>训练时使用 dropout，使模型不依赖特定神经元。</p>
+</li>
+<li><p>测试时关闭 dropout，使用完整网络，得到确定性的预测。</p>
+</li>
+<li><p>因为训练时用了 inverted scaling，测试时不需要再乘以 <script type="math/tex">(1-p)</script>。</p>
+</li>
+</ul>
+<p>dropout 可以理解为训练时对大量子网络做近似集成；测试时使用完整网络是对这些子网络预测的近似平均。这个平均通常是稳定的，而单个随机掩码对应的子网络可能表现较差。</p>
+<p>如果需要不确定性估计，可以在测试时保留 dropout，多次采样并平均，这就是 Monte Carlo dropout。它评估的是预测分布，而不是标准意义上的分类准确率；评估标准准确率时仍应使用 <code>net.eval()</code>。</p>
+<h3 id="5-比较-dropout-和权重衰减，以及两者同时使用"><a href="#5-比较-dropout-和权重衰减，以及两者同时使用" class="headerlink" title="5. 比较 dropout 和权重衰减，以及两者同时使用"></a>5. 比较 dropout 和权重衰减，以及两者同时使用</h3><p>dropout 和权重衰减是两种不同的正则化：</p>
+<ul>
+<li><p>dropout 在激活值上注入乘性随机噪声，逐样本独立，训练时随机，测试时关闭；它打破共适应，近似集成。</p>
+</li>
+<li><p>权重衰减在参数上施加确定性的 <script type="math/tex">L_2</script> 惩罚，所有样本共享，训练和测试都体现在参数上；它直接缩小权重。</p>
+</li>
+<li><p>dropout 不增加参数，测试时没有额外成本（MC dropout 除外）；权重衰减也不增加参数，但会影响优化路径。</p>
+</li>
+<li><p>dropout 训练更慢、噪声更大；权重衰减通常更稳定、更便宜。</p>
+</li>
+</ul>
+<p>两者可以组合。共同使用时：</p>
+<ul>
+<li><p>效果不一定可加。它们都在降低方差，可能部分重叠；同时使用可能带来额外收益，也可能因为约束太强而欠拟合。</p>
+</li>
+<li><p>收益是否递减取决于模型容量、数据量、任务和具体强度。需要做消融实验：只用 dropout、只用权重衰减、两者都用、两者都不用。</p>
+</li>
+<li><p>本书的 Fashion-MNIST 模型在 10 个 epoch 下没有严重过拟合，dropout 的收益不大；权重衰减的收益也可能有限。要看到差异，可以增加模型容量、减少数据或增加训练轮数。</p>
+</li>
+<li><p>现代大模型中，权重衰减通常比 dropout 更常用；Transformer 中 dropout 常设 0.1 或更低；大型语言模型经常关闭 dropout。</p>
+</li>
+</ul>
+<h3 id="6-如果对权重矩阵做-dropout，而不是对激活值"><a href="#6-如果对权重矩阵做-dropout，而不是对激活值" class="headerlink" title="6. 如果对权重矩阵做 dropout，而不是对激活值"></a>6. 如果对权重矩阵做 dropout，而不是对激活值</h3><p>这就是 DropConnect 一类的做法：训练时随机把权重矩阵中的元素置零，测试时使用完整权重。它也可以看作训练大量共享部分权重的子网络。</p>
+<p>与激活 dropout 的区别：</p>
+<ul>
+<li><p>激活 dropout 对每个样本生成独立掩码；DropConnect 的权重掩码通常对整个批次共享，因为权重是模型参数。</p>
+</li>
+<li><p>激活 dropout 作用在隐藏表示上；DropConnect 直接作用在线性变换的权重上，扰动会影响所有样本。</p>
+</li>
+<li><p>DropConnect 需要为每个权重矩阵维护掩码，实现更复杂，计算和内存开销通常更大；标准 PyTorch 没有内置的 DropConnect。</p>
+</li>
+<li><p>DropConnect 也能打破共适应、降低过拟合，但效果依赖任务和实现；它不是 dropout 的常用默认替代品。</p>
+</li>
+<li><p>如果对每个样本生成不同权重掩码，就需要每样本独立的权重，计算上不可行；通常不这样做。</p>
+</li>
+</ul>
+<h3 id="7-设计一种不同于标准-dropout-的噪声注入方法"><a href="#7-设计一种不同于标准-dropout-的噪声注入方法" class="headerlink" title="7. 设计一种不同于标准 dropout 的噪声注入方法"></a>7. 设计一种不同于标准 dropout 的噪声注入方法</h3><p>可以尝试的方向：</p>
+<ul>
+<li><p><strong>高斯噪声</strong>：在隐藏激活上加 <script type="math/tex">\epsilon\sim\mathcal{N}(0,\sigma^2)</script>，或者乘性噪声 <script type="math/tex">h(1+\epsilon)</script>。乘性噪声更接近 dropout 的缩放特性；加性噪声更接近 Tikhonov 的输入噪声思想。</p>
+</li>
+<li><p><strong>均匀噪声</strong>：加 <script type="math/tex">U[-a,a]</script> 或乘 <script type="math/tex">U[1-a,1+a]</script>。</p>
+</li>
+<li><p><strong>DropBlock</strong>：在卷积特征图上丢弃连续块，而不是单个元素；适合图像任务。</p>
+</li>
+<li><p><strong>Stochastic Depth</strong>：随机跳过整个残差块，训练不同深度的子网络。</p>
+</li>
+<li><p><strong>DropConnect</strong>：随机丢弃权重。</p>
+</li>
+<li><p><strong>Zoneout</strong>：RNN 中随机保留上一时刻的隐藏状态。</p>
+</li>
+<li><p><strong>Variational dropout</strong>：跨时间步共享掩码，或学习每个单元的 dropout 概率。</p>
+</li>
+<li><p><strong>Concrete dropout</strong>：用可学习的 dropout 概率。</p>
+</li>
+<li><p><strong>输入噪声/数据增强</strong>：在输入图像上加高斯噪声、随机裁剪、随机翻转等。</p>
+</li>
+<li><p><strong>Mixup/CutMix</strong>：在样本之间插值或裁剪混合，属于数据层面的正则化。</p>
+</li>
+</ul>
+<p>实验时：</p>
+<ul>
+<li><p>固定相同网络结构、数据、优化器、训练轮数和随机种子，只改变噪声机制。</p>
+</li>
+<li><p>在验证集上选择噪声强度，不要用测试集调参。</p>
+</li>
+<li><p>测试时关闭噪声，使用确定性前向传播。</p>
+</li>
+<li><p>每种方法跑多个随机种子，报告均值和标准差。</p>
+</li>
+<li><p>保证计算预算公平；有些噪声方法更慢。</p>
+</li>
+<li><p>比较最终验证准确率、训练曲线、收敛速度和鲁棒性。</p>
+</li>
+<li><p>噪声应当是无偏的或至少可调的；不要引入系统性偏移。</p>
+</li>
+</ul>
+<p>这类实验没有唯一正确答案。dropout 的成功来自它简单、有效、几乎无额外推理成本，但这不意味着它是最优的正则化方法。现代网络还会结合权重衰减、数据增强、标签平滑、mixup、随机深度、DropBlock、集成和预训练等方法。</p>
+<h1 id="课件解释"><a href="#课件解释" class="headerlink" title="课件解释"></a>课件解释</h1><hr class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-20-39.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-20-39.png" class="" title="动机">
+<blockquote>
+<p>正则的一种</p>
+</blockquote>
+<hr>
+<h2 id="丢弃法（Dropout）：无偏差地加入噪音"><a href="#丢弃法（Dropout）：无偏差地加入噪音" class="headerlink" title="丢弃法（Dropout）：无偏差地加入噪音"></a>丢弃法（Dropout）：无偏差地加入噪音</h2 class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-11.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-11.png" class="" title="无偏差地加入噪音">
+<img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-27-13.png" class="" title="推导">
+<blockquote>
+<p>随机使一些神经元失活，但是期望不变</p>
+</blockquote>
+<ol>
+<li>动机</li>
+</ol>
+<p>权重衰减通过压小权重大小来控制容量，丢弃法换了一条路：训练时给隐藏层的激活值注入噪音。直觉是，模型不能依赖任何一个特定的神经元——每次它都有一定概率被随机删掉，于是模型被迫把信息分散地冗余编码，不再出现“某个神经元记住某个样本”这种高度专一化的拟合，而这正是过拟合的形态。经典类比：不用问每个专家都同一批人，随机抽人组队，逼你培养一支都有能力的队伍。</p>
+<ol>
+<li>扰动规则与无偏性</li>
+</ol>
+<p>对隐藏层的每个元素 <script type="math/tex">x_i</script>，以概率 <script type="math/tex">p</script> 置零（“丢弃”），以概率 <script type="math/tex">1-p</script> 保留并除以 <script type="math/tex">1-p</script>：</p>
+<p><script type="math/tex">x_i' = 0</script>，概率为 <script type="math/tex">p</script>；<script type="math/tex">x_i/(1-p)</script>，其余情况</p>
+<p>“无偏差”指扰动不改变期望。验证一下：</p>
+<script type="math/tex; mode=display">\mathbb{E}[x_i'] = p\cdot 0 + (1-p)\cdot\left(x_i/(1-p)\right) = x_i</script><p>除以 <script type="math/tex">(1-p)</script> 这一步就是为了补偿被丢掉的部分：单看一个元素，期望不变。代价是方差变了（扰动后元素的方差大于原值），但均值意义上的无偏保证了激活值的总体量级在训练时不漂移。</p>
+<ol>
+<li>这个写法叫“反转丢弃法”（inverted dropout），是现代标准做法</li>
+</ol>
+<p>原始的 Dropout 论文（Srivastava et al., 2014）不是这样写的：训练时直接置零不除以 <script type="math/tex">(1-p)</script>，预测时把激活值乘以 <script type="math/tex">(1-p)</script> 做补偿。缺点是训练和测试的行为不一致，推理代码里得记得缩放。反转丢弃法把补偿挪到训练时（丢完立刻除回来），预测时什么都不用做，训练/预测同一套前向逻辑，工程上干净得多。现在所有框架实现的都是这个版本，PyTorch 的 <code>nn.Dropout(p)</code> 就是：训练时按 <script type="math/tex">p</script> 丢弃并除以 <script type="math/tex">(1-p)</script>，<code>model.eval()</code> 后恒等映射。</p>
+<ol>
+<li>丢弃发生在哪一层</li>
+</ol>
+<p>对每个隐藏层的输出（通常是激活函数之后）独立施加，每个元素独立掷硬币。输入层也可以丢弃（更少见），输出层不丢弃。丢弃的随机性每轮（每个样本的每次前向）重新采样，同一个样本在不同迭代里被丢的元素不同——模型相当于同时在训练“指数多个共享权重的子网络”。</p>
+<ol>
+<li><script type="math/tex">p</script> 的取值与效果</li>
+</ol>
+<p><script type="math/tex">p</script> 是丢弃概率（被丢的概率），不是保留概率，取值常用 <script type="math/tex">0.1 \sim 0.5</script>：全连接隐藏层常见 <script type="math/tex">0.5</script>，Transformer 里 attention 权重和前馈层常用 <script type="math/tex">0.1</script>。<script type="math/tex">p = 0</script> 退化回无丢弃；<script type="math/tex">p</script> 过大时有效神经元太少，欠拟合。与权重衰减一样，<script type="math/tex">p</script> 是超参数，验证集调。两者常一起用，作用机制互补（一个压权重范数，一个破坏共适应）。</p>
+<ol>
+<li>拓展与现代化</li>
+</ol>
+<p>机制的现代理解：Dropout 近似于对整个网络的函数做泰勒展开并随机保留部分乘积项，效果类似一种廉价的模型集成（每次前向是不同子网络，最终模型相当于它们的平均），同时也带来轻度的贝叶斯后验近似（MC Dropout，Gal &amp; Ghahramani 2016，用训练时开启 Dropout 的多次前向来估计预测不确定性，是学术和工程里仍在用的技巧）。</p>
+<p>训练大模型的时代，Dropout 在视觉和 NLP 的预训练大模型中反而用得少了——数据量大到不过拟合时，Dropout 只拖慢收敛。它仍活跃的位置：Transformer 的 attention 权重（<code>nn.MultiheadAttention</code> 的 dropout 参数）、全连接头、以及数据量有限的任务。</p>
+<p>Dropout 的失效场景之一：BatchNorm 与 Dropout 同时使用会互相干扰（方差的估计被丢弃的随机性污染），两者叠用的收益常为负，现代架构一般二选一或错开位置。</p>
+<p>书 4.6 节的从零实现里会看到 <code>torch.rand(x.shape)</code> 生成 mask 的写法，简洁实现直接用 <code>nn.Dropout</code>，两种都会在后面代码部分出现。</p>
+<hr>
+<h2 id="丢弃法的使用位置与计算流程"><a href="#丢弃法的使用位置与计算流程" class="headerlink" title="丢弃法的使用位置与计算流程"></a>丢弃法的使用位置与计算流程</h2 class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-50.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-21-50.png" class="" title="丢弃法">
+<blockquote>
+<p>说白了就是将隐藏层的每一个神经元作用一次dropout，随即失活一些神经元</p>
+</blockquote>
+<ol>
+<li>作用位置</li>
+</ol>
+<p>丢弃法通常作用在隐藏全连接层的输出上，即激活函数之后、下一层之前。多层感知机的完整前向流程：</p>
+<p><script type="math/tex">h = \sigma(W_1x + b_1)</script>　　　　第一隐藏层的线性变换加激活</p>
+<p><script type="math/tex">h' = \mathrm{dropout}(h)</script>　　　　对激活值施加丢弃，得到 <script type="math/tex">h'</script></p>
+<p><script type="math/tex">o = W_2h' + b_2</script>　　　　　输出层用的是丢弃后的 <script type="math/tex">h'</script></p>
+<p><script type="math/tex">y = \mathrm{softmax}(o)</script>　　　　多分类概率</p>
+<p>丢弃不改变任何参数（<script type="math/tex">W</script>、<script type="math/tex">b</script> 都不碰），只在前向传播的激活值上做随机扰动。反向传播时，梯度也只沿着“这次前向里被保留的路径”回传——被丢的神经元这一步既不参与前向、也不接收梯度，相当于暂时不存在。</p>
+<ol>
+<li>示意图的读法</li>
+</ol>
+<p>同一网络丢弃前后对比：完整网络是输入 4 个节点 <script type="math/tex">x_1\dots x_4</script>，隐藏层 5 个节点 <script type="math/tex">h_1\dots h_5</script>，输出 3 个节点 <script type="math/tex">o_1\dots o_3</script>，全连接。施加丢弃后，隐藏层的 <script type="math/tex">h_2</script> 这次前向里被随机丢掉了（图里隐藏层剩 <script type="math/tex">h_1</script>、<script type="math/tex">h_3</script>、<script type="math/tex">h_4</script> 参与计算），所有进出 <script type="math/tex">h_2</script> 的连接同时失效。下一次前向（下一个批量或同一个批量再算一遍）重新掷骰子，可能丢的就是别的节点。</p>
+<p>每次前向传播实质上是从完整网络里随机抽了一个 thinner 的子网络在训练，所有子网络共享同一套权重。最终的模型不是任何一个子网络，而是“全部神经元都在”的网络——训练过程中它的每个部分都在大量子网络的集成环境里被训练过。</p>
+<ol>
+<li>为什么作用于隐藏全连接层</li>
+</ol>
+<p>全连接层的参数量大、自由度高，是 MLP 里过拟合的主战场，丢弃的收益在这里最明显。<br>卷积层有参数共享（同一套卷积核扫全图），天然自带一定的正则性，标准做法不在通道内丢弃像素级激活（会破坏相邻像素的空间相关性），需要时用丢弃整个通道的变体（Spatial Dropout）。<br>输出层不做丢弃——预测结果不能随机化。</p>
+<ol>
+<li>注意</li>
+</ol>
+<p>随机性是逐元素的：<script type="math/tex">h</script> 里每个分量独立掷硬币，不是整层一起丢或按固定模式丢。整层随机的版本是后来出现的变体（DropBlock、随机深度 stochastic depth，ResNet 训练里随机跳过整层，可视为“结构级的 Dropout”，大模型训练常用）。<br><code>nn.Dropout</code> 只在 <code>model.train()</code> 模式生效，<code>model.eval()</code> 下自动关闭——书代码里训练和测试用 <code>train()/eval()</code> 切换的纪律，在 Dropout 这章开始变得真正重要：忘切 <code>eval()</code>，测试结果就是随机抖动的。这是新手最常见 bug 之一。<br>输出尺寸不变：丢弃是逐元素置零加缩放，<script type="math/tex">h</script> 和 <script type="math/tex">h'</script> 形状相同。</p>
+<hr class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-11.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-11.png" class="" title="推理ing">
+<blockquote>
+<p>只在训练中使用，因为dropout的目标还是更新参数，而验证测试集不需要，故而在推理过程中dropout直接返回输入</p>
+<p>其发明者认为dropout可以获得很多子神经网络（这个应该好理解把，毕竟dropout后那一层的神经元不完整了，可以看作是子神经网络，再加上随机，会产生很多不同的子神经网络），在取平均其效果自然会好很多</p>
+</blockquote>
+<hr class='item-img' data-src='/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-42.png'><img src="/2026/12/21/d2l-12/Snipaste_2026-12-21_11-22-42.png" class="" title="总结">
+<hr>
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-11：dropout-随机置-0-对求梯度和反向传播的影响是什么？"><a href="#问题-11：dropout-随机置-0-对求梯度和反向传播的影响是什么？" class="headerlink" title="问题 11：dropout 随机置 0 对求梯度和反向传播的影响是什么？"></a>问题 11：dropout 随机置 0 对求梯度和反向传播的影响是什么？</h2><blockquote>
+<p>失活的神经元那部分输出梯度为0</p>
+</blockquote>
+<p>前向时某元素 <script type="math/tex">h_i</script> 被置 0，影响沿两条路径走：</p>
+<p>前向侧。<script type="math/tex">h_i = 0</script> 后，下一层用到它的每一项计算 <script type="math/tex">W_2\cdot h'</script> 里对应的 <script type="math/tex">h_i</script> 分量贡献为零，等于该神经元这次不参与输出。</p>
+<p>反向侧。链式法则要求梯度沿前向计算图回传，而被丢弃元素这条链路在前向里已经断了。具体地，<script type="math/tex">h_i</script> 对上游损失的梯度为 0，因此：<script type="math/tex">h_i</script> 自身不接收梯度，第一层权重 <script type="math/tex">W_1</script> 中与 <script type="math/tex">h_i</script> 相连的那一行（产生 <script type="math/tex">h_i</script> 的那组权重）这一步梯度为 0，不更新；<script type="math/tex">W_2</script> 中与 <script type="math/tex">h_i</script> 相连的那一列，梯度里 <script type="math/tex">h_i</script> 项为 0，但注意 <script type="math/tex">W_2</script> 的这一列梯度不是全零——其他批量样本若保留了各自的对应神经元，它们仍贡献梯度。逐元素写成公式：</p>
+<p><script type="math/tex">L</script> 对 <script type="math/tex">h_i</script> 的梯度 <script type="math/tex">= \mathrm{mask}_i \cdot (\text{前向保留系数}) \cdot (\text{上游梯度})</script></p>
+<p><script type="math/tex">\mathrm{mask}_i</script> 是 0/1 的丢弃掩码，它是随机采样出来的但采样后固定，反向传播用的就是前向保存下来的同一张 mask——PyTorch 的 autograd 之所以能做到这点，是因为前向时把 mask 存进了计算图。</p>
+<p>更细一层：缩放因子 <script type="math/tex">1/(1-p)</script> 也进入梯度，保留元素收到的梯度同样被放大 <script type="math/tex">1/(1-p)</script> 倍，与前向保持一致，这保证了 <script type="math/tex">\mathbb{E}[\text{梯度}]</script> 仍然对应“完整网络”的梯度（无偏性的另一半，前向无偏之前证过，梯度同乘线性系数所以也无偏）。</p>
+<p>宏观效果：每个参数的梯度期望不变，但方差变大（每次只有子网络的梯度）。方差大意味着更新噪声更多——这本身也是正则化的一部分，和 SGD 小批量的噪声同源。</p>
+<h2 id="问题-12：丢弃法的丢弃依据是什么？如果丢弃不合理对输出的结果影响会很大？"><a href="#问题-12：丢弃法的丢弃依据是什么？如果丢弃不合理对输出的结果影响会很大？" class="headerlink" title="问题 12：丢弃法的丢弃依据是什么？如果丢弃不合理对输出的结果影响会很大？"></a>问题 12：丢弃法的丢弃依据是什么？如果丢弃不合理对输出的结果影响会很大？</h2><p>丢弃没有任何“合理性判断”，是纯随机的均匀采样：每个元素独立地以概率 <script type="math/tex">p</script> 被丢弃，和该元素重要与否、激活值大小、位置全无关。设计哲学恰恰是“不知道哪些神经元重要，就都不许依赖”。</p>
+<p>担心的“丢弃不合理影响输出”分两个场景回答：</p>
+<p>训练时影响大不大？单次前向确实可能运气很差（关键神经元恰好被丢），这一步的预测和梯度都是扭曲的。但这个扭曲是暂时且平均掉的过程：期望意义上无偏，海量迭代里好运气坏运气相互抵消。学习率层面的效应是有效学习变慢（有效网络变小），这是用训练效率换泛化的交换，本来就是 Dropout 的定价。</p>
+<p>预测时没有任何丢弃，所以不存在“推理时丢错了导致结果错”的问题。预测用的是全部神经元，而训练中的随机丢弃已经让每个神经元都学会了“在同伴随机缺席时网络仍能工作”，预测时全员到齐只会更稳。</p>
+<p>真正需要人工决定的是 <script type="math/tex">p</script> 的值和丢弃的位置（哪几层丢），这两个才是“合理与否”的所在：<script type="math/tex">p</script> 过大网络学不动（欠拟合），<script type="math/tex">p</script> 过小没有正则效果，作用位置错了（比如丢输出层）直接破坏预测。这些是超参数层面的事，用验证集调，与单次丢弃的随机性无关。</p>
+<h2 id="问题-13：dropout-随机丢弃，如何保证结果的正确性和可重复性？"><a href="#问题-13：dropout-随机丢弃，如何保证结果的正确性和可重复性？" class="headerlink" title="问题 13：dropout 随机丢弃，如何保证结果的正确性和可重复性？"></a>问题 13：dropout 随机丢弃，如何保证结果的正确性和可重复性？</h2><p>可重复性的保证靠固定随机种子。丢弃用的是全局随机数生成器，训练前设定：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br>torch.manual_seed(<span class="hljs-number">0</span>)          <span class="hljs-comment"># CPU 随机种子</span><br>torch.cuda.manual_seed_all(<span class="hljs-number">0</span>) <span class="hljs-comment"># 所有 GPU 随机种子</span><br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br>np.random.seed(<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>种子固定后，每次运行里丢弃的序列完全一致，训练轨迹可以复现。严格的逐位复现还需要关闭 CUDA 的非确定性算法（<code>torch.backends.cudnn.deterministic = True</code>），并且多卡训练时的数据划分顺序也要固定；实践中常接受“统计意义上的可重复”（同配置换种子的结果差异小于随机波动），逐位复现只在调试 bug 时才追求。</p>
+<p>正确性不依赖随机性被消除，依赖的是两条前面证过的性质：期望无偏（<script type="math/tex">\mathbb{E}[x_i'] = x_i</script>，前向和梯度都是），以及预测时丢弃关闭、确定性前向。换句话说，随机性只存在于训练过程，不进入最终交付的模型——保存下来的只有权重，推理路径是确定的。</p>
+<blockquote>
+<p>没有正确性可言</p>
+</blockquote>
+<p>工程上的附加实践：评估模型时如果想要更稳的指标，可以多次评估取平均（训练时开 Dropout 的 MC Dropout 用法除外，那是刻意利用随机性做不确定性估计）；调试时把 <script type="math/tex">p</script> 暂设为 0 可以排除 Dropout 这个变量。</p>
+<blockquote>
+<p>随机性其实更能保证平滑</p>
+</blockquote>
+<h2 id="问题-14：丢弃法是在训练中把神经元丢弃后训练，在预测时网络中的神经元没有丢弃，是这样吗？"><a href="#问题-14：丢弃法是在训练中把神经元丢弃后训练，在预测时网络中的神经元没有丢弃，是这样吗？" class="headerlink" title="问题 14：丢弃法是在训练中把神经元丢弃后训练，在预测时网络中的神经元没有丢弃，是这样吗？"></a>问题 14：丢弃法是在训练中把神经元丢弃后训练，在预测时网络中的神经元没有丢弃，是这样吗？</h2><p>对，完全正确。训练时每次前向随机丢弃一部分神经元（以概率 <script type="math/tex">p</script> 置零，保留的除以 <script type="math/tex">1-p</script> 缩放），预测时所有神经元全部参与、不做任何置零也不做任何缩放。</p>
+<p>这正是“反转丢弃法”（inverted dropout）的设计：把补偿因子 <script type="math/tex">1/(1-p)</script> 放在训练时，测试逻辑保持和普通网络一模一样。早期原始论文的版本相反（训练不缩放、测试乘 <script type="math/tex">(1-p)</script>），行为不统一，已被所有框架抛弃，现在教材和工程里的都是反转版。</p>
+<p>为什么预测时可以不丢弃：训练中的随机性迫使每个神经元不依赖特定同伴、冗余编码，这个“全面训练”的过程完成后，推理时全员出动的效果等价于对指数多个训练过的子网络做平均，精度只会更好。预测要的是确定性和最优性能，所以全员上场。</p>
+<p>PyTorch 里的对应操作是模式切换：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">net.train()   <span class="hljs-comment"># 训练模式：Dropout 生效（BatchNorm 也用训练统计量）</span><br>net.<span class="hljs-built_in">eval</span>()    <span class="hljs-comment"># 预测模式：Dropout 关闭（BatchNorm 用全局统计量）</span><br></code></pre></td></tr></table></figure>
+<p>书代码和实际项目里，测试函数开头那句 <code>net.eval()</code> 就是在做这件事，忘写是高频错误。</p>
+<h2 id="问题-15：丢弃法是每次迭代一次，随机丢弃一次吗？"><a href="#问题-15：丢弃法是每次迭代一次，随机丢弃一次吗？" class="headerlink" title="问题 15：丢弃法是每次迭代一次，随机丢弃一次吗？"></a>问题 15：丢弃法是每次迭代一次，随机丢弃一次吗？</h2><p>丢弃发生在每次前向传播时，粒度比“每次迭代”更细——严格说是每个样本过一遍网络就重新采样一次掩码。</p>
+<p>一个批量（batch）里 64 个样本，每个样本独立地过一遍网络，各自生成自己的丢弃掩码：样本 A 这次丢 <script type="math/tex">h_2</script>、<script type="math/tex">h_5</script>，样本 B 同时可能丢 <script type="math/tex">h_1</script>、<script type="math/tex">h_3</script>。掩码的形状和激活值一样（批量大小 × 隐藏单元数），逐元素随机。所以“迭代”内部就已经有“批量大小”次独立的丢弃采样。</p>
+<p>时间维度上，同一个样本在不同迭代里遇到的掩码也不同：第 10 个 epoch 里它被丢 <script type="math/tex">h_2</script>，第 11 个 epoch 里可能丢 <script type="math/tex">h_4</script>。长期看每个神经元都在“某些样本在场、某些样本缺席”的各种组合下被训练过，这正是 Dropout 能防止神经元间过度共适应的原因。</p>
+<p>对比记忆：权重衰减作用于每次参数更新（每次迭代一步衰减）；Dropout 作用于每次前向传播（每个样本一个新掩码）。两者随机性和作用位置都不同，但都在“每次迭代”的频率上持续起作用。</p>
+<h2 id="问题-16：在使用-BN-的时候，还有必要使用-dropout-吗？"><a href="#问题-16：在使用-BN-的时候，还有必要使用-dropout-吗？" class="headerlink" title="问题 16：在使用 BN 的时候，还有必要使用 dropout 吗？"></a>问题 16：在使用 BN 的时候，还有必要使用 dropout 吗？</h2><p>多数现代 CNN 场景：不一起用。两者叠加常见负收益，原因在机制层面：</p>
+<p>BatchNorm 依赖小批量统计量（均值、方差）来归一化激活，Dropout 随机置零会污染这些统计量——训练时批量内的激活带上了丢弃的随机波动，训练与推理时的统计量分布出现系统性偏移（论文 “Understanding the Disharmony between Dropout and Batch Normalization” 分析的问题）。表现为加了 Dropout 反而精度下降或方差变大。</p>
+<p>典型配置因此分化：经典 CNN（VGG 时代及之前的全连接结构）用 Dropout；现代卷积网络（ResNet 之后的 BN 时代）基本不放 Dropout，正则化靠数据增强 + 权重衰减；Transformer 系（LayerNorm 时代）两者共存且不冲突——LayerNorm 是逐样本归一化，不依赖批量统计，Dropout 不会破坏它，所以 BERT、GPT、ViT 里 attention dropout、feed-forward dropout 照常使用。</p>
+<p>结论按架构给：用 BN 的 CNN，不加 Dropout；用 LayerNorm 的 Transformer，可以加（通常 0.1）；小数据 MLP 两者叠加有时仍有效，但没有一般性保证，以验证集实验为准。</p>
+<h2 id="问题-17：dropout-会不会让训练的-loss-曲线方差变大，不够平滑？"><a href="#问题-17：dropout-会不会让训练的-loss-曲线方差变大，不够平滑？" class="headerlink" title="问题 17：dropout 会不会让训练的 loss 曲线方差变大，不够平滑？"></a>问题 17：dropout 会不会让训练的 loss 曲线方差变大，不够平滑？</h2><p>会，这是机制决定的</p>
+<blockquote>
+<p>但是我们不关心这个，因为loss曲线在实际应用时是每10个batch左右画一次，而且数据仅仅来自那10个batch，与前后损失无关（通常我们会一batch手动清零），其本身就不平滑</p>
+</blockquote>
+<p>梯度噪声。每次前向随机丢一批神经元，损失函数实际上是“在指数多个子网络间随机切换”，每次迭代算出的损失和梯度带有额外的采样方差。曲线形态：训练 loss 抖动幅度明显加大，小批量本来就抖，叠加丢弃后更明显；验证 loss 抖动也加大（验证集不大时），早停的耐心值要相应放宽，别看到一两次反弹就停。</p>
+<p>量级上移。训练 loss 的绝对值会比无丢弃时高一些——部分神经元被丢掉，单次前向的有效容量变小，损失算出来偏高。这带来一个经典的读图陷阱：Dropout 的训练 loss 和无 Dropout 的训练 loss 不可直接比较，前者天然偏高。比较两种配置要用验证 loss（评估时丢弃关闭，两者口径一致）。</p>
+<p>曲线太抖影响判断时的实务处理：增大批量、或者监控“最近 N 次迭代的滑动平均”再画曲线（TensorBoard/W&amp;B 都支持 smoothing 参数），抖动是信号不是缺陷，平滑只是让它更可读。</p>
+<h2 id="问题-18：为什么推理中的-dropout-是“直接进入”？"><a href="#问题-18：为什么推理中的-dropout-是“直接进入”？" class="headerlink" title="问题 18：为什么推理中的 dropout 是“直接进入”？"></a>问题 18：为什么推理中的 dropout 是“直接进入”？</h2><blockquote>
+<p>不需要更新权重，就不要，也可以用，但是这样测试验证就有随机性了，要多做几次取平均 </p>
+</blockquote>
+<p>推导一遍就清楚了。训练时对激活值做的是：</p>
+<p><script type="math/tex">x_i' = x_i\cdot \mathrm{mask}_i/(1-p)</script>，其中 <script type="math/tex">\mathrm{mask}_i</script> 是随机 0/1</p>
+<p>推理时没有随机性（不能让同一张图每次预测出不同结果），所以 mask 不存在，那推理直接用 <script type="math/tex">x_i</script> 行不行？用期望来核对：训练时 <script type="math/tex">\mathbb{E}[x_i'] = p\cdot 0 + (1-p)\cdot x_i/(1-p) = x_i</script>。也就是说，训练中激活值的期望恰好等于原始值 <script type="math/tex">x_i</script>。推理时用 <script type="math/tex">x_i</script> 本身，等于每次都取“训练时的期望行为”，统计量级天然对齐，任何补偿系数都不需要加。</p>
+<p>“直接进入”的实质是：反转丢弃法把补偿 <script type="math/tex">\div(1-p)</script> 在训练时当场结清了，训练分布的期望 = 推理分布，债务不留到推理时。对比原始论文的旧方案理解更透：旧方案训练时直接置零不补偿，训练期激活期望是 <script type="math/tex">(1-p)x_i</script>，比真实值缩水了 <script type="math/tex">(1-p)</script> 倍，推理时必须给所有激活乘 <script type="math/tex">(1-p)</script> 找平——“直接进入”就不成立，必须带着系数。</p>
+<p>工程表述：<code>nn.Dropout</code> 在 <code>eval()</code> 模式下是恒等函数（forward 直接 return input），推理路径里没有这个算子的任何痕迹，模型保存、部署时也只带权重和 <script type="math/tex">p</script> 值，不需要任何附加处理。</p>
+<h2 id="问题-19：dropout-函数-return-X-mask-1-0-p-，被丢弃部分的值因分母-1-p-而改变，而训练数据的标签还是原来的值，这怎么理解？"><a href="#问题-19：dropout-函数-return-X-mask-1-0-p-，被丢弃部分的值因分母-1-p-而改变，而训练数据的标签还是原来的值，这怎么理解？" class="headerlink" title="问题 19：dropout 函数 return X*mask/(1.0-p)，被丢弃部分的值因分母 (1-p) 而改变，而训练数据的标签还是原来的值，这怎么理解？"></a>问题 19：dropout 函数 return X*mask/(1.0-p)，被丢弃部分的值因分母 (1-p) 而改变，而训练数据的标签还是原来的值，这怎么理解？</h2><p>关键在于分清“缩放作用在谁身上”：除以 <script type="math/tex">(1-p)</script> 只作用于被保留的元素，被丢弃的元素是 0，乘任何系数还是 0，没有被改变。逐元素写出：</p>
+<p>被丢弃的元素（概率 <script type="math/tex">p</script>）：<script type="math/tex">X\cdot \mathrm{mask}/(1-p) = X\cdot 0/(1-p) = 0</script>，丢弃得干干净净，分母跟它无关；<br>被保留的元素（概率 <script type="math/tex">1-p</script>）：<script type="math/tex">X\cdot 1/(1-p)</script>，数值被放大到 <script type="math/tex">1/(1-p)</script> 倍。</p>
+<p>提问里“被丢弃部分的值因分母而改变”是误解，改变的只是保留的部分。</p>
+<p>放大保留元素的理由就是前面证过的无偏性：一个隐藏单元有 <script type="math/tex">p</script> 的概率输出 0，为了让它的期望输出仍是原值 <script type="math/tex">x_i</script>，保留下来的那次就必须贡献 <script type="math/tex">1/(1-p)</script> 倍——期望 <script type="math/tex">\mathbb{E}[x_i'] = p\cdot 0 + (1-p)\cdot x_i/(1-p) = x_i</script>。</p>
+<p>“标签还是原来的值”完全不需要担心：标签 <script type="math/tex">y</script> 从头到尾不参与丢弃，丢弃只发生在前向传播的中间激活值上。损失仍是预测（丢弃扰动后的网络输出）对原始标签算的，这个设定正是丢弃法的设计意图——网络要在自己被随机削弱的情况下仍尽力逼近原标签，逼出冗余、稳健的表示。中间表示的缩放与标签无关，就像第一层的线性变换 <script type="math/tex">Wx</script> 本来就会改变数值尺度一样，中间量的尺度变化不需要标签配合。</p>
+<h2 id="问题-20：训练时用-dropout，推理时不用，推理时输出结果会不会翻倍？比如-dropout-0-5，推理时输出是训练时-2-个子神经网络的叠加而翻倍？"><a href="#问题-20：训练时用-dropout，推理时不用，推理时输出结果会不会翻倍？比如-dropout-0-5，推理时输出是训练时-2-个子神经网络的叠加而翻倍？" class="headerlink" title="问题 20：训练时用 dropout，推理时不用，推理时输出结果会不会翻倍？比如 dropout=0.5，推理时输出是训练时 2 个子神经网络的叠加而翻倍？"></a>问题 20：训练时用 dropout，推理时不用，推理时输出结果会不会翻倍？比如 dropout=0.5，推理时输出是训练时 2 个子神经网络的叠加而翻倍？</h2><p>不会，量级在训练时已经补偿过了，推理时直接用不会偏大。</p>
+<blockquote>
+<p>前面已经除以了 <script type="math/tex">1/(1-p)</script> 了</p>
+</blockquote>
+<p>核算一遍（<script type="math/tex">p = 0.5</script> 的例子）。训练时每个元素的期望输出：</p>
+<p><script type="math/tex">\mathbb{E}[x_i'] = 0.5\cdot 0 + 0.5\cdot(x_i/0.5) = 0.5\cdot 2x_i = x_i</script></p>
+<p>训练中激活值的期望就是原值。推理时用 <script type="math/tex">x_i</script> 本身，正好等于训练时的期望水平，两边量级一致，不存在任何翻倍。</p>
+<p>“推理是训练时 2 个子网络的叠加”这个图像可以更准确地表述成：训练时每次前向用一半的神经元、但每个神经元的输出放大 2 倍，总量级恰好等于全网络的量级；推理时用全部神经元、每个输出原样（放大 1 倍），总量级还是那个量级。训练的每一种随机配置都自带着“少人头、多工资”的补偿，推理是“全人头、标准工资”，账面持平。</p>
+<p>反过来如果训练时不除以 <script type="math/tex">(1-p)</script>（原始论文的老方案），训练时激活期望缩水为 <script type="math/tex">(1-p)x_i</script>，推理时“直接进入”才真的会翻倍——那正是老方案必须在推理时全部乘 <script type="math/tex">(1-p)</script> 的原因。现在的标准实现（inverted dropout）把补偿前置，推理端不背任何系数。</p>
+<p>经验上的对应：训练 loss 偏高、推理 loss 正常，正是这套补偿的直接体现（问题 17 讲过的口径差异），而不是推理翻倍的迹象。</p>
+<h2 id="问题-21：dropout-每次随机选几个子网络，最后做平均的做法，是不是类似随机森林多决策树投票的思想？"><a href="#问题-21：dropout-每次随机选几个子网络，最后做平均的做法，是不是类似随机森林多决策树投票的思想？" class="headerlink" title="问题 21：dropout 每次随机选几个子网络，最后做平均的做法，是不是类似随机森林多决策树投票的思想？"></a>问题 21：dropout 每次随机选几个子网络，最后做平均的做法，是不是类似随机森林多决策树投票的思想？</h2><blockquote>
+<p>最早是这样的思想</p>
+</blockquote>
+<p>是同族思想，可以说 Dropout 是“参数共享版的集成”。对应关系逐条摆出来：</p>
+<p>随机森林：训练多棵完整的树，每棵用自助采样的数据子集 + 随机特征子集；预测时全体投票或平均。Dropout：训练指数多个子网络，每个用随机抽到的神经元子集；推理时虽然只有一次前向，但数学上近似于对所有子网络的效果做了平均（每个神经元的期望行为代表了它在各子网络里的平均贡献）。</p>
+<p>三个真正的共同点：都用随机性制造多样性（森林靠数据/特征随机，Dropout 靠结构随机）；都靠平均削减方差；每个成员都不需要单独很强，群体平均后更稳。</p>
+<p>差异也有三条，不是完全一回事：</p>
+<p>成员独立度不同。森林的树各自独立训练，多样性高；Dropout 的子网络共享同一套权重、同时在一个损失下训练，成员相关性强，方差削减的幅度通常不如真集成。<br>成本结构不同。森林是“K 份训练 + K 份推理”的真开销；Dropout 是一次训练一次推理，集成效果近似免费——这正是它工程上比真集成流行的原因。<br>理论视角不同。Dropout 还有另一个等价解释（对损失做随机正则化、或贝叶斯后验的近似），森林没有这层。</p>
+<p>顺带把家族谱补全：这类“训练时注入随机性、获得集成收益”的方法统称随机正则化，家族成员还有随机深度（随机跳过整层，ResNet 训练技巧）、数据增强（随机变换样本）、Bagging 本身。</p>
+<h2 id="问题-22：在解决过拟合问题上，dropout-和-regularization-的主要区别是什么？"><a href="#问题-22：在解决过拟合问题上，dropout-和-regularization-的主要区别是什么？" class="headerlink" title="问题 22：在解决过拟合问题上，dropout 和 regularization 的主要区别是什么？"></a>问题 22：在解决过拟合问题上，dropout 和 regularization 的主要区别是什么？</h2><p>这里 regularization 按上下文指权重衰减（L2）。两者都压缩有效容量，但作用的对象和机制不同：</p>
+<p>作用对象。权重衰减作用于参数空间：直接惩罚权重大小，改变的是优化问题的目标函数，每步梯度都受影响，效果是连续、确定的。Dropout 作用于函数空间：不改目标函数，随机删除计算路径，改变的是每次迭代“在哪个子函数上”求梯度，效果是随机、离散的。</p>
+<p>抗过拟合的机理。权重衰减压制函数的剧烈波动（输出对输入的敏感度），对付的是“函数太弯、记住了噪声”这类过拟合。Dropout 阻止神经元共适应，逼着信息冗余编码，对付的是“特定神经元组合专门记样本”这类过拟合——即使权重不大，几个神经元勾结形成的专一模式也会被随机缺席打破。</p>
+<p>对训练过程的影响。权重衰减让损失面变光滑（加了二次项），训练更稳，不损失有效学习率。Dropout 增大梯度噪声、降低单步有效容量，收敛更慢，训练 loss 偏高。</p>
+<p>适用面。权重衰减对所有参数化模型通用（线性回归到 Transformer 都用）。Dropout 对结构有讲究：全连接层收益最好；CNN 卷积层、RNN 时序维度上朴素版效果差，需要变体（Spatial Dropout、Variational Dropout）；和 BN 叠加互相干扰（问题 16）。</p>
+<p>实践分工：现代大架构里权重衰减几乎从不缺席（AdamW 标配），Dropout 按架构选用。两者作用机制正交，可以叠加，叠加时各自调小强度。</p>
+<h2 id="问题-23：dropout-训练的时候-1-p-，但测试的时候没有加-dropout，会不会导致测试的时候-x-变小了，因此效果不好？"><a href="#问题-23：dropout-训练的时候-1-p-，但测试的时候没有加-dropout，会不会导致测试的时候-x-变小了，因此效果不好？" class="headerlink" title="问题 23：dropout 训练的时候 /(1-p)，但测试的时候没有加 dropout，会不会导致测试的时候 x 变小了，因此效果不好？"></a>问题 23：dropout 训练的时候 /(1-p)，但测试的时候没有加 dropout，会不会导致测试的时候 x 变小了，因此效果不好？</h2><p>方向反了：训练时除以 <script type="math/tex">(1-p)</script> 是把保留的激活值放大，补偿的是丢弃造成的缩小；测试时无丢弃、也无缩放，激活值是原值，不是变小的值。</p>
+<p>量化核对（<script type="math/tex">p = 0.5</script>）：训练时单个元素期望 <script type="math/tex">= 0.5\cdot 0 + 0.5\cdot 2x_i = x_i</script>，测试时 <script type="math/tex">= x_i</script>，两者相等。测试的激活量级和训练期望持平，不存在整体变小，效果自然不会因此受损。上一问（问题 20）刚推过同一笔账，这里不重复，只补一个直觉角度：测试时“人头到齐但每个头产出正常”，训练时“人头减半但每个产出加倍”，总产出两条路相等——这是反转丢弃法刻意设计的对账结果，所有框架的 <code>nn.Dropout</code> 都内置了这套逻辑，使用者不需要在测试端做任何事。</p>
+<h2 id="问题-25：Dropout-层丢弃的是前一层，还是后一层？"><a href="#问题-25：Dropout-层丢弃的是前一层，还是后一层？" class="headerlink" title="问题 25：Dropout 层丢弃的是前一层，还是后一层？"></a>问题 25：Dropout 层丢弃的是前一层，还是后一层？</h2><p><strong>结论</strong>：丢弃的是 Dropout 所挂载位置的<strong>上一层输出的激活值</strong>；同一个张量也就是<strong>下一层的输入</strong>。两种说法描述同一件事，差别只在参照系。</p>
+<blockquote>
+<p>两种思考方式吧，要么认为dropout就是一层，输出就是随机丢弃一些神经元的结果，要么就是这种原理，但是丢弃的是前一层的输出，同样也是后一层的输入</p>
+</blockquote>
+<p>书上原话（4.6.5 简洁实现）：</p>
+<blockquote>
+<p>在训练时，Dropout 层将根据指定的暂退概率随机丢弃上一层的输出（相当于下一层的输入）。在测试时，Dropout 层仅传递数据。</p>
+</blockquote>
+<h2 id="问题-24：dropout-已经被-Google-申请了专利，产品开发有替代方法吗？"><a href="#问题-24：dropout-已经被-Google-申请了专利，产品开发有替代方法吗？" class="headerlink" title="问题 24：dropout 已经被 Google 申请了专利，产品开发有替代方法吗？"></a>问题 24：dropout 已经被 Google 申请了专利，产品开发有替代方法吗？</h2><p>不管</p>
+<h2 id="问题-26：dropout-和权重衰减都属于正则，为什么-dropout-效果更好、现在更常用？"><a href="#问题-26：dropout-和权重衰减都属于正则，为什么-dropout-效果更好、现在更常用？" class="headerlink" title="问题 26：dropout 和权重衰减都属于正则，为什么 dropout 效果更好、现在更常用？"></a>问题 26：dropout 和权重衰减都属于正则，为什么 dropout 效果更好、现在更常用？</h2><h3 id="26-1-先修正前提"><a href="#26-1-先修正前提" class="headerlink" title="26.1 先修正前提"></a>26.1 先修正前提</h3><p>“dropout 现在更常用”在 2020 年代已经不成立：</p>
+<ul>
+<li><strong>CNN 主线</strong>：ResNet、EfficientNet、ConvNeXt 一律以 weight decay 为主（典型 1e-4 ~ 0.05）；dropout 只在分类头保留小比例（EfficientNet 为 0.2），ConvNeXt / ViT 基本不用。</li>
+<li><strong>Transformer 与大模型预训练</strong>：几乎全面弃用。原始 Transformer 有 0.1 的 dropout；PaLM 预训练不使用 dropout，只在微调时用；LLaMA 系列不用；GPT-2 用 0.1，更大的模型在预训练中逐步关闭。</li>
+<li><strong>直接的反向证据</strong>：Liu、Bauer 与 Manning, “Drop Dropout on Single-Epoch Language Model Pretraining”, Findings of ACL 2025 —— 在只训练一个 epoch（数据只看一遍）的预训练设定下，<strong>去掉 dropout 反而更好</strong>（实验最大做到 1.4B）。原因很直白：数据用一次就没了，模型没有”记住训练集”的机会，过拟合不再是主要矛盾。</li>
+<li><strong>现在真正的主流组合</strong>：数据增强 + 权重衰减（用 AdamW 的解耦形式）+ 归一化层 + 早停与学习率调度。</li>
+</ul>
+<p>但”dropout 在特定条件下正则能力更强”依然成立。所以要把问题拆成两个：机理上谁更强，以及工程上谁更常用。下面的对比主要回答前者，而选择依据主要回答后者。</p>
+<h3 id="26-2-机理差异对照"><a href="#26-2-机理差异对照" class="headerlink" title="26.2 机理差异对照"></a>26.2 机理差异对照</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>权重衰减（L2 正则）</th>
+<th>Dropout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>作用对象</td>
+<td>权重参数</td>
+<td>激活值（单元输出）</td>
+</tr>
+<tr>
+<td>噪声性质</td>
+<td>确定性收缩，无随机性</td>
+<td>训练时随机置零 + 缩放</td>
+</tr>
+<tr>
+<td>训练/推理一致性</td>
+<td>一致</td>
+<td>不一致（训练有掩码，推理无）</td>
+</tr>
+<tr>
+<td>与优化器的耦合</td>
+<td>SGD 下与 L2 正则等价；Adam 下<strong>不等价</strong>，必须用 AdamW</td>
+<td>与优化器基本无关</td>
+</tr>
+<tr>
+<td>额外训练开销</td>
+<td>几乎为零</td>
+<td>需要额外的前向/反向计算，通常还要更多 epoch 才能追平泛化</td>
+</tr>
+<tr>
+<td>是否需要放大模型</td>
+<td>不需要</td>
+<td>需要，否则有效容量不足</td>
+</tr>
+<tr>
+<td>主要抑制的东西</td>
+<td>参数尺度过大、对噪声方向敏感</td>
+<td>特征之间的共适应与冗余依赖</td>
+</tr>
+<tr>
+<td>典型超参</td>
+<td>weight_decay 1e-4 ~ 0.1</td>
+<td>p 0.05 ~ 0.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="26-3-dropout-机理上更强的三个原因"><a href="#26-3-dropout-机理上更强的三个原因" class="headerlink" title="26.3 dropout 机理上更强的三个原因"></a>26.3 dropout 机理上更强的三个原因</h3><p><strong>1. 破坏共适应（co-adaptation）</strong></p>
+<p>隐藏层单元之间会互相”串通”，共同依赖少数几个强特征；这样训练集拟合极好，换数据就崩。随机断开连接迫使每个单元学会可独立使用、彼此冗余的特征。原始论文的类比是”有性繁殖打断共适应的基因”，书中 4.6.2 引用的正是这个论点：神经网络过拟合与”每一层都依赖于前一层激活值”相关。权重衰减对此无能为力——它只是把所有权重等比例缩小，不会改变单元之间的依赖结构。</p>
+<p><strong>2. 隐式集成（implicit ensemble）</strong></p>
+<p>一个含 n 个单元的隐藏层，训练时相当于 2^n 个稀疏子网络；推理时用全部单元并按 1/(1−p) 缩放，近似于这些子网络的<strong>平均</strong>。这是极其廉价的 bagging 近似：拿到集成的收益，却只训练一份权重、做一次前向。权重衰减没有任何集成效应。书中 4.6.3 描述的”删除 h2 和 h5 后输出不再依赖它们”就是这一效应的直观图景。</p>
+<p><strong>3. 噪声注入带来平滑性</strong></p>
+<p>书中 4.6.2 明确引用 Bishop (1995)：向线性模型输入加高斯噪声等价于 Tikhonov 正则化，即”要求函数光滑”与”要求函数对输入随机噪声鲁棒”是同一件事。Srivastava 等 2014 的贡献就是把这种”向内部层注入噪声”的想法推广到深层网络。</p>
+<p>这一点上 dropout 与权重衰减其实目标有重叠：都在让函数更平滑、复杂度更低。差别在于 dropout 的噪声是<strong>乘性、逐单元、随机</strong>的，权重衰减的”噪声”是<strong>加性、确定性、参数级</strong>的。</p>
+<h3 id="26-4-那为什么工程上又常常选权重衰减"><a href="#26-4-那为什么工程上又常常选权重衰减" class="headerlink" title="26.4 那为什么工程上又常常选权重衰减"></a>26.4 那为什么工程上又常常选权重衰减</h3><ol>
+<li><strong>成本与稳定性</strong>：dropout 引入训练/推理不一致，必须靠更大的模型或更多 epoch 补偿，收益不稳定且拖慢收敛；权重衰减几乎零成本。</li>
+<li><strong>与 Adam 的耦合</strong>：Adam 的自适应步长会等比例缩放 L2 项的梯度，使”正则力度”随参数自身梯度历史漂移，L2 在 Adam 下不再是干净的权重衰减。这正是 <strong>AdamW</strong>（Loshchilov &amp; Hutter, ICLR 2019）引入<strong>解耦权重衰减</strong>的动机。所以现代写法是 <code>AdamW(weight_decay=...)</code>，而不是把 <code>λ‖w‖²</code> 加进损失。<br>书中 4.5.3 的更新式 <code>w ← (1 − ηλ)w − η∇</code> 只在 <strong>SGD</strong> 下成立（书中用的正是 SGD、lr=0.5），不能套到 Adam 上——这是照抄书里公式时最容易犯的错。</li>
+<li><strong>与 BatchNorm 的交互</strong>：dropout 放在 BN 之前时，BN 会用当前批的统计量把被 mask 掉的样本重新拉回原分布，正则效果被部分抵消。这也是 ResNet 等结构把 dropout 放在 BN 之后的残差分支末端、或干脆不用的原因之一。</li>
+<li><strong>大 batch 场景</strong>：batch 越大，梯度自身噪声越小，dropout 注入噪声的相对优势下降；同时”本轮少看到样本”这一副作用在大 batch 下几乎不构成约束。</li>
+<li><strong>现代数据规模</strong>：大数据 + 预训练下，过拟合本来就不是主要矛盾，dropout 的无从体现收益，而代价（训练速度、模型复杂度、超参敏感）真实存在。</li>
+</ol>
+<h3 id="26-5-两者是互补，不是替代"><a href="#26-5-两者是互补，不是替代" class="headerlink" title="26.5 两者是互补，不是替代"></a>26.5 两者是互补，不是替代</h3><ul>
+<li>权重衰减控制<strong>参数尺度与模型复杂度</strong>；dropout 控制<strong>表示的冗余与依赖结构</strong>。二者针对的失效模式不同。</li>
+<li>可以同时使用，收益通常不是线性相加，需要消融实验来确定。</li>
+<li>原书练习 5 的正确做法：固定架构、固定随机种子、固定数据划分，比较四组——(无正则) / (仅 weight decay) / (仅 dropout) / (两者)，并同时报告：训练误差、测试误差、达到最优验证误差所需的 epoch 数、最终权重范数。典型现象是：加 dropout 后训练误差更高、收敛更慢、泛化误差更低；加 weight decay 后训练误差略升、权重范数明显下降。</li>
+<li>结论强依赖于数据集与架构：Fashion-MNIST 上的结论不能外推到 ImageNet，更不能外推到 LLM 语料。</li>
+</ul>
+<h3 id="26-6-现代正则化工具箱（按性价比排序）"><a href="#26-6-现代正则化工具箱（按性价比排序）" class="headerlink" title="26.6 现代正则化工具箱（按性价比排序）"></a>26.6 现代正则化工具箱（按性价比排序）</h3><ol>
+<li><strong>数据增强</strong> —— 通常收益最大、成本最低：Mixup、CutMix、RandAugment、AugMix、TrivialAugment、Cutout</li>
+<li><strong>权重衰减</strong> —— 用 AdamW 的解耦形式</li>
+<li><strong>归一化层</strong> —— BatchNorm / LayerNorm / RMSNorm，本身带来正则化副作用</li>
+<li><strong>早停 + 学习率调度</strong> —— cosine / OneCycle，成本几乎为零</li>
+<li><strong>标签平滑</strong>（label smoothing）</li>
+<li><strong>权重平均</strong> —— EMA / SWA</li>
+<li><strong>随机深度</strong> —— DropPath（见问题 24）</li>
+<li><strong>dropout 及其变体</strong> —— DropConnect / DropBlock / R-Drop / 变分 dropout / Concrete Dropout</li>
+<li><strong>对抗训练</strong> —— 强正则，训练成本高</li>
+</ol>
+<h3 id="26-7-现代实现：一个可用的训练配置"><a href="#26-7-现代实现：一个可用的训练配置" class="headerlink" title="26.7 现代实现：一个可用的训练配置"></a>26.7 现代实现：一个可用的训练配置</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> DataLoader<br><br>device = torch.device(<span class="hljs-string">&quot;cuda&quot;</span> <span class="hljs-keyword">if</span> torch.cuda.is_available() <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;cpu&quot;</span>)<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_model</span>(<span class="hljs-params">in_dim=<span class="hljs-number">784</span>, n_classes=<span class="hljs-number">10</span>, drop=<span class="hljs-number">0.2</span>, hidden=<span class="hljs-number">256</span></span>):<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.Flatten(),<br>        nn.Linear(in_dim, hidden), nn.ReLU(), nn.Dropout(drop),<br>        nn.Linear(hidden, hidden), nn.ReLU(), nn.Dropout(drop),<br>        nn.Linear(hidden, n_classes),<br>    )<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_weights</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-comment"># 现代写法：He 初始化，与 ReLU 匹配；书里的 normal_(std=0.01) 对 ReLU 网络过小</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, nn.Linear):<br>        nn.init.kaiming_normal_(m.weight, nonlinearity=<span class="hljs-string">&quot;relu&quot;</span>)<br>        <span class="hljs-keyword">if</span> m.bias <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            nn.init.zeros_(m.bias)<br><br><br>model = build_model().to(device)<br>model.apply(init_weights)<br><br><span class="hljs-comment"># 权重衰减只作用在二维及以上的权重矩阵上，bias 与一维参数不衰减</span><br><span class="hljs-comment"># （书上 4.5.3 的思路，用现代的 param_groups 写法）</span><br>decay, no_decay = [], []<br><span class="hljs-keyword">for</span> _, p <span class="hljs-keyword">in</span> model.named_parameters():<br>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> p.requires_grad:<br>        <span class="hljs-keyword">continue</span><br>    (decay <span class="hljs-keyword">if</span> p.ndim &gt; <span class="hljs-number">1</span> <span class="hljs-keyword">else</span> no_decay).append(p)<br><br>optimizer = torch.optim.AdamW(<br>    [&#123;<span class="hljs-string">&quot;params&quot;</span>: decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: <span class="hljs-number">0.01</span>&#125;,<br>     &#123;<span class="hljs-string">&quot;params&quot;</span>: no_decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: <span class="hljs-number">0.0</span>&#125;],<br>    lr=<span class="hljs-number">3e-4</span>,<br>)<br><br>epochs = <span class="hljs-number">20</span><br>scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)<br>loss_fn = nn.CrossEntropyLoss(label_smoothing=<span class="hljs-number">0.1</span>)<br>amp_enabled = device.<span class="hljs-built_in">type</span> == <span class="hljs-string">&quot;cuda&quot;</span><br>scaler = torch.amp.GradScaler(<span class="hljs-string">&quot;cuda&quot;</span>, enabled=amp_enabled)<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate</span>(<span class="hljs-params">net, loader</span>):<br>    net.<span class="hljs-built_in">eval</span>()                                  <span class="hljs-comment"># 关闭 dropout 与 BN 的统计更新</span><br>    correct = total = <span class="hljs-number">0</span><br>    <span class="hljs-keyword">with</span> torch.inference_mode():               <span class="hljs-comment"># 比 no_grad 更彻底，省显存</span><br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> loader:<br>            X, y = X.to(device), y.to(device)<br>            logits = net(X)<br>            correct += (logits.argmax(<span class="hljs-number">1</span>) == y).<span class="hljs-built_in">sum</span>().item()<br>            total += y.numel()<br>    <span class="hljs-keyword">return</span> correct / total<br><br><br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(epochs):<br>    model.train()                               <span class="hljs-comment"># 打开 dropout</span><br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_loader:<br>        X, y = X.to(device), y.to(device)<br>        optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)   <span class="hljs-comment"># 现代写法：省一次清零开销</span><br>        <span class="hljs-keyword">with</span> torch.autocast(device_type=device.<span class="hljs-built_in">type</span>,<br>                            dtype=torch.bfloat16, enabled=amp_enabled):<br>            loss = loss_fn(model(X), y)<br>        scaler.scale(loss).backward()<br>        scaler.step(optimizer)<br>        scaler.update()<br>    scheduler.step()<br>    <span class="hljs-built_in">print</span>(epoch, <span class="hljs-string">&quot;test acc:&quot;</span>, evaluate(model, test_loader))<br></code></pre></td></tr></table></figure>
+<p>配套的消融实验骨架：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">ablation, epochs=<span class="hljs-number">20</span>, lr=<span class="hljs-number">3e-4</span>, wd=<span class="hljs-number">0.0</span>, drop=<span class="hljs-number">0.0</span>, seed=<span class="hljs-number">0</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;ablation: &#x27;none&#x27; / &#x27;wd&#x27; / &#x27;dropout&#x27; / &#x27;both&#x27;&quot;&quot;&quot;</span><br>    torch.manual_seed(seed)          <span class="hljs-comment"># 固定种子，否则不同组的差异可能来自随机性</span><br>    model = build_model(drop=drop).to(device)<br>    model.apply(init_weights)<br>    decay, no_decay = [], []<br>    <span class="hljs-keyword">for</span> _, p <span class="hljs-keyword">in</span> model.named_parameters():<br>        (decay <span class="hljs-keyword">if</span> p.ndim &gt; <span class="hljs-number">1</span> <span class="hljs-keyword">else</span> no_decay).append(p)<br>    optimizer = torch.optim.AdamW(<br>        [&#123;<span class="hljs-string">&quot;params&quot;</span>: decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: wd&#125;,<br>         &#123;<span class="hljs-string">&quot;params&quot;</span>: no_decay, <span class="hljs-string">&quot;weight_decay&quot;</span>: <span class="hljs-number">0.0</span>&#125;],<br>        lr=lr,<br>    )<br>    loss_fn = nn.CrossEntropyLoss()<br>    best_test, best_epoch, best_w = <span class="hljs-number">0.0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0.0</span><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(epochs):<br>        model.train()<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_loader:<br>            X, y = X.to(device), y.to(device)<br>            optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>            loss = loss_fn(model(X), y)<br>            loss.backward()<br>            optimizer.step()<br>        acc = evaluate(model, test_loader)<br>        <span class="hljs-keyword">if</span> acc &gt; best_test:<br>            best_test, best_epoch = acc, epoch<br>            best_w = torch.sqrt(<span class="hljs-built_in">sum</span>((p ** <span class="hljs-number">2</span>).<span class="hljs-built_in">sum</span>().item() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> decay))<br>    <span class="hljs-keyword">return</span> &#123;<span class="hljs-string">&quot;test_acc&quot;</span>: best_test, <span class="hljs-string">&quot;best_epoch&quot;</span>: best_epoch, <span class="hljs-string">&quot;weight_norm&quot;</span>: best_w&#125;<br><br><br><span class="hljs-keyword">for</span> name, wd, dp <span class="hljs-keyword">in</span> [(<span class="hljs-string">&quot;none&quot;</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">0.0</span>), (<span class="hljs-string">&quot;wd&quot;</span>, <span class="hljs-number">0.01</span>, <span class="hljs-number">0.0</span>),<br>                     (<span class="hljs-string">&quot;dropout&quot;</span>, <span class="hljs-number">0.0</span>, <span class="hljs-number">0.2</span>), (<span class="hljs-string">&quot;both&quot;</span>, <span class="hljs-number">0.01</span>, <span class="hljs-number">0.2</span>)]:<br>    <span class="hljs-built_in">print</span>(name, run(name, wd=wd, drop=dp))<br></code></pre></td></tr></table></figure>
+<h2 id="问题-27：改标签是一种-mask-吗？"><a href="#问题-27：改标签是一种-mask-吗？" class="headerlink" title="问题 27：改标签是一种 mask 吗？"></a>问题 27：改标签是一种 mask 吗？</h2><h3 id="27-1-先给-mask-有多种含义"><a href="#27-1-先给-mask-有多种含义" class="headerlink" title="27.1 先给 mask 有多种含义"></a>27.1 先给 mask 有多种含义</h3><p><strong>mask 是与被作用张量同形（或可广播）的权重/开关张量，用来决定”哪些位置参与计算、各占多大权重”，它不改变被预测的目标本身。</strong></p>
+<p>深度学习里 “mask” 至少有三义，用途不同但机制相同：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>作用对象</th>
+<th>典型来源</th>
+<th>是否随机</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>乘法掩码</td>
+<td>激活值</td>
+<td>dropout 的掩码</td>
+<td>是</td>
+<td>前向时把部分单元置零，训练/推理尺度不同</td>
+</tr>
+<tr>
+<td>注意力掩码</td>
+<td>注意力权重</td>
+<td>padding mask、causal mask</td>
+<td>否（结构决定）</td>
+<td>屏蔽填充位置或未来位置</td>
+</tr>
+<tr>
+<td>损失掩码</td>
+<td>损失项</td>
+<td>ignore_index=-100、加权 BCE 的权重向量</td>
+<td>否或结构决定</td>
+<td>让部分样本/位置不计入损失</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="27-2-“改标签”至少覆盖五种操作，性质各不相同"><a href="#27-2-“改标签”至少覆盖五种操作，性质各不相同" class="headerlink" title="27.2 “改标签”至少覆盖五种操作，性质各不相同"></a>27.2 “改标签”至少覆盖五种操作，性质各不相同</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>具体做法</th>
+<th>算不算 mask</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标签平滑 label smoothing</td>
+<td>one-hot 目标 y 换成 (1−ε)y + ε/K</td>
+<td><strong>严格说不是</strong></td>
+<td>它替换的是目标分布本身；形式上是与固定权重的内积，但权重与样本无关、非随机、不做”选择”</td>
+</tr>
+<tr>
+<td>Mixup / CutMix 的标签混合</td>
+<td>标签按 λ 线性混合</td>
+<td><strong>不是</strong></td>
+<td>凸组合（两个都保留，按比例加权）≠ 0/1 选择（mask 是开关）</td>
+</tr>
+<tr>
+<td>标签噪声 label noise</td>
+<td>随机把标签换成错的</td>
+<td><strong>不是</strong>，而且有害</td>
+<td>这是噪声注入，破坏监督信号，不是选择性抑制</td>
+</tr>
+<tr>
+<td>类别重加权 class reweighting</td>
+<td>损失里给不同类别乘不同权重</td>
+<td><strong>是</strong>（损失侧 mask）</td>
+<td>权重张量决定各类样本在总损失中的份额，形式上就是掩码</td>
+</tr>
+<tr>
+<td>忽略部分样本/位置</td>
+<td>ignore_index=-100、BCE 里用 0/1 权重屏蔽补齐位</td>
+<td><strong>是</strong>（标准 mask）</td>
+<td>把某些位置的贡献真正置零</td>
+</tr>
+<tr>
+<td>掩码式自监督（BERT MLM）</td>
+<td>用 [MASK] 替换部分 token，并只在被遮位置算损失</td>
+<td><strong>是</strong>，且输入端 + 损失端各一个 mask</td>
+<td>输入侧制造遮挡，损失侧限定监督范围</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="27-3-注意"><a href="#27-3-注意" class="headerlink" title="27.3 注意"></a>27.3 注意</h3><ul>
+<li><p><strong>不要把”给样本乘权重”（重加权）和”给标签赋值”混为一谈</strong>。前者改的是每个样本在总损失中的份额，后者改的是这个样本的”正确答案”。把重加权误写成改标签（例如把少数类样本的标签直接改成多数类标签）会直接毁掉监督信号。</p>
+</li>
+<li><p>Mixup 实现时标签部分要求 one-hot 或概率形式；若标签是整数类别索引，需先转 one-hot，否则”λ 加权”会退化成无效的算术。</p>
+</li>
+<li><p><code>ignore_index</code> 只屏蔽损失，不影响前向；被忽略样本仍会占用显存与计算，但不会产生梯度。</p>
+</li>
+<li><p>多标签分类里的 padding 位置必须同时在”标签侧置 0”和”损失侧用 0/1 权重屏蔽”，只做前者会让模型学到虚假负例。</p>
+</li>
+</ul>
+<hr>
+<h2 id="问题-28：同样的-lr-下，dropout-会不会让参数收敛更慢？需要相应调大-lr-吗？"><a href="#问题-28：同样的-lr-下，dropout-会不会让参数收敛更慢？需要相应调大-lr-吗？" class="headerlink" title="问题 28：同样的 lr 下，dropout 会不会让参数收敛更慢？需要相应调大 lr 吗？"></a>问题 28：同样的 lr 下，dropout 会不会让参数收敛更慢？需要相应调大 lr 吗？</h2><h3 id="28-1-结论"><a href="#28-1-结论" class="headerlink" title="28.1 结论"></a>28.1 结论</h3><p><strong>会变慢；是否调大 lr 取决于优化器和归一化方式。</strong></p>
+<ul>
+<li><strong>SGD 且没有 BatchNorm</strong>：通常需要把 lr 调大（常见 1.5~2 倍）或加 warmup。</li>
+<li><strong>Adam / AdamW</strong>：基本不需要动 lr，因为自适应步长已经按梯度尺度做了归一化。</li>
+<li><strong>带 BatchNorm</strong>：影响更小，BN 会把 dropout 引起的尺度变化重新归一化掉。</li>
+</ul>
+<h3 id="28-2-为什么会慢：三个叠加的机制"><a href="#28-2-为什么会慢：三个叠加的机制" class="headerlink" title="28.2 为什么会慢：三个叠加的机制"></a>28.2 为什么会慢：三个叠加的机制</h3><p><strong>1）参数的有效更新频率下降（最主要的原因）</strong></p>
+<p>某个参数所在的路径一旦被掩码丢弃，本轮梯度就是 0。堆叠多层 dropout 时，最底层参数只有在下游所有掩码都恰好保留时才拿到梯度，概率约为 (1−p)^L。</p>
+<p>例：两层 dropout，p₁=0.2、p₂=0.5 → 第一层参数平均只在 0.8 × 0.5 = 0.4 的迭代里被更新 → <strong>有效学习率 ≈ 0.4 × lr</strong>。这就是”需要调大 lr”的原理性依据。</p>
+<p><strong>2）梯度方差变大</strong></p>
+<p>每个迭代注入一次乘性随机噪声，SGD 的轨迹更抖，收敛到同一误差需要更多步。</p>
+<p><strong>3）有效容量下降</strong></p>
+<p>dropout 让训练误差本身就更高（书中 4.6 练习 2 正是让你增加训练轮数、比较有无 dropout 的结果），达到同样的训练损失当然更慢。</p>
+<p>补充一个权威说法：AlexNet 论文明确写了 dropout 使收敛所需的迭代数大约翻倍。</p>
+<p><strong>要区分两种”慢”</strong>：达到同样<strong>训练损失</strong>更慢；泛化误差的下降曲线也通常更平缓，但<strong>最终泛化性能更好</strong>。所以”收敛慢”不是缺陷，而是代价与收益的交换。</p>
+<h3 id="28-3-调大-lr-的依据、幅度与相互影响"><a href="#28-3-调大-lr-的依据、幅度与相互影响" class="headerlink" title="28.3 调大 lr 的依据、幅度与相互影响"></a>28.3 调大 lr 的依据、幅度与相互影响</h3><ul>
+<li><p>原理上：要让有效步长匹配，粗略需要 lr_new ≈ lr_old / (1−p)^L。但这个补偿偏激进，容易破坏稳定性，实践中是经验性的。</p>
+</li>
+<li><p><strong>SGD 的经验幅度</strong>：1.5~2 倍，配合 warmup（占 5%~10% 的总 epoch）。</p>
+</li>
+<li><p><strong>为什么 Adam/AdamW 不敏感</strong>：Adam 的更新量约为 lr × m̂/(√v̂+ε)，梯度的整体缩放会被约掉；而”某些步梯度为 0”会让 v̂ 变小，步长自动变大，部分抵消了更新频率下降的损失。</p>
+</li>
+<li><p><strong>BatchNorm 的作用</strong>：BN 用当前批的统计量重新归一化，把 1/(1−p) 带来的激活尺度变化吸收掉（也正因如此，dropout 放在 BN 之前会削弱它的正则效果）。</p>
+</li>
+<li><p><strong>与权重衰减的相互影响</strong>：dropout 降低了参数被更新的有效次数，weight decay 的收缩同样随之变慢。两者同用时，wd 的相对强度可能需要上调；但稳妥做法是先单独调一个，再看另一个。</p>
+</li>
+<li><p><strong>补不回来的部分</strong>：把 lr 调大只能补偿”更新频率下降”，补偿不了”梯度方差变大”和”有效容量下降”这两项。所以 lr 调大后收敛速度能接近无 dropout，但最终精度不会超过合适的 dropout 配置。</p>
+</li>
+</ul>
+<h3 id="28-4-更省事的工程做法"><a href="#28-4-更省事的工程做法" class="headerlink" title="28.4 更省事的工程做法"></a>28.4 更省事的工程做法</h3><ol>
+<li><p><strong>直接用 AdamW + cosine + warmup</strong>，把对 lr 的敏感度降到最低——这是最省心的选择。</p>
+</li>
+<li><p>如果必须用 SGD：先在无 dropout 状态下把模型训稳，再加入 dropout 并适当提高 lr；或者用 5%~10% epoch 的 warmup 覆盖 dropout 造成的早期不稳定。</p>
+</li>
+<li><p><strong>判断标准用泛化差距，而不是训练 loss</strong>：有 dropout 时训练误差高是正常现象，应当看验证集精度和 train acc − val acc 的差距是否收窄。</p>
+</li>
+<li><p>若采用 weight decay + dropout 组合，先固定其中一个再调另一个。</p>
+</li>
+</ol>
+<h3 id="28-5-注意"><a href="#28-5-注意" class="headerlink" title="28.5 注意"></a>28.5 注意</h3><ul>
+<li><p>书中 4.6 用的是 SGD、lr=0.5、10 个 epoch。如果你按书复现时觉得”收敛明显比不用 dropout 慢”，那是预期现象：练习 2 就是让你增加训练轮数再比较。但更推荐的做法是把优化器换成 AdamW 并配合调度器，而不是单纯堆 epoch。</p>
+</li>
+<li><p><strong>dropout 概率越大，收敛越慢</strong>。书上”靠近输入层 p 小、靠后 p 大”（0.2 / 0.5）的选择，除了正则强度不同，也有收敛成本的考虑：越靠近输出的层被丢掉的单元，其下游路径的影响面越大。</p>
+</li>
+<li><p>不要用”训练 loss 曲线是否平滑”来判断收敛质量：dropout 本身就会让曲线更抖，这是设计使然。</p>
+</li>
+<li><p><code>set_to_none=True</code> 只影响梯度清零的开销，与 dropout 的收敛速度无关。</p>
+</li>
+<li><p>若是分布式训练（DDP），dropout 的掩码由各 rank 各自的 RNG 状态生成，不同卡用不同掩码是期望行为，不要试图让所有 rank 用同一个种子。</p>
+</li>
+</ul>
+<hr>
+<h2 id="问题29-Transformer可以看作是一种特殊的MLP吗？"><a href="#问题29-Transformer可以看作是一种特殊的MLP吗？" class="headerlink" title="问题29 Transformer可以看作是一种特殊的MLP吗？"></a>问题29 Transformer可以看作是一种特殊的MLP吗？</h2><p>不行</p>
+<h1 id="dropout-目标等价的现代手段"><a href="#dropout-目标等价的现代手段" class="headerlink" title="dropout 目标等价的现代手段"></a>dropout 目标等价的现代手段</h1><p>按”dropout 在解决什么问题”来选替代品，比按名字搜更有效：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>想解决的问题</th>
+<th>替代手段</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>隐藏单元之间的共适应、冗余依赖</td>
+<td>DropConnect</td>
+<td>丢的是权重连接而非激活值，与标准 dropout 的机制不同</td>
+</tr>
+<tr>
+<td></td>
+<td>Stochastic Depth / DropPath</td>
+<td>随机丢弃整条残差分支，深层网络里比逐单元丢弃更有效（ResNet、ConvNeXt 系列常用）</td>
+</tr>
+<tr>
+<td></td>
+<td>DropBlock</td>
+<td>丢弃连续空间区域，避免 CNN 上逐像素丢弃破坏局部结构</td>
+</tr>
+<tr>
+<td></td>
+<td>R-Drop / 一致性正则</td>
+<td>同一输入做两次前向（不同 dropout 掩码），约束两次分布一致</td>
+</tr>
+<tr>
+<td></td>
+<td>变分 dropout（Bayesian dropout）</td>
+<td>推理时保留随机性，用采样近似贝叶斯预测分布</td>
+</tr>
+<tr>
+<td></td>
+<td>Concrete Dropout</td>
+<td>把丢弃率变成可学习参数（LeCun 组提出），替代手工调 p</td>
+</tr>
+<tr>
+<td>函数平滑性（等价于 Tikhonov 正则）</td>
+<td>对输入或权重注入高斯噪声</td>
+<td>即 Bishop 1995 的思路，dropout 的推广原型</td>
+</tr>
+<tr>
+<td></td>
+<td>权重平滑 (SWA) / 扰动权重平滑 (SMW)</td>
+<td>直接对损失面做平滑，是 SOTA 级的经验性结论</td>
+</tr>
+<tr>
+<td>模型复杂度</td>
+<td>权重衰减（用 AdamW 的解耦形式）</td>
+<td>成本几乎为零，现代首选</td>
+</tr>
+<tr>
+<td></td>
+<td>数据增强：Mixup / CutMix / RandAugment / AugMix</td>
+<td>通常比 dropout 更强、更便宜，且能提升数据利用率</td>
+</tr>
+<tr>
+<td></td>
+<td>早停、学习率调度、标签平滑</td>
+<td>几乎零成本，常被低估</td>
+</tr>
+<tr>
+<td></td>
+<td>EMA / SWA 权重平均</td>
+<td>用极低成本换取泛化提升</td>
+</tr>
+<tr>
+<td>深层网络训练不稳定</td>
+<td>BatchNorm / LayerNorm / RMSNorm</td>
+<td>归一化本身带来正则化副作用</td>
+</tr>
+<tr>
+<td>分布偏移下的鲁棒性</td>
+<td>对抗训练 (AT)</td>
+<td>强正则，但训练成本高</td>
+</tr>
+<tr>
+<td>集成收益</td>
+<td>模型集成、snapshot ensemble、EMA</td>
+<td>更贵的”集成”，dropout 只是它的廉价近似</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>常用变体的实现：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">DropPath</span>(nn.Module):<br>    <span class="hljs-string">&quot;&quot;&quot;随机深度 Stochastic Depth (Huang et al., ECCV 2020)。</span><br><span class="hljs-string"></span><br><span class="hljs-string">    训练时以概率 p 丢弃整条残差分支（按样本粒度，不是按元素），</span><br><span class="hljs-string">    推理时退化为恒等映射。与 dropout 的区别：</span><br><span class="hljs-string">    dropout 丢的是层内单元，DropPath 丢的是整条残差路径。</span><br><span class="hljs-string">    &quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, p: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.0</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.p = p<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.p == <span class="hljs-number">0.0</span> <span class="hljs-keyword">or</span> <span class="hljs-keyword">not</span> <span class="hljs-variable language_">self</span>.training:<br>            <span class="hljs-keyword">return</span> x<br>        keep = <span class="hljs-number">1.0</span> - <span class="hljs-variable language_">self</span>.p<br>        <span class="hljs-comment"># 形状 (batch, 1, 1, ...) 保证同一样本的所有通道一起保留或丢弃</span><br>        shape = (x.shape[<span class="hljs-number">0</span>],) + (<span class="hljs-number">1</span>,) * (x.ndim - <span class="hljs-number">1</span>)<br>        mask = x.new_empty(shape).bernoulli_(keep)<br>        <span class="hljs-keyword">return</span> x * mask / keep       <span class="hljs-comment"># 除以 keep 保持期望不变</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">DropBlock</span>(nn.Module):<br>    <span class="hljs-string">&quot;&quot;&quot;DropBlock (Ghiasi et al., 2018)：在特征图上丢弃连续的块区域。</span><br><span class="hljs-string"></span><br><span class="hljs-string">    动机：标准 dropout 逐元素丢弃，会把一个局部区域切成碎片，</span><br><span class="hljs-string">    而卷积的局部性使得碎片化特别有害。DropBlock 保留块状结构。</span><br><span class="hljs-string">    &quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, block_size: <span class="hljs-built_in">int</span> = <span class="hljs-number">7</span>, keep_prob: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.9</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.block_size = block_size<br>        <span class="hljs-variable language_">self</span>.keep_prob = keep_prob<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-variable language_">self</span>.training <span class="hljs-keyword">or</span> <span class="hljs-variable language_">self</span>.keep_prob &gt;= <span class="hljs-number">1.0</span>:<br>            <span class="hljs-keyword">return</span> x<br>        b, c, h, w = x.shape<br>        half = <span class="hljs-variable language_">self</span>.block_size // <span class="hljs-number">2</span><br>        ys = torch.arange(h, device=x.device).view(<span class="hljs-number">1</span>, h, <span class="hljs-number">1</span>)<br>        xs = torch.arange(w, device=x.device).view(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, w)<br>        <span class="hljs-comment"># 每个样本独立采样一个块中心</span><br>        cy = torch.randint(<span class="hljs-number">0</span>, h, (b,), device=x.device).view(b, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>)<br>        cx = torch.randint(<span class="hljs-number">0</span>, w, (b,), device=x.device).view(b, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>)<br>        block_mask = ((ys - cy).<span class="hljs-built_in">abs</span>() &lt; half) &amp; ((xs - cx).<span class="hljs-built_in">abs</span>() &lt; half)   <span class="hljs-comment"># (b, h, w)</span><br>        keep = (~block_mask).to(x.dtype).unsqueeze(<span class="hljs-number">1</span>)                    <span class="hljs-comment"># (b, 1, h, w)</span><br>        <span class="hljs-comment"># 按理论保留比例放大，使 E[输出] = 输入（期望不变）</span><br>        ratio = (<span class="hljs-variable language_">self</span>.block_size ** <span class="hljs-number">2</span>) / <span class="hljs-built_in">float</span>(h * w)<br>        scale = <span class="hljs-number">1.0</span> / <span class="hljs-built_in">max</span>(<span class="hljs-number">1.0</span> - ratio, <span class="hljs-number">1e-6</span>)<br>        <span class="hljs-keyword">return</span> x * keep * scale<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">ModelEMA</span>:<br>    <span class="hljs-string">&quot;&quot;&quot;权重指数滑动平均（EMA）。</span><br><span class="hljs-string"></span><br><span class="hljs-string">    用途：以几乎为零的额外训练成本换取更好的泛化，</span><br><span class="hljs-string">    常常能替代一部分 dropout 带来的收益；在长周期训练里常优于 SWA。</span><br><span class="hljs-string">    &quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, model, decay: <span class="hljs-built_in">float</span> = <span class="hljs-number">0.999</span></span>):<br>        <span class="hljs-variable language_">self</span>.decay = decay<br>        <span class="hljs-variable language_">self</span>.ema = &#123;k: v.detach().clone().<span class="hljs-built_in">float</span>() <span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> model.state_dict().items()&#125;<br><br><span class="hljs-meta">    @torch.no_grad()</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">update</span>(<span class="hljs-params">self, model</span>):<br>        <span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> model.state_dict().items():<br>            <span class="hljs-keyword">if</span> v.dtype.is_floating_point:<br>                <span class="hljs-variable language_">self</span>.ema[k].mul_(<span class="hljs-variable language_">self</span>.decay).add_(v.detach().<span class="hljs-built_in">float</span>(), alpha=<span class="hljs-number">1.0</span> - <span class="hljs-variable language_">self</span>.decay)<br>            <span class="hljs-keyword">else</span>:<br>                <span class="hljs-variable language_">self</span>.ema[k] = v.detach().clone()<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">state_dict</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.ema<br></code></pre></td></tr></table></figure>
+<h1 id="补充"><a href="#补充" class="headerlink" title="补充"></a>补充</h1><h2 id="26-8-书中写法需要更新的地方"><a href="#26-8-书中写法需要更新的地方" class="headerlink" title="26.8 书中写法需要更新的地方"></a>26.8 书中写法需要更新的地方</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>书中写法</th>
+<th>现代写法</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>self.training == True</code></td>
+<td><code>net.train()</code> / <code>net.eval()</code></td>
+<td>与框架统一的 training 标志；漏调 eval() 会让评估指标虚高</td>
+</tr>
+<tr>
+<td>手写 <code>dropout_layer</code></td>
+<td><code>nn.Dropout</code></td>
+<td>inverted dropout 已实现，避免自己算错缩放</td>
+</tr>
+<tr>
+<td><code>nn.init.normal_(m.weight, std=0.01)</code></td>
+<td><code>nn.init.kaiming_normal_</code></td>
+<td>std=0.01 对 ReLU 网络信号衰减过快，且与 fan_in 不匹配</td>
+</tr>
+<tr>
+<td><code>SGD(lr=0.5)</code></td>
+<td><code>AdamW(lr=3e-4, wd=0.01)</code> + cosine</td>
+<td>SGD 需要精细调学习率；AdamW 是现代默认</td>
+</tr>
+<tr>
+<td><code>d2l.train_ch3(...)</code></td>
+<td>自己写训练循环</td>
+<td>教学辅助函数，不是稳定公开 API</td>
+</tr>
+<tr>
+<td>权重衰减写成 loss 项</td>
+<td><code>AdamW(weight_decay=...)</code></td>
+<td>Adam 下只有解耦形式才是真正的 weight decay</td>
+</tr>
+<tr>
+<td>无精度管理</td>
+<td><code>torch.autocast</code> + <code>torch.amp.GradScaler</code></td>
+<td>混合精度，速度与显存收益明显</td>
+</tr>
+<tr>
+<td>无评估上下文</td>
+<td><code>torch.inference_mode()</code></td>
+<td>省显存、提速</td>
+</tr>
+<tr>
+<td>无确定性设置</td>
+<td><code>torch.manual_seed</code> + cudnn 确定性开关</td>
+<td>结果可复现，便于做消融对比</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>补充两点与 dropout 直接相关的现代细节：</p>
+<ul>
+<li><p><strong>DDP 下的随机性</strong>：dropout 的掩码由各 rank 各自的 CUDA RNG 状态生成，所以不同卡天然使用不同的掩码，这是期望行为；如果要手动控制随机性，用 <code>base_seed + rank</code> 偏移，不要强行让各 rank 用相同种子。</p>
+</li>
+<li><p><strong>torch.compile / 导出</strong>：dropout 含随机算子，<code>torch.compile</code> 可以正常处理；但 <code>torch.export</code> 与部分 ONNX 导出路径对随机算子有限制，通常在导出时切到 eval 模式（此时 dropout 退化为恒等映射）再导出。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-13/">← 下一篇 前向传播、反向传播和计算图</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/19/python20/">面向对象稍微高级版 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B9%A6%E7%B1%8D%E8%A7%A3%E9%87%8A"><span class="toc-number">1.</span> <span class="toc-text">书籍解释</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#4-6-%E6%9A%82%E9%80%80%E6%B3%95%EF%BC%88Dropout%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">4.6 暂退法（Dropout）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-6-1-%E9%87%8D%E6%96%B0%E5%AE%A1%E8%A7%86%E8%BF%87%E6%8B%9F%E5%90%88"><span class="toc-number">2.1.</span> <span class="toc-text">4.6.1 重新审视过拟合</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-6-2-%E6%89%B0%E5%8A%A8%E7%9A%84%E7%A8%B3%E5%81%A5%E6%80%A7"><span class="toc-number">2.2.</span> <span class="toc-text">4.6.2 扰动的稳健性</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A0%E5%81%8F%E5%99%AA%E5%A3%B0%E4%B8%8E%E7%BC%A9%E6%94%BE"><span class="toc-number">2.2.1.</span> <span class="toc-text">无偏噪声与缩放</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-6-3-%E5%AE%9E%E8%B7%B5%E4%B8%AD%E7%9A%84%E6%9A%82%E9%80%80%E6%B3%95"><span class="toc-number">2.3.</span> <span class="toc-text">4.6.3 实践中的暂退法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-6-4-%E4%BB%8E%E9%9B%B6%E5%BC%80%E5%A7%8B%E5%AE%9E%E7%8E%B0"><span class="toc-number">2.4.</span> <span class="toc-text">4.6.4 从零开始实现</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9A%E4%B9%89%E7%BD%91%E7%BB%9C"><span class="toc-number">2.4.1.</span> <span class="toc-text">定义网络</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E5%92%8C%E6%B5%8B%E8%AF%95"><span class="toc-number">2.4.2.</span> <span class="toc-text">训练和测试</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-6-5-%E7%AE%80%E6%B4%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">2.5.</span> <span class="toc-text">4.6.5 简洁实现</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">2.6.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Dropout-%E7%9A%84%E7%8E%B0%E4%BB%A3%E4%BD%8D%E7%BD%AE"><span class="toc-number">2.6.1.</span> <span class="toc-text">Dropout 的现代位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E5%8F%98%E4%BD%93"><span class="toc-number">2.6.2.</span> <span class="toc-text">常见变体</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Monte-Carlo-Dropout-%E4%B8%8E%E4%B8%8D%E7%A1%AE%E5%AE%9A%E6%80%A7"><span class="toc-number">2.6.3.</span> <span class="toc-text">Monte Carlo Dropout 与不确定性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E5%88%99%E5%8C%96%E4%B8%8D%E6%98%AF%E5%8F%AA%E6%9C%89-dropout"><span class="toc-number">2.6.4.</span> <span class="toc-text">正则化不是只有 dropout</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">2.7.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">2.8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">2.9.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%BA%A4%E6%8D%A2%E7%AC%AC%E4%B8%80%E5%B1%82%E5%92%8C%E7%AC%AC%E4%BA%8C%E5%B1%82%E7%9A%84-dropout-%E6%A6%82%E7%8E%87"><span class="toc-number">2.9.1.</span> <span class="toc-text">1. 交换第一层和第二层的 dropout 概率</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%A2%9E%E5%8A%A0%E8%AE%AD%E7%BB%83%E8%BD%AE%E6%95%B0%EF%BC%8C%E6%AF%94%E8%BE%83%E4%BD%BF%E7%94%A8%E5%92%8C%E4%B8%8D%E4%BD%BF%E7%94%A8-dropout"><span class="toc-number">2.9.2.</span> <span class="toc-text">2. 增加训练轮数，比较使用和不使用 dropout</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%AF%8F%E4%B8%AA%E9%9A%90%E8%97%8F%E5%B1%82%E4%B8%AD%E6%BF%80%E6%B4%BB%E5%80%BC%E7%9A%84%E6%96%B9%E5%B7%AE"><span class="toc-number">2.9.3.</span> <span class="toc-text">3. 每个隐藏层中激活值的方差</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%B5%8B%E8%AF%95%E6%97%B6%E9%80%9A%E5%B8%B8%E4%B8%8D%E4%BD%BF%E7%94%A8-dropout"><span class="toc-number">2.9.4.</span> <span class="toc-text">4. 为什么测试时通常不使用 dropout</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E6%AF%94%E8%BE%83-dropout-%E5%92%8C%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%B8%A4%E8%80%85%E5%90%8C%E6%97%B6%E4%BD%BF%E7%94%A8"><span class="toc-number">2.9.5.</span> <span class="toc-text">5. 比较 dropout 和权重衰减，以及两者同时使用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E5%A6%82%E6%9E%9C%E5%AF%B9%E6%9D%83%E9%87%8D%E7%9F%A9%E9%98%B5%E5%81%9A-dropout%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF%E5%AF%B9%E6%BF%80%E6%B4%BB%E5%80%BC"><span class="toc-number">2.9.6.</span> <span class="toc-text">6. 如果对权重矩阵做 dropout，而不是对激活值</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-%E8%AE%BE%E8%AE%A1%E4%B8%80%E7%A7%8D%E4%B8%8D%E5%90%8C%E4%BA%8E%E6%A0%87%E5%87%86-dropout-%E7%9A%84%E5%99%AA%E5%A3%B0%E6%B3%A8%E5%85%A5%E6%96%B9%E6%B3%95"><span class="toc-number">2.9.7.</span> <span class="toc-text">7. 设计一种不同于标准 dropout 的噪声注入方法</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E8%A7%A3%E9%87%8A"><span class="toc-number">3.</span> <span class="toc-text">课件解释</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A2%E5%BC%83%E6%B3%95%EF%BC%88Dropout%EF%BC%89%EF%BC%9A%E6%97%A0%E5%81%8F%E5%B7%AE%E5%9C%B0%E5%8A%A0%E5%85%A5%E5%99%AA%E9%9F%B3"><span class="toc-number">3.1.</span> <span class="toc-text">丢弃法（Dropout）：无偏差地加入噪音</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%A2%E5%BC%83%E6%B3%95%E7%9A%84%E4%BD%BF%E7%94%A8%E4%BD%8D%E7%BD%AE%E4%B8%8E%E8%AE%A1%E7%AE%97%E6%B5%81%E7%A8%8B"><span class="toc-number">3.2.</span> <span class="toc-text">丢弃法的使用位置与计算流程</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">4.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9Adropout-%E9%9A%8F%E6%9C%BA%E7%BD%AE-0-%E5%AF%B9%E6%B1%82%E6%A2%AF%E5%BA%A6%E5%92%8C%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E7%9A%84%E5%BD%B1%E5%93%8D%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">4.1.</span> <span class="toc-text">问题 11：dropout 随机置 0 对求梯度和反向传播的影响是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9A%E4%B8%A2%E5%BC%83%E6%B3%95%E7%9A%84%E4%B8%A2%E5%BC%83%E4%BE%9D%E6%8D%AE%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F%E5%A6%82%E6%9E%9C%E4%B8%A2%E5%BC%83%E4%B8%8D%E5%90%88%E7%90%86%E5%AF%B9%E8%BE%93%E5%87%BA%E7%9A%84%E7%BB%93%E6%9E%9C%E5%BD%B1%E5%93%8D%E4%BC%9A%E5%BE%88%E5%A4%A7%EF%BC%9F"><span class="toc-number">4.2.</span> <span class="toc-text">问题 12：丢弃法的丢弃依据是什么？如果丢弃不合理对输出的结果影响会很大？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9Adropout-%E9%9A%8F%E6%9C%BA%E4%B8%A2%E5%BC%83%EF%BC%8C%E5%A6%82%E4%BD%95%E4%BF%9D%E8%AF%81%E7%BB%93%E6%9E%9C%E7%9A%84%E6%AD%A3%E7%A1%AE%E6%80%A7%E5%92%8C%E5%8F%AF%E9%87%8D%E5%A4%8D%E6%80%A7%EF%BC%9F"><span class="toc-number">4.3.</span> <span class="toc-text">问题 13：dropout 随机丢弃，如何保证结果的正确性和可重复性？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E4%B8%A2%E5%BC%83%E6%B3%95%E6%98%AF%E5%9C%A8%E8%AE%AD%E7%BB%83%E4%B8%AD%E6%8A%8A%E7%A5%9E%E7%BB%8F%E5%85%83%E4%B8%A2%E5%BC%83%E5%90%8E%E8%AE%AD%E7%BB%83%EF%BC%8C%E5%9C%A8%E9%A2%84%E6%B5%8B%E6%97%B6%E7%BD%91%E7%BB%9C%E4%B8%AD%E7%9A%84%E7%A5%9E%E7%BB%8F%E5%85%83%E6%B2%A1%E6%9C%89%E4%B8%A2%E5%BC%83%EF%BC%8C%E6%98%AF%E8%BF%99%E6%A0%B7%E5%90%97%EF%BC%9F"><span class="toc-number">4.4.</span> <span class="toc-text">问题 14：丢弃法是在训练中把神经元丢弃后训练，在预测时网络中的神经元没有丢弃，是这样吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E4%B8%A2%E5%BC%83%E6%B3%95%E6%98%AF%E6%AF%8F%E6%AC%A1%E8%BF%AD%E4%BB%A3%E4%B8%80%E6%AC%A1%EF%BC%8C%E9%9A%8F%E6%9C%BA%E4%B8%A2%E5%BC%83%E4%B8%80%E6%AC%A1%E5%90%97%EF%BC%9F"><span class="toc-number">4.5.</span> <span class="toc-text">问题 15：丢弃法是每次迭代一次，随机丢弃一次吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E5%9C%A8%E4%BD%BF%E7%94%A8-BN-%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E8%BF%98%E6%9C%89%E5%BF%85%E8%A6%81%E4%BD%BF%E7%94%A8-dropout-%E5%90%97%EF%BC%9F"><span class="toc-number">4.6.</span> <span class="toc-text">问题 16：在使用 BN 的时候，还有必要使用 dropout 吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9Adropout-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E8%AE%A9%E8%AE%AD%E7%BB%83%E7%9A%84-loss-%E6%9B%B2%E7%BA%BF%E6%96%B9%E5%B7%AE%E5%8F%98%E5%A4%A7%EF%BC%8C%E4%B8%8D%E5%A4%9F%E5%B9%B3%E6%BB%91%EF%BC%9F"><span class="toc-number">4.7.</span> <span class="toc-text">问题 17：dropout 会不会让训练的 loss 曲线方差变大，不够平滑？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8E%A8%E7%90%86%E4%B8%AD%E7%9A%84-dropout-%E6%98%AF%E2%80%9C%E7%9B%B4%E6%8E%A5%E8%BF%9B%E5%85%A5%E2%80%9D%EF%BC%9F"><span class="toc-number">4.8.</span> <span class="toc-text">问题 18：为什么推理中的 dropout 是“直接进入”？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9Adropout-%E5%87%BD%E6%95%B0-return-X-mask-1-0-p-%EF%BC%8C%E8%A2%AB%E4%B8%A2%E5%BC%83%E9%83%A8%E5%88%86%E7%9A%84%E5%80%BC%E5%9B%A0%E5%88%86%E6%AF%8D-1-p-%E8%80%8C%E6%94%B9%E5%8F%98%EF%BC%8C%E8%80%8C%E8%AE%AD%E7%BB%83%E6%95%B0%E6%8D%AE%E7%9A%84%E6%A0%87%E7%AD%BE%E8%BF%98%E6%98%AF%E5%8E%9F%E6%9D%A5%E7%9A%84%E5%80%BC%EF%BC%8C%E8%BF%99%E6%80%8E%E4%B9%88%E7%90%86%E8%A7%A3%EF%BC%9F"><span class="toc-number">4.9.</span> <span class="toc-text">问题 19：dropout 函数 return X*mask&#x2F;(1.0-p)，被丢弃部分的值因分母 (1-p) 而改变，而训练数据的标签还是原来的值，这怎么理解？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E8%AE%AD%E7%BB%83%E6%97%B6%E7%94%A8-dropout%EF%BC%8C%E6%8E%A8%E7%90%86%E6%97%B6%E4%B8%8D%E7%94%A8%EF%BC%8C%E6%8E%A8%E7%90%86%E6%97%B6%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C%E4%BC%9A%E4%B8%8D%E4%BC%9A%E7%BF%BB%E5%80%8D%EF%BC%9F%E6%AF%94%E5%A6%82-dropout-0-5%EF%BC%8C%E6%8E%A8%E7%90%86%E6%97%B6%E8%BE%93%E5%87%BA%E6%98%AF%E8%AE%AD%E7%BB%83%E6%97%B6-2-%E4%B8%AA%E5%AD%90%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E7%9A%84%E5%8F%A0%E5%8A%A0%E8%80%8C%E7%BF%BB%E5%80%8D%EF%BC%9F"><span class="toc-number">4.10.</span> <span class="toc-text">问题 20：训练时用 dropout，推理时不用，推理时输出结果会不会翻倍？比如 dropout&#x3D;0.5，推理时输出是训练时 2 个子神经网络的叠加而翻倍？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9Adropout-%E6%AF%8F%E6%AC%A1%E9%9A%8F%E6%9C%BA%E9%80%89%E5%87%A0%E4%B8%AA%E5%AD%90%E7%BD%91%E7%BB%9C%EF%BC%8C%E6%9C%80%E5%90%8E%E5%81%9A%E5%B9%B3%E5%9D%87%E7%9A%84%E5%81%9A%E6%B3%95%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E7%B1%BB%E4%BC%BC%E9%9A%8F%E6%9C%BA%E6%A3%AE%E6%9E%97%E5%A4%9A%E5%86%B3%E7%AD%96%E6%A0%91%E6%8A%95%E7%A5%A8%E7%9A%84%E6%80%9D%E6%83%B3%EF%BC%9F"><span class="toc-number">4.11.</span> <span class="toc-text">问题 21：dropout 每次随机选几个子网络，最后做平均的做法，是不是类似随机森林多决策树投票的思想？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E5%9C%A8%E8%A7%A3%E5%86%B3%E8%BF%87%E6%8B%9F%E5%90%88%E9%97%AE%E9%A2%98%E4%B8%8A%EF%BC%8Cdropout-%E5%92%8C-regularization-%E7%9A%84%E4%B8%BB%E8%A6%81%E5%8C%BA%E5%88%AB%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">4.12.</span> <span class="toc-text">问题 22：在解决过拟合问题上，dropout 和 regularization 的主要区别是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9Adropout-%E8%AE%AD%E7%BB%83%E7%9A%84%E6%97%B6%E5%80%99-1-p-%EF%BC%8C%E4%BD%86%E6%B5%8B%E8%AF%95%E7%9A%84%E6%97%B6%E5%80%99%E6%B2%A1%E6%9C%89%E5%8A%A0-dropout%EF%BC%8C%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%AF%BC%E8%87%B4%E6%B5%8B%E8%AF%95%E7%9A%84%E6%97%B6%E5%80%99-x-%E5%8F%98%E5%B0%8F%E4%BA%86%EF%BC%8C%E5%9B%A0%E6%AD%A4%E6%95%88%E6%9E%9C%E4%B8%8D%E5%A5%BD%EF%BC%9F"><span class="toc-number">4.13.</span> <span class="toc-text">问题 23：dropout 训练的时候 &#x2F;(1-p)，但测试的时候没有加 dropout，会不会导致测试的时候 x 变小了，因此效果不好？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9ADropout-%E5%B1%82%E4%B8%A2%E5%BC%83%E7%9A%84%E6%98%AF%E5%89%8D%E4%B8%80%E5%B1%82%EF%BC%8C%E8%BF%98%E6%98%AF%E5%90%8E%E4%B8%80%E5%B1%82%EF%BC%9F"><span class="toc-number">4.14.</span> <span class="toc-text">问题 25：Dropout 层丢弃的是前一层，还是后一层？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9Adropout-%E5%B7%B2%E7%BB%8F%E8%A2%AB-Google-%E7%94%B3%E8%AF%B7%E4%BA%86%E4%B8%93%E5%88%A9%EF%BC%8C%E4%BA%A7%E5%93%81%E5%BC%80%E5%8F%91%E6%9C%89%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%B3%95%E5%90%97%EF%BC%9F"><span class="toc-number">4.15.</span> <span class="toc-text">问题 24：dropout 已经被 Google 申请了专利，产品开发有替代方法吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9Adropout-%E5%92%8C%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F%E9%83%BD%E5%B1%9E%E4%BA%8E%E6%AD%A3%E5%88%99%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88-dropout-%E6%95%88%E6%9E%9C%E6%9B%B4%E5%A5%BD%E3%80%81%E7%8E%B0%E5%9C%A8%E6%9B%B4%E5%B8%B8%E7%94%A8%EF%BC%9F"><span class="toc-number">4.16.</span> <span class="toc-text">问题 26：dropout 和权重衰减都属于正则，为什么 dropout 效果更好、现在更常用？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#26-1-%E5%85%88%E4%BF%AE%E6%AD%A3%E5%89%8D%E6%8F%90"><span class="toc-number">4.16.1.</span> <span class="toc-text">26.1 先修正前提</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-2-%E6%9C%BA%E7%90%86%E5%B7%AE%E5%BC%82%E5%AF%B9%E7%85%A7"><span class="toc-number">4.16.2.</span> <span class="toc-text">26.2 机理差异对照</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-3-dropout-%E6%9C%BA%E7%90%86%E4%B8%8A%E6%9B%B4%E5%BC%BA%E7%9A%84%E4%B8%89%E4%B8%AA%E5%8E%9F%E5%9B%A0"><span class="toc-number">4.16.3.</span> <span class="toc-text">26.3 dropout 机理上更强的三个原因</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-4-%E9%82%A3%E4%B8%BA%E4%BB%80%E4%B9%88%E5%B7%A5%E7%A8%8B%E4%B8%8A%E5%8F%88%E5%B8%B8%E5%B8%B8%E9%80%89%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F"><span class="toc-number">4.16.4.</span> <span class="toc-text">26.4 那为什么工程上又常常选权重衰减</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-5-%E4%B8%A4%E8%80%85%E6%98%AF%E4%BA%92%E8%A1%A5%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%9B%BF%E4%BB%A3"><span class="toc-number">4.16.5.</span> <span class="toc-text">26.5 两者是互补，不是替代</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-6-%E7%8E%B0%E4%BB%A3%E6%AD%A3%E5%88%99%E5%8C%96%E5%B7%A5%E5%85%B7%E7%AE%B1%EF%BC%88%E6%8C%89%E6%80%A7%E4%BB%B7%E6%AF%94%E6%8E%92%E5%BA%8F%EF%BC%89"><span class="toc-number">4.16.6.</span> <span class="toc-text">26.6 现代正则化工具箱（按性价比排序）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#26-7-%E7%8E%B0%E4%BB%A3%E5%AE%9E%E7%8E%B0%EF%BC%9A%E4%B8%80%E4%B8%AA%E5%8F%AF%E7%94%A8%E7%9A%84%E8%AE%AD%E7%BB%83%E9%85%8D%E7%BD%AE"><span class="toc-number">4.16.7.</span> <span class="toc-text">26.7 现代实现：一个可用的训练配置</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E6%94%B9%E6%A0%87%E7%AD%BE%E6%98%AF%E4%B8%80%E7%A7%8D-mask-%E5%90%97%EF%BC%9F"><span class="toc-number">4.17.</span> <span class="toc-text">问题 27：改标签是一种 mask 吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#27-1-%E5%85%88%E7%BB%99-mask-%E6%9C%89%E5%A4%9A%E7%A7%8D%E5%90%AB%E4%B9%89"><span class="toc-number">4.17.1.</span> <span class="toc-text">27.1 先给 mask 有多种含义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#27-2-%E2%80%9C%E6%94%B9%E6%A0%87%E7%AD%BE%E2%80%9D%E8%87%B3%E5%B0%91%E8%A6%86%E7%9B%96%E4%BA%94%E7%A7%8D%E6%93%8D%E4%BD%9C%EF%BC%8C%E6%80%A7%E8%B4%A8%E5%90%84%E4%B8%8D%E7%9B%B8%E5%90%8C"><span class="toc-number">4.17.2.</span> <span class="toc-text">27.2 “改标签”至少覆盖五种操作，性质各不相同</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#27-3-%E6%B3%A8%E6%84%8F"><span class="toc-number">4.17.3.</span> <span class="toc-text">27.3 注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9A%E5%90%8C%E6%A0%B7%E7%9A%84-lr-%E4%B8%8B%EF%BC%8Cdropout-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E8%AE%A9%E5%8F%82%E6%95%B0%E6%94%B6%E6%95%9B%E6%9B%B4%E6%85%A2%EF%BC%9F%E9%9C%80%E8%A6%81%E7%9B%B8%E5%BA%94%E8%B0%83%E5%A4%A7-lr-%E5%90%97%EF%BC%9F"><span class="toc-number">4.18.</span> <span class="toc-text">问题 28：同样的 lr 下，dropout 会不会让参数收敛更慢？需要相应调大 lr 吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#28-1-%E7%BB%93%E8%AE%BA"><span class="toc-number">4.18.1.</span> <span class="toc-text">28.1 结论</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#28-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E6%85%A2%EF%BC%9A%E4%B8%89%E4%B8%AA%E5%8F%A0%E5%8A%A0%E7%9A%84%E6%9C%BA%E5%88%B6"><span class="toc-number">4.18.2.</span> <span class="toc-text">28.2 为什么会慢：三个叠加的机制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#28-3-%E8%B0%83%E5%A4%A7-lr-%E7%9A%84%E4%BE%9D%E6%8D%AE%E3%80%81%E5%B9%85%E5%BA%A6%E4%B8%8E%E7%9B%B8%E4%BA%92%E5%BD%B1%E5%93%8D"><span class="toc-number">4.18.3.</span> <span class="toc-text">28.3 调大 lr 的依据、幅度与相互影响</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#28-4-%E6%9B%B4%E7%9C%81%E4%BA%8B%E7%9A%84%E5%B7%A5%E7%A8%8B%E5%81%9A%E6%B3%95"><span class="toc-number">4.18.4.</span> <span class="toc-text">28.4 更省事的工程做法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#28-5-%E6%B3%A8%E6%84%8F"><span class="toc-number">4.18.5.</span> <span class="toc-text">28.5 注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%9829-Transformer%E5%8F%AF%E4%BB%A5%E7%9C%8B%E4%BD%9C%E6%98%AF%E4%B8%80%E7%A7%8D%E7%89%B9%E6%AE%8A%E7%9A%84MLP%E5%90%97%EF%BC%9F"><span class="toc-number">4.19.</span> <span class="toc-text">问题29 Transformer可以看作是一种特殊的MLP吗？</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#dropout-%E7%9B%AE%E6%A0%87%E7%AD%89%E4%BB%B7%E7%9A%84%E7%8E%B0%E4%BB%A3%E6%89%8B%E6%AE%B5"><span class="toc-number">5.</span> <span class="toc-text">dropout 目标等价的现代手段</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%A1%A5%E5%85%85"><span class="toc-number">6.</span> <span class="toc-text">补充</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#26-8-%E4%B9%A6%E4%B8%AD%E5%86%99%E6%B3%95%E9%9C%80%E8%A6%81%E6%9B%B4%E6%96%B0%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">6.1.</span> <span class="toc-text">26.8 书中写法需要更新的地方</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

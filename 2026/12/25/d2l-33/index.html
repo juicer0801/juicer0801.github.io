@@ -1,0 +1,1014 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>分布式训练 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="12.7 参数服务器原文摘录 当我们从一个 GPU 迁移到多个 GPU，再迁移到包含多个 GPU 的多个服务器时（可能所有服务器的分布跨越了多个机架和多个网络交换机），分布式并行训练算法也需要变得更加复杂。不同的互连方式带宽差异极大：NVLink 可以通过 6 条链路达到约 100GB&#x2F;s，16 通道的 PCIe 4.0 提供 32GB&#x2F;s，而 100GbE 以太网只能提供约 10GB&#x2F;s。另一方">
+<meta property="og:type" content="article">
+<meta property="og:title" content="分布式训练">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-33/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="12.7 参数服务器原文摘录 当我们从一个 GPU 迁移到多个 GPU，再迁移到包含多个 GPU 的多个服务器时（可能所有服务器的分布跨越了多个机架和多个网络交换机），分布式并行训练算法也需要变得更加复杂。不同的互连方式带宽差异极大：NVLink 可以通过 6 条链路达到约 100GB&#x2F;s，16 通道的 PCIe 4.0 提供 32GB&#x2F;s，而 100GbE 以太网只能提供约 10GB&#x2F;s。另一方">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-17-48.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-18-58.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-19-29.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-00.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-00.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-39.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-39.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-21-50.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-21-50.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-22-42.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-02.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-28.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-04.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-31.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-31.png">
+<meta property="article:published_time" content="2026-12-25T10:27:55.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:25.651Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-33/Snipaste_2026-12-26_21-17-48.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-33/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>分布式训练</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:27:55.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:25.651Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">15.3k</div></span><br><span>预计阅读时间: <div class="control">56 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="12-7-参数服务器"><a href="#12-7-参数服务器" class="headerlink" title="12.7 参数服务器"></a>12.7 参数服务器</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>当我们从一个 GPU 迁移到多个 GPU，再迁移到包含多个 GPU 的多个服务器时（可能所有服务器的分布跨越了多个机架和多个网络交换机），分布式并行训练算法也需要变得更加复杂。不同的互连方式带宽差异极大：NVLink 可以通过 6 条链路达到约 100GB/s，16 通道的 PCIe 4.0 提供 32GB/s，而 100GbE 以太网只能提供约 10GB/s。另一方面，要求开发者既完成统计学习建模又精通系统和网络也不现实。</p>
+<p>参数服务器的核心思想首先由 Smola 和 Narayanamurthy（2010）在分布式隐变量模型的背景下引入。后来，Ahmed 等（2012）描述了 Push 和 Pull 的语义，Li 等（2014）描述了系统和开源库。</p>
+<p><strong>12.7.1 数据并行训练</strong></p>
+<p>在分布式架构中，数据并行的实现相对简单。由于当今的 GPU 拥有大量显存，在实际场景中（不包括图深度学习）只有数据并行这种并行训练策略值得推荐。关键是梯度的聚合需要在单个 GPU（GPU0）上完成，然后再把更新后的参数广播给所有 GPU。</p>
+<p>选择 GPU0 聚合看起来有些随意，也可以选择 CPU 聚合，甚至可以把不同参数分到不同 GPU 上聚合。例如，有 4 个梯度向量 <script type="math/tex">g_1,\dots,g_4</script>，可以让每个 GPU 负责一个 <script type="math/tex">g_i</script> 的聚合。</p>
+<p>现实中不同链路带宽不同。假设所有梯度共需 160MB：把 3 个 GPU 的梯度发送到 GPU0，每次传输需要 <script type="math/tex">160\text{MB}/16\text{GB/s}=10\text{ms}</script>，3 次共 30ms；再加 30ms 把权重向量传回去，总共 60ms。如果把数据发送到 CPU，总共需要 80ms。若把梯度分成 4 份，每份 40MB，不同 GPU 同时聚合不同部分，传输需要 <script type="math/tex">2.5\times3=7.5\text{ms}</script>，同步总共 15ms。同样的参数同步，不同策略可能从 15ms 到 80ms。</p>
+<p><strong>12.7.2 环同步（Ring Synchronization）</strong></p>
+<p>现代深度学习硬件常使用定制网络连接。8 台 V100 GPU 的服务器中，每个 GPU 通过 PCIe 连接 CPU，链路约 16GB/s；每个 GPU 还有 6 个 NVLink，每个 NVLink 双向 300Gbit/s，每个方向约 <script type="math/tex">300/8/2\approx18\text{GB/s}</script>。聚合 NVLink 带宽明显高于 PCIe，问题是如何有效使用。</p>
+<p>给定 <script type="math/tex">n</script> 个节点组成的环，梯度从第一个节点传到第二个节点，第二个节点把本地梯度与传来的梯度相加，再传给第三个节点，依此类推。<script type="math/tex">n-1</script> 步后，可以在最后访问的节点得到聚合梯度。但这样在任何时候只有一个节点在通信，效率低。如果把梯度分成 <script type="math/tex">n</script> 块，从节点 <script type="math/tex">i</script> 开始同步第 <script type="math/tex">i</script> 块，每块大小为 <script type="math/tex">1/n</script>，总时间变成 <script type="math/tex">(n-1)/n\approx1</script>。也就是说，增大环的大小时，聚合梯度的时间不会增加。</p>
+<p>跨 8 个 V100 GPU 同步 160MB，结果大约是 <script type="math/tex">2\times160\text{MB}/(3\times18\text{GB/s})\approx6\text{ms}</script>。实际会差一些，因为框架无法把通信组合成大的突发传输。环同步与树算法在本质上没有根本区别，只是同步路径更精细。</p>
+<p><strong>12.7.3 多机训练</strong></p>
+<p>多台机器上的分布式训练，服务器之间只通过相对较低带宽的结构连接，跨设备同步很棘手。不同机器上的训练速度有细微差别，同步算法需要让机器保持同步。</p>
+<ol>
+<li>每台机器读取一组不同的批量数据，在多个 GPU 之间分割并传输到显存，计算预测和梯度。</li>
+<li>来自一台机器上所有本地 GPU 的梯度聚合到一个 GPU，或把梯度不同部分聚合到不同 GPU。</li>
+<li>每台机器的梯度发送到本地 CPU。</li>
+<li>所有 CPU 将梯度发送到中央参数服务器，由服务器聚合。</li>
+<li>用聚合后的梯度更新参数，并把更新后的参数广播回各 CPU。</li>
+<li>更新后的参数信息发送到本地一个或多个 GPU。</li>
+<li>所有 GPU 上的参数更新完成。</li>
+</ol>
+<p>中央参数服务器会成为瓶颈。每个服务器的带宽有限，<script type="math/tex">m</script> 个工作节点把所有梯度发送到服务器的时间是 <script type="math/tex">O(m)</script>。如果把参数服务器数量增加到 <script type="math/tex">n</script>，每个服务器只需存储 <script type="math/tex">O(1/n)</script> 的参数，更新和优化总时间变为 <script type="math/tex">O(m/n)</script>。实际应用中，同一台机器既作为工作节点又作为服务器。确保多台机器在没有不合理延迟的情况下工作很困难。</p>
+<p><strong>12.7.4 键值存储</strong></p>
+<p>在多工作节点、多 GPU 中，梯度 <script type="math/tex">i</script> 可以定义为</p>
+<script type="math/tex; mode=display">
+g_i=\sum_{k\in\text{workers}}\sum_{j\in\text{GPUs}}g_{ijk}</script><p>其中 <script type="math/tex">g_{ijk}</script> 是工作节点 <script type="math/tex">k</script> 的 GPU <script type="math/tex">j</script> 上梯度 <script type="math/tex">i</script> 的一部分。这个运算的关键是交换归约（commutative reduction）：把许多向量变换成一个向量，运算顺序不重要。不同 <script type="math/tex">i</script> 之间相互独立。</p>
+<p>由此可以定义两个操作：</p>
+<ul>
+<li><code>push(key, value)</code>：把特定梯度值从工作节点发送到公共存储，在那里通过某种方式（例如相加）聚合；</li>
+<li><code>pull(key, value)</code>：从公共存储中取得某种方式（例如组合来自所有工作节点的梯度）的聚合值。</li>
+</ul>
+<p>把同步的复杂性隐藏在简单的 <code>push</code>/<code>pull</code> 背后，可以把统计建模人员和系统工程师的关注点解耦。</p>
+</blockquote>
+<hr>
+<h2 id="1-参数服务器要解决的问题"><a href="#1-参数服务器要解决的问题" class="headerlink" title="1. 参数服务器要解决的问题"></a>1. 参数服务器要解决的问题</h2><p>单机多 GPU 时，GPU 之间可以通过 NVLink/PCIe 通信；多机时，机器之间只能通过网络，带宽通常低一个数量级。不同机器的计算速度也可能不同，比如一台机器慢一点，整个同步就要等它。</p>
+<p>参数服务器把参数和梯度集中管理：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">工作节点（worker）                    参数服务器（server）<br>  GPU 0 ──┐<br>  GPU 1 ──┤── 本地梯度 ── push ──▶ 参数存储 / 梯度聚合<br>  GPU 2 ──┤                              │<br>  GPU 3 ──┘                              │<br>        ◀──────────── pull 参数 ──────────┘<br></code></pre></td></tr></table></figure>
+<p>工作节点负责：</p>
+<ul>
+<li><p>读取数据；</p>
+</li>
+<li><p>前向、反向；</p>
+</li>
+<li><p>计算梯度；</p>
+</li>
+<li><p>push 梯度；</p>
+</li>
+<li><p>pull 最新参数。</p>
+</li>
+</ul>
+<p>参数服务器负责：</p>
+<ul>
+<li><p>存储参数；</p>
+</li>
+<li><p>接收并聚合梯度；</p>
+</li>
+<li><p>应用优化器更新；</p>
+</li>
+<li><p>广播/提供新参数。</p>
+</li>
+</ul>
+<p>这样，模型代码不需要关心“梯度怎么跨机器聚合”，系统代码不需要关心“模型怎么算”。参数服务器是一个系统抽象。</p>
+<hr>
+<h2 id="2-梯度同步的四种思路"><a href="#2-梯度同步的四种思路" class="headerlink" title="2. 梯度同步的四种思路"></a>2. 梯度同步的四种思路</h2><h3 id="2-1-GPU-0-聚合"><a href="#2-1-GPU-0-聚合" class="headerlink" title="2.1 GPU 0 聚合"></a>2.1 GPU 0 聚合</h3><p>所有 GPU 把梯度发送到 GPU 0；GPU 0 求和、更新参数；再把参数发回各 GPU。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">GPU 1 ──┐<br>GPU 2 ──┼──▶ GPU 0：求和 → 更新 → 广播<br>GPU 3 ──┘<br></code></pre></td></tr></table></figure>
+<p>优点：简单，参数更新只在一处做。</p>
+<p>缺点：GPU 0 的入口带宽成为瓶颈；其他 GPU 等待；3 个 GPU 发送、3 个接收，GPU 0 的 PCIe 链路很忙。</p>
+<h3 id="2-2-CPU-聚合"><a href="#2-2-CPU-聚合" class="headerlink" title="2.2 CPU 聚合"></a>2.2 CPU 聚合</h3><p>所有 GPU 把梯度发给 CPU，CPU 聚合，再把参数发回 GPU。</p>
+<p>优点：CPU 内存大，参数存储方便；GPU 不需要做参数服务器。</p>
+<p>缺点：GPU→CPU 的 PCIe 带宽有限；4 个 GPU 都要过 CPU；CPU 自身的计算/内存带宽；延迟；CPU 可能成为瓶颈。</p>
+<h3 id="2-3-分片聚合"><a href="#2-3-分片聚合" class="headerlink" title="2.3 分片聚合"></a>2.3 分片聚合</h3><p>把梯度分成若干块，不同 GPU 负责不同块的聚合：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">GPU 0 负责块 0<br>GPU 1 负责块 1<br>GPU 2 负责块 2<br>GPU 3 负责块 3<br></code></pre></td></tr></table></figure>
+<p>每个 GPU 只把自己负责的块发给对应 GPU；所有 GPU 同时做不同块的 reduce；再并行广播。</p>
+<p>这是 reduce-scatter + all-gather 的思想。优点是所有 PCIe 链路同时工作，聚合时间大幅下降；缺点是协议更复杂，需要分块、同步、拼接。</p>
+<h3 id="2-4-环同步"><a href="#2-4-环同步" class="headerlink" title="2.4 环同步"></a>2.4 环同步</h3><p>所有节点组成一个环；每个节点把一部分梯度发给下一个节点，同时从上一个节点接收；经过 <script type="math/tex">n-1</script> 步，每个块在环上被规约；再经过 <script type="math/tex">n-1</script> 步广播，所有节点得到完整聚合梯度。</p>
+<p>优点是每个节点同时发送和接收，链路利用率高；没有中心瓶颈；适合 NVLink 这种全双工、高带宽互连。</p>
+<hr>
+<h2 id="3-书中的-160MB-计算"><a href="#3-书中的-160MB-计算" class="headerlink" title="3. 书中的 160MB 计算"></a>3. 书中的 160MB 计算</h2><p>假设：</p>
+<ul>
+<li><p>每个 GPU 的梯度大小 160MB；</p>
+</li>
+<li><p>每个 GPU 到交换机的 PCIe 带宽 16GB/s；</p>
+</li>
+<li><p>4 个 GPU；</p>
+</li>
+<li><p>传输 160MB 需要 <script type="math/tex">160/16=10</script>ms；</p>
+</li>
+<li><p>忽略延迟、协议、聚合计算和网络争用；</p>
+</li>
+<li><p>PCIe 交换机提供全带宽、全双工。</p>
+</li>
+</ul>
+<h3 id="3-1-GPU-0-聚合"><a href="#3-1-GPU-0-聚合" class="headerlink" title="3.1 GPU 0 聚合"></a>3.1 GPU 0 聚合</h3><p>3 个 GPU 把 160MB 发给 GPU 0：</p>
+<script type="math/tex; mode=display">
+3\times10=30\text{ms}</script><p>GPU 0 更新后，把 160MB 参数发回 3 个 GPU：</p>
+<script type="math/tex; mode=display">
+3\times10=30\text{ms}</script><p>总计：</p>
+<script type="math/tex; mode=display">
+30+30=60\text{ms}</script><p>GPU 0 自己不需要发送，所以只有 3 次上行、3 次下行。</p>
+<h3 id="3-2-CPU-聚合"><a href="#3-2-CPU-聚合" class="headerlink" title="3.2 CPU 聚合"></a>3.2 CPU 聚合</h3><p>4 个 GPU 各发 160MB 给 CPU：</p>
+<script type="math/tex; mode=display">
+4\times10=40\text{ms}</script><p>CPU 发回 4 个 GPU：</p>
+<script type="math/tex; mode=display">
+4\times10=40\text{ms}</script><p>总计：</p>
+<script type="math/tex; mode=display">
+40+40=80\text{ms}</script><p>书中说“其中将有 40ms 的惩罚”，指的是 4 个 GPU 上行发送的总时间为 40ms；相对于 GPU 0 的 60ms，CPU 方案多了 20ms，不是 40ms。这里要区分“上行总时间”和“净增量”。</p>
+<h3 id="3-3-分片同步"><a href="#3-3-分片同步" class="headerlink" title="3.3 分片同步"></a>3.3 分片同步</h3><p>把 160MB 分成 4 块，每块 40MB；4 个 GPU 各负责一块的聚合。</p>
+<p>每次传输 40MB：</p>
+<script type="math/tex; mode=display">
+40/16=2.5\text{ms}</script><p>每个 GPU 要从另外 3 个 GPU 接收数据：</p>
+<script type="math/tex; mode=display">
+3\times2.5=7.5\text{ms}</script><p>4 个 GPU 同时聚合不同块，所以 reduce 阶段是 7.5ms。然后再把聚合结果广播给另外 3 个 GPU，再用 7.5ms。</p>
+<p>总计：</p>
+<script type="math/tex; mode=display">
+7.5+7.5=15\text{ms}</script><p>这比 GPU 0 的 60ms 快得多，因为所有 PCIe 链路都在同时工作，没有单个中心的瓶颈。</p>
+<p>注意这个 15ms 是理想估算：假设满带宽、无争用、无协议开销、分块均衡、通信与计算不重叠。实际时间会更长。</p>
+<h3 id="3-4-结果对比"><a href="#3-4-结果对比" class="headerlink" title="3.4 结果对比"></a>3.4 结果对比</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th style="text-align:right">时间</th>
+<th>关键</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU 0 聚合</td>
+<td style="text-align:right">60ms</td>
+<td>中心 GPU 瓶颈</td>
+</tr>
+<tr>
+<td>CPU 聚合</td>
+<td style="text-align:right">80ms</td>
+<td>所有 GPU 过 CPU，CPU 瓶颈</td>
+</tr>
+<tr>
+<td>分片聚合</td>
+<td style="text-align:right">15ms</td>
+<td>链路并行，无中心瓶颈</td>
+</tr>
+<tr>
+<td>环同步（8 V100 NVLink）</td>
+<td style="text-align:right">约 6ms</td>
+<td>利用 NVLink，环形流水</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这就是参数服务器从“中心化”走向“去中心化/集合通信”的动机。</p>
+<hr>
+<h2 id="4-环同步"><a href="#4-环同步" class="headerlink" title="4. 环同步"></a>4. 环同步</h2><h3 id="4-1-朴素环形聚合"><a href="#4-1-朴素环形聚合" class="headerlink" title="4.1 朴素环形聚合"></a>4.1 朴素环形聚合</h3><p><script type="math/tex">n</script> 个节点排成环。节点 0 把梯度发给节点 1；节点 1 加上自己的梯度，发给节点 2；依次传递；<script type="math/tex">n-1</script> 步后，节点 <script type="math/tex">n-1</script> 得到总和。</p>
+<p>问题：</p>
+<ul>
+<li><p>每一步只有一个节点在发送；</p>
+</li>
+<li><p>其他节点空闲；</p>
+</li>
+<li><p>总时间随 <script type="math/tex">n</script> 线性增长；</p>
+</li>
+<li><p>最后只有一个节点有完整聚合梯度，还需要广播。</p>
+</li>
+</ul>
+<h3 id="4-2-分块流水线"><a href="#4-2-分块流水线" class="headerlink" title="4.2 分块流水线"></a>4.2 分块流水线</h3><p>把梯度分成 <script type="math/tex">n</script> 块，每块大小为 <script type="math/tex">1/n</script>。</p>
+<ul>
+<li><p>每个节点同时把自己负责的一块发给下一个节点；</p>
+</li>
+<li><p>下一个节点收到后与本地对应块相加，再传给再下一个；</p>
+</li>
+<li><p>不同块在不同链路上同时流动；</p>
+</li>
+<li><p><script type="math/tex">n-1</script> 步后，每个节点负责的那一块已经聚合完毕；</p>
+</li>
+<li><p>再用 <script type="math/tex">n-1</script> 步把这个块广播到所有节点。</p>
+</li>
+</ul>
+<p>时间近似：</p>
+<script type="math/tex; mode=display">
+\frac{n-1}{n}\times T \approx T</script><p>其中 <script type="math/tex">T</script> 是传输整个梯度的时间。当 <script type="math/tex">n</script> 增大时，带宽项不会线性增长，而是接近常数；但步数 <script type="math/tex">2(n-1)</script> 增加，延迟项会增长。所以“环同步的带宽成本与节点数近似无关，但延迟随节点数线性增长”。</p>
+<p>更准确地说，ring allreduce 每个节点总传输量约为：</p>
+<script type="math/tex; mode=display">
+2\frac{n-1}{n}N</script><p>其中 <script type="math/tex">N</script> 是梯度总大小。<script type="math/tex">n</script> 很大时约等于 <script type="math/tex">2N</script>。每个节点只发送和接收 <script type="math/tex">2N</script> 左右的数据，而不是中心服务器那样处理所有节点。</p>
+<h3 id="4-3-书中的-8-V100-估算"><a href="#4-3-书中的-8-V100-估算" class="headerlink" title="4.3 书中的 8 V100 估算"></a>4.3 书中的 8 V100 估算</h3><p>假设：</p>
+<ul>
+<li><p>8 个 V100；</p>
+</li>
+<li><p>每个 GPU 有 6 个 NVLink；</p>
+</li>
+<li><p>每个 NVLink 双向 300Gbit/s；</p>
+</li>
+<li><p>每个方向约 <script type="math/tex">300/8/2=18\text{GB/s}</script>；</p>
+</li>
+<li><p>书中按 3 条有效链路估算，合计约 <script type="math/tex">3\times18=54\text{GB/s}</script>；</p>
+</li>
+<li><p>160MB 梯度，两次（reduce-scatter + all-gather）共 <script type="math/tex">2\times160=320\text{MB}</script>。</p>
+</li>
+</ul>
+<p>时间：</p>
+<script type="math/tex; mode=display">
+\frac{2\times160\text{MB}}{3\times18\text{GB/s}}
+=\frac{320}{54}\approx5.9\text{ms}</script><p>书中取约 6ms。</p>
+<p>这个估算有几个近似：</p>
+<ul>
+<li><p>只用了部分 NVLink 链路；</p>
+</li>
+<li><p>没算协议、同步、归约计算、延迟；</p>
+</li>
+<li><p>假设链路满带宽、无争用；</p>
+</li>
+<li><p>实际 NCCL 会使用多个环/通道，可能更快或更慢，取决于拓扑；</p>
+</li>
+<li><p>实际框架通常不能把通信组合成完美的大突发传输。</p>
+</li>
+</ul>
+<h3 id="4-4-环同步与树"><a href="#4-4-环同步与树" class="headerlink" title="4.4 环同步与树"></a>4.4 环同步与树</h3><p>书中指出，环同步与树形 allreduce 在本质上没有根本区别，只是同步路径更精细。两者都是集合通信：</p>
+<ul>
+<li><p>环：每个节点同时发/收，带宽利用率高；延迟随 <script type="math/tex">n</script> 增长；</p>
+</li>
+<li><p>树：<script type="math/tex">O(\log n)</script> 轮，延迟低；带宽可能受树根/中间节点限制；</p>
+</li>
+<li><p>NCCL 会根据拓扑选择 ring/tree，以及多通道/双二叉树等；</p>
+</li>
+<li><p>对于 NVLink 全互连，多环/多通道可以接近聚合带宽。</p>
+</li>
+</ul>
+<h3 id="4-5-两个环"><a href="#4-5-两个环" class="headerlink" title="4.5 两个环"></a>4.5 两个环</h3><p>8 个 V100 的 NVLink 拓扑可以分解成两个环：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">环 1：1-2-3-4-5-6-7-8-1（双 NVLink 带宽）<br>环 2：1-4-6-3-5-8-2-7-1（常规带宽）<br></code></pre></td></tr></table></figure>
+<p>两个环同时工作，可以更充分地利用 NVLink 拓扑。书中引用 Wang 等（2018）的研究，说明针对特定硬件拓扑设计同步策略很重要。现代 NCCL 也会根据 NVLink/NVSwitch/InfiniBand 拓扑做类似的拓扑感知。</p>
+<h3 id="4-6-伪代码"><a href="#4-6-伪代码" class="headerlink" title="4.6 伪代码"></a>4.6 伪代码</h3><p>本节书里没有 Python 代码。下面只是帮助理解 ring allreduce 的伪代码，不是可运行的实现：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 伪代码：n 个 rank，各有一个长度为 N 的梯度向量</span><br><span class="hljs-comment"># 将梯度切成 n 块，每块大小 N/n</span><br><span class="hljs-comment"># 阶段 1：reduce-scatter</span><br><span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n - <span class="hljs-number">1</span>):<br>    <span class="hljs-comment"># 每个 rank 同时向右邻居发送一块</span><br>    <span class="hljs-comment"># 同时从左邻居接收一块，并与本地对应块相加</span><br>    <span class="hljs-keyword">pass</span><br><br><span class="hljs-comment"># 阶段 2：all-gather</span><br><span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n - <span class="hljs-number">1</span>):<br>    <span class="hljs-comment"># 每个 rank 把已经聚合的块发给右邻居</span><br>    <span class="hljs-comment"># 从左邻居接收下一个块，保存</span><br>    <span class="hljs-keyword">pass</span><br><br><span class="hljs-comment"># 结束后每个 rank 都拥有全部 n 个块的聚合结果</span><br></code></pre></td></tr></table></figure>
+<p>实现时要处理：</p>
+<ul>
+<li><p>chunk 索引；</p>
+</li>
+<li><p>发送/接收的配对；</p>
+</li>
+<li><p>同步；</p>
+</li>
+<li><p>数据类型和字节数；</p>
+</li>
+<li><p>带宽/延迟；</p>
+</li>
+<li><p>多环/多通道；</p>
+</li>
+<li><p>失败检测；</p>
+</li>
+<li><p>与计算重叠。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-多机参数服务器"><a href="#5-多机参数服务器" class="headerlink" title="5. 多机参数服务器"></a>5. 多机参数服务器</h2><p>多台机器时，参数服务器通常分成几层：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">       中央参数服务器<br>      /      |       \<br>  机器 0    机器 1    机器 2<br>  /  \       /  \      /  \<br>GPU  GPU   GPU  GPU  GPU  GPU<br></code></pre></td></tr></table></figure>
+<p>步骤：</p>
+<ol>
+<li><p>每台机器读取不同的数据，分到本地 GPU；</p>
+</li>
+<li><p>本地 GPU 计算梯度；</p>
+</li>
+<li><p>本地 GPU 梯度聚合到本机 CPU 或某个 GPU；</p>
+</li>
+<li><p>CPU 把梯度 push 到参数服务器；</p>
+</li>
+<li><p>参数服务器聚合所有梯度、更新参数；</p>
+</li>
+<li><p>参数服务器把新参数 pull/push 回 CPU；</p>
+</li>
+<li><p>CPU 把参数发给本地 GPU。</p>
+</li>
+</ol>
+<h3 id="5-1-中心瓶颈"><a href="#5-1-中心瓶颈" class="headerlink" title="5.1 中心瓶颈"></a>5.1 中心瓶颈</h3><p>假设：</p>
+<ul>
+<li><p><script type="math/tex">m</script> 个工作节点；</p>
+</li>
+<li><p>每个工作节点发送一份梯度；</p>
+</li>
+<li><p>单参数服务器的带宽有限；</p>
+</li>
+<li><p>所有梯度都汇聚到服务器。</p>
+</li>
+</ul>
+<p>时间约随 <script type="math/tex">m</script> 增长：</p>
+<script type="math/tex; mode=display">
+T_{\text{server}}=O(m)</script><p>服务器成为瓶颈，增加工作节点只会让服务器更忙。</p>
+<h3 id="5-2-多参数服务器"><a href="#5-2-多参数服务器" class="headerlink" title="5.2 多参数服务器"></a>5.2 多参数服务器</h3><p>把参数分成 <script type="math/tex">n</script> 份，每份放到一个参数服务器；工作节点按 key 把梯度发给对应服务器。</p>
+<p>每个服务器只存 <script type="math/tex">O(1/n)</script> 的参数，接收 <script type="math/tex">O(m)</script> 的梯度中的一部分，时间：</p>
+<script type="math/tex; mode=display">
+T_{\text{update}}=O(m/n)</script><p>这样可以通过增加服务器数量来分摊带宽。这就是分片参数服务器 / 层次化同步。</p>
+<p>问题：</p>
+<ul>
+<li><p>服务器数量增加，协调和一致性变复杂；</p>
+</li>
+<li><p>网络拓扑、路由、数据倾斜；</p>
+</li>
+<li><p>某些 key 很热，负载不均；</p>
+</li>
+<li><p>多服务器之间的同步/容错；</p>
+</li>
+<li><p>单台机器的 PCIe/网络带宽仍然有限；</p>
+</li>
+<li><p>跨机延迟高于机器内；</p>
+</li>
+<li><p>工作节点速度不一致会造成 straggler。</p>
+</li>
+</ul>
+<h3 id="5-3-现代演进"><a href="#5-3-现代演进" class="headerlink" title="5.3 现代演进"></a>5.3 现代演进</h3><p>现代稠密训练的默认方案通常不再是中心参数服务器，而是集合通信：</p>
+<ul>
+<li><p><strong>AllReduce</strong>：所有节点同步聚合梯度；</p>
+</li>
+<li><p><strong>Ring/Tree AllReduce</strong>：NCCL 的 ring/tree；</p>
+</li>
+<li><p><strong>DDP</strong>：PyTorch 的分布式数据并行；</p>
+</li>
+<li><p><strong>Horovod</strong>：早期流行的分布式训练库；</p>
+</li>
+<li><p><strong>FSDP/ZeRO</strong>：分片参数、梯度、优化器状态；</p>
+</li>
+<li><p><strong>Tensor Parallel / Pipeline Parallel / MoE</strong>：大模型并行。</p>
+</li>
+</ul>
+<p>参数服务器仍用于：</p>
+<ul>
+<li><p>推荐系统、大规模稀疏 embedding；</p>
+</li>
+<li><p>异步训练/在线学习；</p>
+</li>
+<li><p>参数规模大、更新稀疏的场景；</p>
+</li>
+<li><p>需要解耦模型和系统的场景；</p>
+</li>
+<li><p>某些参数服务器/键值存储框架。</p>
+</li>
+</ul>
+<p>所以“参数服务器”思想没有被完全淘汰：它是集中式参数管理、稀疏更新、异步训练的抽象；但在稠密同步训练中，AllReduce/DDP 更常见。</p>
+<hr>
+<h2 id="6-键值存储与-Push-Pull"><a href="#6-键值存储与-Push-Pull" class="headerlink" title="6. 键值存储与 Push/Pull"></a>6. 键值存储与 Push/Pull</h2><h3 id="6-1-梯度聚合公式"><a href="#6-1-梯度聚合公式" class="headerlink" title="6.1 梯度聚合公式"></a>6.1 梯度聚合公式</h3><script type="math/tex; mode=display">
+g_i=\sum_{k\in\text{workers}}\sum_{j\in\text{GPUs}}g_{ijk}</script><p>其中：</p>
+<ul>
+<li><p><script type="math/tex">i</script>：梯度/参数块的索引；</p>
+</li>
+<li><p><script type="math/tex">k</script>：工作节点；</p>
+</li>
+<li><p><script type="math/tex">j</script>：工作节点内的 GPU；</p>
+</li>
+<li><p><script type="math/tex">g_{ijk}</script>：该 GPU 上梯度 <script type="math/tex">i</script> 的局部贡献。</p>
+</li>
+</ul>
+<p>这个求和是交换归约：加法顺序不影响结果。因此：</p>
+<ul>
+<li><p>不需要严格控制哪个梯度先到；</p>
+</li>
+<li><p>可以把不同层的梯度乱序发送；</p>
+</li>
+<li><p>可以在计算完一部分梯度后立即 push；</p>
+</li>
+<li><p>可以在收到一部分梯度后就开始 pull/更新（异步）；</p>
+</li>
+<li><p>不同 <script type="math/tex">i</script> 的操作相互独立。</p>
+</li>
+</ul>
+<h3 id="6-2-Push-Pull"><a href="#6-2-Push-Pull" class="headerlink" title="6.2 Push/Pull"></a>6.2 Push/Pull</h3><p>伪代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 伪代码：参数服务器</span><br>store = &#123;&#125;  <span class="hljs-comment"># key: 参数/梯度块编号，value: 聚合值</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">push</span>(<span class="hljs-params">key, grad</span>):<br>    <span class="hljs-comment"># 实际中需要原子操作或锁，避免多个 worker 同时写</span><br>    store[key] = store.get(key, <span class="hljs-number">0</span>) + grad<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">pull</span>(<span class="hljs-params">key</span>):<br>    <span class="hljs-comment"># 返回聚合结果；如果是平均，需要除以 worker 数</span><br>    <span class="hljs-keyword">return</span> store[key]<br></code></pre></td></tr></table></figure>
+<p>工作节点：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> key, grad <span class="hljs-keyword">in</span> local_gradients.items():<br>    push(key, grad)<br><br><span class="hljs-comment"># 等服务器聚合后</span><br><span class="hljs-keyword">for</span> key <span class="hljs-keyword">in</span> local_gradients:<br>    param = pull(key)<br>    update(param)<br></code></pre></td></tr></table></figure>
+<p>要点：</p>
+<ul>
+<li><p><code>push</code> 是累积（add）；</p>
+</li>
+<li><p><code>pull</code> 是取聚合结果；</p>
+</li>
+<li><p><code>key</code> 通常对应层/参数块；</p>
+</li>
+<li><p>服务器需要分片时，<code>key</code> 映射到 <code>server_id = hash(key) % n</code>；</p>
+</li>
+<li><p>并发访问需要锁/原子操作/单线程事件循环；</p>
+</li>
+<li><p>可以同步 push/pull，也可以异步；</p>
+</li>
+<li><p>异步会产生 stale gradient，影响收敛；</p>
+</li>
+<li><p>参数服务器可以是 CPU 或 GPU；</p>
+</li>
+<li><p>参数可以存内存，也可以存 SSD/分布式内存。</p>
+</li>
+</ul>
+<h3 id="6-3-回调和模型-系统解耦"><a href="#6-3-回调和模型-系统解耦" class="headerlink" title="6.3 回调和模型-系统解耦"></a>6.3 回调和模型-系统解耦</h3><p>模型代码只关心：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">grad = loss.backward()<br>push(key, grad)<br>param = pull(key)<br></code></pre></td></tr></table></figure>
+<p>系统代码处理：</p>
+<ul>
+<li><p>参数分片；</p>
+</li>
+<li><p>网络传输；</p>
+</li>
+<li><p>聚合；</p>
+</li>
+<li><p>版本控制；</p>
+</li>
+<li><p>故障重试；</p>
+</li>
+<li><p>负载均衡；</p>
+</li>
+<li><p>加密/压缩。</p>
+</li>
+</ul>
+<p>这就是“把同步复杂性隐藏在 push/pull 后面”的含义。</p>
+<hr>
+<h2 id="7-注意"><a href="#7-注意" class="headerlink" title="7. 注意"></a>7. 注意</h2><ol>
+<li><p><strong>单位要分开。</strong> 100GbE 是 bits，约 10GB/s；1–10GbE 约 100MB/s–1GB/s；PCIe 3.0 x16 约 16GB/s；PCIe 4.0 x16 约 32GB/s；NVLink 300Gbit/s 每链路约 18GB/s 单向。</p>
+</li>
+<li><p><strong>GPU 0 聚合不一定最好。</strong> 它简单，但中心 GPU 的 PCIe 链路会成瓶颈；分片/环同步能利用所有链路。</p>
+</li>
+<li><p><strong>CPU 聚合也不一定好。</strong> 所有 GPU 要过 CPU，CPU 的 PCIe 通道/内存带宽可能不够；数据要先上 CPU，再下发。</p>
+</li>
+<li><p><strong>160MB 例子是理想估算。</strong> 忽略延迟、协议、聚合计算、网络争用；实际 15ms/60ms/80ms 都会更大。</p>
+</li>
+<li><p><strong>书中的 40ms 惩罚是上行总时间。</strong> CPU 方案 80ms = 40ms 上行 + 40ms 下行；相对 GPU0 的 60ms 净增 20ms。</p>
+</li>
+<li><p><strong>分片同步的关键是 reduce-scatter + all-gather。</strong> 每块只在一部分 GPU 上聚合，再广播；所有链路并行；不要每个 GPU 都做全部 reduce。</p>
+</li>
+<li><p><strong>ring allreduce 的带宽不随节点数线性增长，但延迟会。</strong> 总传输量约 <script type="math/tex">2(n-1)/n</script> 倍数据，步数 <script type="math/tex">2(n-1)</script>；大 <script type="math/tex">n</script> 时带宽项趋于常数，延迟项增加。</p>
+</li>
+<li><p><strong>环同步的 6ms 是近似。</strong> 书中用 3 条 NVLink、忽略开销；实际 NCCL 会用多环/多通道，性能取决于拓扑。</p>
+</li>
+<li><p><strong>环同步不是唯一的 allreduce。</strong> 还有 tree、ring+tree、NVLS 等；NCCL 会根据拓扑选择。</p>
+</li>
+<li><p><strong>参数服务器中心瓶颈。</strong> 单服务器接收所有梯度，时间是 <script type="math/tex">O(m)</script>；多服务器分片可变为 <script type="math/tex">O(m/n)</script>，但协调复杂。</p>
+</li>
+<li><p><strong>多机训练的网络比机器内慢一个数量级。</strong> 100GbE 约 10GB/s，PCIe 3.0 x16 约 16GB/s，NVLink 约 100GB/s；跨机往往成为瓶颈。</p>
+</li>
+<li><p><strong>Push 是累加，不是覆盖。</strong> 服务器要处理并发；需要锁/原子操作；重复 push、丢失、重试要有幂等/版本机制。</p>
+</li>
+<li><p><strong>key 要按层/参数块划分。</strong> 不能所有梯度用一个 key；要支持分片、查找、聚合；不同 key 之间独立。</p>
+</li>
+<li><p><strong>异步通信可以隐藏延迟，但会引入 stale gradient。</strong> 参数可能不是最新；收敛和稳定性需要 SSP 等机制；不是免费加速。</p>
+</li>
+<li><p><strong>工作节点速度不一致会造成 straggler。</strong> 同步等最慢节点；异步有 stale；需要负载均衡/动态调度/弹性。</p>
+</li>
+<li><p><strong>参数服务器不是现代稠密训练的默认。</strong> 现代 DDP/AllReduce 更常见；参数服务器用于稀疏 embedding、推荐系统、异步训练等。</p>
+</li>
+<li><p><strong>书中的 p3.16xlarge/DGX-2、V100、100GbE、PCIe 3.0 是旧硬件。</strong> 现代 H100/B200、NVLink 900GB/s、InfiniBand 400Gb/s、400/800GbE、PCIe 5.0；数字变了，带宽层级和拓扑问题不变。</p>
+</li>
+<li><p><strong>“只有数据并行值得推荐”是书中的判断。</strong> 现代超大模型需要模型并行/FSDP/ZeRO/张量并行/流水线并行；数据并行是基础，但不是全部。</p>
+</li>
+<li><p><strong>参数服务器和 allreduce 不是互斥的。</strong> 可以在层次化结构中结合：机内 allreduce、机间 PS/AllReduce、服务器分片。</p>
+</li>
+<li><p><strong>通信和计算可以重叠。</strong> 梯度一算完就发送；DDP bucket、Horovod、NCCL 都有 overlap；不要等整个反向传播结束才通信。</p>
+</li>
+</ol>
+<hr>
+<h2 id="8-练习解答"><a href="#8-练习解答" class="headerlink" title="8. 练习解答"></a>8. 练习解答</h2><h3 id="练习-1：进一步提高环同步性能（双向发送）"><a href="#练习-1：进一步提高环同步性能（双向发送）" class="headerlink" title="练习 1：进一步提高环同步性能（双向发送）"></a>练习 1：进一步提高环同步性能（双向发送）</h3><p>思路：</p>
+<ul>
+<li><p><strong>双向环</strong>：每个节点同时向左右邻居发送/接收；把一个环拆成两个方向，带宽翻倍；</p>
+</li>
+<li><p><strong>多个环</strong>：把梯度分成多组，每组走独立环；增加并发；</p>
+</li>
+<li><p><strong>树形/层次化</strong>：先机内 allreduce，再机间 allreduce；减少跨机流量；</p>
+</li>
+<li><p><strong>recursive halving-doubling</strong>：在某些拓扑上比 ring 延迟低；</p>
+</li>
+<li><p><strong>overlap</strong>：梯度一算完就 communication，不要等整个反向传播；</p>
+</li>
+<li><p><strong>压缩/量化</strong>：减少通信字节数；</p>
+</li>
+<li><p><strong>更大 batch</strong>：提高计算/通信比；</p>
+</li>
+<li><p><strong>拓扑感知</strong>：NVLink/NVSwitch/InfiniBand 的对应环；</p>
+</li>
+<li><p><strong>NCCL 多通道/多环</strong>：现代库已实现；</p>
+</li>
+<li><p><strong>异步</strong>：允许一定程度异步，减少等待，但会 stale。</p>
+</li>
+</ul>
+<p>双向发送要注意：</p>
+<ul>
+<li><p>每个节点要同时发送和接收，链路必须全双工；</p>
+</li>
+<li><p>两个方向的数据要分块、配对；</p>
+</li>
+<li><p>可能增加协议复杂度；</p>
+</li>
+<li><p>不是所有拓扑都支持理想的全双工并行；</p>
+</li>
+<li><p>需要基准测试，而不是只看公式。</p>
+</li>
+</ul>
+<h3 id="练习-2：计算进行中允许异步通信，会怎样"><a href="#练习-2：计算进行中允许异步通信，会怎样" class="headerlink" title="练习 2：计算进行中允许异步通信，会怎样"></a>练习 2：计算进行中允许异步通信，会怎样</h3><p>允许异步通信意味着：</p>
+<ul>
+<li><p>某些层的梯度算完就可以发送，不必等整个网络反向传播结束；</p>
+</li>
+<li><p>通信和计算重叠，隐藏部分延迟；</p>
+</li>
+<li><p>现代 DDP 的 bucket、Horovod 的 tensor fusion、NCCL 的异步 allreduce 都在做这件事；</p>
+</li>
+<li><p>参数服务器异步 push/pull 也可以让 worker 不等当前梯度全部聚合。</p>
+</li>
+</ul>
+<p>影响：</p>
+<ul>
+<li><p><strong>性能</strong>：可以减少等待，提高吞吐；但通信和计算争用带宽/资源；</p>
+</li>
+<li><p><strong>收敛</strong>：参数可能 stale；梯度基于旧参数；需要调整学习率、批量、SSP；</p>
+</li>
+<li><p><strong>正确性</strong>：同步 SGD 的数学保证被打破；异步 SGD 不是严格的同一次迭代；</p>
+</li>
+<li><p><strong>调试</strong>：更难复现；</p>
+</li>
+<li><p><strong>系统复杂度</strong>：版本控制、重试、失败处理；</p>
+</li>
+<li><p><strong>不是所有操作都适合异步</strong>：BN 统计、跨层依赖、参数更新顺序；</p>
+</li>
+<li><p><strong>异步不等于更快</strong>：如果网络带宽已经饱和，通信和计算争用，可能更慢。</p>
+</li>
+</ul>
+<h3 id="练习-3：服务器丢失的容错"><a href="#练习-3：服务器丢失的容错" class="headerlink" title="练习 3：服务器丢失的容错"></a>练习 3：服务器丢失的容错</h3><p>需要避免从头重启，可以：</p>
+<ol>
+<li><p><strong>定期 checkpoint</strong>：保存模型、优化器状态、训练步数、数据迭代器位置；故障后从 checkpoint 恢复；</p>
+</li>
+<li><p><strong>参数服务器复制</strong>：多副本保存参数/梯度；主从/一致性协议；故障切换；</p>
+</li>
+<li><p><strong>工作节点重试</strong>：push 失败重试；幂等 key/版本；</p>
+</li>
+<li><p><strong>心跳/故障检测</strong>：超时判定；不要无限等待；</p>
+</li>
+<li><p><strong>弹性训练</strong>：节点加入/退出时重新分配数据/参数；<code>torchrun</code>、elastic；</p>
+</li>
+<li><p><strong>冗余计算</strong>：某些任务重复计算，换取容错；</p>
+</li>
+<li><p><strong>一致性/回滚</strong>：部分更新要回滚或重放；</p>
+</li>
+<li><p><strong>日志/事件溯源</strong>：记录梯度/参数更新，故障后重放；</p>
+</li>
+<li><p><strong>容忍 straggler</strong>：异步/SSP/动态负载均衡；</p>
+</li>
+<li><p><strong>现代工具</strong>：<code>torch.distributed.checkpoint</code>、FSDP checkpoint、容错训练框架、Kubernetes 重启、checkpoint 恢复。</p>
+</li>
+</ol>
+<p>完全避免重启很难；实际目标是“减少重算、缩短恢复时间、保证一致性”。参数服务器可以加备份/多服务器分片，但也要处理一致性、网络分区、脑裂。</p>
+<hr>
+<h2 id="9-现代视角"><a href="#9-现代视角" class="headerlink" title="9. 现代视角"></a>9. 现代视角</h2><h3 id="9-1-参数服务器与-AllReduce"><a href="#9-1-参数服务器与-AllReduce" class="headerlink" title="9.1 参数服务器与 AllReduce"></a>9.1 参数服务器与 AllReduce</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>参数服务器</th>
+<th>AllReduce/DDP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参数存储</td>
+<td>集中/分片服务器</td>
+<td>每个节点有完整副本</td>
+</tr>
+<tr>
+<td>通信</td>
+<td>push/pull，可能异步</td>
+<td>同步 allreduce</td>
+</tr>
+<tr>
+<td>扩展</td>
+<td>服务器分片、层次化</td>
+<td>ring/tree，NCCL</td>
+</tr>
+<tr>
+<td>稀疏</td>
+<td>适合稀疏 embedding</td>
+<td>稠密梯度更合适</td>
+</tr>
+<tr>
+<td>延迟</td>
+<td>中心/跨机延迟</td>
+<td>拓扑感知，NVLink</td>
+</tr>
+<tr>
+<td>现代用途</td>
+<td>推荐、稀疏、异步</td>
+<td>稠密 CNN/Transformer 训练</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>现代稠密训练通常用 DDP/NCCL allreduce；参数服务器仍在推荐系统、大规模稀疏特征、异步在线学习中使用。</p>
+<h3 id="9-2-硬件更新"><a href="#9-2-硬件更新" class="headerlink" title="9.2 硬件更新"></a>9.2 硬件更新</h3><ul>
+<li><p>V100/DGX-2 → H100/H200/B200；</p>
+</li>
+<li><p>NVLink 300Gbit/s → 900GB/s；</p>
+</li>
+<li><p>100GbE → 400/800GbE；</p>
+</li>
+<li><p>PCIe 3.0/4.0 → PCIe 5.0/6.0；</p>
+</li>
+<li><p>InfiniBand 400Gb/s；</p>
+</li>
+<li><p>NVSwitch；</p>
+</li>
+<li><p>多机训练用 NCCL + InfiniBand/RoCE；</p>
+</li>
+<li><p>参数服务器用高速网络/分片服务器。</p>
+</li>
+</ul>
+<h3 id="9-3-现代并行策略"><a href="#9-3-现代并行策略" class="headerlink" title="9.3 现代并行策略"></a>9.3 现代并行策略</h3><ul>
+<li><p>数据并行（DDP）；</p>
+</li>
+<li><p>张量并行；</p>
+</li>
+<li><p>流水线并行；</p>
+</li>
+<li><p>专家并行（MoE）；</p>
+</li>
+<li><p>FSDP/ZeRO 分片参数/梯度/优化器；</p>
+</li>
+<li><p>混合并行；</p>
+</li>
+<li><p>异步/弹性训练；</p>
+</li>
+<li><p>拓扑感知通信；</p>
+</li>
+<li><p>通信与计算重叠；</p>
+</li>
+<li><p>梯度压缩/量化；</p>
+</li>
+<li><p>checkpoint/容错。</p>
+</li>
+</ul>
+<h3 id="9-4-书中的判断需要更新"><a href="#9-4-书中的判断需要更新" class="headerlink" title="9.4 书中的判断需要更新"></a>9.4 书中的判断需要更新</h3><ul>
+<li><p>“只有数据并行值得推荐”：现在超大模型必须模型并行/FSDP；</p>
+</li>
+<li><p>“GPU0 聚合”：现代用分片/ring allreduce；</p>
+</li>
+<li><p>“环同步对 p3/DGX-2 最佳”：现代拓扑更复杂，NCCL 多环/树/NVSwitch；</p>
+</li>
+<li><p>“100GbE 约 10GB/s”：现代 400/800GbE；</p>
+</li>
+<li><p>“V100 6 NVLink 100GB/s”：现代 900GB/s；</p>
+</li>
+<li><p>“参数服务器中心瓶颈”：分片/层次化/集合通信已改变；</p>
+</li>
+<li><p>“参数服务器是主流”：稠密训练 allreduce/DDP 更主流；PS 用于稀疏/推荐/异步。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-小结"><a href="#10-小结" class="headerlink" title="10. 小结"></a>10. 小结</h2><ul>
+<li><p>参数服务器把参数存储、梯度聚合、更新广播集中管理；模型代码只 push/pull，系统代码处理网络/同步/分片。</p>
+</li>
+<li><p>梯度同步有 GPU0 聚合、CPU 聚合、分片聚合、环同步等方式。中心聚合简单但有瓶颈；分片/环同步利用所有链路，速度更快。</p>
+</li>
+<li><p>160MB 例子：GPU0 约 60ms，CPU 约 80ms（40ms 上行 + 40ms 下行），分片约 15ms；环形 NVLink 约 6ms。都是理想估算，实际受拓扑、协议、延迟、争用影响。</p>
+</li>
+<li><p>Ring allreduce 通过 reduce-scatter + all-gather，把梯度分块、流水线传输；带宽项约 <script type="math/tex">2(n-1)/n</script> 倍数据，随 <script type="math/tex">n</script> 增大趋于常数；延迟随步数增加。</p>
+</li>
+<li><p>多机时中心参数服务器会瓶颈：<script type="math/tex">m</script> 个工作节点时间 <script type="math/tex">O(m)</script>；<script type="math/tex">n</script> 个参数服务器分片后 <script type="math/tex">O(m/n)</script>；但一致性、协调、网络、straggler 更复杂。</p>
+</li>
+<li><p>Push/Pull 基于交换归约：梯度 <script type="math/tex">g_i</script> 是 workers/GPUs 的局部梯度之和；key 按层/参数块索引；可以同步或异步；异步有 stale gradient。</p>
+</li>
+<li><p>现代稠密训练多用 DDP/NCCL AllReduce；参数服务器用于稀疏 embedding、推荐系统、异步训练；FSDP/ZeRO、张量并行、流水线并行、MoE 用于大模型。书中 V100/DGX-2/100GbE 等数字已过时，但带宽层级、中心瓶颈、拓扑感知、通信与计算重叠、容错这些原理仍然有效。</p>
+</li>
+</ul>
+<h1 id="课件-——-分布式训练"><a href="#课件-——-分布式训练" class="headerlink" title="课件 —— 分布式训练"></a>课件 —— 分布式训练</h1 class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-17-48.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-17-48.png" class="" title="分布式计算">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-18-58.png" class="" title="GPU机器架构">
+<hr class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-19-29.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-19-29.png" class="" title="计算一个小批量1">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-00.png" class="" title="计算一个小批量2" class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-00.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-00.png" class="" title="计算一个小批量2">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-39.png" class="" title="计算一个小批量4" class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-39.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-20-39.png" class="" title="计算一个小批量4">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-21-50.png" class="" title="计算一个小批量6" class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-21-50.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-21-50.png" class="" title="计算一个小批量6">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-22-42.png" class="" title="计算一个小批量8">
+<ul>
+<li>最上面 4 个橙色方块：参数服务器（Parameter Server，简称 PS）/ key-value store，负责存全局参数、汇总梯度和做更新。</li>
+<li>中间两个橙色大圆角框：两台计算服务器（每个框里插了 2 张 GPU，一共 4 张 GPU，也就是 4 个 worker）。</li>
+<li>灰色条 / 灰色云“样本”：训练数据。</li>
+<li>橙色横条：模型参数 <script type="math/tex">\mathbf{W}</script>。</li>
+<li>绿色横条：梯度 <script type="math/tex">\mathbf{g}</script>。</li>
+</ul>
+<hr>
+<h3 id="第-1-张：整体状态与最后一步结果"><a href="#第-1-张：整体状态与最后一步结果" class="headerlink" title="第 1 张：整体状态与最后一步结果"></a>第 1 张：整体状态与最后一步结果</h3><p>“每个服务器对梯度求和，并更新参数”</p>
+<p>这张其实是整轮循环的汇总视图。此时两台计算服务器各有一个绿色条（本服务器上两张 GPU 的梯度已经加总），下面对应各自的灰色数据块和橙色参数。最上面 4 个橙色方块之间的弯箭头表示参数服务器内部同步/更新后，准备进入下一轮小批量。</p>
+<p>注意这里略有简化：真正做“所有服务器梯度求平均/求和并更新全局参数”的是最上面的参数服务器，不是计算服务器自己改全局参数。</p>
+<hr>
+<h3 id="第-2-张：小批量先按计算服务器切分"><a href="#第-2-张：小批量先按计算服务器切分" class="headerlink" title="第 2 张：小批量先按计算服务器切分"></a>第 2 张：小批量先按计算服务器切分</h3><p>“每个计算服务器读取小批量中的一块”</p>
+<p>底部的“样本”云是一个全局数据池。一个 mini-batch 里的样本先分成两大块（两个灰色方块），分别送给两台计算服务器。</p>
+<p>假设全局小批量大小是 <script type="math/tex">B</script>，两台计算服务器，每台先拿到 <script type="math/tex">B/2</script> 个样本。</p>
+<hr>
+<h3 id="第-3-张：服务器内部再切给每张-GPU"><a href="#第-3-张：服务器内部再切给每张-GPU" class="headerlink" title="第 3 张：服务器内部再切给每张 GPU"></a>第 3 张：服务器内部再切给每张 GPU</h3><p>“进一步将数据切分到每个GPU上”</p>
+<p>每个服务器内部有 2 张 GPU，于是刚才的 <script type="math/tex">B/2</script> 又对半切，每张 GPU 分到一个灰色小块。</p>
+<p>到这里一共 4 张 GPU，每张卡分到的局部小批量大小是：</p>
+<script type="math/tex; mode=display">
+b_g = \frac{B}{4}</script><p>4 张卡的数据互不重叠，合起来正好是完整的全局小批量 <script type="math/tex">B</script>。这就是数据并行的“数据切分”。</p>
+<hr>
+<h3 id="第-4-张：计算节点去参数服务器拉当前参数"><a href="#第-4-张：计算节点去参数服务器拉当前参数" class="headerlink" title="第 4 张：计算节点去参数服务器拉当前参数"></a>第 4 张：计算节点去参数服务器拉当前参数</h3><p>“每个worker从参数服务器那里获取模型参数”</p>
+<p>最上面 4 个橙色方块是参数服务器。它们把当前全局模型参数下发，每个计算服务器上方出现一个橙色横条，表示该服务器拿到了参数。</p>
+<p>数学上就是同步当前的权重快照：</p>
+<script type="math/tex; mode=display">
+\mathbf{W}_t</script><p>发给各台服务器。</p>
+<hr>
+<h3 id="第-5-张：参数复制到每张-GPU"><a href="#第-5-张：参数复制到每张-GPU" class="headerlink" title="第 5 张：参数复制到每张 GPU"></a>第 5 张：参数复制到每张 GPU</h3><p>“复制参数到每个GPU上”</p>
+<p>服务器拿到 <script type="math/tex">\mathbf{W}_t</script> 后，在自己内部复制一份给里面的每张 GPU。现在 4 张 GPU 上方各有一个橙色条，说明每张卡本地显存里都有一份完整的模型参数副本。</p>
+<p>这也是数据并行的前提：模型放得下、每张卡存全量参数；数据切开放。</p>
+<hr>
+<h3 id="第-6-张：每张-GPU-独立前向-反向算梯度"><a href="#第-6-张：每张-GPU-独立前向-反向算梯度" class="headerlink" title="第 6 张：每张 GPU 独立前向+反向算梯度"></a>第 6 张：每张 GPU 独立前向+反向算梯度</h3><p>“每个GPU计算梯度”</p>
+<p>每张 GPU 拿自己分到的那一小块数据 <script type="math/tex">D_g</script>，和本地参数 <script type="math/tex">\mathbf{W}_t</script>，独立做前向传播、算损失、反向传播，得到本地梯度。GPU 上方出现绿色条。</p>
+<p>对第 <script type="math/tex">g</script> 张 GPU，梯度是：</p>
+<script type="math/tex; mode=display">
+\mathbf{g}_g = \nabla_{\mathbf{W}} \mathcal{L}(D_g; \mathbf{W}_t),\quad g=1,2,3,4</script><p>这一步 4 张卡完全并行，互不通信，耗时主要看计算。</p>
+<hr>
+<h3 id="第-7-张：服务器内部先对两张卡的梯度求和"><a href="#第-7-张：服务器内部先对两张卡的梯度求和" class="headerlink" title="第 7 张：服务器内部先对两张卡的梯度求和"></a>第 7 张：服务器内部先对两张卡的梯度求和</h3><p>“讲所有GPU上的梯度求和”（应为“将”）</p>
+<p>注意图里细节：两台服务器上方各只剩 1 个绿色条，而框里每张 GPU 上方仍有自己的绿色条。</p>
+<p>这说明聚合是分层的：</p>
+<p><strong>先在单台服务器内部，把这张服务器上 2 张 GPU 的梯度加起来（或规约），变成服务器级梯度：</strong></p>
+<script type="math/tex; mode=display">
+\mathbf{g}_{s} = \mathbf{g}_{s,1} + \mathbf{g}_{s,2}</script><p>再到服务器之间汇总。这样做减少跨机器网络的通信量，只传服务器级的一份，而不是每张 GPU 都往参数服务器发。</p>
+<p>不过有的实现是每张 GPU 直接进全局 AllReduce，图里画的是分层汇总的简化示意。</p>
+<hr>
+<h3 id="第-8-张：梯度传回参数服务器并更新参数"><a href="#第-8-张：梯度传回参数服务器并更新参数" class="headerlink" title="第 8 张：梯度传回参数服务器并更新参数"></a>第 8 张：梯度传回参数服务器并更新参数</h3><p>“梯度传回服务器”</p>
+<p>绿色箭头从两个服务器级绿色梯度条指向上方参数服务器。</p>
+<p>参数服务器收到所有服务器的梯度后，做两件事：</p>
+<ol>
+<li>汇总（求和或平均）。如果按平均：</li>
+</ol>
+<script type="math/tex; mode=display">
+\bar{\mathbf{g}} = \frac{1}{4}\sum_{g=1}^{4}\mathbf{g}_g</script><p>因为每个 <script type="math/tex">\mathbf{g}_g</script> 是基于 <script type="math/tex">B/4</script> 的样本算的，平均后等价于在全局 <script type="math/tex">B</script> 样本上的梯度。如果直接用求和，相当于学习率放大了 4 倍，所以通常要配合缩放或平均。</p>
+<ol>
+<li>更新全局参数：</li>
+</ol>
+<script type="math/tex; mode=display">
+\mathbf{W}_{t+1} = \mathbf{W}_t - \eta \bar{\mathbf{g}}</script><p>更新完写回参数服务器，就回到第 1 张图的循环状态，进入下一个小批量。</p>
+<hr>
+<h3 id="整轮时间线和数学等价性"><a href="#整轮时间线和数学等价性" class="headerlink" title="整轮时间线和数学等价性"></a>整轮时间线和数学等价性</h3><p>单卡一次处理 <script type="math/tex">B</script> 个样本要算 <script type="math/tex">B</script> 份前向反向。</p>
+<p>4 卡数据并行：每卡只算 <script type="math/tex">B/4</script> 份，计算时间理论上缩短到约 <script type="math/tex">1/4</script>，但多了两次通信：</p>
+<ul>
+<li>第 4、5 步：拉参数 <script type="math/tex">\mathbf{W}_t</script> 从 PS 到各卡；</li>
+<li>第 7、8 步：推梯度 <script type="math/tex">\mathbf{g}_g</script> 聚合回 PS。</li>
+</ul>
+<p>由于梯度对样本求和是线性的：</p>
+<script type="math/tex; mode=display">
+\sum_{g=1}^{4}\nabla \mathcal{L}(D_g;\mathbf{W}_t)=\nabla \mathcal{L}\left(\bigcup_{g=1}^{4} D_g;\mathbf{W}_t\right)</script><p>只要参数同一版本 <script type="math/tex">\mathbf{W}_t</script>，多卡分开算再平均，结果和单卡大 batch 数学上等价。</p>
+<p>但如果通信太慢、或者某张卡算得慢（木桶效应），其他卡要等它，同步屏障和带宽限制就会吃掉并行收益。</p>
+<hr class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-02.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-02.png" class="" title="同步SGD">
+<p class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-28.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-23-28.png" class="" title="“性能"></p>
+<blockquote>
+<p>max(t1,t2)原因是计算和通讯是并行的，b和t1大体是线性关系<br>t1比t2最好大个20%</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-04.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-04.png" class="" title="性能的权衡">
+<img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-31.png" class="" title="实践的建议" class='item-img' data-src='/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-31.png'><img src="/2026/12/25/d2l-33/Snipaste_2026-12-26_21-24-31.png" class="" title="实践的建议">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-27：怎么给不同-GPU-设置不同的批量"><a href="#问题-27：怎么给不同-GPU-设置不同的批量" class="headerlink" title="问题 27：怎么给不同 GPU 设置不同的批量"></a>问题 27：怎么给不同 GPU 设置不同的批量</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> os<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.distributed <span class="hljs-keyword">as</span> dist<br><span class="hljs-keyword">from</span> torch.nn.parallel <span class="hljs-keyword">import</span> DistributedDataParallel <span class="hljs-keyword">as</span> DDP<br><span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> DataLoader<br><span class="hljs-keyword">from</span> torch.utils.data.distributed <span class="hljs-keyword">import</span> DistributedSampler<br><br>dist.init_process_group(<span class="hljs-string">&#x27;nccl&#x27;</span>)<br>world_size = dist.get_world_size()<br>rank = dist.get_rank()<br>local_rank = <span class="hljs-built_in">int</span>(os.environ[<span class="hljs-string">&#x27;LOCAL_RANK&#x27;</span>])<br>torch.cuda.set_device(local_rank)<br><br><span class="hljs-comment"># 按这张卡的型号决定批量</span><br>batch_size = <span class="hljs-number">64</span> <span class="hljs-keyword">if</span> is_fast_gpu(local_rank) <span class="hljs-keyword">else</span> <span class="hljs-number">32</span><br><br>sampler = DistributedSampler(dataset, num_replicas=world_size, rank=rank,<br>                              shuffle=<span class="hljs-literal">True</span>, drop_last=<span class="hljs-literal">True</span>)<br>loader = DataLoader(dataset, batch_size=batch_size, sampler=sampler,<br>                    num_workers=<span class="hljs-number">4</span>, pin_memory=<span class="hljs-literal">True</span>, drop_last=<span class="hljs-literal">True</span>,<br>                    persistent_workers=<span class="hljs-literal">True</span>)<br><br>model = DDP(build_model().cuda(local_rank), device_ids=[local_rank])<br>optimizer = torch.optim.AdamW(model.parameters(), lr=<span class="hljs-number">1e-3</span>)<br><br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(epochs):<br>    sampler.set_epoch(epoch)<br>    <span class="hljs-keyword">for</span> x, y <span class="hljs-keyword">in</span> loader:<br>        x = x.to(local_rank, non_blocking=<span class="hljs-literal">True</span>)<br>        y = y.to(local_rank, non_blocking=<span class="hljs-literal">True</span>)<br>        optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>        loss = criterion(model(x), y)<br>        loss.backward()<br>        optimizer.step()<br></code></pre></td></tr></table></figure>
+<p><strong>第一，所有 rank 每个轮次的迭代次数须完全一致。</strong> 集合通信是按顺序配对的，如果快卡每轮走 1 步、慢卡走 2 步，第二次前向的梯度归约会和另一次错位，直接死锁。所以各卡的样本数与批量要配套安排，要么按批量比例分配样本，要么把步数用梯度累积对齐。</p>
+<p><strong>第二，分布式采样器要保证各 rank 拿到的样本数相同。</strong> 采样器默认会把总数补齐成 world_size 的整数倍并补重复样本，所以各 rank 的样本数一致，这一点不用自己操心。</p>
+<p><strong>第三，梯度聚合是简单平均，不是按样本加权。</strong> 分布式数据并行默认把各卡梯度求和后除以卡数。各卡批量不同时，这个平均不等于按样本数加权的平均，语义上不再是标准的大批量随机梯度下降。要得到正确的加权平均，需要自己按各卡样本数做归一化，这在框架里没有现成支持。</p>
+<p>而且在异构卡上，这么做的收益很有限：慢卡是瓶颈，给它调小批量只会更慢；快卡批量调大也只是在原地等慢卡。应该让不同型号的卡各跑各的，或者把同型号的卡分组、组内做数据并行、组间做别的并行策略。</p>
+<h2 id="问题-28：分布式和-data-parallel-一样都是提升速度吗，为什么不能只用-data-parallel"><a href="#问题-28：分布式和-data-parallel-一样都是提升速度吗，为什么不能只用-data-parallel" class="headerlink" title="问题 28：分布式和 data parallel 一样都是提升速度吗，为什么不能只用 data parallel"></a>问题 28：分布式和 data parallel 一样都是提升速度吗，为什么不能只用 data parallel</h2><p><strong>数据并行解决的是吞吐问题</strong>：单个模型能放进一张卡，但算得慢，于是把同一批数据切给多张卡，每张卡放一份完整模型，各自算自己那份数据再把梯度聚合。让同一个模型处理同样多的样本更快，用的是多余的算力。</p>
+<p><strong>分布式并行解决的是容量问题</strong>：模型本身大到一张卡放不下，或者大到一台机器放不下，于是必须把模型切开，分散到多卡多机上。数据并行的前提是每张卡都有一份完整模型，这个前提一旦被打破，数据并行就失效了。</p>
+<p>所以为什么不能只用数据并行？举一个具体的量级例子。一个一千亿参数的模型，用 AdamW 训练时，参数、梯度、优化器状态加在一起大约是每个参数 16 字节的量级，合计超过 1.6 TB。单卡 80 GB 装不下，八张 80 GB 也只有 640 GB，仍然装不下。这时候只能靠张量并行把矩阵按行按列切开、靠流水线并行把层分到不同设备、靠零冗余优化器把参数与优化器状态分片，才能真正跑起来。混合专家模型更是天生如此：总参数巨大，但每个词元只激活少数专家，不做专家并行根本无从下手。</p>
+<p>除了容量，还有几个数据并行解决不了的需求：数据与检查点单机磁盘装不下；单机网络带宽喂不动多机训练；训练需要弹性伸缩与故障自恢复；以及需要跨集群调度资源。</p>
+<p>「分布式多了通信技术」。分布式训练确实引入了集合通信、容错、拓扑感知这些复杂性，但根因是要解决数据并行解决不了的问题。反过来说，通信开销在数据并行里本来就有：每一步都要做一次梯度归约，通信量与参数量成正比，只是它有成熟的实现，能把大部分通信藏在反向计算后面，所以用起来简单。</p>
+<p>三种并行的通信特征差别很大：</p>
+<ul>
+<li>数据并行：每步一次梯度归约，量与参数量成正比，与层数无关，与反向计算重叠良好。</li>
+<li>张量并行：每一层都要通信（传激活和梯度），频率高但单次数据量小，所以只能放在点对点带宽域内，通常局限在同一台机器的互连域内。</li>
+<li>流水线并行：段之间传激活，量取决于段边界的激活大小，跨节点可行。</li>
+</ul>
+<h2 id="问题-29：参数服务器求完梯度后，要汇总到主服务器再分发给参数服务器再传给计算节点吗"><a href="#问题-29：参数服务器求完梯度后，要汇总到主服务器再分发给参数服务器再传给计算节点吗" class="headerlink" title="问题 29：参数服务器求完梯度后，要汇总到主服务器再分发给参数服务器再传给计算节点吗"></a>问题 29：参数服务器求完梯度后，要汇总到主服务器再分发给参数服务器再传给计算节点吗</h2><p>不是这个流程。参数服务器没有「梯度的主服务器」，它是<strong>参数的持有者</strong>。</p>
+<p>每台机器读取一批不同的批量数据，在多个 GPU 之间分割并传输到显存，各 GPU 基于自己的数据算预测和梯度；来自一台机器的所有本地 GPU 的梯度聚合在这台机器的一个 GPU 上（也可以在不同 GPU 上聚合梯度的不同部分）；每台机器的梯度被发送到其本地 CPU；所有 CPU 把梯度发送给中央参数服务器，由该服务器聚合所有梯度；然后使用聚合后的梯度来更新参数，并把<strong>更新后的参数</strong>广播回各个 CPU；更新后的参数再发送到本地的 GPU；所有 GPU 上的参数更新完成。</p>
+<p>第一，服务器聚合的是梯度，但返回给工作节点的是<strong>参数</strong>而不是梯度。参数服务器在本地持有参数、累加收到的梯度、跑优化器更新参数，然后把新参数发回去。工作节点只负责算梯度，不持有完整参数。</p>
+<p>第二，不需要「主服务器再分发给各参数服务器」这一层。中央参数服务器的问题是带宽：每个服务器的带宽有限，m 个工作节点把所有梯度发给服务器需要 O(m) 的时间。书中给的解法是把参数服务器数量增加到 n，每个服务器只存约 O(1/n) 的参数，于是更新与优化的总时间变成 O(m/n)，与工作节点数匹配，从而得到稳定的伸缩性。</p>
+<p>第三，参数服务器并不是唯一选择。书中还介绍了环同步这种不需要中心节点的策略：把梯度沿环传递，每个节点同时收和发，两个方向各走半圈，总通信量与树形算法相同但同步路径更精细；以及分层同步，用多级参数服务器组成树。实际工程里两种都会用：同步的梯度归约收敛性更好但要求所有节点在线，参数服务器容错性更好、能容忍节点掉线，代价是参数可能滞后。</p>
+<p>另外要注意的是，流程里第二步「本地 GPU 的梯度聚合成一个 GPU」确实是一种「汇总到主节点」，但那是<strong>单机内部</strong>的汇聚，和跨机的中央参数服务器是两回事。</p>
+<h2 id="问题-30：每个-GPU-都得到了模型的所有参数吗"><a href="#问题-30：每个-GPU-都得到了模型的所有参数吗" class="headerlink" title="问题 30：每个 GPU 都得到了模型的所有参数吗"></a>问题 30：每个 GPU 都得到了模型的所有参数吗</h2><p>取决于并行方式</p>
+<p><strong>数据并行</strong>：是。书中明确写了，虽然每个 GPU 上的参数值都是相同且同步的，但是每个 GPU 都将独立地维护一组完整的模型参数。正因为每卡都有一份完整副本，数据并行才简单（只需要同步梯度，参数天然一致），也正因为每卡都要完整副本，它才被单卡显存卡死。</p>
+<p><strong>模型并行与张量并行</strong>：不是。每张卡只放模型的一部分（按层切或按矩阵切），前向时跨卡传激活，反向时跨卡传梯度，参数在卡之间是分散的。</p>
+<p><strong>流水线并行</strong>：不是。每张卡放不同的层段，段与段之间传激活。</p>
+<p><strong>参数服务器</strong>：工作节点通常不持有完整参数，参数住在服务器上，节点按需拉取自己负责的那部分，稀疏嵌入就是这么做的。</p>
+<p><strong>零冗余优化器第三阶段与完全分片数据并行</strong>：逻辑上每张卡都能看到完整模型，但物理上不同时持有全量，参数在前向和反向时按需分片取出、用完立即释放。</p>
+<p><strong>混合并行</strong>：大模型训练的常规形态是三维并行，张量并行、流水线并行、数据并行各占一个维度。其中在数据并行这一维上，每张卡仍然是一份完整模型（再被零冗余优化器分片），在张量并行维上每卡只有模型的一个切片，在流水线维上每卡只有若干层。</p>
+<p>知道这个差别能解释几个常见现象：数据并行下 0 号卡显存最高，因为它要额外存放完整参数、收集到的输出和汇总后的梯度；模型并行必须做卡间通信，跑不满单卡算力；参数服务器适合超大规模稀疏模型而不适合稠密大模型，因为稠密模型的每层参数都会被访问，分片存储带来的寻址开销远大于收益。</p>
+<h2 id="问题-31：为什么-n-个-GPU-能加速-n-倍，单卡内部不也是并行跑的吗"><a href="#问题-31：为什么-n-个-GPU-能加速-n-倍，单卡内部不也是并行跑的吗" class="headerlink" title="问题 31：为什么 n 个 GPU 能加速 n 倍，单卡内部不也是并行跑的吗"></a>问题 31：为什么 n 个 GPU 能加速 n 倍，单卡内部不也是并行跑的吗</h2><blockquote>
+<p>不是完成一个批量的时间，而是同一时间内读的样本数</p>
+</blockquote>
+<p><strong>并行度</strong>和<strong>总算力</strong>不能混为一谈</p>
+<p>单卡内部确实并行，书里 12.3 节讲得很直接：通常情况下单个操作符将使用所有 CPU 或单个 GPU 上的所有计算资源。一个批量里的 m 个样本在单卡上确实是同时算的，这一点没错。</p>
+<p>但并行度不等于算力总量。单卡的浮点吞吐是一个固定的物理上限（比如 30 TFLOPS），一块芯片内部线程再多，也只能逼近这个数。加第二张卡，是把这个上限乘以二，<strong>算力总量翻倍</strong>。</p>
+<p>把时间写出来就清楚了。设每个样本的计算量为 <script type="math/tex">c</script>，单卡算力为 <script type="math/tex">P</script>。单卡处理 m 个样本要 <script type="math/tex">m \cdot c / P</script>；n 张卡各处理 <script type="math/tex">m/n</script> 个样本，要 <script type="math/tex">(m/n) \cdot c / P</script>，正好是前者的 <script type="math/tex">1/n</script>。加速比来自<strong>每块硬件承担的工作变少了</strong>，而不是来自并行度变大。用户的隐含假设是「总工作量不变、并行度不变，所以时间不变」，但加卡之后每卡的工作量是减少的。</p>
+<p>那为什么不干脆把单卡的批量加大到无穷，等于多卡？</p>
+<p>第一，单卡算力上限固定。批量加大到 GPU 利用率饱和之后再加样本，只会让样本在队列里排队，延迟一点不降。</p>
+<p>第二，显存。激活值随批量线性增长，单卡装不下无限大的批量。</p>
+<p>第三，优化质量。批量过大导致梯度噪声过小，反而损害泛化。</p>
+<p>所以多卡是在算力上限上做乘法，加大批量只是在同一算力下排队。</p>
+<p>但<strong>加速比也不是严格的 n</strong>。LeNet 在 Fashion-MNIST 上单卡是 2.7 秒每轮、精度 0.84，换成两张卡变成 3.6 秒每轮、精度 0.83，不但没加速反而更慢，书里的解释是：这里没有任何有意义的加速，模型实在太小了，而且数据集也太小了，这个数据集中多 GPU 训练的简单方法受到了巨大的 Python 开销的影响。换成 ResNet-18 才有明显效果：单卡 12.2 秒每轮、精度 0.93，两张卡（全局批量 512、学习率 0.2）是 7.4 秒每轮、精度 0.67，加速约 1.65 倍而不是 2 倍。</p>
+<p>损耗来自：梯度同步的通信时间、Python 侧的开销（启动、参数复制、评估）、以及慢卡等待。加速比可以用 <script type="math/tex">S(n) = n / (1 + \alpha (n - 1))</script> 刻画，<script type="math/tex">\alpha</script> 是通信时间与计算时间之比，<script type="math/tex">\alpha</script> 越小越接近线性。另外卡数继续增加时每卡批量变小，GPU 利用率下降，加速比会饱和。</p>
+<p><strong>推理生成是访存受限的</strong>：每生成一个词元都要把全部权重从显存读一遍，数据并行下每卡仍是一份完整权重，单请求延迟几乎不因多卡而下降，多卡只提升并发吞吐。<strong>模型并行的加速比接近 1</strong>：因为要跨卡串行传激活，瓶颈在切分与通信。</p>
+<h2 id="问题-32：按长度排序分批有没有必要，会影响精度吗"><a href="#问题-32：按长度排序分批有没有必要，会影响精度吗" class="headerlink" title="问题 32：按长度排序分批有没有必要，会影响精度吗"></a>问题 32：按长度排序分批有没有必要，会影响精度吗</h2><p>有必要，这是主流框架的默认做法之一。</p>
+<p>书中第 10 章就是注意力机制，10.3 讲注意力评分函数（含缩放点积注意力），10.5 讲多头注意力，10.6 讲自注意力与位置编码，10.7 讲 Transformer 架构（位置前馈网络、残差连接与层规范化、编码器、解码器、训练），10.8 是 BERT。</p>
+<p>为什么按长度分组有效：算力是按补齐后的长度算的。填充位置的注意力权重虽然被掩码为零、不影响别的位置的输出，但对应的矩阵乘与注意力计算照样执行，属于纯浪费；而且注意力项随序列长度平方增长，长序列上的浪费比线性部分更严重。</p>
+<p>收益有多大取决于数据本身。可以先算一个指标：有效词元比例等于非填充词元数除以批量乘以批内最大长度。比例低说明浪费大，分桶的收益就明显；长度本来就集中，收益就有限。</p>
+<p>对精度的影响：只要掩码与标签处理正确，填充本身不改变数学结果，精度差异只来自<strong>批次组成变化带来的优化动力学变化</strong>，而不是来自填充。所以真正要盯的是下面几件事。</p>
+<p>第一，纯排序会破坏随机性。每个轮次看到的顺序几乎固定，模型的随机性来源被削弱，也容易让模型适应这个固定模式。正确做法是分桶加桶内打乱：先按长度排序，切成较大的块，块内随机打乱，再打乱块与块之间的顺序。</p>
+<p>第二，梯度相关性上升。同批样本长度相近本身无害，但如果数据集本身按类别或来源连续存放，分桶后同一批可能全是同类样本，梯度方差结构随之改变。实践中通常影响很小，但值得抽查一下同一批的类别分布。</p>
+<p>第三，改用按词元预算成批时，每步的样本数会变，等效批量与梯度尺度也跟着变，学习率与累积步数要同步调整。</p>
+<p>第四，标签掩码。交叉熵必须忽略填充位置，否则每步的平均损失被稀释、梯度尺度随批次变化，训练不稳。</p>
+<p>第五，位置编码。绝对位置编码会给填充位也算出位置向量，有掩码时不影响输出，但要确认掩码确实生效、没有泄漏。</p>
+<p>第六，评估阶段不需要分桶，但顺序必须固定，否则指标不可比；同一份代码在评估时和训练时的批次构成不同，也要预期到轻微差异。</p>
+<p>序列打包：把多条短序列拼成一条长序列，用变长注意力把块之间的连接屏蔽掉，这样完全没有填充。代价是实现复杂、掩码要写对。</p>
+<p>长度分组采样器：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> random<br><span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> Sampler<br><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">LengthGroupedSampler</span>(<span class="hljs-title class_ inherited__">Sampler</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;按长度分桶，桶内打乱，减少填充浪费&quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, lengths, batch_size, mega_batch_mult=<span class="hljs-number">50</span>, shuffle=<span class="hljs-literal">True</span>, seed=<span class="hljs-number">0</span></span>):<br>        <span class="hljs-variable language_">self</span>.lengths = lengths<br>        <span class="hljs-variable language_">self</span>.batch_size = batch_size<br>        <span class="hljs-variable language_">self</span>.mega_batch_mult = mega_batch_mult<br>        <span class="hljs-variable language_">self</span>.shuffle = shuffle<br>        <span class="hljs-variable language_">self</span>.seed = seed<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.lengths)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__iter__</span>(<span class="hljs-params">self</span>):<br>        idx = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.lengths)))<br>        rng = random.Random(<span class="hljs-variable language_">self</span>.seed)<br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.shuffle:<br>            rng.shuffle(idx)<br>        mega = <span class="hljs-variable language_">self</span>.batch_size * <span class="hljs-variable language_">self</span>.mega_batch_mult<br>        batches = []<br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">0</span>, <span class="hljs-built_in">len</span>(idx), mega):<br>            chunk = <span class="hljs-built_in">sorted</span>(idx[i:i + mega], key=<span class="hljs-keyword">lambda</span> j: <span class="hljs-variable language_">self</span>.lengths[j])<br>            <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">0</span>, <span class="hljs-built_in">len</span>(chunk), <span class="hljs-variable language_">self</span>.batch_size):<br>                batches.append(chunk[j:j + <span class="hljs-variable language_">self</span>.batch_size])<br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.shuffle:<br>            rng.shuffle(batches)<br>        <span class="hljs-keyword">for</span> b <span class="hljs-keyword">in</span> batches:<br>            <span class="hljs-keyword">yield</span> <span class="hljs-keyword">from</span> b<br></code></pre></td></tr></table></figure>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>上线前做一次掩码正确性校验：把填充位置的内容换成随机值，模型输出应当完全不变。这一步能一次性排除绝大多数掩码实现错误。</p>
+</li>
+<li><p>分桶后每个轮次的批次构成变了，等效批量与梯度噪声水平也跟着变。学习率、预热长度、累积步数要按新的每步词元数重新确认一次。</p>
+</li>
+<li><p>训练日志里的损失口径要统一：除以有效词元数还是除以补齐后的词元数，两者差一个比例系数，会让学习率调度和早停阈值一起失真。</p>
+</li>
+<li><p>用按词元预算成批时，每步样本数不同是设计使然，不要再套用固定批量的学习率缩放规则。</p>
+</li>
+<li><p>评估集不要打乱也不要分桶，保持固定顺序，让不同实验之间的指标可比。</p>
+</li>
+</ul>
+<h2 id="问题-33：为什么批量越大，训练的有效性曲线是下降的"><a href="#问题-33：为什么批量越大，训练的有效性曲线是下降的" class="headerlink" title="问题 33：为什么批量越大，训练的有效性曲线是下降的"></a>问题 33：为什么批量越大，训练的有效性曲线是下降的</h2><blockquote>
+<p>batchsize到一定程度，就稳定了，这时候batchsize变大，一个epoch训练次数变少了，最好数据多样性，梯度提供多样</p>
+</blockquote>
+<h3 id="数据多样性被“稀释”了"><a href="#数据多样性被“稀释”了" class="headerlink" title="数据多样性被“稀释”了"></a>数据多样性被“稀释”了</h3><p>给一个很直观的极端例子：</p>
+<blockquote>
+<p>假设整个数据集里<strong>所有样本都是同一张图片</strong>，然后你把它复制一万份。那么无论你的 <code>batch_size</code> 设成1、128还是10000，<strong>算出来的梯度都是一模一样的</strong>。</p>
+</blockquote>
+<p>这个例子的意思是：<strong>如果数据集本身的“多样性”不够，或者一个batch里包含的有效信息（不同样本）不够多，那么盲目增大 <code>batch_size</code> 就是在浪费计算</strong>。因为模型从这批数据里能学到的“新东西”并没有变多，只是把相似的东西重复计算了很多遍。</p>
+<p>推荐：<strong>如果分类任务有 <code>n</code> 个类别，<code>batch_size</code> 最好不要超过 <code>10n</code></strong>。比如 Fashion-MNIST 有10类，<code>batch_size</code> 取128左右就比较合适；而 ImageNet 有1000类，<code>batch_size</code> 就可以设得很大。</p>
+<h3 id="从优化过程看：批量大了，-“更新”-变少了"><a href="#从优化过程看：批量大了，-“更新”-变少了" class="headerlink" title="从优化过程看：批量大了， “更新” 变少了"></a>从优化过程看：批量大了， “更新” 变少了</h3><p>这是另一个更本质的原因。训练的有效性，不仅取决于<strong>梯度算得准不准</strong>，还取决于<strong>参数更新得勤不勤</strong>。</p>
+<ul>
+<li><p><strong>小批量（如 batch_size=32）</strong>：梯度估计的<strong>噪声大</strong>，但<strong>更新频率高</strong>。每一步的参数更新方向都带点“抖动”，这种噪声反而可能帮助模型跳出局部最优或鞍点。</p>
+</li>
+<li><p><strong>大批量（如 batch_size=1024）</strong>：梯度估计<strong>更准、更稳</strong>，但<strong>每次更新需要消化海量数据，更新频率大大降低</strong>。</p>
+</li>
+</ul>
+<p><strong>“增大批量大小会导致你的训练的有效性变低，就是你的收敛会变慢，这样子你会需要更多的epoch来达到你要的精度”</strong>。同样的epoch数，小batch已经更新了很多次参数，大batch可能才更新了一小部分，模型自然“学得慢”。</p>
+<h3 id="梯度噪声"><a href="#梯度噪声" class="headerlink" title="梯度噪声"></a>梯度噪声</h3><p>大批量训练相当于把梯度估计中的噪声给“平均”掉了。噪声小，梯度方向就更准确，这听起来是好事。但在深度学习的非凸优化 landscape 里，<strong>适量的梯度噪声其实是有益的</strong>。</p>
+<ul>
+<li><p>噪声可以防止模型过早地收敛到一个尖锐的极小值（sharp minimum），这种极小值往往泛化能力差。</p>
+</li>
+<li><p>噪声还能帮助模型在训练初期探索更广阔的参数空间，避免陷入局部最优。</p>
+</li>
+</ul>
+<p>所以，<strong>大批量训练虽然“看得准”，但失去了“试错”和“探索”的灵活性</strong>，导致收敛到好解的速度变慢，最终的有效性曲线（比如验证集精度随epoch的变化）就显得“下降”了。</p>
+<h3 id="学习率没跟着调"><a href="#学习率没跟着调" class="headerlink" title="学习率没跟着调"></a>学习率没跟着调</h3><p>很多时候，说“大批量效果差”，是因为<strong>学习率（lr）没有随着batch_size一起调整</strong>。大批量下梯度更稳定，通常需要<strong>更大的学习率</strong>才能保证参数更新的步长足够，维持相近的收敛速度。</p>
+<p>有一种常见的线性缩放规则：<strong>如果 <code>batch_size</code> 翻倍，学习率也大致翻倍。</strong>如果沿用为小批量设定的学习率去训练大批量，更新步长就会显得“太保守”，模型收敛自然就慢了。</p>
+<p>所以，沐神的解释可以归纳为：<strong>大批量训练效果下降，一方面是因为数据多样性被稀释，有效计算没增加；另一方面是更新频率降低、梯度噪声消失，再加上学习率可能没同步放大，共同导致模型收敛变慢，在同样的epoch内达不到小批量训练的精度。</strong></p>
+<h2 id="问题-34：分布式集群下计算和数据通信为什么能并行"><a href="#问题-34：分布式集群下计算和数据通信为什么能并行" class="headerlink" title="问题 34：分布式集群下计算和数据通信为什么能并行"></a>问题 34：分布式集群下计算和数据通信为什么能并行</h2><p>关键在于<strong>梯度是分层就绪的</strong>，不必等整个反向传播结束。</p>
+<p>反向传播从输出层往输入层推进，第 <script type="math/tex">l</script> 层的参数梯度一旦算出来就是确定的，可以立刻发出去参与归约，而此时后面几层的反向还在继续算。在深度网络中，从顶部到底部计算所有梯度需要一些时间，因此即使还在忙着为某些参数计算梯度时，就可以开始为准备好的参数同步梯度了。</p>
+<p>工程上的实现方式是按桶组织梯度。PyTorch 的分布式数据并行用反向传播的钩子把梯度分桶，某个桶里所有梯度就绪就立刻发起归约，与剩余层的反向计算并行执行。通信在互连链路上跑的同时，显卡还在算后面的层。能不能藏住取决于三件事：归约的数据量相对剩余计算量的大小、互连带宽与算力的比值、桶的大小设置。</p>
+<p>在全规约式的数据并行里，等待点只有一个，就在每步末尾：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">前向 → 反向（逐层就绪，逐桶发出归约） → 本地更新参数 → 下一步前向<br></code></pre></td></tr></table></figure>
+<p>同步的代价体现在每步末尾的那次归约上，而不是体现在「必须等整个网络算完才开始通信」上。</p>
+<p>层数越多、重叠窗口越大，通信越容易藏在计算后面。反过来模型很小时反向瞬间完成，通信无处可藏，再加上 Python 侧开销，多卡反而更慢——书里 12.6.2 的 LeNet 实测正是如此，单卡 2.7 秒每轮、两卡 3.6 秒每轮。</p>
+<p>参数服务器模式下重叠：工作节点推完梯度不等服务器更新就继续算下一个分片（异步），或者用把一个批次切成多个微批次的流水方式让推送与计算交错（半同步）。代价是参数可能滞后于数据，收敛性不如严格同步。</p>
+<p>还要注意重叠不是免费的：它要求显卡之间有直连内存访问和双向带宽，走主机中转时会多出拷贝与延迟，重叠效果被破坏。</p>
+<h2 id="问题-35：分布式多卡相当于增大批量吗，批量超过-2048-是不是就不好了"><a href="#问题-35：分布式多卡相当于增大批量吗，批量超过-2048-是不是就不好了" class="headerlink" title="问题 35：分布式多卡相当于增大批量吗，批量超过 2048 是不是就不好了"></a>问题 35：分布式多卡相当于增大批量吗，批量超过 2048 是不是就不好了</h2><p>先纠正第一句：<strong>分布式多卡在梯度意义上等于放大批量，在工程意义上是把放大批量的代价摊到多张卡上</strong>，两件事要分开看。</p>
+<p>梯度意义上确实等价：全局有效批量等于每卡批量乘以卡数再乘以累积步数，而且归约是对各卡梯度的平均（各卡内部先平均、跨卡再平均），数值上与单卡跑同样多样本一致。</p>
+<p>工程意义上完全不同。单卡跑 2048 个样本，激活显存是每卡跑 8 个样本的 256 倍，而且单卡吞吐是固定的；分布式把激活摊薄到每卡，把总算力乘以卡数。所以分布式不是「另一种增大批量的手段」，而是<strong>让大批量在物理上变得可行</strong>。</p>
+<p>至于 2048 这个数字，它不是硬门槛，而是当年数据的产物，而且要分清是样本数还是词元数。现代大模型训练用的全局批量常在百万量级词元：GPT-3 用的是 0.5M 到 3.5M 词元每步并随模型规模递增，PaLM 与 LLaMA 2 都是 4M 词元每步。</p>
+<p>可用数据量有限，批量开大就会反复采样同一批数据；经验上批量继续增大后验证损失的改善趋于平缓；学习率缩放没调好时大批量训练不稳。</p>
+<p><strong>第一是数据量</strong>：批量乘以步数决定总共看了多少词元，批量大而数据小就等于重复采样，既浪费算力也容易把数据集过拟合掉。<strong>第二是泛化差距</strong>：梯度噪声过小会损害泛化，抵消掉梯度估计更准的好处。<strong>第三是优化稳定性</strong>：学习率要按批量缩放并加预热，线性缩放在极端批量下会失稳，平方根缩放往往更稳。</p>
+<p>由此得到的规律是：存在一个最优批量，它随总计算预算、数据规模、模型规模一起增长；算力预算越大，最优批量也越大。所以「2048 就不好」只在某个数据规模和预算下成立。</p>
+<p>理由:让大批量可行；训练放不下的模型（需要模型并行、专家并行或分片优化器）；提高样本吞吐；数据与检查点超出单机存储与带宽。<strong>为训练大模型只是其中最显眼的一条。</strong></p>
+<p>批归一化仍是每卡独立统计（要用同步批归一化才是全局统计）；暂退掩码与数据顺序在各卡不同；浮点归约顺序不确定；每卡批量变小会让单卡算子效率下降，批量为 8 时显卡往往吃不饱。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-34/">← 下一篇 图像增广</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-32/">多GPU并行 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#12-7-%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="toc-number">1.</span> <span class="toc-text">12.7 参数服务器</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E8%A6%81%E8%A7%A3%E5%86%B3%E7%9A%84%E9%97%AE%E9%A2%98"><span class="toc-number">1.2.</span> <span class="toc-text">1. 参数服务器要解决的问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%A2%AF%E5%BA%A6%E5%90%8C%E6%AD%A5%E7%9A%84%E5%9B%9B%E7%A7%8D%E6%80%9D%E8%B7%AF"><span class="toc-number">1.3.</span> <span class="toc-text">2. 梯度同步的四种思路</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-GPU-0-%E8%81%9A%E5%90%88"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 GPU 0 聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-CPU-%E8%81%9A%E5%90%88"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 CPU 聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E5%88%86%E7%89%87%E8%81%9A%E5%90%88"><span class="toc-number">1.3.3.</span> <span class="toc-text">2.3 分片聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E7%8E%AF%E5%90%8C%E6%AD%A5"><span class="toc-number">1.3.4.</span> <span class="toc-text">2.4 环同步</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E4%B9%A6%E4%B8%AD%E7%9A%84-160MB-%E8%AE%A1%E7%AE%97"><span class="toc-number">1.4.</span> <span class="toc-text">3. 书中的 160MB 计算</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-GPU-0-%E8%81%9A%E5%90%88"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 GPU 0 聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-CPU-%E8%81%9A%E5%90%88"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 CPU 聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E5%88%86%E7%89%87%E5%90%8C%E6%AD%A5"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 分片同步</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E7%BB%93%E6%9E%9C%E5%AF%B9%E6%AF%94"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 结果对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E7%8E%AF%E5%90%8C%E6%AD%A5"><span class="toc-number">1.5.</span> <span class="toc-text">4. 环同步</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E6%9C%B4%E7%B4%A0%E7%8E%AF%E5%BD%A2%E8%81%9A%E5%90%88"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 朴素环形聚合</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E5%88%86%E5%9D%97%E6%B5%81%E6%B0%B4%E7%BA%BF"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 分块流水线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E4%B9%A6%E4%B8%AD%E7%9A%84-8-V100-%E4%BC%B0%E7%AE%97"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 书中的 8 V100 估算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E7%8E%AF%E5%90%8C%E6%AD%A5%E4%B8%8E%E6%A0%91"><span class="toc-number">1.5.4.</span> <span class="toc-text">4.4 环同步与树</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-5-%E4%B8%A4%E4%B8%AA%E7%8E%AF"><span class="toc-number">1.5.5.</span> <span class="toc-text">4.5 两个环</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-6-%E4%BC%AA%E4%BB%A3%E7%A0%81"><span class="toc-number">1.5.6.</span> <span class="toc-text">4.6 伪代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A4%9A%E6%9C%BA%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="toc-number">1.6.</span> <span class="toc-text">5. 多机参数服务器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E4%B8%AD%E5%BF%83%E7%93%B6%E9%A2%88"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 中心瓶颈</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E5%A4%9A%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 多参数服务器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E7%8E%B0%E4%BB%A3%E6%BC%94%E8%BF%9B"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 现代演进</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%94%AE%E5%80%BC%E5%AD%98%E5%82%A8%E4%B8%8E-Push-Pull"><span class="toc-number">1.7.</span> <span class="toc-text">6. 键值存储与 Push&#x2F;Pull</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E6%A2%AF%E5%BA%A6%E8%81%9A%E5%90%88%E5%85%AC%E5%BC%8F"><span class="toc-number">1.7.1.</span> <span class="toc-text">6.1 梯度聚合公式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-Push-Pull"><span class="toc-number">1.7.2.</span> <span class="toc-text">6.2 Push&#x2F;Pull</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-3-%E5%9B%9E%E8%B0%83%E5%92%8C%E6%A8%A1%E5%9E%8B-%E7%B3%BB%E7%BB%9F%E8%A7%A3%E8%80%A6"><span class="toc-number">1.7.3.</span> <span class="toc-text">6.3 回调和模型-系统解耦</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.8.</span> <span class="toc-text">7. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.9.</span> <span class="toc-text">8. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E8%BF%9B%E4%B8%80%E6%AD%A5%E6%8F%90%E9%AB%98%E7%8E%AF%E5%90%8C%E6%AD%A5%E6%80%A7%E8%83%BD%EF%BC%88%E5%8F%8C%E5%90%91%E5%8F%91%E9%80%81%EF%BC%89"><span class="toc-number">1.9.1.</span> <span class="toc-text">练习 1：进一步提高环同步性能（双向发送）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E8%AE%A1%E7%AE%97%E8%BF%9B%E8%A1%8C%E4%B8%AD%E5%85%81%E8%AE%B8%E5%BC%82%E6%AD%A5%E9%80%9A%E4%BF%A1%EF%BC%8C%E4%BC%9A%E6%80%8E%E6%A0%B7"><span class="toc-number">1.9.2.</span> <span class="toc-text">练习 2：计算进行中允许异步通信，会怎样</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%A2%E5%A4%B1%E7%9A%84%E5%AE%B9%E9%94%99"><span class="toc-number">1.9.3.</span> <span class="toc-text">练习 3：服务器丢失的容错</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.10.</span> <span class="toc-text">9. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%B8%8E-AllReduce"><span class="toc-number">1.10.1.</span> <span class="toc-text">9.1 参数服务器与 AllReduce</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E7%A1%AC%E4%BB%B6%E6%9B%B4%E6%96%B0"><span class="toc-number">1.10.2.</span> <span class="toc-text">9.2 硬件更新</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-3-%E7%8E%B0%E4%BB%A3%E5%B9%B6%E8%A1%8C%E7%AD%96%E7%95%A5"><span class="toc-number">1.10.3.</span> <span class="toc-text">9.3 现代并行策略</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-4-%E4%B9%A6%E4%B8%AD%E7%9A%84%E5%88%A4%E6%96%AD%E9%9C%80%E8%A6%81%E6%9B%B4%E6%96%B0"><span class="toc-number">1.10.4.</span> <span class="toc-text">9.4 书中的判断需要更新</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.11.</span> <span class="toc-text">10. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 分布式训练</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-1-%E5%BC%A0%EF%BC%9A%E6%95%B4%E4%BD%93%E7%8A%B6%E6%80%81%E4%B8%8E%E6%9C%80%E5%90%8E%E4%B8%80%E6%AD%A5%E7%BB%93%E6%9E%9C"><span class="toc-number">2.1.</span> <span class="toc-text">第 1 张：整体状态与最后一步结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-2-%E5%BC%A0%EF%BC%9A%E5%B0%8F%E6%89%B9%E9%87%8F%E5%85%88%E6%8C%89%E8%AE%A1%E7%AE%97%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%88%87%E5%88%86"><span class="toc-number">2.2.</span> <span class="toc-text">第 2 张：小批量先按计算服务器切分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-3-%E5%BC%A0%EF%BC%9A%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%86%85%E9%83%A8%E5%86%8D%E5%88%87%E7%BB%99%E6%AF%8F%E5%BC%A0-GPU"><span class="toc-number">2.3.</span> <span class="toc-text">第 3 张：服务器内部再切给每张 GPU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-4-%E5%BC%A0%EF%BC%9A%E8%AE%A1%E7%AE%97%E8%8A%82%E7%82%B9%E5%8E%BB%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E6%8B%89%E5%BD%93%E5%89%8D%E5%8F%82%E6%95%B0"><span class="toc-number">2.4.</span> <span class="toc-text">第 4 张：计算节点去参数服务器拉当前参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-5-%E5%BC%A0%EF%BC%9A%E5%8F%82%E6%95%B0%E5%A4%8D%E5%88%B6%E5%88%B0%E6%AF%8F%E5%BC%A0-GPU"><span class="toc-number">2.5.</span> <span class="toc-text">第 5 张：参数复制到每张 GPU</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-6-%E5%BC%A0%EF%BC%9A%E6%AF%8F%E5%BC%A0-GPU-%E7%8B%AC%E7%AB%8B%E5%89%8D%E5%90%91-%E5%8F%8D%E5%90%91%E7%AE%97%E6%A2%AF%E5%BA%A6"><span class="toc-number">2.6.</span> <span class="toc-text">第 6 张：每张 GPU 独立前向+反向算梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-7-%E5%BC%A0%EF%BC%9A%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%86%85%E9%83%A8%E5%85%88%E5%AF%B9%E4%B8%A4%E5%BC%A0%E5%8D%A1%E7%9A%84%E6%A2%AF%E5%BA%A6%E6%B1%82%E5%92%8C"><span class="toc-number">2.7.</span> <span class="toc-text">第 7 张：服务器内部先对两张卡的梯度求和</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-8-%E5%BC%A0%EF%BC%9A%E6%A2%AF%E5%BA%A6%E4%BC%A0%E5%9B%9E%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%B9%B6%E6%9B%B4%E6%96%B0%E5%8F%82%E6%95%B0"><span class="toc-number">2.8.</span> <span class="toc-text">第 8 张：梯度传回参数服务器并更新参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B4%E8%BD%AE%E6%97%B6%E9%97%B4%E7%BA%BF%E5%92%8C%E6%95%B0%E5%AD%A6%E7%AD%89%E4%BB%B7%E6%80%A7"><span class="toc-number">2.9.</span> <span class="toc-text">整轮时间线和数学等价性</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E6%80%8E%E4%B9%88%E7%BB%99%E4%B8%8D%E5%90%8C-GPU-%E8%AE%BE%E7%BD%AE%E4%B8%8D%E5%90%8C%E7%9A%84%E6%89%B9%E9%87%8F"><span class="toc-number">3.1.</span> <span class="toc-text">问题 27：怎么给不同 GPU 设置不同的批量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9A%E5%88%86%E5%B8%83%E5%BC%8F%E5%92%8C-data-parallel-%E4%B8%80%E6%A0%B7%E9%83%BD%E6%98%AF%E6%8F%90%E5%8D%87%E9%80%9F%E5%BA%A6%E5%90%97%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E5%8F%AA%E7%94%A8-data-parallel"><span class="toc-number">3.2.</span> <span class="toc-text">问题 28：分布式和 data parallel 一样都是提升速度吗，为什么不能只用 data parallel</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-29%EF%BC%9A%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E6%B1%82%E5%AE%8C%E6%A2%AF%E5%BA%A6%E5%90%8E%EF%BC%8C%E8%A6%81%E6%B1%87%E6%80%BB%E5%88%B0%E4%B8%BB%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%86%8D%E5%88%86%E5%8F%91%E7%BB%99%E5%8F%82%E6%95%B0%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%86%8D%E4%BC%A0%E7%BB%99%E8%AE%A1%E7%AE%97%E8%8A%82%E7%82%B9%E5%90%97"><span class="toc-number">3.3.</span> <span class="toc-text">问题 29：参数服务器求完梯度后，要汇总到主服务器再分发给参数服务器再传给计算节点吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9A%E6%AF%8F%E4%B8%AA-GPU-%E9%83%BD%E5%BE%97%E5%88%B0%E4%BA%86%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%89%80%E6%9C%89%E5%8F%82%E6%95%B0%E5%90%97"><span class="toc-number">3.4.</span> <span class="toc-text">问题 30：每个 GPU 都得到了模型的所有参数吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-n-%E4%B8%AA-GPU-%E8%83%BD%E5%8A%A0%E9%80%9F-n-%E5%80%8D%EF%BC%8C%E5%8D%95%E5%8D%A1%E5%86%85%E9%83%A8%E4%B8%8D%E4%B9%9F%E6%98%AF%E5%B9%B6%E8%A1%8C%E8%B7%91%E7%9A%84%E5%90%97"><span class="toc-number">3.5.</span> <span class="toc-text">问题 31：为什么 n 个 GPU 能加速 n 倍，单卡内部不也是并行跑的吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-32%EF%BC%9A%E6%8C%89%E9%95%BF%E5%BA%A6%E6%8E%92%E5%BA%8F%E5%88%86%E6%89%B9%E6%9C%89%E6%B2%A1%E6%9C%89%E5%BF%85%E8%A6%81%EF%BC%8C%E4%BC%9A%E5%BD%B1%E5%93%8D%E7%B2%BE%E5%BA%A6%E5%90%97"><span class="toc-number">3.6.</span> <span class="toc-text">问题 32：按长度排序分批有没有必要，会影响精度吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">3.6.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-33%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%89%B9%E9%87%8F%E8%B6%8A%E5%A4%A7%EF%BC%8C%E8%AE%AD%E7%BB%83%E7%9A%84%E6%9C%89%E6%95%88%E6%80%A7%E6%9B%B2%E7%BA%BF%E6%98%AF%E4%B8%8B%E9%99%8D%E7%9A%84"><span class="toc-number">3.7.</span> <span class="toc-text">问题 33：为什么批量越大，训练的有效性曲线是下降的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E5%A4%9A%E6%A0%B7%E6%80%A7%E8%A2%AB%E2%80%9C%E7%A8%80%E9%87%8A%E2%80%9D%E4%BA%86"><span class="toc-number">3.7.1.</span> <span class="toc-text">数据多样性被“稀释”了</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E4%BC%98%E5%8C%96%E8%BF%87%E7%A8%8B%E7%9C%8B%EF%BC%9A%E6%89%B9%E9%87%8F%E5%A4%A7%E4%BA%86%EF%BC%8C-%E2%80%9C%E6%9B%B4%E6%96%B0%E2%80%9D-%E5%8F%98%E5%B0%91%E4%BA%86"><span class="toc-number">3.7.2.</span> <span class="toc-text">从优化过程看：批量大了， “更新” 变少了</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A2%AF%E5%BA%A6%E5%99%AA%E5%A3%B0"><span class="toc-number">3.7.3.</span> <span class="toc-text">梯度噪声</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AD%A6%E4%B9%A0%E7%8E%87%E6%B2%A1%E8%B7%9F%E7%9D%80%E8%B0%83"><span class="toc-number">3.7.4.</span> <span class="toc-text">学习率没跟着调</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-34%EF%BC%9A%E5%88%86%E5%B8%83%E5%BC%8F%E9%9B%86%E7%BE%A4%E4%B8%8B%E8%AE%A1%E7%AE%97%E5%92%8C%E6%95%B0%E6%8D%AE%E9%80%9A%E4%BF%A1%E4%B8%BA%E4%BB%80%E4%B9%88%E8%83%BD%E5%B9%B6%E8%A1%8C"><span class="toc-number">3.8.</span> <span class="toc-text">问题 34：分布式集群下计算和数据通信为什么能并行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-35%EF%BC%9A%E5%88%86%E5%B8%83%E5%BC%8F%E5%A4%9A%E5%8D%A1%E7%9B%B8%E5%BD%93%E4%BA%8E%E5%A2%9E%E5%A4%A7%E6%89%B9%E9%87%8F%E5%90%97%EF%BC%8C%E6%89%B9%E9%87%8F%E8%B6%85%E8%BF%87-2048-%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E4%B8%8D%E5%A5%BD%E4%BA%86"><span class="toc-number">3.9.</span> <span class="toc-text">问题 35：分布式多卡相当于增大批量吗，批量超过 2048 是不是就不好了</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

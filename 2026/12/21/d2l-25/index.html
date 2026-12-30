@@ -1,0 +1,1726 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>VGG | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="更大更深数据更大  7.2 使用块的网络（VGG）AlexNet 证明了深层网络的威力，但没有给出可复用的模板。VGG（Visual Geometry Group）把“重复的块”推广为模型设计方法：用同一组卷积层反复堆叠，形成可复用模块。VGG 由牛津大学视觉几何组提出（Simonyan and Zisserman, 2014），设计规范是：  用 3\times3 小卷积核，padding&#x3D;1">
+<meta property="og:type" content="article">
+<meta property="og:title" content="VGG">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-25/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="更大更深数据更大  7.2 使用块的网络（VGG）AlexNet 证明了深层网络的威力，但没有给出可复用的模板。VGG（Visual Geometry Group）把“重复的块”推广为模型设计方法：用同一组卷积层反复堆叠，形成可复用模块。VGG 由牛津大学视觉几何组提出（Simonyan and Zisserman, 2014），设计规范是：  用 3\times3 小卷积核，padding&#x3D;1">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-05-46.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-32-01.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-09.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-35.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-03.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-15.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-34.png">
+<meta property="article:published_time" content="2026-12-21T13:18:31.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:03.933Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-25/Snipaste_2026-12-24_15-05-46.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-25/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>VGG</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:31.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:03.933Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">18.2k</div></span><br><span>预计阅读时间: <div class="control">81 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><blockquote>
+<p>更大更深数据更大</p>
+</blockquote>
+<h2 id="7-2-使用块的网络（VGG）"><a href="#7-2-使用块的网络（VGG）" class="headerlink" title="7.2 使用块的网络（VGG）"></a>7.2 使用块的网络（VGG）</h2><p>AlexNet 证明了深层网络的威力，但没有给出可复用的模板。VGG（Visual Geometry Group）把“重复的块”推广为模型设计方法：用同一组卷积层反复堆叠，形成可复用模块。VGG 由牛津大学视觉几何组提出（Simonyan and Zisserman, 2014），设计规范是：</p>
+<ul>
+<li><p>用 <script type="math/tex">3\times3</script> 小卷积核，padding=1 保持空间尺寸。</p>
+</li>
+<li><p>每个卷积后接 ReLU。</p>
+</li>
+<li><p>每个块末尾接 <script type="math/tex">2\times2</script> 最大池化，步幅 2，把空间分辨率减半。</p>
+</li>
+<li><p>堆叠若干这样的块，最后接全连接分类器。</p>
+</li>
+</ul>
+<h3 id="7-2-1-VGG-块"><a href="#7-2-1-VGG-块" class="headerlink" title="7.2.1 VGG 块"></a>7.2.1 VGG 块</h3><p>经典的卷积块结构：</p>
+<ol>
+<li><p>一个或多个 <script type="math/tex">3\times3</script> 卷积层，padding=1，保持高/宽。</p>
+</li>
+<li><p>每个卷积后接 ReLU。</p>
+</li>
+<li><p>所有卷积之后接一个 <script type="math/tex">2\times2</script> 最大池化，步幅 2。</p>
+</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg_block</span>(<span class="hljs-params">num_convs, in_channels, out_channels</span>):<br>    <span class="hljs-comment"># layers 列表保存本块的各层</span><br>    layers = []<br><br>    <span class="hljs-comment"># 块内连续 num_convs 个卷积层</span><br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_convs):<br>        <span class="hljs-comment"># 3x3 卷积，padding=1，stride=1：空间尺寸不变</span><br>        <span class="hljs-comment"># 第一层输入 in_channels；后续层输入 out_channels</span><br>        layers.append(<br>            nn.Conv2d(in_channels, out_channels,<br>                      kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>))<br>        <span class="hljs-comment"># 每个卷积后接 ReLU</span><br>        layers.append(nn.ReLU())<br>        <span class="hljs-comment"># 后续卷积层的输入通道数 = 本层输出通道数</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 块末尾：2x2 最大池化，stride=2；空间高宽减半</span><br>    layers.append(nn.MaxPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>))<br><br>    <span class="hljs-comment"># 把列表解包成 Sequential；各层顺序调用</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(*layers)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>layers = []</code>：收集本块的层；最后用 <code>nn.Sequential(*layers)</code> 串联。</p>
+</li>
+<li><p><code>for _ in range(num_convs)</code>：本块有几个卷积层；VGG 块中卷积层数通常是 1 或 2。</p>
+</li>
+<li><p><code>nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1)</code>：</p>
+<ul>
+<li><p>卷积核 3×3，padding=1，默认 stride=1；空间尺寸保持。</p>
+</li>
+<li><p>权重形状 <code>(out_channels, in_channels, 3, 3)</code>；偏置 <code>(out_channels,)</code>。</p>
+</li>
+<li><p>第一次卷积把通道从 <code>in_channels</code> 变为 <code>out_channels</code>；后续卷积保持 <code>out_channels -&gt; out_channels</code>。</p>
+</li>
+<li><p>参数数量为 <script type="math/tex">out\_channels \cdot in\_channels \cdot 9 + out\_channels</script>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>：无参数激活；现代 VGG 也常用 ReLU；原始 VGG 没有 BN。</p>
+</li>
+<li><p><code>in_channels = out_channels</code>：更新下一次循环的输入通道；若只有 1 层，循环结束即退出，这个更新不影响最终输出。</p>
+</li>
+<li><p><code>nn.MaxPool2d(kernel_size=2, stride=2)</code>：2×2 最大池化、步幅 2；每个空间维减半；通道数不变；无参数。</p>
+</li>
+<li><p><code>nn.Sequential(*layers)</code>：<code>*</code> 把列表解包成位置参数；返回 <code>nn.Module</code>。</p>
+</li>
+<li><p>该块没有 BatchNorm、dropout、bias=False、dilation、groups 等；原始 VGG 也没有 BN（BN 是后来加的）。</p>
+</li>
+<li><p>块内所有卷积都保持空间大小；汇总是唯一降采样；因此 5 个块会把 224 变成 7。</p>
+</li>
+<li><p>该函数只定义结构，不初始化；初始化由 <code>nn.Conv2d</code> 默认或外部 <code>apply</code> 完成。</p>
+</li>
+<li><p><code>num_convs</code> 是超参数；VGG-11 前两块各 1 个卷积，后三块各 2 个；共 8 个卷积层。</p>
+</li>
+<li><p>3×3 小核堆叠比大核更灵活：两个 3×3 卷积的感受野等效 5×5，但参数更少、非线性更多；三个 3×3 等效 7×7。</p>
+</li>
+<li><p>该块没有残差连接；深层 VGG 可能梯度消失/难训练；VGG-16/19 通过 ReLU、初始化、BN（后来）等训练；现代用 ResNet。</p>
+</li>
+<li><p>VGG 块是“卷积块”抽象，后续其他块（Inception、ResNet、Transformer）也采用类似“重复模块 + 组合”思想。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：VGG 每个块末尾的池化都会把高宽减半；5 个块后 224→112→56→28→14→7。若输入不是 32 的倍数，池化会 floor，最后可能不是 7；全连接层硬编码 7×7，需要调整。96 输入经过 5 次池化变成 3×3，不能直接套 <code>out_channels*7*7</code>。</p>
+</blockquote>
+<h3 id="7-2-2-VGG-网络"><a href="#7-2-2-VGG-网络" class="headerlink" title="7.2.2 VGG 网络"></a>7.2.2 VGG 网络</h3><p>VGG-11 由 5 个 VGG 块 + 3 个全连接层组成：</p>
+<ul>
+<li><p>卷积部分：5 个块，共 8 个卷积层；第一、二块各 1 个卷积，第三、四、五块各 2 个卷积。</p>
+</li>
+<li><p>通道数：64、128、256、512、512；每块之后翻倍，直到 512。</p>
+</li>
+<li><p>空间：224→112→56→28→14→7。</p>
+</li>
+<li><p>全连接：25088→4096→4096→10；两个 dropout 0.5。</p>
+</li>
+<li><p>合计：8 个卷积 + 3 个全连接 = VGG-11。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># conv_arch：每个元素 (卷积层数, 输出通道数)</span><br>conv_arch = ((<span class="hljs-number">1</span>, <span class="hljs-number">64</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>))<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg</span>(<span class="hljs-params">conv_arch</span>):<br>    conv_blks = []<br>    <span class="hljs-comment"># 输入图像是单通道（Fashion-MNIST 灰度）</span><br>    in_channels = <span class="hljs-number">1</span><br><br>    <span class="hljs-comment"># 卷积部分：按 conv_arch 顺序构造 VGG 块</span><br>    <span class="hljs-keyword">for</span> (num_convs, out_channels) <span class="hljs-keyword">in</span> conv_arch:<br>        conv_blks.append(vgg_block(num_convs, in_channels, out_channels))<br>        <span class="hljs-comment"># 下一块的输入通道数 = 当前块输出通道数</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 返回完整网络：</span><br>    <span class="hljs-comment"># *conv_blks：5 个 VGG 块</span><br>    <span class="hljs-comment"># Flatten：把 (N,512,7,7) 展平成 (N,25088)</span><br>    <span class="hljs-comment"># 全连接：25088-&gt;4096，4096-&gt;4096，4096-&gt;10</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        *conv_blks,<br>        nn.Flatten(),<br>        nn.Linear(out_channels * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">10</span>),<br>    )<br><br>net = vgg(conv_arch)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>conv_arch</code> 是 5 个 <code>(num_convs, out_channels)</code>：<code>(1,64),(1,128),(2,256),(2,512),(2,512)</code>。</p>
+<ul>
+<li><p>卷积层总数 <script type="math/tex">1+1+2+2+2=8</script>；输出通道 64/128/256/512/512。</p>
+</li>
+<li><p>VGG-11 = 8 卷积 + 3 全连接；后续 VGG-16/19 通过改 conv_arch 得到。</p>
+</li>
+</ul>
+</li>
+<li><p><code>conv_blks=[]</code>；<code>in_channels=1</code>（Fashion-MNIST 灰度图；ImageNet RGB 是 3）。</p>
+</li>
+<li><p>循环构造 5 个 <code>vgg_block</code>；每次更新 <code>in_channels</code>；每个块的空间减半。</p>
+</li>
+<li><p>循环结束后 <code>out_channels=512</code>；此时 <code>out_channels</code> 变量是最后一个块的通道数，用于全连接输入计算。</p>
+</li>
+<li><p><code>nn.Flatten()</code>：输入 <code>(N,512,7,7)</code> -&gt; <code>(N,25088)</code>；<script type="math/tex">512\cdot7\cdot7=25088</script>。</p>
+</li>
+<li><p><code>nn.Linear(25088,4096)</code>：权重 <code>(4096,25088)</code>，偏置 <code>(4096,)</code>；参数 <script type="math/tex">25088\cdot4096+4096\approx102.76M</script>；全连接最大层。</p>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Dropout(0.5)</code>：训练时随机丢弃 50% 的 4096 维特征；评估关闭。</p>
+</li>
+<li><p><code>nn.Linear(4096,4096)</code>：参数 <script type="math/tex">4096\cdot4096+4096\approx16.78M</script>。</p>
+</li>
+<li><p><code>nn.ReLU()</code>；<code>nn.Dropout(0.5)</code>。</p>
+</li>
+<li><p><code>nn.Linear(4096,10)</code>：参数 40,970；10 个 logits；没有 softmax；<code>CrossEntropyLoss</code> 内部处理。</p>
+</li>
+<li><p>VGG-11 总参数约 128.8M（10 类；原始 1000 类约 133M）；VGG-16/19 约 138M/144M。</p>
+</li>
+<li><p>参数主要在 FC：FC1 约 102.8M，FC2 约 16.8M；卷积约 9.2M；VGG 的 FC 层很重。</p>
+</li>
+<li><p>原始 VGG 输入 3×224×224、1000 类、两个 FC 4096；书中 1×224×224、10 类；第一层输入通道和最后输出不同。</p>
+</li>
+<li><p>原始 VGG 没有 BN；BN 版本（VGG-16 BN）是后来改进；书中没有 BN。</p>
+</li>
+<li><p>原始 VGG 使用 dropout 0.5 在 FC；数据增强；maxpool；ReLU。</p>
+</li>
+<li><p>VGG-11 是原始论文中的深度；VGG-16/19 通过更多卷积层；VGG-11 在 ImageNet 上不如 VGG-16/19。</p>
+</li>
+<li><p><code>nn.Sequential(*conv_blks, ...)</code> 把 5 个块和展平/FC 拼接；每个块是 <code>nn.Module</code>，参数递归注册。</p>
+</li>
+<li><p>VGG 的 3×3 卷积 padding=1 保持尺寸；maxpool 2×2 stride2 减半；5 次 -&gt; 7。</p>
+</li>
+<li><p>没有 <code>AdaptiveAvgPool2d</code>；硬编码 7×7；输入尺寸不同需改 FC 或加自适应池化。</p>
+</li>
+<li><p>没有残差/BN；训练深层 VGG 可能慢/难；现代用 BN/ResNet。</p>
+</li>
+<li><p>分类输出 10；原始 VGG 1000；修改最后一层和 FC。</p>
+</li>
+<li><p>全连接 25088*4096 巨大；VGG 训练显存/参数大；小版本 <code>ratio=4</code> 降低通道。</p>
+</li>
+<li><p>参数初始化：<code>d2l.train_ch6</code> 使用 Xavier（VGG 用 ReLU，现代应 He/Kaiming；书中沿用）；BN 后初始化不同。</p>
+</li>
+<li><p>输入 224 上采样 Fashion-MNIST；VGG 需要 224 保持 5 次池化后 7×7；小输入 96 会变 3×3。</p>
+</li>
+<li><p>VGG 的“深度且窄”的 3×3 比 AlexNet 的大核/浅层更有效；但计算/参数更多。</p>
+</li>
+<li><p>VGG 的 FC 层太重；现代用全局平均池化/1×1 conv 减少参数；VGG-11 FC 仍约 120M。</p>
+</li>
+<li><p>代码没有最终 softmax；分类用 <code>CrossEntropyLoss</code>；输出 logits。</p>
+</li>
+<li><p>数据增强原始 VGG；书中 <code>d2l</code> 数据加载未增强；训练结果不同。</p>
+</li>
+<li><p>现代：VGG 作为特征提取器/感知损失网络；分类主干被 ResNet/ConvNeXt/ViT 取代；block 思想保留。</p>
+</li>
+</ol>
+<h3 id="打印每层形状"><a href="#打印每层形状" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 单样本、单通道、224x224 输入</span><br>X = torch.randn(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>))<br><br><span class="hljs-keyword">for</span> blk <span class="hljs-keyword">in</span> net:<br>    X = blk(X)<br>    <span class="hljs-built_in">print</span>(blk.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>网络分成5块，每一块高宽减半，通道数加倍</p>
+</blockquote>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:     torch.Size([1, 64, 112, 112])<br>Sequential output shape:     torch.Size([1, 128, 56, 56])<br>Sequential output shape:     torch.Size([1, 256, 28, 28])<br>Sequential output shape:     torch.Size([1, 512, 14, 14])<br>Sequential output shape:     torch.Size([1, 512, 7, 7])<br>Flatten output shape:        torch.Size([1, 25088])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>5 个 VGG 块各把空间减半：224→112→56→28→14→7；通道 64→128→256→512→512。</p>
+</li>
+<li><p>块内的多层卷积在 <code>Sequential</code> 里，打印时只看到 5 个 <code>Sequential</code> 块，而不是 8 个独立卷积输出；这是下一个练习的关键。</p>
+</li>
+<li><p>Flatten：512×7×7=25088。</p>
+</li>
+<li><p>FC1 25088→4096；FC2 4096→4096；FC3 4096→10。</p>
+</li>
+<li><p>Dropout 不改变形状。</p>
+</li>
+<li><p>打印循环遍历 <code>net</code> 的顶层模块：5 个块、Flatten、3 个 Linear、ReLU、Dropout；每个块内部的多层卷积没单独打印。</p>
+</li>
+<li><p>若要看块内每层，需再遍历 <code>net[0]</code> 或使用 <code>net.named_modules()</code>。</p>
+</li>
+<li><p>5 个块后 7×7；VGG-16/19 也是 5 个池化阶段，最终 7×7；卷积层数增加、通道相同。</p>
+</li>
+<li><p>输入 96：5 次池化后 3×3；FC 输入应改为 512×3×3 或使用自适应池化。</p>
+</li>
+</ul>
+<h3 id="7-2-3-训练模型"><a href="#7-2-3-训练模型" class="headerlink" title="7.2.3 训练模型"></a>7.2.3 训练模型</h3><p>VGG-11 原始通道 64/128/256/512/512，参数量/计算量大；Fashion-MNIST 小，书中把通道数除以 4：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">ratio = <span class="hljs-number">4</span><br><span class="hljs-comment"># 每个 conv_arch 的通道数整除 4：</span><br><span class="hljs-comment"># (1,16), (1,32), (2,64), (2,128), (2,128)</span><br>small_conv_arch = [(pair[<span class="hljs-number">0</span>], pair[<span class="hljs-number">1</span>] // ratio) <span class="hljs-keyword">for</span> pair <span class="hljs-keyword">in</span> conv_arch]<br><br><span class="hljs-comment"># 用缩减通道的 VGG 训练</span><br>net = vgg(small_conv_arch)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>ratio=4</code>；通道 64→16、128→32、256→64、512→128、512→128；最后输出通道 128。</p>
+</li>
+<li><p>卷积层数不变（8 个 conv）；只减少通道；参数量/计算量大幅降低。</p>
+</li>
+<li><p>小 VGG 全连接输入 128×7×7=6272（而不是 25088）；FC1 6272×4096≈25.7M；仍较大。</p>
+</li>
+<li><p>为什么缩小：VGG-11 原始 129M 参数，Fashion-MNIST 不需要这么大；训练/显存/速度。</p>
+</li>
+<li><p>小 VGG 测试 0.920，高于 AlexNet 0.883；更深/窄 3×3 结构有效。</p>
+</li>
+<li><p>仍然比 AlexNet 计算多/慢？小 VGG 有 8 个卷积、5 个池化、FC 6272/4096；AlexNet 5 卷积、stride4；224 输入；小 VGG 可能更慢；书中 2463.7 vs AlexNet 3941.8 examples/sec。</p>
+</li>
+<li><p>VGG-16/19 更多卷积；更慢；但更深/窄；ImageNet 上更强。</p>
+</li>
+<li><p>原始 VGG 用数据增强、dropout、weight decay、momentum；书中 <code>d2l.train_ch6</code> 使用 SGD lr=0.05，无 momentum/weight decay；dropout 在模型里。</p>
+</li>
+<li><p>VGG 输入 224；Fashion-MNIST 上采样；batch 128。</p>
+</li>
+<li><p>学习率 0.05，比 AlexNet 0.01 高；VGG 小通道版本；训练稳定。</p>
+</li>
+<li><p>10 epoch；train/test 0.935/0.920；泛化好；train/test gap 0.015；dropout/数据/网络；VGG 深但小通道。</p>
+</li>
+<li><p>小 VGG 10 epoch 训练 loss 0.178；准确率 0.935；测试 0.920；比 AlexNet 好，但 VGG 更深/窄；训练慢。</p>
+</li>
+<li><p>计算/显存：VGG 激活保留高分辨率更久；VGG first block 64×112×112 vs AlexNet 96×54×54；激活体积大；更多卷积；FC 大；显存/带宽；比 AlexNet 慢。</p>
+</li>
+<li><p>VGG-11 原始通道 512，FC 25088×4096；比 AlexNet FC 6400×4096 大 4 倍；参数 129M vs 47M。</p>
+</li>
+<li><p>小 VGG 仍 FC 6272×4096；通道缩小但 FC 仍大；参数约 43M。</p>
+</li>
+<li><p>训练结果：loss 0.178, train 0.935, test 0.920, 2463.7 examples/sec。</p>
+</li>
+<li><p>测试准确率高于 AlexNet；但 VGG 更重；AlexNet 更轻。</p>
+</li>
+<li><p>现代 VGG-16/19 用 BN；VGG-11 小版本是教学。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.05</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">224</span>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.178, train acc 0.935, test acc 0.920<br>2463.7 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>lr=0.05；10 epoch；batch=128；Fashion-MNIST 224 上采样；<code>d2l.train_ch6</code>；GPU。</p>
+</li>
+<li><p>结果：训练损失 0.178；训练 0.935；测试 0.920；2463.7 examples/sec。</p>
+</li>
+<li><p>比 AlexNet 的 0.883 测试好；VGG 更深/窄；但更慢（AlexNet 3941 examples/sec）。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠/deeper/narrower 比 AlexNet 的大核更有效；参数/计算/显存更大。</p>
+</li>
+<li><p>VGG 的 FC 层仍然重；现代用 GAP 替代。</p>
+</li>
+<li><p>原始 VGG 输入 RGB/1000 类；书中 1 通道/10 类；结果不可直接与 ImageNet 比较。</p>
+</li>
+<li><p>VGG-16/19 更深；ImageNet 更强；FC 相同；原始 1000 类。</p>
+</li>
+<li><p>训练曲线；train/test gap 小；dropout/数据；VGG 表现好。</p>
+</li>
+<li><p>书中未使用 BN/数据增强；现代 VGG 加 BN。</p>
+</li>
+<li><p>小 VGG 通道/4；如果全通道训练更慢、显存更大；可能过拟合/需要更多数据。</p>
+</li>
+<li><p>224 输入/10 epoch；计算；GPU。</p>
+</li>
+<li><p>训练损失/准确率；测试；examples/sec。</p>
+</li>
+<li><p>小 VGG 仍比 AlexNet 慢；因为 8 conv vs 5, 5 pools, high resolution early, FC 6272 vs 6400; 224; 更多激活。</p>
+</li>
+<li><p>VGG 的 3×3 卷积两/三个堆叠；感受野；参数效率；非线性。</p>
+</li>
+<li><p>VGG-16/19 通过更多 conv；conv_arch。</p>
+</li>
+<li><p>VGG block reuse; code concise.</p>
+</li>
+<li><p>VGG original 2014; 3×3; 2×2 maxpool; 5 blocks; 4096 FC; dropout; no BN; top-5.</p>
+</li>
+<li><p>VGG still used as feature extractor/perceptual loss; modern architectures.</p>
+</li>
+<li><p>BatchNorm VGG-16/19; ImageNet.</p>
+</li>
+<li><p>VGG-11 8 conv+3 FC; VGG-16 13+3; VGG-19 16+3; </p>
+</li>
+<li><p>VGG-16/19 params 138M/144M; VGG-11 133M (1000); small 43M.</p>
+</li>
+<li><p>VGG small ratio4;<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “modern supplement” “VGG to modern”:</p>
+<ul>
+<li><p>“VGG 2014; 3x3; maxpool; no BN; 16/19 layers; 138/144M; ImageNet top-5 7.3%; </p>
+</li>
+<li><p>“VGG-16/19 with BN; </p>
+</li>
+<li><p>“VGG FC 4096; heavy; </p>
+</li>
+<li><p>“ResNet 2015; batch norm; residual; </p>
+</li>
+<li><p>“DenseNet; </p>
+</li>
+<li><p>“MobileNet; EfficientNet; ConvNeXt; ViT; </p>
+</li>
+<li><p>“3x3 conv; depthwise separable; </p>
+</li>
+<li><p>“Global average pooling; </p>
+</li>
+<li><p>“Modern VGG: BN, GAP, fewer FC; </p>
+</li>
+<li><p>“VGG as feature extractor; perceptual loss; style transfer; </p>
+</li>
+<li><p>“VGG block reuse; 5 blocks; </p>
+</li>
+<li><p>“VGG-11/16/19; </p>
+</li>
+<li><p>“VGG paper; Simonyan/Zisserman; </p>
+</li>
+<li><p>“No free lunch; </p>
+</li>
+<li><p>“VGG small for Fashion-MNIST; </p>
+</li>
+<li><p>“VGG original 224; </p>
+</li>
+<li><p>“Why VGG slower/memory; </p>
+</li>
+<li><p>“Input 96; </p>
+</li>
+<li><p>“No final transition.<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “exercise 1” as above. </p>
+<ul>
+<li><p>“Printing 8 vs 11: 5 blocks+3 FC; 3 extra convs inside blocks 3-5; top-level ReLU/dropout/flatten; </p>
+</li>
+<li><p>“If count only parameter layers; 8 conv+3 FC=11; 5 blocks group 8 convs; the 3 extra conv layers are second conv in blocks 3,4,5; they are inside Sequential, not printed individually; </p>
+</li>
+<li><p>“If count all printed results, there are 13 lines (5 blocks, Flatten, 3 Linear, ReLU/Dropout); but 11 parameter layers; the 3 hidden convs; </p>
+</li>
+<li><p>“VGG-11 naming;<br>Good.</p>
+</li>
+<li><p>“Exercise 2 why slower/more memory:</p>
+<ul>
+<li><p>“VGG first block keeps 112×112 vs AlexNet 54×54; more activation; more conv layers; 3x3; channels 512; FC 25088×4096 vs 6400×4096; params 129M vs 47M; more compute/memory; VGG-11 full; small version 43M but more conv layers; 2463 vs 3941 examples/sec; </p>
+</li>
+<li><p>“VGG deeper/narrower effective, but expensive;<br>Good.</p>
+</li>
+</ul>
+</li>
+<li><p>“Exercise 3 input 96:</p>
+<ul>
+<li><p>“5 pools -&gt;3x3; full 512<em>9=4608; small 128</em>9=1152; FC input changes; need <code>out_channels*3*3</code> or GAP; if still 7*7 mismatch; training faster/less memory; accuracy may drop; VGG needs spatial resolution; 96 maybe enough; </p>
+</li>
+<li><p>“If input not divisible by 32, floor; </p>
+</li>
+<li><p>“Use adaptive pool;<br>Good.</p>
+</li>
+</ul>
+</li>
+<li><p>“Exercise 4 VGG-16/19:</p>
+<ul>
+<li><p>“conv_arch; code; params; </p>
+</li>
+<li><p>“VGG-16: ((2,64),(2,128),(3,256),(3,512),(3,512)); 13 conv+3=16; </p>
+</li>
+<li><p>“VGG-19: ((2,64),(2,128),(4,256),(4,512),(4,512)); 16 conv+3=19; </p>
+</li>
+<li><p>“Use <code>vgg</code>; same 512<em>7</em>7; more conv; params; </p>
+</li>
+<li><p>“Small ratio for Fashion-MNIST; </p>
+</li>
+<li><p>“BN versions; </p>
+</li>
+<li><p>“More compute/memory;<br>Good.</p>
+</li>
+</ul>
+</li>
+</ul>
+<p>Need maybe “VGG-11 name” “8 conv+3 FC”; “VGG-16/19”. </p>
+<ul>
+<li><p>“VGG-11 code conv_arch; </p>
+</li>
+<li><p>“VGG-16/19 exercise;<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “no final transition”. End exercise 4. </p>
+<ul>
+<li>“VGG-16/19; no next chapter.”<br>Good.</li>
+</ul>
+<p>Let’s write final. </p>
+<ul>
+<li><p>“7.2 使用块的网络（VGG）” </p>
+</li>
+<li><p>“VGG block” </p>
+</li>
+<li><p>“VGG network” </p>
+</li>
+<li><p>“training” </p>
+</li>
+<li><p>“modern” </p>
+</li>
+<li><p>“summary” </p>
+</li>
+<li><p>“attention” </p>
+</li>
+<li><p>“exercises”<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “code comments” all lines. </p>
+<ul>
+<li><p><code>vgg_block</code> line-by-line. </p>
+</li>
+<li><p><code>conv_arch</code>, <code>vgg</code>, <code>net</code>, shape trace, small, training. </p>
+</li>
+<li><p>“No omissions.”<br>Good.</p>
+</li>
+</ul>
+<p>Let’s produce.## 7.2 使用块的网络（VGG）</p>
+<p>VGG 把 AlexNet 的做法总结成可复用的块模板：用许多重复的 <script type="math/tex">3\times3</script> 卷积块堆叠成深层网络。VGG 由牛津大学视觉几何组（Visual Geometry Group）提出（Simonyan and Zisserman, 2014），其块结构如下：</p>
+<ol>
+<li><p>一个或多个 <script type="math/tex">3\times3</script> 卷积层，padding=1，保持高/宽。</p>
+</li>
+<li><p>每个卷积之后接 ReLU。</p>
+</li>
+<li><p>所有卷积之后接 <script type="math/tex">2\times2</script> 最大池化，步幅为 2，空间分辨率减半。</p>
+</li>
+</ol>
+<p>原始 VGG 有 VGG-11、VGG-16、VGG-19 等版本；VGG-16/19 分别有 13/16 个卷积层和 3 个全连接层。VGG 用较深的 <script type="math/tex">3\times3</script> 小卷积堆叠替代 AlexNet 的大卷积，获得更大感受野和更多非线性。</p>
+<h2 id="7-2-1-VGG-块-1"><a href="#7-2-1-VGG-块-1" class="headerlink" title="7.2.1 VGG 块"></a>7.2.1 VGG 块</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg_block</span>(<span class="hljs-params">num_convs, in_channels, out_channels</span>):<br>    <span class="hljs-comment"># 保存本块的各层</span><br>    layers = []<br><br>    <span class="hljs-comment"># 循环 num_convs 次，每次加一个 3×3 卷积 + ReLU</span><br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_convs):<br>        <span class="hljs-comment"># 3×3 卷积，padding=1，stride=1：空间高宽不变</span><br>        <span class="hljs-comment"># 第一层输入 in_channels；后续层输入 out_channels</span><br>        layers.append(<br>            nn.Conv2d(in_channels, out_channels,<br>                      kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>))<br>        layers.append(nn.ReLU())<br><br>        <span class="hljs-comment"># 下一层卷积的输入通道数等于当前层的输出通道数</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 本块最后的 2×2 最大池化，stride=2：空间高宽减半</span><br>    layers.append(nn.MaxPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>))<br><br>    <span class="hljs-comment"># 把列表解包成 Sequential，按顺序串联</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(*layers)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>layers=[]</code>：收集本块各层。</p>
+</li>
+<li><p><code>for _ in range(num_convs)</code>：本块卷积层数量；VGG 块通常是 1 或 2。</p>
+</li>
+<li><p><code>nn.Conv2d(in_channels,out_channels,3,1)</code>：</p>
+<ul>
+<li><p><script type="math/tex">3\times3</script>、pad1、stride1；空间尺寸不变。</p>
+</li>
+<li><p>权重形状 <code>(out_channels,in_channels,3,3)</code>，偏置 <code>(out_channels,)</code>。</p>
+</li>
+<li><p>第一次卷积改变通道数；后续卷积保持 <code>out_channels -&gt; out_channels</code>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>：无参数激活。</p>
+</li>
+<li><p><code>in_channels=out_channels</code>：更新下一层输入通道。</p>
+</li>
+<li><p><code>nn.MaxPool2d(2,2)</code>：2×2、步幅 2；每个空间维减半；通道不变；无参数。</p>
+</li>
+<li><p><code>nn.Sequential(*layers)</code>：<code>*</code> 解包；返回 Module。</p>
+</li>
+<li><p>没有 BN、dropout、dilation、groups、bias=False；原始 VGG 没有 BN。</p>
+</li>
+<li><p>块内卷积保持空间；池化是唯一降采样。</p>
+</li>
+<li><p>块内卷积通道：第一层 <code>in-&gt;out</code>，后续 <code>out-&gt;out</code>。</p>
+</li>
+<li><p>参数：<code>num_convs</code> 个卷积；每个 <code>out*in*9+out</code>；第一个 in 为块输入通道，后续 in=out。</p>
+</li>
+<li><p>3×3 堆叠：2 个 3×3 等效感受野 5×5，参数 18 vs 25，多一次非线性；3 个 3×3 等效 7×7；更深/窄。</p>
+</li>
+<li><p>VGG 块是 Module；嵌套/参数递归；<code>Sequential</code> 里装块。</p>
+</li>
+<li><p>没有残差；深层 VGG 训练需初始化/BN（后来）；现代用 ResNet。</p>
+</li>
+<li><p><code>num_convs</code>、<code>in_channels</code>、<code>out_channels</code> 是超参数；VGG-11 5 个块；VGG-16/19 更多卷积。</p>
+</li>
+<li><p>块输出空间减半；5 块后 224→7；96→3。</p>
+</li>
+<li><p>官方 VGG 块：多个 3×3 conv + ReLU，最后 maxpool；本函数一致。</p>
+</li>
+<li><p>原始 VGG 输入 3 通道 RGB；Fashion-MNIST 为 1；<code>in_channels</code> 初始值不同。</p>
+</li>
+<li><p>块没有最终 softmax/FC；分类头在 <code>vgg</code> 里。</p>
+</li>
+<li><p>该函数仅结构；权重初始化由 <code>nn.Conv2d</code> 默认或 <code>apply</code> 决定。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：每个 VGG 块末尾的池化都把高宽减半；5 个块后 224 变成 7，96 变成 3。全连接层硬编码 7×7；输入不是 224 时要改 FC 输入或使用自适应池化。</p>
+</blockquote>
+<h2 id="7-2-2-VGG-网络-1"><a href="#7-2-2-VGG-网络-1" class="headerlink" title="7.2.2 VGG 网络"></a>7.2.2 VGG 网络</h2><p>VGG-11 结构：</p>
+<ul>
+<li><p>5 个 VGG 块：卷积层数 <code>(1,1,2,2,2)</code>，输出通道 <code>(64,128,256,512,512)</code>。</p>
+</li>
+<li><p>卷积总数 8；空间 224→112→56→28→14→7。</p>
+</li>
+<li><p>展平 512×7×7=25088。</p>
+</li>
+<li><p>3 个全连接：25088→4096→4096→10；两个 dropout 0.5。</p>
+</li>
+<li><p>8 个卷积 + 3 个全连接 = 11 层。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># conv_arch：每个块 (卷积层数, 输出通道数)</span><br>conv_arch = ((<span class="hljs-number">1</span>, <span class="hljs-number">64</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>))<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg</span>(<span class="hljs-params">conv_arch</span>):<br>    conv_blks = []<br>    <span class="hljs-comment"># 输入是单通道灰度图；ImageNet RGB 是 3</span><br>    in_channels = <span class="hljs-number">1</span><br><br>    <span class="hljs-comment"># 卷积部分：按 conv_arch 构造 5 个 VGG 块</span><br>    <span class="hljs-keyword">for</span> (num_convs, out_channels) <span class="hljs-keyword">in</span> conv_arch:<br>        conv_blks.append(vgg_block(num_convs, in_channels, out_channels))<br>        <span class="hljs-comment"># 下一块输入通道 = 当前块输出通道</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 返回完整网络：</span><br>    <span class="hljs-comment"># *conv_blks：5 个 VGG 块</span><br>    <span class="hljs-comment"># Flatten：512*7*7=25088</span><br>    <span class="hljs-comment"># FC：25088-&gt;4096-&gt;4096-&gt;10</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        *conv_blks,<br>        nn.Flatten(),<br>        nn.Linear(out_channels * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">10</span>),<br>    )<br><br>net = vgg(conv_arch)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>conv_arch</code>：5 个块；总卷积 8；通道 64/128/256/512/512。</p>
+</li>
+<li><p><code>in_channels=1</code>：Fashion-MNIST 灰度；RGB 输入改为 3。</p>
+</li>
+<li><p>循环构造 <code>vgg_block</code>；每块空间减半；通道更新。</p>
+</li>
+<li><p>循环后 <code>out_channels=512</code>；用于 FC 输入。</p>
+</li>
+<li><p><code>nn.Flatten()</code>：<code>(N,512,7,7)-&gt;(N,25088)</code>。</p>
+</li>
+<li><p><code>nn.Linear(25088,4096)</code>：参数 <script type="math/tex">25088\cdot4096+4096\approx102.76M</script>；最大层。</p>
+</li>
+<li><p>ReLU、Dropout(0.5)。</p>
+</li>
+<li><p><code>nn.Linear(4096,4096)</code>：参数 <script type="math/tex">4096^2+4096\approx16.78M</script>。</p>
+</li>
+<li><p>ReLU、Dropout(0.5)。</p>
+</li>
+<li><p><code>nn.Linear(4096,10)</code>：40,970 参数；10 个 logits；没有 softmax。</p>
+</li>
+<li><p>VGG-11（10 类）总参数约 128.8M；原始 1000 类约 133M；VGG-16/19 约 138M/144M。</p>
+</li>
+<li><p>参数主要在 FC：FC1 约 102.8M，FC2 约 16.8M；卷积约 9.2M。</p>
+</li>
+<li><p>原始 VGG 输入 3×224×224、1000 类、FC 4096；书中 1×224×224、10 类。</p>
+</li>
+<li><p>原始 VGG 没有 BN；BN 版本后来出现；书中没有 BN。</p>
+</li>
+<li><p>原始 VGG dropout 0.5；maxpool；ReLU；数据增强。</p>
+</li>
+<li><p>VGG-11 是原始深度版本；VGG-16/19 增加卷积层；VGG-11 的 ImageNet 表现不如 16/19。</p>
+</li>
+<li><p><code>nn.Sequential(*conv_blks,...)</code>：块和展平/FC 拼接；每块是 Module，参数递归注册。</p>
+</li>
+<li><p>3×3 conv pad1 保持空间；maxpool 减半；5 块后 7×7。</p>
+</li>
+<li><p>硬编码 7×7；输入 96 时变 3×3，FC 25088 不匹配。</p>
+</li>
+<li><p>无 BN/残差；VGG 深层训练难；现代用 BN/ResNet。</p>
+</li>
+<li><p>输出 10 类；原始 1000；改最后一层。</p>
+</li>
+<li><p>全连接 25088×4096 巨大；VGG 参数/显存大；小版本 ratio=4。</p>
+</li>
+<li><p><code>d2l.train_ch6</code> 使用 Xavier；VGG 用 ReLU，现代应 He/Kaiming；书中沿用 Xavier。</p>
+</li>
+<li><p>输入 224 上采样 Fashion-MNIST；VGG 需大输入匹配 5 次池化。</p>
+</li>
+<li><p>VGG 的“深且窄”3×3 比 AlexNet 大核/浅层更有效，但计算更多。</p>
+</li>
+<li><p>VGG FC 重；现代用 global average pooling/1×1 减少。</p>
+</li>
+<li><p>无最终 softmax；CrossEntropyLoss。</p>
+</li>
+<li><p>原始 VGG 数据增强；书中 <code>d2l</code> 加载未增强；结果不同。</p>
+</li>
+<li><p>现代 VGG 作特征提取器/感知损失；分类主干被 ResNet/ConvNeXt/ViT 取代；block 思想保留。</p>
+</li>
+<li><p>VGG-11/16/19：卷积数 8/13/16，FC 3；通道 512 结尾；FC 25088→4096→4096→1000。</p>
+</li>
+</ol>
+<h3 id="打印每层形状-1"><a href="#打印每层形状-1" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 单样本、单通道、224×224</span><br>X = torch.randn(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>))<br><br><span class="hljs-keyword">for</span> blk <span class="hljs-keyword">in</span> net:<br>    X = blk(X)<br>    <span class="hljs-built_in">print</span>(blk.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:     torch.Size([1, 64, 112, 112])<br>Sequential output shape:     torch.Size([1, 128, 56, 56])<br>Sequential output shape:     torch.Size([1, 256, 28, 28])<br>Sequential output shape:     torch.Size([1, 512, 14, 14])<br>Sequential output shape:     torch.Size([1, 512, 7, 7])<br>Flatten output shape:        torch.Size([1, 25088])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>5 个块空间减半：224→112→56→28→14→7；通道 64→128→256→512→512。</p>
+</li>
+<li><p>打印循环只遍历顶层模块：5 个 <code>Sequential</code> 块、Flatten、3 个 Linear、ReLU、Dropout；块内 8 个卷积未被单独打印。</p>
+</li>
+<li><p>Flatten：512×7×7=25088。</p>
+</li>
+<li><p>FC：25088→4096→4096→10。</p>
+</li>
+<li><p>Dropout 不改形状。</p>
+</li>
+<li><p>若要看块内卷积，再遍历 <code>net[0]</code> 或 <code>net.named_modules()</code>。</p>
+</li>
+<li><p>VGG-16/19 也会到 7×7；只是卷积层更多。</p>
+</li>
+<li><p>96 输入 → 3×3；FC 需改。</p>
+</li>
+<li><p>打印结果 ≠ “层数”；VGG-11 有 8 个卷积 + 3 个 FC，但顶层只显示 5 个块 + 3 个 FC；块内卷积被隐藏。</p>
+</li>
+</ul>
+<h2 id="7-2-3-训练模型-1"><a href="#7-2-3-训练模型-1" class="headerlink" title="7.2.3 训练模型"></a>7.2.3 训练模型</h2><p>原始 VGG-11 通道 64/128/256/512/512，参数/计算很大；Fashion-MNIST 上把通道除以 4：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">ratio = <span class="hljs-number">4</span><br><span class="hljs-comment"># conv_arch 每个 pair 的通道数整除 4：</span><br><span class="hljs-comment"># (1,16),(1,32),(2,64),(2,128),(2,128)</span><br>small_conv_arch = [(pair[<span class="hljs-number">0</span>], pair[<span class="hljs-number">1</span>] // ratio) <span class="hljs-keyword">for</span> pair <span class="hljs-keyword">in</span> conv_arch]<br><br>net = vgg(small_conv_arch)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>ratio=4</code>：通道 64→16、128→32、256→64、512→128、512→128；最后 128。</p>
+</li>
+<li><p>卷积层数不变；只减通道；参数/计算大幅降低。</p>
+</li>
+<li><p>小 VGG 全连接输入 128×7×7=6272；FC1 6272×4096≈25.7M；仍较大。</p>
+</li>
+<li><p>原始 VGG-11 约 129M 参数；小 VGG 约 43M；Fashion-MNIST 足够。</p>
+</li>
+<li><p>小 VGG 测试 0.920，高于 AlexNet 0.883；更深/窄 3×3 有效。</p>
+</li>
+<li><p>VGG 仍比 AlexNet 慢：8 个卷积、5 次池化、224 输入、保留高分辨率更久；FC 6272/4096。</p>
+</li>
+<li><p>训练配置：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.05</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">224</span>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>lr=0.05；10 epoch；batch=128；Fashion-MNIST 224 上采样；GPU。</p>
+</li>
+<li><p>结果：</p>
+</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.178, train acc 0.935, test acc 0.920<br>2463.7 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>训练损失 0.178；训练 0.935；测试 0.920；测试/训练差 0.015；泛化好。</p>
+</li>
+<li><p>比 AlexNet 0.883 好；VGG 更深/窄，但更慢（AlexNet 3941 vs VGG 2463 examples/sec）。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠、depth、maxpool、dropout；ReLU；BN 未用。</p>
+</li>
+<li><p>原始 VGG 输入 RGB/1000 类；书中 1 通道/10 类；结果不能与 ImageNet 直接比较。</p>
+</li>
+<li><p>原始 VGG 数据增强/weight decay/momentum；书中 <code>d2l.train_ch6</code> 简化；但 dropout 在模型里。</p>
+</li>
+<li><p>小 VGG 仍 FC 6272×4096；若全通道 25088×4096，参数/显存更大；VGG-16/19 更重。</p>
+</li>
+<li><p>学习率 0.05 比 AlexNet 0.01 高；小通道 VGG 训练稳定；仍需调。</p>
+</li>
+<li><p>10 epoch；可能还有提升空间；更久/BN/数据增强/AdamW 可提高；但过拟合/计算成本。</p>
+</li>
+<li><p>VGG 测试 0.920 高于 AlexNet；但 VGG 不是“更高效”，而是更深/窄；计算/显存代价大。</p>
+</li>
+<li><p>原始 VGG 论文：VGG-16/19 用 3×3 堆叠、更深；ImageNet top-5 7.3%；VGG-11 8 conv；VGG-16 13；VGG-19 16。</p>
+</li>
+<li><p>VGG 的体系：5 个块；每块若干 conv + maxpool；通道翻倍；FC 4096/4096/1000；dropout；ReLU；无 BN；数据增强。</p>
+</li>
+<li><p>现代 VGG 加 BN/GAP/更少 FC；VGG 作为特征提取器/感知损失；分类主干被 ResNet 等取代。</p>
+</li>
+<li><p>VGG 块设计影响后续：重复模块、3×3、maxpool、深度堆叠；ResNet/ConvNeXt 等也使用块。</p>
+</li>
+<li><p>计算/显存：VGG 激活保留高分辨率更久；第一块 64×112×112 vs AlexNet 96×54×54；激活面积约 2.9 倍；更多卷积；FC 25088×4096 vs 6400×4096；参数约 129M vs 47M；慢/显存大。</p>
+</li>
+<li><p>小 VGG 通道/4：参数 43M，测试 0.920；仍然较慢；FC 6272×4096。</p>
+</li>
+<li><p>输入 96：5 次池化 3×3；FC 25088 不匹配；需要 512×9=4608 或 small 128×9=1152；训练更快/显存小；准确率可能下降；VGG 需足够空间。</p>
+</li>
+<li><p>VGG-16/19：改 conv_arch；13/16 conv；更多计算；ImageNet 更强；书中可小通道/小数据。</p>
+</li>
+<li><p>VGG 的 dropout 0.5 只在 FC；卷积层无 dropout；现代可能 Dropout/DropPath。</p>
+</li>
+<li><p>VGG 的 3×3 卷积 padding1 保持；maxpool 2×2 减半；5 个池化。</p>
+</li>
+<li><p>VGG 参数初始化：书中 Xavier；ReLU 网络现代 He/Kaiming；BN 后不同。</p>
+</li>
+<li><p>VGG 无残差；深层训练难；BN/ResNet 改进。</p>
+</li>
+<li><p>VGG 的“块”抽象让代码简洁；<code>vgg_block</code>/<code>vgg</code> 函数/循环。</p>
+</li>
+<li><p>书中 5 个块打印 5 个 Sequential；块内卷积层隐藏；练习。</p>
+</li>
+</ul>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="VGG-的历史与影响"><a href="#VGG-的历史与影响" class="headerlink" title="VGG 的历史与影响"></a>VGG 的历史与影响</h3><ul>
+<li><p>VGG（2014）：Oxford Visual Geometry Group；VGG-11/16/19；ImageNet top-5 7.3%；3×3 卷积堆叠；maxpool 2×2；ReLU；FC 4096/4096/1000；dropout；无 BN；数据增强；SGD+momentum。</p>
+</li>
+<li><p>VGG-16/19 参数约 138M/144M；VGG-11 约 133M（1000 类）；FC 占大头；训练/推理慢；显存大。</p>
+</li>
+<li><p>VGG-16/19 BN 版本（2015）加入 BatchNorm，训练更快/更稳定；精度提高；BN 成为现代 CNN 标准。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠替代大核；两个 3×3 感受野 5×5，参数少、非线性多；更深/窄；后续 ResNet 也使用 3×3。</p>
+</li>
+<li><p>VGG 的 FC 层 4096 很重；现代用 global average pooling + 1×1 conv/线性层；NiN/GoogLeNet 引入 GAP。</p>
+</li>
+<li><p>VGG 作为特征提取器：perceptual loss/style transfer、image captioning、迁移学习；预训练 VGG 特征；VGG 19 层。</p>
+</li>
+<li><p>VGG 之后：ResNet（2015）残差、BN；DenseNet；MobileNet（深度可分离）；EfficientNet；ConvNeXt；ViT。</p>
+</li>
+<li><p>现代 VGG 变体：BN、GAP、smaller FC、dropout、数据增强；但作为分类主干已被超越。</p>
+</li>
+<li><p>VGG 的设计思想（重复块、3×3、maxpool、深度）是 CNN 现代架构的基础。</p>
+</li>
+<li><p>没有 BN 的 VGG 深层训练困难；BN 使 16/19 层可训练；ResNet 进一步允许 152 层。</p>
+</li>
+<li><p>VGG 的参数/计算/显存：VGG-16/19 比 AlexNet 大；AlexNet 11×11 stride4 快速降采样，VGG 保留高分辨率更久；VGG 更深/窄；VGG 的 FC 更大；VGG 慢但泛化好。</p>
+</li>
+<li><p>VGG 的 224 输入、1000 类；Fashion-MNIST 小数据 -&gt; 小通道 VGG；224 上采样；小 CNN 可能更合适。</p>
+</li>
+<li><p>现代：global average pooling、1×1 conv、depthwise separable、residual、attention；VGG 仍是教学基线/特征网络。</p>
+</li>
+<li><p>数据增强：random crop/flip/color；dropout；weight decay；BN；AdamW；学习率调度；预训练。</p>
+</li>
+<li><p>VGG 的 5 个块: 1/1/2/2/2 conv; VGG-16:2/2/3/3/3; VGG-19:2/2/4/4/4; 8/13/16 conv; +3 FC = 11/16/19。</p>
+</li>
+<li><p>VGG-11 是原始论文最浅版本；VGG-16/19 更强；小 VGG 通道/4 用于 Fashion-MNIST。</p>
+</li>
+<li><p>VGG 的卷积块参数：<script type="math/tex">3\times3</script> conv + pad1 + ReLU + maxpool；通道翻倍；5 块。</p>
+</li>
+<li><p>VGG 的输出 7×7；flatten 512×7×7=25088；FC 4096/4096/1000；10 类修改。</p>
+</li>
+<li><p>VGG 的 25088×4096 FC1 约 102.8M 参数；FC2 16.8M；参数主要在 FC；现代 GAP 替代。</p>
+</li>
+<li><p>VGG 的计算/显存：第一块高分辨率激活；池化太晚；AlexNet 用 stride4 快速；VGG 更慢；VGG-16/19 更多。</p>
+</li>
+<li><p>VGG 的 dropout 0.5 只 FC；卷积层无；BN 后 dropout 可能调整。</p>
+</li>
+<li><p>VGG-16/19 用 3×3；maxpool；ReLU；no BN 原始；VGG-16 BN 版本。</p>
+</li>
+<li><p>VGG 的 VGG-11 测试 0.920（小通道/10 类/Fashion-MNIST）；AlexNet 0.883；VGG 更慢；不是 ImageNet 结果。</p>
+</li>
+<li><p>VGG 的 96 输入：5 次池化 3×3；FC 25088 不匹配；改 512×3×3/自适应；训练更快/显存小；精度可能下降；VGG 需足够分辨率。</p>
+</li>
+<li><p>VGG 的 224 输入/10 epoch/128 batch/0.05 lr；小 VGG；2463 examples/sec。</p>
+</li>
+<li><p>VGG 的 5 块打印：看到 5 个 Sequential + 3 FC = 8，不是 8 conv+3 FC=11；3 个额外卷积在块 3/4/5 内；若看块内/ named_modules 可见；ReLU/Dropout/Flatten 也打印但无参数。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠比大核：两个 3×3 等效 5×5，参数少（18 vs 25），非线性多；三个 3×3 等效 7×7；更深/窄。</p>
+</li>
+<li><p>VGG 的 5 个块/3 FC；VGG-16/19；参数；性能；过时；现代 ResNet/ViT。</p>
+</li>
+<li><p>VGG 的 BN：BN 让深层 VGG 可训练；现代 BN 在 conv 后/ReLU 前；原始 VGG 无 BN。</p>
+</li>
+<li><p>VGG 的 VGG-16/19 用 1×1? no; 3×3; FC.</p>
+</li>
+<li><p>VGG 的 GAP：NiN/GoogLeNet; VGG-16/19+BN 仍用 FC；现代 GAP.</p>
+</li>
+<li><p>VGG 的迁移学习；feature extractor；perceptual loss.</p>
+</li>
+<li><p>VGG 的 dropout；weight decay；data augmentation；AdamW；mixed precision.</p>
+</li>
+<li><p>VGG 的 224 输入 -&gt; 7×7；5 pools；32x downsample；96-&gt;3。</p>
+</li>
+<li><p>VGG 的 small ratio4: 16/32/64/128/128; flatten 128×7×7=6272; FC 25.7M; total ~43M.</p>
+</li>
+<li><p>VGG-11 full: 129M (10 classes); original 133M (1000); VGG-16 138M; VGG-19 144M.</p>
+</li>
+<li><p>VGG-11 small training 0.178/0.935/0.920; VGG 2463 examples/sec; AlexNet 3941; VGG slower.</p>
+</li>
+<li><p>VGG 的 8 vs 11: 8 printed? top-level 5 blocks+3 FC; 3 hidden conv; 11 parameter layers.</p>
+</li>
+<li><p>VGG-16/19: conv_arch; 13/16 conv; code; params; BN; small ratio.</p>
+</li>
+<li><p>VGG 的 input 96: 3x3; change FC; adaptive; speed; accuracy.</p>
+</li>
+<li><p>VGG 的 224 vs 96: 96 less compute/memory, faster; 224 more detail; VGG needs deep spatial; 96 may reduce accuracy; 224 is standard.</p>
+</li>
+<li><p>VGG 的 5 blocks; channels; 5 maxpool; 2^5=32; 224/32=7; 96/32=3.</p>
+</li>
+<li><p>VGG 的 3×3 conv pad1; pool2 stride2; ReLU; dropout; no BN.</p>
+</li>
+<li><p>VGG 的 code <code>vgg_block</code>/<code>vgg</code>; <code>out_channels</code> variable; hardcoded 7.</p>
+</li>
+<li><p>VGG 的 <code>conv_arch</code>; VGG-16/19; <code>vgg(conv_arch)</code>.</p>
+</li>
+<li><p>VGG 的 train small channels; lr 0.05; 10 epochs; batch 128; 224; GPU; result.</p>
+</li>
+<li><p>VGG 的 summary: reusable blocks; concise; deep/narrow 3x3 better than shallow/wide.</p>
+</li>
+<li><p>VGG 的 modern: VGG-16/19 BN; ResNet; etc.<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “exercise 1” answer phrased “8 results not 11”: </p>
+<ul>
+<li><p>“VGG-11 has 8 conv + 3 FC =11 trainable layers; top-level print loop over net sees 5 blocks (each block is Sequential containing 1/2 convs + ReLU + pool) + 3 FC + Flatten/ReLU/Dropout; if counting only block outputs + FC outputs: 5+3=8; the 3 ‘missing’ conv layers are the second conv in blocks 3,4,5. They are nested inside the Sequential blocks. If you count 5 block outputs + 3 FC = 8, yes; if you include all printed modules, there are 13; the 11 parameter layers still exist. Use <code>net[2][0]</code>, <code>net[2][2]</code> etc., or <code>named_modules()</code> to see them. </p>
+</li>
+<li><p>“ReLU/Dropout/Flatten have no learnable params; not counted in 11. </p>
+</li>
+<li><p>“If someone prints only top-level sequential/linear, 8; 3 hidden convs;<br>Good.</p>
+</li>
+<li><p>“Exercise 2” as above. </p>
+</li>
+<li><p>“Exercise 3” input 96. </p>
+</li>
+<li><p>“Exercise 4” VGG-16/19 code.<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “VGG-16/19” code:<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">conv_arch16 = ((2,64),(2,128),(3,256),(3,512),(3,512))<br>conv_arch19 = ((2,64),(2,128),(4,256),(4,512),(4,512))<br>net16 = vgg(conv_arch16)<br>net19 = vgg(conv_arch19)<br></code></pre></td></tr></table></figure></p>
+<ul>
+<li><p>“VGG-16 13 conv+3=16; VGG-19 16 conv+3=19; channels; FC; params; </p>
+</li>
+<li><p>“Small ratio for Fashion-MNIST; </p>
+</li>
+<li><p>“BN optional.<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “VGG-11 small” ratio4 code; “small_conv_arch”; <code>pair[1]//ratio</code>; list; <code>net=vgg(small_conv_arch)</code>. </p>
+<ul>
+<li><p>“VGG-11 full 129M; small 43M; </p>
+</li>
+<li><p>“Why small? compute; </p>
+</li>
+<li><p>“VGG 0.920.<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “modern supplement” “VGG-16/19 BN” “ResNet” “GAP” “depthwise” “ConvNeXt” “ViT” “feature extractor” “perceptual loss” “transfer learning”. </p>
+<ul>
+<li><p>“VGG still heavy; </p>
+</li>
+<li><p>“No free lunch.”<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “no final transition”. </p>
+<ul>
+<li><p>End with VGG-16/19 answer. </p>
+</li>
+<li><p>“No ‘next chapter’.”<br>Good.</p>
+</li>
+</ul>
+<p>Let’s write final. </p>
+<ul>
+<li><p>“7.2 使用块的网络（VGG）” </p>
+</li>
+<li><p>“7.2.1 VGG块” </p>
+</li>
+<li><p>“7.2.2 VGG网络” </p>
+</li>
+<li><p>“7.2.3 训练模型” </p>
+</li>
+<li><p>“现代补充” </p>
+</li>
+<li><p>“小结” </p>
+</li>
+<li><p>“注意” </p>
+</li>
+<li><p>“练习”<br>Good.</p>
+</li>
+</ul>
+<p>Need maybe “code comments” all lines. </p>
+<ul>
+<li><p><code>vgg_block</code>; <code>conv_arch</code>; <code>vgg</code>; <code>net</code>; shape trace; small; train. </p>
+</li>
+<li><p>“No omissions.”<br>Good.</p>
+</li>
+</ul>
+<p>Let’s produce.## 7.2 使用块的网络（VGG）</p>
+<p>VGG 把 AlexNet 的设计经验概括为可复用的块模板：用重复的 <script type="math/tex">3\times3</script> 卷积块堆叠成深层网络。它由牛津大学视觉几何组（Visual Geometry Group）提出（Simonyan &amp; Zisserman, 2014），基本假设是：使用多个较小的 <script type="math/tex">3\times3</script> 卷积层的堆叠，可以比一个较大的卷积核获得更强的表达能力。</p>
+<p>VGG 的基本块：</p>
+<ol>
+<li><p>一个或多个 <script type="math/tex">3\times3</script> 卷积层，padding=1，保持空间高/宽。</p>
+</li>
+<li><p>每个卷积后接 ReLU。</p>
+</li>
+<li><p>所有卷积后接 <script type="math/tex">2\times2</script> 最大池化，步幅 2，空间分辨率减半。</p>
+</li>
+</ol>
+<p>原始 VGG 系列包括 VGG-11、VGG-16、VGG-19；VGG-16/19 分别有 13/16 个卷积层和 3 个全连接层。VGG 将大卷积核（如 AlexNet 的 <script type="math/tex">11\times11</script>、<script type="math/tex">5\times5</script>）替换为多个 <script type="math/tex">3\times3</script> 卷积堆叠，在保持较大感受野的同时减少参数并增加非线性。</p>
+<h2 id="7-2-1-VGG-块-2"><a href="#7-2-1-VGG-块-2" class="headerlink" title="7.2.1 VGG 块"></a>7.2.1 VGG 块</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg_block</span>(<span class="hljs-params">num_convs, in_channels, out_channels</span>):<br>    <span class="hljs-comment"># 保存本块各层的列表</span><br>    layers = []<br><br>    <span class="hljs-comment"># 循环 num_convs 次，每次加一个 3x3 卷积 + ReLU</span><br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_convs):<br>        <span class="hljs-comment"># 3x3 卷积，padding=1，stride=1，空间尺寸保持</span><br>        <span class="hljs-comment"># 第一层输入 in_channels；后续层输入 out_channels</span><br>        layers.append(<br>            nn.Conv2d(in_channels, out_channels,<br>                      kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>))<br>        layers.append(nn.ReLU())<br><br>        <span class="hljs-comment"># 下一次卷积的输入通道数 = 当前层输出通道数</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 块末尾：2x2 最大池化，stride=2；空间高宽减半</span><br>    layers.append(nn.MaxPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>))<br><br>    <span class="hljs-comment"># 解包列表成 Sequential，按顺序串联</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(*layers)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>layers=[]</code>：收集本块各层，最后用 <code>nn.Sequential(*layers)</code> 串联。</p>
+</li>
+<li><p><code>for _ in range(num_convs)</code>：本块有 <code>num_convs</code> 个卷积层；VGG 块通常为 1 或 2。</p>
+</li>
+<li><p><code>nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1)</code>：</p>
+<ul>
+<li><p>卷积核 <script type="math/tex">3\times3</script>，padding=1，stride 默认 1；空间高宽不变。</p>
+</li>
+<li><p>权重形状 <code>(out_channels, in_channels, 3, 3)</code>；偏置 <code>(out_channels,)</code>。</p>
+</li>
+<li><p>第一次卷积把通道从 <code>in_channels</code> 变为 <code>out_channels</code>；后续卷积保持 <code>out_channels -&gt; out_channels</code>。</p>
+</li>
+<li><p>参数数：<script type="math/tex">out_channels\cdot in_channels\cdot9+out_channels</script>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>：无参数激活；原始 VGG 使用 ReLU。</p>
+</li>
+<li><p><code>in_channels=out_channels</code>：更新下一层输入通道；如果只有 1 层，循环结束即退出。</p>
+</li>
+<li><p><code>nn.MaxPool2d(kernel_size=2, stride=2)</code>：<script type="math/tex">2\times2</script>、步幅 2；空间高宽减半；通道不变；无参数。</p>
+</li>
+<li><p><code>nn.Sequential(*layers)</code>：<code>*</code> 把列表解包成多个位置参数；返回 <code>nn.Module</code>。</p>
+</li>
+<li><p>块内所有卷积保持空间尺寸；池化是块内唯一降采样。</p>
+</li>
+<li><p>块内没有 BatchNorm、dropout、dilation、groups、bias=False；原始 VGG 没有 BN。</p>
+</li>
+<li><p>块内第一个卷积改变通道数；后续卷积输入通道等于输出通道。</p>
+</li>
+<li><p>该函数只定义结构，不初始化参数；初始化由 <code>nn.Conv2d</code> 默认或 <code>apply</code> 完成。</p>
+</li>
+<li><p><code>num_convs</code>、<code>in_channels</code>、<code>out_channels</code> 是超参数；VGG-11 的 5 个块分别为 1/1/2/2/2 个卷积。</p>
+</li>
+<li><p>两个 <script type="math/tex">3\times3</script> 卷积的感受野等效 <script type="math/tex">5\times5</script>，参数 <script type="math/tex">2\times9=18</script> 少于 <script type="math/tex">25</script>，且多一次非线性；三个 <script type="math/tex">3\times3</script> 等效 <script type="math/tex">7\times7</script>。这是 VGG 用“深且窄”卷积的原因。</p>
+</li>
+<li><p>VGG 块没有残差连接；深层 VGG 仍然需要 BN/合适的初始化；现代架构用残差连接。</p>
+</li>
+<li><p>VGG 的块输出通道等于最后卷积层的输出通道；下一个块的输入通道由调用者传入。</p>
+</li>
+<li><p>块输出空间大小取决于输入、卷积核/步幅、池化；本函数只做 <script type="math/tex">3\times3</script> pad1 和 <script type="math/tex">2\times2</script> stride2 池化。</p>
+</li>
+<li><p>如果输入不是 32 的倍数，经过 5 个块后会向下取整；最后空间不是 7。</p>
+</li>
+<li><p>块内层数/通道固定后，VGG 网络可以方便地通过 <code>conv_arch</code> 改变。</p>
+</li>
+<li><p>该块没有 <code>forward</code> 函数，因为 <code>nn.Sequential</code> 自己实现顺序前向；块是模块容器。</p>
+</li>
+<li><p>块内各层参数递归注册；<code>net.parameters()</code> 包含所有卷积权重/偏置。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：VGG 块末尾的池化把空间减半；5 个块后 224→112→56→28→14→7。若输入为 96，经过 5 次池化变为 3×3，不能直接套用全连接层中硬编码的 <code>7*7</code>。需要修改 FC 输入或使用 <code>AdaptiveAvgPool2d</code>。</p>
+</blockquote>
+<h2 id="7-2-2-VGG-网络-2"><a href="#7-2-2-VGG-网络-2" class="headerlink" title="7.2.2 VGG 网络"></a>7.2.2 VGG 网络</h2><p>VGG-11 的五个 VGG 块：</p>
+<ul>
+<li><p>块 1：1 个卷积，64 通道；</p>
+</li>
+<li><p>块 2：1 个卷积，128 通道；</p>
+</li>
+<li><p>块 3：2 个卷积，256 通道；</p>
+</li>
+<li><p>块 4：2 个卷积，512 通道；</p>
+</li>
+<li><p>块 5：2 个卷积，512 通道。</p>
+</li>
+</ul>
+<p>共 8 个卷积层，加上 3 个全连接层，总层数 11。空间尺寸：224→112→56→28→14→7。展平后 <script type="math/tex">512\times7\times7=25088</script>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># conv_arch：每个块的 (卷积层数, 输出通道数)</span><br>conv_arch = ((<span class="hljs-number">1</span>, <span class="hljs-number">64</span>), (<span class="hljs-number">1</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">512</span>))<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">vgg</span>(<span class="hljs-params">conv_arch</span>):<br>    conv_blks = []<br>    <span class="hljs-comment"># 输入图像为单通道灰度图；ImageNet RGB 输入时为 3</span><br>    in_channels = <span class="hljs-number">1</span><br><br>    <span class="hljs-comment"># 卷积部分：按 conv_arch 构造 5 个 VGG 块</span><br>    <span class="hljs-keyword">for</span> (num_convs, out_channels) <span class="hljs-keyword">in</span> conv_arch:<br>        conv_blks.append(vgg_block(num_convs, in_channels, out_channels))<br>        <span class="hljs-comment"># 下一块的输入通道 = 当前块输出通道</span><br>        in_channels = out_channels<br><br>    <span class="hljs-comment"># 返回完整网络：</span><br>    <span class="hljs-comment"># *conv_blks：5 个 VGG 块</span><br>    <span class="hljs-comment"># Flatten：512*7*7 -&gt; 25088</span><br>    <span class="hljs-comment"># 全连接：25088 -&gt; 4096 -&gt; 4096 -&gt; 10</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        *conv_blks,<br>        nn.Flatten(),<br>        nn.Linear(out_channels * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>),<br>        nn.ReLU(),<br>        nn.Dropout(<span class="hljs-number">0.5</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">10</span>),<br>    )<br><br>net = vgg(conv_arch)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>conv_arch</code> 是 5 个 <code>(num_convs,out_channels)</code>：</p>
+<ul>
+<li><p>总卷积数 <script type="math/tex">1+1+2+2+2=8</script>；通道 64/128/256/512/512。</p>
+</li>
+<li><p>VGG-11 = 8 卷积 + 3 全连接；VGG-16/19 通过增加卷积层数得到。</p>
+</li>
+</ul>
+</li>
+<li><p><code>in_channels=1</code>：Fashion-MNIST 灰度；ImageNet 输入应为 3。</p>
+</li>
+<li><p>循环构造 <code>vgg_block</code>；每块空间减半；通道传递。</p>
+</li>
+<li><p>循环结束后 <code>out_channels=512</code>；这是最后一个块的通道数，用于计算 FC 输入。</p>
+</li>
+<li><p><code>nn.Flatten()</code>：<code>(N,512,7,7)</code> -&gt; <code>(N,25088)</code>。</p>
+</li>
+<li><p><code>nn.Linear(25088,4096)</code>：</p>
+<ul>
+<li><p>权重 <code>(4096,25088)</code>，偏置 <code>(4096,)</code>。</p>
+</li>
+<li><p>参数 <script type="math/tex">25088\cdot4096+4096=102,764,544</script>；约 102.8M；VGG 最大层。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Dropout(0.5)</code>：训练时随机丢弃 50% 的 4096 维激活；评估时关闭。</p>
+</li>
+<li><p><code>nn.Linear(4096,4096)</code>：参数 <script type="math/tex">4096^2+4096=16,781,312</script>。</p>
+</li>
+<li><p><code>nn.ReLU()</code>；<code>nn.Dropout(0.5)</code>。</p>
+</li>
+<li><p><code>nn.Linear(4096,10)</code>：参数 <script type="math/tex">4096\cdot10+10=40,970</script>；输出 10 个 logits。</p>
+</li>
+<li><p>VGG-11（10 类）参数约 128.8M；原始 1000 类约 133M；VGG-16/19 约 138M/144M。</p>
+</li>
+<li><p>参数主要在 FC：FC1 约 102.8M，FC2 约 16.8M；卷积约 9.2M。</p>
+</li>
+<li><p>原始 VGG 输入 3×224×224、1000 类；书中 1×224×224、10 类。</p>
+</li>
+<li><p>原始 VGG 没有 BatchNorm；BN 版（VGG-16 BN）是后来改进；书中没有 BN。</p>
+</li>
+<li><p>原始 VGG 使用 dropout 0.5、ReLU、maxpool、数据增强；无 BN/LRN。</p>
+</li>
+<li><p>VGG-11 是原始论文的深度版本；VGG-16/19 增加卷积层，ImageNet 上更强。</p>
+</li>
+<li><p><code>nn.Sequential(*conv_blks,...)</code> 把块与展平/全连接拼接；块内参数递归注册。</p>
+</li>
+<li><p>3×3 卷积 pad1 保持空间；maxpool 减半；5 块后 7×7。</p>
+</li>
+<li><p>硬编码 7×7；输入 96 时变 3×3，FC 25088 不匹配。</p>
+</li>
+<li><p>没有残差/BN；深层 VGG 训练慢、难；现代用 BN/ResNet。</p>
+</li>
+<li><p>输出 10 类；原始 1000；修改最后一层。</p>
+</li>
+<li><p>全连接 25088×4096 很大；VGG 参数/显存大；小版本 ratio=4。</p>
+</li>
+<li><p><code>d2l.train_ch6</code> 使用 Xavier 初始化；VGG 用 ReLU，现代更适合 He/Kaiming；书中沿用 Xavier。</p>
+</li>
+<li><p>输入 224 上采样 Fashion-MNIST；VGG 需要大输入匹配 5 次池化。</p>
+</li>
+<li><p>VGG 的深且窄 3×3 比 AlexNet 大核/浅层更有效，但计算更多。</p>
+</li>
+<li><p>VGG 的 FC 重；现代用 global average pooling/1×1 减少。</p>
+</li>
+<li><p>没有最终 softmax；<code>CrossEntropyLoss</code> 内部处理。</p>
+</li>
+<li><p>原始 VGG 数据增强；书中 <code>d2l</code> 数据加载未增强；结果不同。</p>
+</li>
+<li><p>现代 VGG 作特征提取/感知损失；分类主干被 ResNet/ConvNeXt/ViT 取代；块思想保留。</p>
+</li>
+</ol>
+<h3 id="打印每层形状-2"><a href="#打印每层形状-2" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 单样本、单通道、224×224</span><br>X = torch.randn(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>))<br><br><span class="hljs-keyword">for</span> blk <span class="hljs-keyword">in</span> net:<br>    X = blk(X)<br>    <span class="hljs-built_in">print</span>(blk.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:     torch.Size([1, 64, 112, 112])<br>Sequential output shape:     torch.Size([1, 128, 56, 56])<br>Sequential output shape:     torch.Size([1, 256, 28, 28])<br>Sequential output shape:     torch.Size([1, 512, 14, 14])<br>Sequential output shape:     torch.Size([1, 512, 7, 7])<br>Flatten output shape:        torch.Size([1, 25088])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 4096])<br>ReLU output shape:           torch.Size([1, 4096])<br>Dropout output shape:        torch.Size([1, 4096])<br>Linear output shape:         torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>5 个块空间减半：224→112→56→28→14→7；通道 64→128→256→512→512。</p>
+</li>
+<li><p>打印循环只遍历顶层模块：5 个 <code>Sequential</code> 块、Flatten、3 个 Linear、ReLU、Dropout。</p>
+</li>
+<li><p>块内的 8 个卷积层没有被单独打印；看到的是 5 个块，不是 8 个卷积。</p>
+</li>
+<li><p>VGG-11 的“11 层”是 8 个卷积 + 3 个全连接；打印顶层输出时，5 个块 + 3 个 FC 只给出 8 个“参数层组”，剩余 3 个卷积隐藏在块 3/4/5 内。</p>
+</li>
+<li><p>Flatten：<script type="math/tex">512\times7\times7=25088</script>。</p>
+</li>
+<li><p>FC：25088→4096→4096→10。</p>
+</li>
+<li><p>Dropout 不改变形状。</p>
+</li>
+<li><p>输入 96：5 次池化后 3×3；FC 不匹配；需要改 FC 输入或自适应池化。</p>
+</li>
+<li><p>VGG-16/19 也会到 7×7；只是卷积层数更多。</p>
+</li>
+<li><p>打印输出中的 ReLU/Dropout/Flatten 无参数，不属于 11 个可学习层。</p>
+</li>
+</ul>
+<h2 id="7-2-3-训练模型-2"><a href="#7-2-3-训练模型-2" class="headerlink" title="7.2.3 训练模型"></a>7.2.3 训练模型</h2><p>VGG-11 原始通道 64/128/256/512/512，计算/参数大；Fashion-MNIST 小，书中把通道数除以 4：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">ratio = <span class="hljs-number">4</span><br><span class="hljs-comment"># 每个 conv_arch 的通道数整除 4：</span><br><span class="hljs-comment"># (1,16),(1,32),(2,64),(2,128),(2,128)</span><br>small_conv_arch = [(pair[<span class="hljs-number">0</span>], pair[<span class="hljs-number">1</span>] // ratio) <span class="hljs-keyword">for</span> pair <span class="hljs-keyword">in</span> conv_arch]<br><br>net = vgg(small_conv_arch)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>ratio=4</code>；通道 64→16、128→32、256→64、512→128、512→128；最后输出 128。</p>
+</li>
+<li><p>卷积层数不变；只减通道；参数/计算大幅降低。</p>
+</li>
+<li><p>小 VGG 全连接输入 <script type="math/tex">128\times7\times7=6272</script>；FC1 <script type="math/tex">6272\times4096\approx25.7M</script>；仍然较大。</p>
+</li>
+<li><p>原始 VGG-11 约 129M 参数；小 VGG 约 43M；Fashion-MNIST 足够。</p>
+</li>
+<li><p>小 VGG 测试 0.920，高于 AlexNet 0.883；更深/窄 3×3 有效。</p>
+</li>
+<li><p>VGG 仍比 AlexNet 慢：8 个卷积、5 次池化、224 输入、保留高分辨率更久；FC 6272/4096。</p>
+</li>
+<li><p>训练配置：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.05</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">224</span>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>lr=0.05；10 epoch；batch=128；Fashion-MNIST 224 上采样；GPU。</p>
+</li>
+<li><p>结果：</p>
+</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.178, train acc 0.935, test acc 0.920<br>2463.7 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>训练损失 0.178；训练 0.935；测试 0.920；测试/训练差 0.015；泛化好。</p>
+</li>
+<li><p>比 AlexNet 0.883 好；VGG 更深/窄，但更慢（AlexNet 3941 vs VGG 2463 examples/sec）。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠、depth、maxpool、dropout；ReLU；BN 未用。</p>
+</li>
+<li><p>原始 VGG 输入 RGB/1000 类；书中 1 通道/10 类；结果不能与 ImageNet 直接比较。</p>
+</li>
+<li><p>原始 VGG 数据增强/weight decay/momentum；书中 <code>d2l.train_ch6</code> 简化；但 dropout 在模型里。</p>
+</li>
+<li><p>小 VGG 仍 FC 6272×4096；若全通道 25088×4096，参数/显存更大；VGG-16/19 更重。</p>
+</li>
+<li><p>学习率 0.05 比 AlexNet 0.01 高；小通道 VGG 训练稳定；仍需调。</p>
+</li>
+<li><p>10 epoch；可能还有提升空间；更久/BN/数据增强/AdamW 可提高；但过拟合/计算成本。</p>
+</li>
+<li><p>VGG 测试 0.920 高于 AlexNet；但 VGG 不是更高效，而是更深/窄；计算/显存代价大。</p>
+</li>
+<li><p>原始 VGG 论文：VGG-16/19 用 3×3 堆叠、更深；ImageNet top-5 7.3%；VGG-11 8 conv；VGG-16 13；VGG-19 16。</p>
+</li>
+<li><p>VGG 的体系：5 个块；每块若干 conv + maxpool；通道翻倍；FC 4096/4096/1000；dropout；ReLU；无 BN；数据增强。</p>
+</li>
+<li><p>现代 VGG 加 BN/GAP/更少 FC；VGG 作为特征提取器/感知损失；分类主干被 ResNet 等取代。</p>
+</li>
+<li><p>VGG 块设计影响后续：重复模块、3×3、maxpool、深度堆叠；ResNet/ConvNeXt 等也使用块。</p>
+</li>
+<li><p>计算/显存：VGG 激活保留高分辨率更久；第一块 64×112×112 vs AlexNet 96×54×54；激活面积约 2.9 倍；更多卷积；FC 25088×4096 vs 6400×4096；参数约 129M vs 47M；慢/显存大。</p>
+</li>
+<li><p>小 VGG 通道/4：参数 43M，测试 0.920；仍然较慢；FC 6272×4096。</p>
+</li>
+<li><p>输入 96：5 次池化 3×3；FC 25088 不匹配；需要 512×9=4608 或 small 128×9=1152；训练更快/显存小；准确率可能下降；VGG 需足够空间。</p>
+</li>
+<li><p>VGG-16/19：改 conv_arch；13/16 conv；更多计算；ImageNet 更强；书中可小通道/小数据。</p>
+</li>
+<li><p>VGG 的 dropout 0.5 只在 FC；卷积层无 dropout；现代可能 Dropout/DropPath。</p>
+</li>
+<li><p>VGG 的 3×3 卷积 padding1 保持；maxpool 2×2 减半；5 个池化。</p>
+</li>
+<li><p>VGG 参数初始化：书中 Xavier；ReLU 网络现代 He/Kaiming；BN 后不同。</p>
+</li>
+<li><p>VGG 无残差；深层训练难；BN/ResNet 改进。</p>
+</li>
+<li><p>VGG 的“块”抽象让代码简洁；<code>vgg_block</code>/<code>vgg</code> 函数/循环。</p>
+</li>
+<li><p>书中 5 个块打印 5 个 Sequential；块内卷积层隐藏；练习。</p>
+</li>
+</ul>
+<h2 id="现代补充-1"><a href="#现代补充-1" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="VGG-的历史与影响-1"><a href="#VGG-的历史与影响-1" class="headerlink" title="VGG 的历史与影响"></a>VGG 的历史与影响</h3><ul>
+<li><p>VGG（2014）：Oxford Visual Geometry Group；VGG-11/16/19；ImageNet top-5 7.3%；3×3 卷积堆叠；maxpool 2×2；ReLU；FC 4096/4096/1000；dropout；无 BN；数据增强；SGD+momentum。</p>
+</li>
+<li><p>VGG-16/19 参数约 138M/144M；VGG-11 约 133M（1000 类）；FC 占大头；训练/推理慢；显存大。</p>
+</li>
+<li><p>VGG-16/19 BN 版本（2015）加入 BatchNorm，训练更快/更稳定；精度提高；BN 成为现代 CNN 标准。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠替代大核；两个 3×3 感受野 5×5，参数少、非线性多；更深/窄；后续 ResNet 也使用 3×3。</p>
+</li>
+<li><p>VGG 的 FC 层 4096 很重；现代用 global average pooling + 1×1 conv/线性层；NiN/GoogLeNet 引入 GAP。</p>
+</li>
+<li><p>VGG 作为特征提取器：perceptual loss/style transfer、image captioning、迁移学习；预训练 VGG 特征；VGG 19 层。</p>
+</li>
+<li><p>VGG 之后：ResNet（2015）残差、BN；DenseNet；MobileNet（深度可分离）；EfficientNet；ConvNeXt；ViT。</p>
+</li>
+<li><p>现代 VGG 变体：BN、GAP、smaller FC、dropout、数据增强；但作为分类主干已被超越。</p>
+</li>
+<li><p>VGG 的设计思想（重复块、3×3、maxpool、深度）是 CNN 现代架构的基础。</p>
+</li>
+<li><p>没有 BN 的 VGG 深层训练困难；BN 使 16/19 层可训练；ResNet 进一步允许 152 层。</p>
+</li>
+<li><p>VGG 的参数/计算/显存：VGG-16/19 比 AlexNet 大；AlexNet 11×11 stride4 快速降采样，VGG 保留高分辨率更久；VGG 更深/窄；VGG 的 FC 更大；VGG 慢但泛化好。</p>
+</li>
+<li><p>VGG 的 224 输入、1000 类；Fashion-MNIST 小数据 -&gt; 小通道 VGG；224 上采样；小 CNN 可能更合适。</p>
+</li>
+<li><p>现代：global average pooling、1×1 conv、depthwise separable、residual、attention；VGG 仍是教学基线/特征网络。</p>
+</li>
+<li><p>数据增强：random crop/flip/color；dropout；weight decay；BN；AdamW；学习率调度；预训练。</p>
+</li>
+<li><p>VGG 的 5 个块: 1/1/2/2/2 conv; VGG-16:2/2/3/3/3; VGG-19:2/2/4/4/4; 8/13/16 conv; +3 FC = 11/16/19。</p>
+</li>
+<li><p>VGG-11 是原始论文最浅版本；VGG-16/19 更强；小 VGG 通道/4 用于 Fashion-MNIST。</p>
+</li>
+<li><p>VGG 的卷积块参数：<script type="math/tex">3\times3</script> conv + pad1 + ReLU + maxpool；通道翻倍；5 块。</p>
+</li>
+<li><p>VGG 的输出 7×7；flatten 512×7×7=25088；FC 4096/4096/1000；10 类修改。</p>
+</li>
+<li><p>VGG 的 25088×4096 FC1 约 102.8M 参数；FC2 16.8M；参数主要在 FC；现代 GAP 替代。</p>
+</li>
+<li><p>VGG 的计算/显存：第一块高分辨率激活；池化太晚；AlexNet 用 stride4 快速；VGG 更慢；VGG-16/19 更多。</p>
+</li>
+<li><p>VGG 的 dropout 0.5 只 FC；卷积层无；BN 后 dropout 可能调整。</p>
+</li>
+<li><p>VGG-16/19 用 3×3；maxpool；ReLU；no BN 原始；VGG-16 BN 版本。</p>
+</li>
+<li><p>VGG 的 VGG-11 测试 0.920（小通道/10 类/Fashion-MNIST）；AlexNet 0.883；VGG 更慢；不是 ImageNet 结果。</p>
+</li>
+<li><p>VGG 的 96 输入：5 次池化 3×3；FC 25088 不匹配；改 512×3×3/自适应；训练更快/显存小；精度可能下降；VGG 需足够分辨率。</p>
+</li>
+<li><p>VGG 的 224 输入/10 epoch/128 batch/0.05 lr；小 VGG；2463 examples/sec。</p>
+</li>
+<li><p>VGG 的 5 块打印：看到 5 个 Sequential + 3 FC = 8，不是 8 conv+3 FC=11；3 个额外卷积在块 3/4/5 内；若看块内/ named_modules 可见；ReLU/Dropout/Flatten 也打印但无参数。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠比大核：两个 3×3 等效 5×5，参数少（18 vs 25），非线性多；三个 3×3 等效 7×7；更深/窄。</p>
+</li>
+<li><p>VGG 的 5 个块/3 FC；VGG-16/19；参数；性能；过时；现代 ResNet/ViT。</p>
+</li>
+<li><p>VGG 的 BN：BN 让深层 VGG 可训练；现代 BN 在 conv 后/ReLU 前；原始 VGG 无 BN。</p>
+</li>
+<li><p>VGG 的 GAP：NiN/GoogLeNet; VGG-16/19+BN 仍用 FC；现代 GAP.</p>
+</li>
+<li><p>VGG 的迁移学习；feature extractor；perceptual loss.</p>
+</li>
+<li><p>VGG 的 dropout；weight decay；data augmentation；AdamW；mixed precision.</p>
+</li>
+<li><p>VGG 的 224 输入 -&gt; 7×7；5 pools；32x downsample；96-&gt;3。</p>
+</li>
+<li><p>VGG 的 small ratio4: 16/32/64/128/128; flatten 128×7×7=6272; FC 25.7M; total ~43M.</p>
+</li>
+<li><p>VGG-11 full: 129M (10 classes); original 133M (1000); VGG-16 138M; VGG-19 144M.</p>
+</li>
+<li><p>VGG-11 small training 0.178/0.935/0.920; VGG 2463 examples/sec; AlexNet 3941; VGG slower.</p>
+</li>
+<li><p>VGG 的 8 vs 11: 8 printed? top-level 5 blocks+3 FC; 3 hidden conv; 11 parameter layers.</p>
+</li>
+<li><p>VGG-16/19: conv_arch; 13/16 conv; code; params; BN; small ratio.</p>
+</li>
+<li><p>VGG 的 input 96: 3x3; change FC; adaptive; speed; accuracy.</p>
+</li>
+<li><p>VGG 的 224 vs 96: 96 less compute/memory, faster; 224 more detail; VGG needs deep spatial; 96 may reduce accuracy; 224 is standard.</p>
+</li>
+<li><p>VGG 的 5 blocks; channels; 5 maxpool; 2^5=32; 224/32=7; 96/32=3.</p>
+</li>
+<li><p>VGG 的 3×3 conv pad1; pool2 stride2; ReLU; dropout; no BN.</p>
+</li>
+<li><p>VGG 的 code <code>vgg_block</code>/<code>vgg</code>; <code>out_channels</code> variable; hardcoded 7.</p>
+</li>
+<li><p>VGG 的 <code>conv_arch</code>; VGG-16/19; <code>vgg(conv_arch)</code>.</p>
+</li>
+<li><p>VGG 的 train small channels; lr 0.05; 10 epochs; batch 128; 224; GPU; result.</p>
+</li>
+<li><p>VGG 的 summary: reusable blocks; concise; deep/narrow 3x3 better than shallow/wide.</p>
+</li>
+<li><p>VGG 的 modern: VGG-16/19 BN; ResNet; etc.</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：VGG-11使用可复用的卷积块构造网络。不同的VGG模型可通过每个块中卷积层数量和输出通道数量的差异来定义。</p>
+<p>原文：块的使用导致网络定义的非常简洁。使用块可以有效地设计复杂的网络。</p>
+<p>原文：在VGG论文中，Simonyan和Zisserman尝试了各种架构。特别是他们发现深层且窄的卷积（即<script type="math/tex">3\times3</script>）比较浅层且宽的卷积更有效。</p>
+</blockquote>
+<ul>
+<li><p>VGG 用 5 个重复块：每块若干 <script type="math/tex">3\times3</script> 卷积 + ReLU，最后 <script type="math/tex">2\times2</script> maxpool；通道 64→128→256→512→512；空间 224→7。</p>
+</li>
+<li><p>VGG-11：8 卷积 + 3 FC；参数约 129M（10 类）；VGG-16/19 13/16 卷积；FC 与 VGG-11 类似但更深。</p>
+</li>
+<li><p>3×3 堆叠比大核更高效：两 3×3 等效 5×5，参数少、非线性多；深且窄优于浅且宽。</p>
+</li>
+<li><p>VGG 的 FC 层重；现代用 GAP/1×1 替代；VGG 无 BN；现代加 BN/ResNet。</p>
+</li>
+<li><p>小 VGG 通道/4 适合 Fashion-MNIST；224 上采样；测试 0.920；比 AlexNet 好但更慢。</p>
+</li>
+<li><p>5 块/3 FC；打印顶层看到 5 块 + 3 FC；3 个额外卷积在块 3/4/5 内；练习 1。</p>
+</li>
+<li><p>VGG-16/19 通过 conv_arch；13/16 卷积；参数/计算更大；ImageNet 更强。</p>
+</li>
+<li><p>VGG 是 ResNet 等现代架构的基础；VGG 作为特征提取器仍有用。</p>
+</li>
+</ul>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>VGG 块的每个池化把空间减半；5 个块 224→7；96→3；全连接层硬编码 7×7；输入不是 224 要改 FC/自适应池化。</p>
+</li>
+<li><p>VGG-11 是 8 卷积 + 3 FC = 11 层；打印顶层只看到 5 个块 + 3 FC；3 个卷积（块 3/4/5 的第二层）在块内；不是真的缺失。</p>
+</li>
+<li><p>VGG-11 原始通道 64/128/256/512/512；本书小版本通道/4（16/32/64/128/128）；参数量/准确率不同。</p>
+</li>
+<li><p>VGG-11 参数约 129M（10 类；原始 1000 类约 133M）；FC1 25088×4096≈102.8M；FC 占大头；显存/计算大。</p>
+</li>
+<li><p>VGG-16/19 参数约 138M/144M；VGG-16 13 卷积，VGG-19 16 卷积；更深；ImageNet 更强；FC 相同。</p>
+</li>
+<li><p>VGG 原始没有 BatchNorm；BN 版本后来出现；书中没有 BN；现代 BN 提高训练稳定性。</p>
+</li>
+<li><p>VGG 的 3×3 卷积 + padding1 + stride1 保持空间；<script type="math/tex">2\times2</script> maxpool stride2 减半；5 个池化阶段。</p>
+</li>
+<li><p>3×3 堆叠：2 个等效 5×5、3 个等效 7×7；参数少、非线性多；但计算/激活内存更大；并非总是更快。</p>
+</li>
+<li><p>VGG 的 FC 25088×4096 巨大；现代 GAP + 1×1 conv 减少参数；VGG-11 小版本仍 FC 6272×4096。</p>
+</li>
+<li><p>VGG 用 ReLU、maxpool、dropout；没有 LRN（AlexNet 有）、没有 BN；现代更常用 BN/ResNet。</p>
+</li>
+<li><p>学习率 0.05 比 AlexNet 0.01 高；小通道 VGG 训练稳定；不能直接套到全通道/其他模型；需调。</p>
+</li>
+<li><p>224 输入上采样 Fashion-MNIST 只是适配 VGG；上采样不增加信息、增加计算；小数据可用小 CNN。</p>
+</li>
+<li><p>VGG 的 224 输入、batch 128、10 epoch、测试 0.920；训练 0.935；比 AlexNet 0.883 好，但 VGG 更慢（2463 vs 3941 examples/sec）。</p>
+</li>
+<li><p>96 输入：5 次池化后 3×3；FC 25088 不匹配；改 512×3×3=4608 或 small 128×3×3=1152；训练更快、显存小、可能精度下降。</p>
+</li>
+<li><p>VGG-16/19 可通过 conv_arch 构造；VGG-16 2/2/3/3/3 conv；VGG-19 2/2/4/4/4；3 FC；参数/计算更大。</p>
+</li>
+<li><p>VGG 的 FC 层在 ImageNet 1000 类；书中 10 类；最后一层 1000/10 不同；参数略有差异。</p>
+</li>
+<li><p>VGG 的 25088 来自 512×7×7；改输入/池化/通道需重算；<code>nn.Flatten</code> 展平。</p>
+</li>
+<li><p>VGG 的 5 个块、每个块若干卷积；Sequential 嵌套；观看每层形状需嵌套/<code>named_modules</code>；见练习 1。</p>
+</li>
+<li><p>VGG 无残差；深层训练需 BN/合适初始化；现代 ResNet 解决；VGG-16/19 BN 版本。</p>
+</li>
+<li><p>VGG 的 <code>d2l.train_ch6</code> 使用 Xavier；ReLU 网络现代用 He/Kaiming；BN 后初始化不同；书中简化。</p>
+</li>
+<li><p>原始 VGG 使用数据增强/weight decay/momentum；书中简化；结果与 ImageNet 不可直接比较。</p>
+</li>
+<li><p>VGG 已不是最佳分类主干；ResNet/ConvNeXt/ViT 更强；VGG 仍用于特征提取/感知损失/教学/迁移。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠思想影响后续 ResNet/ConvNeXt；但 VGG 的 FC/参数量/计算未优化。</p>
+</li>
+<li><p>计算/显存：VGG 保留高分辨率更久（第一块 112×112），比 AlexNet 54×54 激活更大；通道/卷积更多；FC 更大；慢/显存高。</p>
+</li>
+<li><p>小 VGG 通道/4 虽减轻，但仍比 AlexNet 慢；VGG 更深、激活更大；不是“通道少就快”。</p>
+</li>
+<li><p>VGG 的块设计可复用；<code>vgg_block</code>/<code>vgg</code> 循环/函数；代码简洁；但硬编码 7×7/通道。</p>
+</li>
+<li><p>VGG 的 5 个块输出 5 个 Sequential；3 个隐层卷积未打印；ReLU/Dropout/Flatten 无参数；11 个可学习层仍存在。</p>
+</li>
+<li><p>VGG 的 96 输入分支：224→7 vs 96→3；全连接输入不同；VGG 需要足够分辨率；96 可能降低表示/准确率；但更快/省显存。</p>
+</li>
+<li><p>VGG 的 224 输入/5 次池化/2^5=32；输入需被 32 整除或 floor；否则 FC 输入变化。</p>
+</li>
+<li><p>VGG-16/19 的 BN、GAP、预训练/迁移学习是现代用法；原始 VGG 版本与书中不同。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-打印层的尺寸时，为什么只看到-8-个结果，而不是-11-个？"><a href="#1-打印层的尺寸时，为什么只看到-8-个结果，而不是-11-个？" class="headerlink" title="1. 打印层的尺寸时，为什么只看到 8 个结果，而不是 11 个？"></a>1. 打印层的尺寸时，为什么只看到 8 个结果，而不是 11 个？</h3><p>VGG-11 有 8 个卷积层 + 3 个全连接层，共 11 个可学习层。打印循环：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> blk <span class="hljs-keyword">in</span> net:<br>    X = blk(X)<br>    <span class="hljs-built_in">print</span>(blk.__class__.__name__, ..., X.shape)<br></code></pre></td></tr></table></figure>
+<p><code>net</code> 是顶层 <code>nn.Sequential</code>，其直接子模块是：</p>
+<ul>
+<li><p>5 个 VGG 块（每个是 <code>nn.Sequential</code>，内部包含 1/2 个卷积 + ReLU + maxpool）；</p>
+</li>
+<li><p><code>Flatten</code>；</p>
+</li>
+<li><p>3 个 <code>Linear</code> 及它们的 ReLU/Dropout。</p>
+</li>
+</ul>
+<p>顶层循环只打印 5 个块 + 3 个 FC 的尺寸；把块当成一个“层组”时，看到的是 8 个参数层组（5 块 + 3 FC）。3 个“缺失”的卷积层是块 3、4、5 中的第二个卷积（conv_arch 中 <code>(2,256),(2,512),(2,512)</code>），它们嵌套在 <code>nn.Sequential</code> 内部，没有被顶层循环单独打印。ReLU、Dropout、Flatten 没有可学习参数，不算在 11 个可学习层里。</p>
+<p>验证方法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> name, module <span class="hljs-keyword">in</span> net.named_modules():<br>    <span class="hljs-built_in">print</span>(name, module.__class__.__name__)<br><br><span class="hljs-comment"># 或者查看第 3 个块内部</span><br><span class="hljs-keyword">for</span> i, layer <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(net[<span class="hljs-number">2</span>]):<br>    <span class="hljs-built_in">print</span>(i, layer.__class__.__name__)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net[2]</code> 是第三个 VGG 块；它包含两个卷积层，顶层只显示一个块输出。</p>
+</li>
+<li><p>3 个额外卷积在块 3/4/5 内；因此 8 个顶层参数层组不等于 11 个可学习层。</p>
+</li>
+<li><p>若把所有模块（包括 ReLU/Dropout/Flatten）都算上，打印结果会更多；但可学习参数层仍 11。</p>
+</li>
+<li><p>VGG-11 的 8 conv+3 FC；VGG-16/19 的 13/16 conv+3 FC 也是类似嵌套。</p>
+</li>
+</ul>
+<h3 id="2-与-AlexNet-相比，VGG-计算更慢、显存更大，原因是什么？"><a href="#2-与-AlexNet-相比，VGG-计算更慢、显存更大，原因是什么？" class="headerlink" title="2. 与 AlexNet 相比，VGG 计算更慢、显存更大，原因是什么？"></a>2. 与 AlexNet 相比，VGG 计算更慢、显存更大，原因是什么？</h3><ul>
+<li><p>VGG 更深：VGG-11 有 8 个卷积、5 个池化；AlexNet 5 个卷积。VGG-16/19 更多。</p>
+</li>
+<li><p>VGG 保留高分辨率更久：AlexNet 第一层 <script type="math/tex">11\times11</script>、步幅 4 直接 224→54；VGG 第一块用 3×3 卷积 + maxpool，224→112，早期激活 64×112×112，面积约 802k；AlexNet 第一层输出 96×54×54，约 280k；VGG 激活更大。</p>
+</li>
+<li><p>VGG 通道/卷积多：512 通道、3×3 卷积；每层乘加多；VGG-16/19 更多。</p>
+</li>
+<li><p>VGG 的全连接更大：VGG-11 25088×4096≈102.8M 参数；AlexNet 6400×4096≈26.2M；VGG 参数约 129M vs AlexNet 约 47M（10 类）；VGG-16/19 更大。</p>
+</li>
+<li><p>因此 VGG 权重/梯度/激活/显存更大；计算更慢；书中 VGG 2463 examples/sec vs AlexNet 3941 examples/sec（小 VGG 仍慢）。</p>
+</li>
+<li><p>VGG 的 3×3 堆叠更深/窄；感受野有效；但计算/激活成本高；不是“更高效”而是“更深/更规整”。</p>
+</li>
+<li><p>小 VGG 通道/4 减轻，但仍 8 conv/5 pool/FC 6272；比 AlexNet 慢；FC 仍大。</p>
+</li>
+<li><p>现代用 BN/ResNet/GAP/深度可分离/混合精度降低；VGG 本身重。</p>
+</li>
+<li><p>显存：VGG 高分辨率激活保留更久，反向保存更大；FC 参数大；批量 128；VGG-16/19 更。</p>
+</li>
+<li><p>计算：3×3 卷积多；FC 大；VGG 的 5 块/8 conv；AlexNet 11×11 stride4 快速降采样；VGG 不。</p>
+</li>
+<li><p>结论：VGG 通过更深/窄提升精度，但计算/显存代价大；ResNet 等更高效。</p>
+</li>
+</ul>
+<h3 id="3-将-Fashion-MNIST-从-224-改为-96，会有什么影响？"><a href="#3-将-Fashion-MNIST-从-224-改为-96，会有什么影响？" class="headerlink" title="3. 将 Fashion-MNIST 从 224 改为 96，会有什么影响？"></a>3. 将 Fashion-MNIST 从 224 改为 96，会有什么影响？</h3><ul>
+<li><p>VGG 有 5 个池化阶段，每次高宽减半；224→112→56→28→14→7；96→48→24→12→6→3。</p>
+</li>
+<li><p>最后特征图 3×3；VGG-11 全通道 512×3×3=4608；小 VGG 128×3×3=1152；当前代码用 <code>out_channels*7*7</code>（25088/6272），会形状不匹配；必须把 FC 输入改成 <code>out_channels*9</code> 或使用 <code>AdaptiveAvgPool2d</code>。</p>
+</li>
+<li><p>计算量/显存下降：空间面积 96²/224²≈0.184；卷积/激活更小；训练更快；可增大 batch。</p>
+</li>
+<li><p>但输入分辨率降低，Fashion-MNIST 原本 28×28 被上采样，96 仍然比 28 大；更多细节/计算；96 比 224 少 4.6 倍像素；可能降低特征表示/准确率；VGG 需要足够空间，5 次池化后 3×3 仍可用。</p>
+</li>
+<li><p>96 仍不是原生 28；上采样仍无新信息；但 VGG 需要 5 次池化，不能直接 28（28→0? 28/32=0.875; 5 次池化后 0/1? 28→14→7→3→1→0? 5 次：28→14→7→3→1→0? Actually 28/2=14, /2=7, /2=3, /2=1, /2=0; after 5 pools 0? Last pool with 1x1 input kernel2 stride2 -&gt; output 0? PyTorch floor((1-2)/2)+1 = floor(-0.5)+1 = -1+1=0? It may error/0; so VGG can’t use 28 with 5 pools; need 32 minimum. 96 works. </p>
+</li>
+<li><p>96 vs 224: 96 faster/less memory; accuracy may drop; hyperparameters/FC adjust; batch/learning rate; VGG-16/19 also.</p>
+</li>
+<li><p>输入不是 32 的倍数时，池化向下取整/可能丢边；最终 FC 尺寸变化。</p>
+</li>
+<li><p>96 可能仍比 28 大，训练时间/显存介于；对小数据，用更小 CNN/自适应池化更合适。</p>
+</li>
+<li><p>使用 <code>AdaptiveAvgPool2d((7,7))</code> 可保持 FC 25088，但会改变空间下采样/语义；对 96 3×3→7×7 自适应池化会放大/插值，不是标准；更好的调整 FC/全局池化。</p>
+</li>
+<li><p>现代 VGG-16/19 也支持 224/96；96 可能让深层 VGG 空间太小；需要验证。</p>
+</li>
+<li><p>96 输入下，VGG-11 参数量 FC 需改；卷积参数不变；计算/显存降低。</p>
+</li>
+<li><p>结论：96 更快、省显存、但准确率可能下降；必须调整 FC/自适应/学习率；VGG 需要合理输入分辨率。</p>
+</li>
+</ul>
+<h3 id="4-构建-VGG-16-19"><a href="#4-构建-VGG-16-19" class="headerlink" title="4. 构建 VGG-16/19"></a>4. 构建 VGG-16/19</h3><p>VGG-16 用 13 个卷积层、3 个全连接；VGG-19 用 16 个卷积、3 个全连接；每个池化阶段后通道 64/128/256/512/512；卷积层分布：</p>
+<ul>
+<li><p>VGG-11：<code>(1,64),(1,128),(2,256),(2,512),(2,512)</code> → 8 卷积。</p>
+</li>
+<li><p>VGG-16：<code>(2,64),(2,128),(3,256),(3,512),(3,512)</code> → 2+2+3+3+3=13 卷积；+3 FC = 16。</p>
+</li>
+<li><p>VGG-19：<code>(2,64),(2,128),(4,256),(4,512),(4,512)</code> → 2+2+4+4+4=16 卷积；+3 FC = 19。</p>
+</li>
+</ul>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">conv_arch16 = ((<span class="hljs-number">2</span>, <span class="hljs-number">64</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">512</span>), (<span class="hljs-number">3</span>, <span class="hljs-number">512</span>))<br>conv_arch19 = ((<span class="hljs-number">2</span>, <span class="hljs-number">64</span>), (<span class="hljs-number">2</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">4</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">4</span>, <span class="hljs-number">512</span>), (<span class="hljs-number">4</span>, <span class="hljs-number">512</span>))<br><br>net16 = vgg(conv_arch16)<br>net19 = vgg(conv_arch19)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>仍用 5 个块、5 次池化；224→7；512×7×7=25088；FC 4096/4096/10（书中）；原始 1000 类。</p>
+</li>
+<li><p>参数约 138M/144M；VGG-16/19 比 VGG-11 更深；FC 相同；卷积更多；计算/显存更大。</p>
+</li>
+<li><p>训练时可缩小通道（ratio=4）用于 Fashion-MNIST；但 VGG-16/19 仍重。</p>
+</li>
+<li><p>VGG-16/19 原始用 BN 版本更好；书中 VGG 函数无 BN；可加 <code>nn.BatchNorm2d</code>。</p>
+</li>
+<li><p>VGG-16/19 适合 ImageNet/更大数据；Fashion-MNIST 小数据可能过拟合/不必要。</p>
+</li>
+<li><p>现代 VGG-16/19 作为特征提取/感知损失；分类被 ResNet 等超越。</p>
+</li>
+<li><p>VGG-16/19 的 3×3 堆叠/池化/FC 与 VGG-11 相同；只是更多卷积层。</p>
+</li>
+<li><p>VGG-16/19 的卷积层数/参数：13/16 conv；FC 3；VGG-16 16 层、VGG-19 19 层；命名由此而来。</p>
+</li>
+<li><p>训练代码用 <code>d2l.train_ch6</code>、lr/epochs/batch 需调；小通道/224/GPU；结果与 VGG-11 比较。</p>
+</li>
+<li><p>若用 224/小数据，VGG-16/19 更深但可能过拟合；BN/数据增强/dropout/早停。</p>
+</li>
+<li><p>VGG-19 比 16 多 3 个卷积（第 3/4/5 块各多 1）；ImageNet 上略好；计算更多。</p>
+</li>
+<li><p>现代：VGG-16/19 原始架构已经过时；ResNet/ConvNeXt 等更高效；VGG 仍作特征网络。</p>
+</li>
+<li><p>所有 VGG 版本的 FC 输入 512×7×7；如果输入/池化变，需改。</p>
+</li>
+</ul>
+<h1 id="课件-——-VGG"><a href="#课件-——-VGG" class="headerlink" title="课件 ——  VGG"></a>课件 ——  VGG</h1 class='item-img' data-src='/2026/12/21/d2l-25/Snipaste_2026-12-24_15-05-46.png'><img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-05-46.png" class="" title="使用块级网络的VGG">
+<img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-32-01.png" class="" title="组合架构">
+<hr class='item-img' data-src='/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-09.png'><img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-09.png" class="" title="VGG块">
+<p>用“VGG 块”代替零散层</p>
+<p>一个标准的 VGG 块通常包含：</p>
+<p>若干个相同的 3x3 卷积层（保持空间尺寸不变，通常 padding=1）</p>
+<p>再接一个 2x2 最大池化层（stride=2，把高和宽减半）</p>
+<p>为什么要全用 3x3？</p>
+<p>2 个 3x3 卷积堆叠的感受野 = 1 个 5x5 卷积；3 个 3x3 = 1 个 7x7。</p>
+<p>效果相同，但参数量更少，且中间多了激活函数，非线性表达能力更强。</p>
+<hr class='item-img' data-src='/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-35.png'><img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-33-35.png" class="" title="VGG架构">
+<blockquote>
+<p>VGG-16：包含 16 个有参数的层（13 个卷积层 + 3 个全连接层）<br>VGG-19：包含 19 个有参数的层（16 个卷积层 + 3 个全连接层）<br>还有 VGG-11 等变体。</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-03.png'><img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-03.png" class="" title="进度">
+<img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-15.png" class="" title="效果图">
+<blockquote>
+<p>VGG占内存</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-34.png'><img src="/2026/12/21/d2l-25/Snipaste_2026-12-24_15-34-34.png" class="" title="总结">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-20：人工特征的研究还有进展吗？研究怎么设计更好的特征还有意义吗？"><a href="#问题-20：人工特征的研究还有进展吗？研究怎么设计更好的特征还有意义吗？" class="headerlink" title="问题 20：人工特征的研究还有进展吗？研究怎么设计更好的特征还有意义吗？"></a>问题 20：人工特征的研究还有进展吗？研究怎么设计更好的特征还有意义吗？</h2><blockquote>
+<p>novelty 学术界的打压</p>
+</blockquote>
+<h3 id="手工特征没有停，只是换了形态"><a href="#手工特征没有停，只是换了形态" class="headerlink" title="手工特征没有停，只是换了形态"></a>手工特征没有停，只是换了形态</h3><p>经典特征（SIFT、HOG、LBP、边缘与纹理滤波器）在这些地方仍是强基线：传统 SLAM 与相机标定、纹理与材质识别、医学与显微图像的配准与计数、遥感与印刷检测。很多产线质检系统的精度瓶颈并不在网络，而在特征与成像质量。</p>
+<p>更重要的是，手工特征的<strong>思想</strong>被吸收进了深度模型：局部性、平移不变性、多尺度金字塔、稀疏编码、字典学习——用 SIFT 字典做稀疏编码，在结构上就等价于卷积层的一层加池化。卷积核的取值空间（边缘、方向、频率）与手工滤波器几乎同源。</p>
+<p>所以”设计更好的特征”这条研究线并没有消失，它变成了另外三件事：</p>
+<ul>
+<li><p><strong>把领域知识写成结构</strong>：几何先验、图结构先验、多视图一致性、NeRF 里的密度场与几何约束。</p>
+</li>
+<li><p><strong>把领域知识写成损失或约束</strong>：分割任务里的边界一致性、目标形状先验、对比学习的正负样本定义。</p>
+</li>
+<li><p><strong>把领域知识写成算子或正则</strong>：拉普拉斯金字塔、非局部均值、频域损失、小波变换层。</p>
+</li>
+</ul>
+<p>手工特征在<strong>数据极少、需要可解释与可验证、物理先验明确、算力受限、要求分布外鲁棒</strong>的场景里依然更合适。</p>
+<h3 id="落到”提升研究能力”上"><a href="#落到”提升研究能力”上" class="headerlink" title="落到”提升研究能力”上"></a>落到”提升研究能力”上</h3><p>研究能力主要不是靠记住多少模型，而是靠<strong>提出可判定的假设并设计能区分的实验</strong>。手工特征这条线特别适合训练这种能力：</p>
+<ul>
+<li><p>复现一条完整的手工特征管线（HOG + 线性分类器之类），亲手体会特征设计与阈值选择有多脆弱、多耗时。</p>
+</li>
+<li><p>做一个受控对照：同一份数据、同一套划分，手工特征 vs 深度特征；同时去掉某些手工设计（比如把 HOG 的分块和归一化去掉），看精度掉多少——这就是”哪些先验真正有用”的定量答案。</p>
+</li>
+<li><p>反过来问：如果我要去掉平移不变性、把局部性改成全局连接，模型会怎么变？卷积与 MLP 的差别正是从这里来的。</p>
+</li>
+</ul>
+<p>需要提醒的是边际收益：经典特征的系统性学习可以花一两周建立直觉，长期投入应该放在现代基础模型、数据与评测方法上。</p>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“人工特征过时了”和”手工特征无用”是两回事，前者指通用视觉，后者指具体场景。</p>
+</li>
+<li><p>训练研究能力的关键动作是<strong>可判定的假设 + 能区分的对照实验</strong>，而不是多看模型。</p>
+</li>
+</ul>
+<h2 id="问题-21：需要学特征值、特征向量和奇异值分解吗？"><a href="#问题-21：需要学特征值、特征向量和奇异值分解吗？" class="headerlink" title="问题 21：需要学特征值、特征向量和奇异值分解吗？"></a>问题 21：需要学特征值、特征向量和奇异值分解吗？</h2><p>需要</p>
+<h3 id="特征值与特征向量"><a href="#特征值与特征向量" class="headerlink" title="特征值与特征向量"></a>特征值与特征向量</h3><ul>
+<li><p><strong>解释卷积的滤波本质。</strong> 对 circulant 或 Toeplitz 形式的卷积矩阵，傅里叶基就是它的特征基，所以卷积在频域是逐点相乘（对角化）。”卷积核相当于低通/高通滤波器”这个结论就是这么来的，而不是拍脑袋。</p>
+</li>
+<li><p><strong>理解梯度消失与爆炸。</strong> 反向传播每层的雅可比矩阵，其谱范数决定梯度的缩放，特征值刻画了这个矩阵在不同方向上的伸缩倍率。深层网络的梯度为什么会指数衰减或爆炸，答案在特征值里。</p>
+</li>
+<li><p><strong>理解低秩与降维。</strong> PCA 的主成分就是协方差矩阵的特征向量；白化、低秩矩阵补全、谱归一化都建立在同一套工具上。</p>
+</li>
+<li><p><strong>理解 LoRA。</strong> LoRA 假设权重更新是低秩的，因此写成两个瘦矩阵相乘，参数从 <script type="math/tex">O(d^2)</script> 降到 <script type="math/tex">O(dr)</script>。</p>
+</li>
+</ul>
+<h3 id="SVD-用在哪"><a href="#SVD-用在哪" class="headerlink" title="SVD 用在哪"></a>SVD 用在哪</h3><ul>
+<li><p><script type="math/tex">A = U\Sigma V^\top</script> 把任意矩阵拆成”旋转 → 缩放 → 旋转”，这是理解秩、条件数、伪逆的标准语言。</p>
+</li>
+<li><p><strong>Eckart–Young 定理</strong>：用前 <script type="math/tex">k</script> 个奇异值做截断，得到最佳秩 <script type="math/tex">k</script> 近似。这是 LoRA、模型压缩、谱归一化、矩阵补全的共同底座。</p>
+</li>
+<li><p>最小二乘与岭回归的闭式解、条件数与数值稳定性。</p>
+</li>
+</ul>
+<h3 id="学到什么程度"><a href="#学到什么程度" class="headerlink" title="学到什么程度"></a>学到什么程度</h3><p>必特征分解的定义与几何含义（方向不变、伸缩因子是什么）、SVD 与特征分解的关系、秩与条件数的含义、低秩近似的结论。会用：手算小例子。会用就够的边界之外（QR 分解、幂迭代、各种数值算法的实现细节）除非做数值方向，否则不必精通。</p>
+<h3 id="可复制代码"><a href="#可复制代码" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br>A = np.random.randn(<span class="hljs-number">60</span>, <span class="hljs-number">30</span>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">truncated_svd</span>(<span class="hljs-params">A, k</span>):<br>    U, s, Vt = np.linalg.svd(A, full_matrices=<span class="hljs-literal">False</span>)<br>    <span class="hljs-keyword">return</span> (U[:, :k] * s[:k]) @ Vt[:k], s<br><br><span class="hljs-keyword">for</span> k <span class="hljs-keyword">in</span> [<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">10</span>, <span class="hljs-number">30</span>]:<br>    Ak, s = truncated_svd(A, k)<br>    rel_err = np.linalg.norm(A - Ak) / np.linalg.norm(A)<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;rank %2d  相对误差 %.4f  前 3 个奇异值 %s&#x27;</span> % (k, rel_err, np.<span class="hljs-built_in">round</span>(s[:<span class="hljs-number">3</span>], <span class="hljs-number">2</span>)))<br></code></pre></td></tr></table></figure>
+<p>奇异值衰减得越快，用很少的秩就能逼近原矩阵——这就是”权重更新可以是低秩的”这一假设的来源。</p>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>学 SVD 是为了看懂低秩与条件数。</p>
+</li>
+<li><p>真正高频用到的是”低秩近似”这个结论本身，而不是求 SVD 的手算过程。</p>
+</li>
+</ul>
+<h2 id="问题-22：Colab-单会话最长-12-小时，还会弹验证码，有没有好办法？"><a href="#问题-22：Colab-单会话最长-12-小时，还会弹验证码，有没有好办法？" class="headerlink" title="问题 22：Colab 单会话最长 12 小时，还会弹验证码，有没有好办法？"></a>问题 22：Colab 单会话最长 12 小时，还会弹验证码，有没有好办法？</h2><h3 id="先理解验证码为什么来"><a href="#先理解验证码为什么来" class="headerlink" title="先理解验证码为什么来"></a>先理解验证码为什么来</h3><p>这是 Google 的滥用检测（abuse detection）：识别出某个账号在长时间连续占用 GPU，很可能判定为共享资源或违反使用条款，于是弹验证码要求人工确认。它针对的是<strong>单个会话占用过久</strong>，不是训练本身。</p>
+<h3 id="办法"><a href="#办法" class="headerlink" title="办法"></a>办法</h3><ul>
+<li><p><strong>主动断开</strong>。训练到某个 epoch 就调用 <code>runtime.disconnect()</code> 断开，下次连上从断点继续。Colab Pro 可以申请更长的时长与更多 GPU，条件是实名与付费。</p>
+</li>
+<li><p><strong>断点续训</strong>（核心）。每次 epoch 结束把模型、优化器状态、epoch、随机数状态存到 Google Drive，被踢掉后重连即可无缝恢复。</p>
+</li>
+<li><p><strong>挂载 Drive 存 checkpoint</strong>，注意频繁小文件写入会很慢，可以每 N 个 epoch 存一次。</p>
+</li>
+<li><p><strong>换个地方跑长训练</strong>。Colab 只适合交互式探索和小规模实验；正式训练放到自己的机器或云主机（AutoDL、阿里云、AWS、Vast.ai 等），Colab 只做代码调试和小样本验证。</p>
+</li>
+<li><p><strong>别开多个 GPU 会话</strong>，也别让会话长时间空转，这两种都容易触发检测。</p>
+</li>
+</ul>
+<h3 id="可复制代码-1"><a href="#可复制代码-1" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>断点续训的最小实现：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> os<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> pathlib <span class="hljs-keyword">import</span> Path<br><span class="hljs-keyword">from</span> google.colab <span class="hljs-keyword">import</span> drive<br><br>drive.mount(<span class="hljs-string">&#x27;/content/drive&#x27;</span>)<br>CKPT = Path(<span class="hljs-string">&#x27;/content/drive/MyDrive/ckpt&#x27;</span>)<br>CKPT.mkdir(parents=<span class="hljs-literal">True</span>, exist_ok=<span class="hljs-literal">True</span>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">save_ckpt</span>(<span class="hljs-params">net, opt, epoch, extra=<span class="hljs-literal">None</span></span>):<br>    torch.save(&#123;<br>        <span class="hljs-string">&#x27;epoch&#x27;</span>: epoch,<br>        <span class="hljs-string">&#x27;model&#x27;</span>: net.state_dict(),<br>        <span class="hljs-string">&#x27;opt&#x27;</span>: opt.state_dict(),<br>        <span class="hljs-string">&#x27;rng&#x27;</span>: torch.get_rng_state(),<br>        <span class="hljs-string">&#x27;extra&#x27;</span>: extra <span class="hljs-keyword">or</span> &#123;&#125;,<br>    &#125;, CKPT / <span class="hljs-string">&#x27;last.pt&#x27;</span>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">load_ckpt</span>(<span class="hljs-params">net, opt, path=CKPT</span>):<br>    p = path / <span class="hljs-string">&#x27;last.pt&#x27;</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> p.exists():<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;没有断点，从头训练&#x27;</span>)<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span><br>    <span class="hljs-comment"># 存了 rng（非张量），必须 weights_only=False</span><br>    ck = torch.load(p, map_location=<span class="hljs-string">&#x27;cpu&#x27;</span>, weights_only=<span class="hljs-literal">False</span>)<br>    net.load_state_dict(ck[<span class="hljs-string">&#x27;model&#x27;</span>])<br>    opt.load_state_dict(ck[<span class="hljs-string">&#x27;opt&#x27;</span>])<br>    torch.set_rng_state(ck[<span class="hljs-string">&#x27;rng&#x27;</span>])<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;从 epoch %d 恢复&#x27;</span> % ck[<span class="hljs-string">&#x27;epoch&#x27;</span>])<br>    <span class="hljs-keyword">return</span> ck[<span class="hljs-string">&#x27;epoch&#x27;</span>] + <span class="hljs-number">1</span><br><br><span class="hljs-comment"># 用法</span><br>net, opt = build_model(), build_optimizer(net)<br>start_epoch = load_ckpt(net, opt)<br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(start_epoch, num_epochs):<br>    train_one_epoch(net, opt)<br>    save_ckpt(net, opt, epoch)<br>    <span class="hljs-keyword">if</span> epoch % <span class="hljs-number">5</span> == <span class="hljs-number">0</span>:            <span class="hljs-comment"># 定期断开，避开 12h 上限与验证码</span><br>        <span class="hljs-keyword">from</span> google.colab <span class="hljs-keyword">import</span> runtime<br>        runtime.disconnect()<br></code></pre></td></tr></table></figure>
+<h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>断点文件里如果存了 Python 对象或随机数状态，PyTorch 2.6 起 <code>torch.load</code> 默认 <code>weights_only=True</code>，必须显式传 <code>weights_only=False</code>。</p>
+</li>
+<li><p>断点续训要同时存优化器状态和随机数状态，否则续训结果和一次跑完对不上。</p>
+</li>
+</ul>
+<h2 id="问题-23：训练-loss-一直降，测试-loss-从一开始就不降、呈水平状，为什么？"><a href="#问题-23：训练-loss-一直降，测试-loss-从一开始就不降、呈水平状，为什么？" class="headerlink" title="问题 23：训练 loss 一直降，测试 loss 从一开始就不降、呈水平状，为什么？"></a>问题 23：训练 loss 一直降，测试 loss 从一开始就不降、呈水平状，为什么？</h2><h3 id="一、问题"><a href="#一、问题" class="headerlink" title="一、问题"></a>一、问题</h3><ul>
+<li><p><strong>验证时忘了 <code>model.eval()</code></strong>。eval 模式才会用 BN 的 running stats 并关掉 dropout。如果验证时模型还在训练模式，batch 统计和随机 dropout 会让验证 loss 完全不可比，通常表现为”训练 loss 降、验证 loss 平”。</p>
+</li>
+<li><p><strong>loss 聚合方式不一致</strong>。训练用 mean、验证用 sum（或反过来），验证 loss 的量级就与 batch size 挂钩，看起来像”不降”。</p>
+</li>
+<li><p><strong>归一化参数来源不一致</strong>。验证时用了整份数据的统计量而不是训练集的统计量。</p>
+</li>
+<li><p><strong>标签错位</strong>。打乱数据时 X 和 y 没有同步打乱，训练集上学到的是噪声，验证 loss 自然停在噪声水平。</p>
+</li>
+</ul>
+<h3 id="二、数据与分布问题"><a href="#二、数据与分布问题" class="headerlink" title="二、数据与分布问题"></a>二、数据与分布问题</h3><ul>
+<li><p><strong>训练/验证来自不同分布</strong>。同一段视频的不同帧、同一病人的不同切片、同一设备的批次被分到两侧；训练用干净图、验证用带噪图。模型在训练集上把噪声当成了有用特征。</p>
+</li>
+<li><p><strong>泄漏的反面</strong>：训练集里存在验证样本的近重复（增强前的同一张图），会让训练 loss 虚假地低、验证 loss 虚高。</p>
+</li>
+<li><p><strong>验证集太小</strong>，曲线噪声大。</p>
+</li>
+<li><p><strong>任务本身不可学</strong>：标签与输入无对应关系（噪声标注、标注错位），模型在训练集上记住了噪声。</p>
+</li>
+</ul>
+<h3 id="三、优化问题"><a href="#三、优化问题" class="headerlink" title="三、优化问题"></a>三、优化问题</h3><ul>
+<li><p><strong>学习率过大</strong>：训练 loss 陡降但泛化没改善，训练与验证的差距持续扩大。</p>
+</li>
+<li><p><strong>过拟合</strong>：训练 loss 继续降、验证 loss 缓慢上升（注意这与”水平”不同）。</p>
+</li>
+<li><p><strong>学习率调度器把 lr 降到 0 或过小</strong>。</p>
+</li>
+</ul>
+<h3 id="怎么快速定位"><a href="#怎么快速定位" class="headerlink" title="怎么快速定位"></a>怎么快速定位</h3><ol>
+<li><p><strong>打印 batch 级 loss</strong>，而不只是 epoch 平均。如果前几个 batch 的验证 loss 就比训练 loss 高一个数量级，几乎必然是 eval 模式或聚合方式的 bug。</p>
+</li>
+<li><p><strong>做小样本过拟合测试</strong>：拿 8 张样本训练到 loss 接近 0。做不到，说明实现或优化有问题，与数据量无关。</p>
+</li>
+<li><p><strong>可视化训练集与验证集的样本</strong>，并对比它们的统计量（均值、方差、类别分布）。</p>
+</li>
+<li><p><strong>降低学习率、加正则、换更小的模型</strong>再跑一遍，看曲线形状是否变化。</p>
+</li>
+<li><p><strong>换一个更简单的基线</strong>（线性模型）在同一份验证集上跑，如果线性模型的 loss 曲线正常，问题在模型或数据。</p>
+</li>
+</ol>
+<h3 id="可复制代码-2"><a href="#可复制代码-2" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>正确的验证循环（注意 eval 与 no_grad）：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>device = d2l.try_gpu()<br><br><span class="hljs-meta">@torch.no_grad()</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate</span>(<span class="hljs-params">net, data_iter, loss_fn</span>):<br>    net.<span class="hljs-built_in">eval</span>()                      <span class="hljs-comment"># 关键：BN 用 running stats，dropout 关闭</span><br>    metric = d2l.Accumulator(<span class="hljs-number">3</span>)<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter:<br>        y_hat = net(X)<br>        metric.add(d2l.accuracy(y_hat, y), y.numel(), loss_fn(y_hat, y).<span class="hljs-built_in">sum</span>().item())<br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>], metric[<span class="hljs-number">2</span>] / metric[<span class="hljs-number">1</span>]<br><br><span class="hljs-comment"># 小样本过拟合测试：这是最有效的 sanity check</span><br>small = [<span class="hljs-built_in">next</span>(<span class="hljs-built_in">iter</span>(train_iter)) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>)]<br>X, y = small[<span class="hljs-number">0</span>]<br>X, y = X[:<span class="hljs-number">8</span>].to(device), y[:<span class="hljs-number">8</span>].to(device)<br><br>net = build_model().to(device)<br>opt = torch.optim.Adam(net.parameters(), lr=<span class="hljs-number">1e-3</span>)<br>loss_fn = torch.nn.CrossEntropyLoss()<br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">200</span>):<br>    opt.zero_grad()<br>    loss = loss_fn(net(X), y)<br>    loss.backward()<br>    opt.step()<br>    <span class="hljs-keyword">if</span> i % <span class="hljs-number">50</span> == <span class="hljs-number">0</span>:<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;step %3d  loss %.4f&#x27;</span> % (i, loss.item()))<br><span class="hljs-comment"># 训练损失能到接近 0，说明实现和优化是通的</span><br></code></pre></td></tr></table></figure>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“验证 loss 从一开始就平”更像实现 bug 或分布不一致，”先缓后升”更像过拟合或学习率过大。</p>
+</li>
+<li><p>先做小样本过拟合测试再谈别的，这一步能省掉大量盲目调参。</p>
+</li>
+<li><p>指标和 loss 的量纲要分开看：准确率平但 loss 降，通常是模型变得过度自信（logits 变大），不一定是变差。</p>
+</li>
+</ul>
+<h2 id="问题-24：为什么-VGG-里输入高宽减半后，通道数是-64？"><a href="#问题-24：为什么-VGG-里输入高宽减半后，通道数是-64？" class="headerlink" title="问题 24：为什么 VGG 里输入高宽减半后，通道数是 64？"></a>问题 24：为什么 VGG 里输入高宽减半后，通道数是 64？</h2><p>VGG 的结构：第一个卷积层是 <code>Conv2d(3, 64, kernel_size=3, padding=1)</code>，<strong>它保持分辨率</strong>，输出 224×224×64；紧接着的 <code>MaxPool2d(2, 2)</code> 才把宽高减半到 112×112，通道仍是 64。</p>
+<p>所以”高宽减半”发生在池化层<br>通道数 64 是<strong>卷积层自己设定的输出通道数</strong>。</p>
+<h3 id="VGG"><a href="#VGG" class="headerlink" title="VGG"></a>VGG</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>stage</th>
+<th>层</th>
+<th>输出</th>
+<th>通道</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>—</td>
+<td>224×224×3</td>
+<td>3</td>
+</tr>
+<tr>
+<td>stage 1</td>
+<td>conv, conv, pool</td>
+<td>112×112×64</td>
+<td>64</td>
+</tr>
+<tr>
+<td>stage 2</td>
+<td>conv, conv, pool</td>
+<td>56×56×128</td>
+<td>128</td>
+</tr>
+<tr>
+<td>stage 3</td>
+<td>conv, conv, conv, pool</td>
+<td>28×28×256</td>
+<td>256</td>
+</tr>
+<tr>
+<td>stage 4</td>
+<td>conv, conv, conv, pool</td>
+<td>14×14×512</td>
+<td>512</td>
+</tr>
+<tr>
+<td>stage 5</td>
+<td>conv, conv, conv, pool</td>
+<td>7×7×512</td>
+<td>512</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>规律是：<strong>每个 stage 用池化把分辨率减半，同时把通道翻倍</strong>。这样”空间位置”的信息逐层减少，”特征种类”的信息逐层增加。最后 7×7×512 展平后接全连接层。</p>
+<p>每层特征图的元素总数也随之递减：802,816 → 401,408 → 200,704 → 100,352 → 25,088。</p>
+<h3 id="为什么从-64-起步"><a href="#为什么从-64-起步" class="headerlink" title="为什么从 64 起步"></a>为什么从 64 起步</h3><ul>
+<li><p>VGG 论文明确说他们只试了其中一部分配置（全部试一遍代价太高），并发现<strong>更深的网络和更宽的层都更好</strong>。64 这个起点是实验选出来的，不是理论推导。</p>
+</li>
+<li><p>数值上取 2 的幂（16/32/64 的倍数）便于 GPU 对齐与向量化。</p>
+</li>
+<li><p>第一个 stage 有两个卷积层，从 64 起步让每层的通道翻倍节奏保持一致。</p>
+</li>
+</ul>
+<h3 id="现代的做法不同"><a href="#现代的做法不同" class="headerlink" title="现代的做法不同"></a>现代的做法不同</h3><p>第一层是分辨率最高、算力最贵的地方，所以后来的网络往往从更窄开始：EfficientNet 的 stem 用 32 通道，ConvNeXt 用 4×4 的 patchify 直接把 224 降到 4（或 7×7 stride 2 降到 56）。很多 ViT 类模型干脆把输入切成 16×16 的 patch，通道数直接设为 768。</p>
+<h3 id="可复制代码-3"><a href="#可复制代码-3" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>把 VGG 的结构打印出来，能直接看到”卷积保分辨率、池化减分辨率、通道翻倍”：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br>VGG16_CFG = [<span class="hljs-number">64</span>, <span class="hljs-number">64</span>, <span class="hljs-string">&#x27;M&#x27;</span>,<br>              <span class="hljs-number">128</span>, <span class="hljs-number">128</span>, <span class="hljs-string">&#x27;M&#x27;</span>,<br>              <span class="hljs-number">256</span>, <span class="hljs-number">256</span>, <span class="hljs-number">256</span>, <span class="hljs-string">&#x27;M&#x27;</span>,<br>              <span class="hljs-number">512</span>, <span class="hljs-number">512</span>, <span class="hljs-number">512</span>, <span class="hljs-string">&#x27;M&#x27;</span>,<br>              <span class="hljs-number">512</span>, <span class="hljs-number">512</span>, <span class="hljs-number">512</span>, <span class="hljs-string">&#x27;M&#x27;</span>]<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">make_vgg</span>(<span class="hljs-params">cfg, num_classes=<span class="hljs-number">10</span></span>):<br>    layers, c_in = [], <span class="hljs-number">3</span><br>    <span class="hljs-keyword">for</span> v <span class="hljs-keyword">in</span> cfg:<br>        <span class="hljs-keyword">if</span> v == <span class="hljs-string">&#x27;M&#x27;</span>:<br>            layers.append(nn.MaxPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>))<br>        <span class="hljs-keyword">else</span>:<br>            layers += [nn.Conv2d(c_in, v, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>)]<br>            c_in = v<br>    layers += [nn.AdaptiveAvgPool2d(<span class="hljs-number">7</span>), nn.Flatten(),<br>               nn.Linear(<span class="hljs-number">512</span> * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">4096</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>), nn.Dropout(<span class="hljs-number">0.5</span>),<br>               nn.Linear(<span class="hljs-number">4096</span>, num_classes)]<br>    <span class="hljs-keyword">return</span> nn.Sequential(*layers)<br><br>net = make_vgg(VGG16_CFG)<br>x = torch.rand(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>)<br><span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> net:<br>    x = m(x)<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, (nn.Conv2d, nn.MaxPool2d)):<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;%-12s -&gt; %s&#x27;</span> % (<span class="hljs-built_in">type</span>(m).__name__, <span class="hljs-built_in">tuple</span>(x.shape)))<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;总参数量: %.1f M&#x27;</span> % (<span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters()) / <span class="hljs-number">1e6</span>))<br></code></pre></td></tr></table></figure>
+<h3 id="注意-5"><a href="#注意-5" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>通道数是卷积层的超参，池化不改变通道数，两者别混在一起看。</p>
+</li>
+<li><p>“分辨率减半、通道翻倍”是 CNN 的通用节奏，VGG 只是把它执行得最整齐。</p>
+</li>
+<li><p>VGG-16 约 138M 参数，其中全连接层占约 102.8M（约 74%），卷积层只有约 14.7M——这正是后来大家改用全局平均池化的原因。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-26/">← 下一篇 NiN</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-24/">现代卷积神经网络——AlexNet 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-%E4%BD%BF%E7%94%A8%E5%9D%97%E7%9A%84%E7%BD%91%E7%BB%9C%EF%BC%88VGG%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">7.2 使用块的网络（VGG）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-1-VGG-%E5%9D%97"><span class="toc-number">1.1.</span> <span class="toc-text">7.2.1 VGG 块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-2-VGG-%E7%BD%91%E7%BB%9C"><span class="toc-number">1.2.</span> <span class="toc-text">7.2.2 VGG 网络</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.3.</span> <span class="toc-text">打印每层形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-3-%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.4.</span> <span class="toc-text">7.2.3 训练模型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-1-VGG-%E5%9D%97-1"><span class="toc-number">2.</span> <span class="toc-text">7.2.1 VGG 块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-2-VGG-%E7%BD%91%E7%BB%9C-1"><span class="toc-number">3.</span> <span class="toc-text">7.2.2 VGG 网络</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6-1"><span class="toc-number">3.1.</span> <span class="toc-text">打印每层形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-3-%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B-1"><span class="toc-number">4.</span> <span class="toc-text">7.2.3 训练模型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">5.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#VGG-%E7%9A%84%E5%8E%86%E5%8F%B2%E4%B8%8E%E5%BD%B1%E5%93%8D"><span class="toc-number">5.1.</span> <span class="toc-text">VGG 的历史与影响</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-1-VGG-%E5%9D%97-2"><span class="toc-number">6.</span> <span class="toc-text">7.2.1 VGG 块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-2-VGG-%E7%BD%91%E7%BB%9C-2"><span class="toc-number">7.</span> <span class="toc-text">7.2.2 VGG 网络</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6-2"><span class="toc-number">7.1.</span> <span class="toc-text">打印每层形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-2-3-%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B-2"><span class="toc-number">8.</span> <span class="toc-text">7.2.3 训练模型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85-1"><span class="toc-number">9.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#VGG-%E7%9A%84%E5%8E%86%E5%8F%B2%E4%B8%8E%E5%BD%B1%E5%93%8D-1"><span class="toc-number">9.1.</span> <span class="toc-text">VGG 的历史与影响</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">10.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">11.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">12.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%89%93%E5%8D%B0%E5%B1%82%E7%9A%84%E5%B0%BA%E5%AF%B8%E6%97%B6%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8F%AA%E7%9C%8B%E5%88%B0-8-%E4%B8%AA%E7%BB%93%E6%9E%9C%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF-11-%E4%B8%AA%EF%BC%9F"><span class="toc-number">12.1.</span> <span class="toc-text">1. 打印层的尺寸时，为什么只看到 8 个结果，而不是 11 个？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%8E-AlexNet-%E7%9B%B8%E6%AF%94%EF%BC%8CVGG-%E8%AE%A1%E7%AE%97%E6%9B%B4%E6%85%A2%E3%80%81%E6%98%BE%E5%AD%98%E6%9B%B4%E5%A4%A7%EF%BC%8C%E5%8E%9F%E5%9B%A0%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">12.2.</span> <span class="toc-text">2. 与 AlexNet 相比，VGG 计算更慢、显存更大，原因是什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%B0%86-Fashion-MNIST-%E4%BB%8E-224-%E6%94%B9%E4%B8%BA-96%EF%BC%8C%E4%BC%9A%E6%9C%89%E4%BB%80%E4%B9%88%E5%BD%B1%E5%93%8D%EF%BC%9F"><span class="toc-number">12.3.</span> <span class="toc-text">3. 将 Fashion-MNIST 从 224 改为 96，会有什么影响？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E6%9E%84%E5%BB%BA-VGG-16-19"><span class="toc-number">12.4.</span> <span class="toc-text">4. 构建 VGG-16&#x2F;19</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-VGG"><span class="toc-number">13.</span> <span class="toc-text">课件 ——  VGG</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">14.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E4%BA%BA%E5%B7%A5%E7%89%B9%E5%BE%81%E7%9A%84%E7%A0%94%E7%A9%B6%E8%BF%98%E6%9C%89%E8%BF%9B%E5%B1%95%E5%90%97%EF%BC%9F%E7%A0%94%E7%A9%B6%E6%80%8E%E4%B9%88%E8%AE%BE%E8%AE%A1%E6%9B%B4%E5%A5%BD%E7%9A%84%E7%89%B9%E5%BE%81%E8%BF%98%E6%9C%89%E6%84%8F%E4%B9%89%E5%90%97%EF%BC%9F"><span class="toc-number">14.1.</span> <span class="toc-text">问题 20：人工特征的研究还有进展吗？研究怎么设计更好的特征还有意义吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%8B%E5%B7%A5%E7%89%B9%E5%BE%81%E6%B2%A1%E6%9C%89%E5%81%9C%EF%BC%8C%E5%8F%AA%E6%98%AF%E6%8D%A2%E4%BA%86%E5%BD%A2%E6%80%81"><span class="toc-number">14.1.1.</span> <span class="toc-text">手工特征没有停，只是换了形态</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%90%BD%E5%88%B0%E2%80%9D%E6%8F%90%E5%8D%87%E7%A0%94%E7%A9%B6%E8%83%BD%E5%8A%9B%E2%80%9D%E4%B8%8A"><span class="toc-number">14.1.2.</span> <span class="toc-text">落到”提升研究能力”上</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">14.1.3.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E9%9C%80%E8%A6%81%E5%AD%A6%E7%89%B9%E5%BE%81%E5%80%BC%E3%80%81%E7%89%B9%E5%BE%81%E5%90%91%E9%87%8F%E5%92%8C%E5%A5%87%E5%BC%82%E5%80%BC%E5%88%86%E8%A7%A3%E5%90%97%EF%BC%9F"><span class="toc-number">14.2.</span> <span class="toc-text">问题 21：需要学特征值、特征向量和奇异值分解吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E5%BE%81%E5%80%BC%E4%B8%8E%E7%89%B9%E5%BE%81%E5%90%91%E9%87%8F"><span class="toc-number">14.2.1.</span> <span class="toc-text">特征值与特征向量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#SVD-%E7%94%A8%E5%9C%A8%E5%93%AA"><span class="toc-number">14.2.2.</span> <span class="toc-text">SVD 用在哪</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AD%A6%E5%88%B0%E4%BB%80%E4%B9%88%E7%A8%8B%E5%BA%A6"><span class="toc-number">14.2.3.</span> <span class="toc-text">学到什么程度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81"><span class="toc-number">14.2.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">14.2.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9AColab-%E5%8D%95%E4%BC%9A%E8%AF%9D%E6%9C%80%E9%95%BF-12-%E5%B0%8F%E6%97%B6%EF%BC%8C%E8%BF%98%E4%BC%9A%E5%BC%B9%E9%AA%8C%E8%AF%81%E7%A0%81%EF%BC%8C%E6%9C%89%E6%B2%A1%E6%9C%89%E5%A5%BD%E5%8A%9E%E6%B3%95%EF%BC%9F"><span class="toc-number">14.3.</span> <span class="toc-text">问题 22：Colab 单会话最长 12 小时，还会弹验证码，有没有好办法？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%88%E7%90%86%E8%A7%A3%E9%AA%8C%E8%AF%81%E7%A0%81%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9D%A5"><span class="toc-number">14.3.1.</span> <span class="toc-text">先理解验证码为什么来</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8A%9E%E6%B3%95"><span class="toc-number">14.3.2.</span> <span class="toc-text">办法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-1"><span class="toc-number">14.3.3.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">14.3.4.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9A%E8%AE%AD%E7%BB%83-loss-%E4%B8%80%E7%9B%B4%E9%99%8D%EF%BC%8C%E6%B5%8B%E8%AF%95-loss-%E4%BB%8E%E4%B8%80%E5%BC%80%E5%A7%8B%E5%B0%B1%E4%B8%8D%E9%99%8D%E3%80%81%E5%91%88%E6%B0%B4%E5%B9%B3%E7%8A%B6%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">14.4.</span> <span class="toc-text">问题 23：训练 loss 一直降，测试 loss 从一开始就不降、呈水平状，为什么？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E9%97%AE%E9%A2%98"><span class="toc-number">14.4.1.</span> <span class="toc-text">一、问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%95%B0%E6%8D%AE%E4%B8%8E%E5%88%86%E5%B8%83%E9%97%AE%E9%A2%98"><span class="toc-number">14.4.2.</span> <span class="toc-text">二、数据与分布问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E4%BC%98%E5%8C%96%E9%97%AE%E9%A2%98"><span class="toc-number">14.4.3.</span> <span class="toc-text">三、优化问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%8E%E4%B9%88%E5%BF%AB%E9%80%9F%E5%AE%9A%E4%BD%8D"><span class="toc-number">14.4.4.</span> <span class="toc-text">怎么快速定位</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-2"><span class="toc-number">14.4.5.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">14.4.6.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-VGG-%E9%87%8C%E8%BE%93%E5%85%A5%E9%AB%98%E5%AE%BD%E5%87%8F%E5%8D%8A%E5%90%8E%EF%BC%8C%E9%80%9A%E9%81%93%E6%95%B0%E6%98%AF-64%EF%BC%9F"><span class="toc-number">14.5.</span> <span class="toc-text">问题 24：为什么 VGG 里输入高宽减半后，通道数是 64？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#VGG"><span class="toc-number">14.5.1.</span> <span class="toc-text">VGG</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BB%8E-64-%E8%B5%B7%E6%AD%A5"><span class="toc-number">14.5.2.</span> <span class="toc-text">为什么从 64 起步</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E7%9A%84%E5%81%9A%E6%B3%95%E4%B8%8D%E5%90%8C"><span class="toc-number">14.5.3.</span> <span class="toc-text">现代的做法不同</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-3"><span class="toc-number">14.5.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-5"><span class="toc-number">14.5.5.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

@@ -1,0 +1,885 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>稠密连接网络（DenseNet） | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="7.7 稠密连接网络（DenseNet）原文摘录 ResNet 极大地改变了如何参数化深层网络中函数的观点。稠密连接网络（DenseNet，Huang et al., 2017）在某种程度上是 ResNet 的逻辑扩展。让我们先从数学上了解一下。 7.7.1 从 ResNet 到 DenseNet 回想一下任意函数的泰勒展开式（Taylor expansion），它把这个函数分解成越来越高阶的项。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="稠密连接网络（DenseNet）">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-30/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="7.7 稠密连接网络（DenseNet）原文摘录 ResNet 极大地改变了如何参数化深层网络中函数的观点。稠密连接网络（DenseNet，Huang et al., 2017）在某种程度上是 ResNet 的逻辑扩展。让我们先从数学上了解一下。 7.7.1 从 ResNet 到 DenseNet 回想一下任意函数的泰勒展开式（Taylor expansion），它把这个函数分解成越来越高阶的项。">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-21T13:18:44.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:18.578Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/21/d2l-30/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>稠密连接网络（DenseNet）</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:44.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:18.578Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">8k</div></span><br><span>预计阅读时间: <div class="control">31 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="7-7-稠密连接网络（DenseNet）"><a href="#7-7-稠密连接网络（DenseNet）" class="headerlink" title="7.7 稠密连接网络（DenseNet）"></a>7.7 稠密连接网络（DenseNet）</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>ResNet 极大地改变了如何参数化深层网络中函数的观点。稠密连接网络（DenseNet，Huang et al., 2017）在某种程度上是 ResNet 的逻辑扩展。让我们先从数学上了解一下。</p>
+<p><strong>7.7.1 从 ResNet 到 DenseNet</strong></p>
+<p>回想一下任意函数的泰勒展开式（Taylor expansion），它把这个函数分解成越来越高阶的项。在 <script type="math/tex">x</script> 接近 0 时，</p>
+<script type="math/tex; mode=display">
+f(x)=f(0)+f'(0)x+\frac{f''(0)}{2!}x^2+\frac{f'''(0)}{3!}x^3+\cdots</script><p>同样，ResNet 将函数展开为</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x})=\mathbf{x}+g(\mathbf{x}).</script><p>也就是说，ResNet 将 <script type="math/tex">f</script> 分解为两部分：一个简单的线性项和一个复杂的非线性项。那么再向前拓展一步，如果我们想将 <script type="math/tex">f</script> 拓展成超过两部分的信息呢？一种方案便是 DenseNet。</p>
+<p>ResNet 和 DenseNet 的关键区别在于，DenseNet 输出是连接（用图中的 <script type="math/tex">[\,,\,]</script> 表示），而不是像 ResNet 的简单相加。因此，在应用越来越复杂的函数序列后，我们执行从 <script type="math/tex">\mathbf{x}</script> 到其展开式的映射：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}\to
+[\mathbf{x},f_1(\mathbf{x}),f_2([\mathbf{x},f_1(\mathbf{x})]),
+f_3([\mathbf{x},f_1(\mathbf{x}),f_2([\mathbf{x},f_1(\mathbf{x})])]),\cdots].</script><p>最后，将这些展开式结合到多层感知机中，再次减少特征的数量。实现起来非常简单：我们不需要添加术语，而是将它们连接起来。DenseNet 这个名字由变量之间的“稠密连接”而得来，最后一层与之前的所有层紧密相连。</p>
+<p>稠密网络主要由 2 部分构成：稠密块（dense block）和过渡层（transition layer）。前者定义如何连接输入和输出，而后者则控制通道数量，使其不会太复杂。</p>
+<p><strong>7.7.2 稠密块体</strong></p>
+<p>DenseNet 使用了 ResNet 改良版的“批量规范化、激活和卷积”架构（参见 7.6 节中的练习）。我们首先实现一下这个架构。</p>
+<p>一个稠密块由多个卷积块组成，每个卷积块使用相同数量的输出通道。然而，在前向传播中，我们将每个卷积块的输入和输出在通道维上连结。</p>
+<p>在下面的例子中，我们定义一个有 2 个输出通道数为 10 的 DenseBlock。使用通道数为 3 的输入时，我们会得到通道数为 <script type="math/tex">3+2\times10=23</script> 的输出。卷积块的通道数控制了输出通道数相对于输入通道数的增长，因此也被称为增长率（growth rate）。</p>
+<p><strong>7.7.3 过渡层</strong></p>
+<p>由于每个稠密块都会带来通道数的增加，使用过多则会过于复杂化模型。而过渡层可以用来控制模型复杂度。它通过 <script type="math/tex">1\times1</script> 卷积层来减小通道数，并使用步幅为 2 的平均汇聚层减半高和宽，从而进一步降低模型复杂度。</p>
+<p><strong>7.7.4 DenseNet 模型</strong></p>
+<p>DenseNet 首先使用同 ResNet 一样的单卷积层和最大汇聚层。</p>
+<p>接下来，类似于 ResNet 使用的 4 个残差块，DenseNet 使用的是 4 个稠密块。与 ResNet 类似，我们可以设置每个稠密块使用多少个卷积层。这里我们设成 4，从而与 7.6 节的 ResNet-18 保持一致。稠密块里的卷积层通道数（即增长率）设为 32，所以每个稠密块将增加 128 个通道。</p>
+<p>在每个模块之间，ResNet 通过步幅为 2 的残差块减小高和宽，DenseNet 则使用过渡层来减半高和宽，并减半通道数。</p>
+<p><strong>7.7.5 训练模型</strong></p>
+<p>由于这里使用了比较深的网络，本节里我们将输入高和宽从 224 降到 96 来简化计算。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>在跨层连接上，不同于 ResNet 中将输入与输出相加，稠密连接网络（DenseNet）在通道维上连结输入与输出。</li>
+<li>DenseNet 的主要构建模块是稠密块和过渡层。</li>
+<li>在构建 DenseNet 时，我们需要通过添加过渡层来控制网络的维数，从而再次减少通道的数量。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-从-ResNet-到-DenseNet"><a href="#1-从-ResNet-到-DenseNet" class="headerlink" title="1. 从 ResNet 到 DenseNet"></a>1. 从 ResNet 到 DenseNet</h2><h3 id="1-1-ResNet：两部分"><a href="#1-1-ResNet：两部分" class="headerlink" title="1.1 ResNet：两部分"></a>1.1 ResNet：两部分</h3><p>ResNet 把目标函数写成：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x})=\mathbf{x}+g(\mathbf{x})</script><p>这里 <script type="math/tex">\mathbf{x}</script> 是恒等项，<script type="math/tex">g(\mathbf{x})</script> 是残差项。网络学习 <script type="math/tex">g</script>，输出是“输入 + 修正量”。残差连接让恒等映射容易学习，也让梯度有一条直接路径。</p>
+<h3 id="1-2-DenseNet：多个部分，用拼接代替相加"><a href="#1-2-DenseNet：多个部分，用拼接代替相加" class="headerlink" title="1.2 DenseNet：多个部分，用拼接代替相加"></a>1.2 DenseNet：多个部分，用拼接代替相加</h3><p>DenseNet 把“两部分”扩展成“多部分”：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}\to
+[\mathbf{x},f_1(\mathbf{x}),f_2([\mathbf{x},f_1(\mathbf{x})]),
+f_3([\mathbf{x},f_1(\mathbf{x}),f_2([\mathbf{x},f_1(\mathbf{x})])]),\ldots]</script><p>每一层接收前面所有层的输出，把它们在通道维拼接起来，再计算自己的输出。最后一层与之前所有层都有连接，所以叫“稠密连接”。</p>
+<p>ResNet 用加法：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=\mathbf{x}+g(\mathbf{x})</script><p>DenseNet 用拼接：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=[\mathbf{x},h(\mathbf{x})]</script><p>二者都不改变空间尺寸时，加法要求通道数一致；拼接会让通道数增加。DenseNet 的输出通道数会随层数增长，因此需要过渡层来控制。</p>
+<h3 id="1-3-泰勒展开的类比"><a href="#1-3-泰勒展开的类比" class="headerlink" title="1.3 泰勒展开的类比"></a>1.3 泰勒展开的类比</h3><p>书中用泰勒展开作为类比：</p>
+<script type="math/tex; mode=display">
+f(x)=f(0)+f'(0)x+\frac{f''(0)}{2!}x^2+\cdots</script><p>ResNet 像是保留了线性项 <script type="math/tex">x</script> 和一个非线性项 <script type="math/tex">g(x)</script>；DenseNet 则像是保留更多阶的项，让每一层都能使用前面所有层的信息。</p>
+<p>这只是直觉类比，不是严格的数学等价。泰勒展开是某个函数在一点附近的级数展开；DenseNet 是若干层的特征拼接。两者相同的地方在于“把复杂函数分解成多个部分，并且让后面的部分利用前面的部分”。</p>
+<h3 id="1-4-参数效率与显存"><a href="#1-4-参数效率与显存" class="headerlink" title="1.4 参数效率与显存"></a>1.4 参数效率与显存</h3><p>DenseNet 的一个重要特点是参数效率高：每个卷积层通常只输出 growth_rate 个新通道（书中为 32），而不是输出整个宽通道；它把输入和输出拼接，让后面的层重复使用之前的特征。过渡层再用 <script type="math/tex">1\times1</script> 卷积压缩通道。</p>
+<p>但拼接也会带来显存开销：每一层的输入是前面所有特征的拼接，<code>torch.cat</code> 会产生新的张量副本，反向传播还要保存这些中间结果。DenseNet 的参数量可以很小，但激活显存可能很大。这是 DenseNet 最常见的批评，后面的练习也专门讨论。</p>
+<hr>
+<h2 id="2-稠密块"><a href="#2-稠密块" class="headerlink" title="2. 稠密块"></a>2. 稠密块</h2><h3 id="2-1-卷积块：BN-→-ReLU-→-卷积"><a href="#2-1-卷积块：BN-→-ReLU-→-卷积" class="headerlink" title="2.1 卷积块：BN → ReLU → 卷积"></a>2.1 卷积块：BN → ReLU → 卷积</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch                         <span class="hljs-comment"># PyTorch 主包</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                <span class="hljs-comment"># 神经网络层</span><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l        <span class="hljs-comment"># 本书工具库</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">conv_block</span>(<span class="hljs-params">input_channels, num_channels</span>):<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.BatchNorm2d(input_channels),          <span class="hljs-comment"># 对输入通道做 BN</span><br>        nn.ReLU(),                               <span class="hljs-comment"># 非线性激活</span><br>        nn.Conv2d(<br>            input_channels,                      <span class="hljs-comment"># 输入通道数</span><br>            num_channels,                        <span class="hljs-comment"># 输出通道数，即 growth rate</span><br>            kernel_size=<span class="hljs-number">3</span>,                       <span class="hljs-comment"># 3×3 卷积</span><br>            padding=<span class="hljs-number">1</span>                            <span class="hljs-comment"># 相同填充，保持空间尺寸</span><br>        )<br>    )<br></code></pre></td></tr></table></figure>
+<p>这个 <code>conv_block</code> 采用“BN → ReLU → 卷积”的预激活顺序，与 7.6 节练习中的预激活残差块一致。它没有在卷积后立即接 BN 或 ReLU：卷积的输出会被拼接进特征，下一次进入稠密块时，先经过下一个 <code>conv_block</code> 的 BN 和 ReLU。</p>
+<p>书中这里的 <code>nn.Conv2d</code> 没有设置 <code>bias=False</code>。现代 DenseNet 实现中，如果卷积后面紧接着 BN，通常会设 <code>bias=False</code>；这里的卷积后面是拼接和下一层的 BN，偏置的作用会被后续 BN 抵消一部分，属于可以优化的细节。</p>
+<h3 id="2-2-DenseBlock"><a href="#2-2-DenseBlock" class="headerlink" title="2.2 DenseBlock"></a>2.2 DenseBlock</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">DenseBlock</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, num_convs, input_channels, num_channels</span>):<br>        <span class="hljs-comment"># num_convs: 稠密块内有多少个 conv_block</span><br>        <span class="hljs-comment"># input_channels: 进入这个稠密块时的输入通道数</span><br>        <span class="hljs-comment"># num_channels: 每个 conv_block 输出的通道数，即 growth rate</span><br>        <span class="hljs-built_in">super</span>(DenseBlock, <span class="hljs-variable language_">self</span>).__init__()<br>        layer = []                               <span class="hljs-comment"># 存放每个 conv_block</span><br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_convs):<br>            layer.append(conv_block(<br>                num_channels * i + input_channels,  <span class="hljs-comment"># 第 i 个块的输入通道数</span><br>                num_channels                        <span class="hljs-comment"># 每个块输出 num_channels 个新通道</span><br>            ))<br>        <span class="hljs-variable language_">self</span>.net = nn.Sequential(*layer)         <span class="hljs-comment"># 把列表展开成 Sequential</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">for</span> blk <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.net:                     <span class="hljs-comment"># 逐个执行 conv_block</span><br>            Y = blk(X)                           <span class="hljs-comment"># 当前块的输出，通道数为 growth rate</span><br>            <span class="hljs-comment"># 把当前输入和输出在通道维拼接</span><br>            X = torch.cat((X, Y), dim=<span class="hljs-number">1</span>)<br>        <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<p>假设进入稠密块时输入是 <script type="math/tex">C_0</script> 个通道，增长率为 <script type="math/tex">g</script>，共有 <script type="math/tex">L</script> 个卷积块。</p>
+<p>第 1 个卷积块的输入通道是 <script type="math/tex">C_0</script>，输出 <script type="math/tex">g</script> 个通道；拼接后通道数变成 <script type="math/tex">C_0+g</script>。</p>
+<p>第 2 个卷积块的输入通道是 <script type="math/tex">C_0+g</script>，输出 <script type="math/tex">g</script> 个通道；拼接后通道数变成 <script type="math/tex">C_0+2g</script>。</p>
+<p>依此类推，第 <script type="math/tex">i</script> 个卷积块的输入通道数是：</p>
+<script type="math/tex; mode=display">
+C_0+(i-1)g</script><p>整个稠密块输出通道数是：</p>
+<script type="math/tex; mode=display">
+C_0+Lg</script><p>代码中的 <code>num_channels * i + input_channels</code> 正是 <script type="math/tex">C_0+ig</script>（<script type="math/tex">i</script> 从 0 开始）。</p>
+<h3 id="2-3-增长率"><a href="#2-3-增长率" class="headerlink" title="2.3 增长率"></a>2.3 增长率</h3><p><code>num_channels</code> 这个参数在 <code>DenseBlock</code> 里表示每个卷积块新增的通道数，也就是 growth rate。</p>
+<p>例如：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">blk = DenseBlock(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">10</span>)          <span class="hljs-comment"># 2 个卷积块，输入 3 通道，每个输出 10 通道</span><br>X = torch.randn(<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">8</span>)         <span class="hljs-comment"># 批量 4，3 通道，8×8</span><br>Y = blk(X)<br><span class="hljs-built_in">print</span>(Y.shape)                      <span class="hljs-comment"># torch.Size([4, 23, 8, 8])</span><br></code></pre></td></tr></table></figure>
+<p>计算：</p>
+<script type="math/tex; mode=display">
+3+2\times10=23</script><p>输出通道数 23，高度和宽度仍然是 8×8。每个卷积块的输出通道数都是 10，但后面的卷积块能看到前面所有块的特征。</p>
+<p>增长率越大，每个卷积块产生的新特征越多，模型容量越大；增长率越小，参数越少。DenseNet-121 等标准模型的 growth rate 通常是 32。</p>
+<h3 id="2-4-参数量的来源"><a href="#2-4-参数量的来源" class="headerlink" title="2.4 参数量的来源"></a>2.4 参数量的来源</h3><p>一个 <code>conv_block</code> 的参数量：</p>
+<ul>
+<li><p>BN：每个输入通道两个参数（<script type="math/tex">\gamma</script>、<script type="math/tex">\beta</script>），共 <script type="math/tex">2C_{\text{in}}</script>；</p>
+</li>
+<li><p>卷积：<script type="math/tex">C_{\text{in}}\times g\times 3\times3</script> 个权重，加 <script type="math/tex">g</script> 个偏置。</p>
+</li>
+</ul>
+<p>所以第 <script type="math/tex">i</script> 个卷积块的参数量约为：</p>
+<script type="math/tex; mode=display">
+(C_0+ig)\times g\times 9+g+2(C_0+ig)</script><p>DenseNet 的参数并没有因为“拼接”而消失；后面的卷积输入通道数会随层数增长。但由于每个卷积只输出 <script type="math/tex">g</script> 个新通道，而不是输出整个宽通道，参数增长比“每层都输出完整通道”的 ResNet 更慢。过渡层的 <script type="math/tex">1\times1</script> 卷积进一步压缩通道。</p>
+<p>书中这个 DenseNet 的详细参数分布：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th style="text-align:right">参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stem（7×7 卷积 + BN）</td>
+<td style="text-align:right">3,328</td>
+</tr>
+<tr>
+<td>DenseBlock 1</td>
+<td style="text-align:right">130,048</td>
+</tr>
+<tr>
+<td>Transition 1</td>
+<td style="text-align:right">18,912</td>
+</tr>
+<tr>
+<td>DenseBlock 2</td>
+<td style="text-align:right">167,168</td>
+</tr>
+<tr>
+<td>Transition 2</td>
+<td style="text-align:right">25,648</td>
+</tr>
+<tr>
+<td>DenseBlock 3</td>
+<td style="text-align:right">185,728</td>
+</tr>
+<tr>
+<td>Transition 3</td>
+<td style="text-align:right">29,400</td>
+</tr>
+<tr>
+<td>DenseBlock 4</td>
+<td style="text-align:right">195,008</td>
+</tr>
+<tr>
+<td>最后 BN</td>
+<td style="text-align:right">496</td>
+</tr>
+<tr>
+<td>最后全连接层</td>
+<td style="text-align:right">2,490</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right"><strong>758,226</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>约 76 万参数，远少于 ResNet-18 的约 1118 万参数。参数量小的原因是特征复用、增长率控制、过渡层压缩、最后一层全连接很小。</p>
+<h3 id="2-5-拼接带来的显存"><a href="#2-5-拼接带来的显存" class="headerlink" title="2.5 拼接带来的显存"></a>2.5 拼接带来的显存</h3><p><code>DenseBlock.forward</code> 中的：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.cat((X, Y), dim=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>会生成一个新的张量，把之前的 <code>X</code> 和当前输出 <code>Y</code> 拼在一起。每一层都这样拼接，特征图的通道数不断增加；反向传播又需要保存这些中间结果，因此激活显存会随着层数和输入分辨率增加。</p>
+<p>DenseNet 的参数效率很高，但激活显存可能很大。这一点在后面的练习 3 里专门讨论。</p>
+<hr>
+<h2 id="3-过渡层"><a href="#3-过渡层" class="headerlink" title="3. 过渡层"></a>3. 过渡层</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">transition_block</span>(<span class="hljs-params">input_channels, num_channels</span>):<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.BatchNorm2d(input_channels),          <span class="hljs-comment"># 先归一化</span><br>        nn.ReLU(),                               <span class="hljs-comment"># 激活</span><br>        nn.Conv2d(<br>            input_channels,                      <span class="hljs-comment"># 输入通道数</span><br>            num_channels,                        <span class="hljs-comment"># 输出通道数，通常为输入的一半</span><br>            kernel_size=<span class="hljs-number">1</span>                        <span class="hljs-comment"># 1×1 卷积压缩通道</span><br>        ),<br>        nn.AvgPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>)    <span class="hljs-comment"># 2×2 平均汇聚，高宽减半</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>过渡层做两件事：</p>
+<ol>
+<li><p>用 <script type="math/tex">1\times1</script> 卷积把通道数减半；</p>
+</li>
+<li><p>用 <script type="math/tex">2\times2</script>、步幅 2 的平均汇聚把高和宽减半。</p>
+</li>
+</ol>
+<p>示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">blk = transition_block(<span class="hljs-number">23</span>, <span class="hljs-number">10</span>)      <span class="hljs-comment"># 输入 23 通道，输出 10 通道</span><br><span class="hljs-built_in">print</span>(blk(Y).shape)                 <span class="hljs-comment"># torch.Size([4, 10, 4, 4])</span><br></code></pre></td></tr></table></figure>
+<p>输入 <code>Y</code> 的形状是 <script type="math/tex">(4,23,8,8)</script>，过渡层后变成 <script type="math/tex">(4,10,4,4)</script>。</p>
+<h3 id="3-1-为什么需要过渡层"><a href="#3-1-为什么需要过渡层" class="headerlink" title="3.1 为什么需要过渡层"></a>3.1 为什么需要过渡层</h3><p>每个稠密块都会增加通道数。以书中模型为例：</p>
+<ul>
+<li><p>初始 64 通道；</p>
+</li>
+<li><p>稠密块 1 增加 <script type="math/tex">4\times32=128</script>，变成 192；</p>
+</li>
+<li><p>过渡层把 192 压到 96；</p>
+</li>
+<li><p>稠密块 2 变 224，过渡层压到 112；</p>
+</li>
+<li><p>稠密块 3 变 240，过渡层压到 120；</p>
+</li>
+<li><p>稠密块 4 变 248。</p>
+</li>
+</ul>
+<p>过渡层把通道数控制住，避免后面卷积的输入通道无限增长。它同时把空间分辨率减半，降低计算量。</p>
+<h3 id="3-2-为什么用平均汇聚而不是最大汇聚"><a href="#3-2-为什么用平均汇聚而不是最大汇聚" class="headerlink" title="3.2 为什么用平均汇聚而不是最大汇聚"></a>3.2 为什么用平均汇聚而不是最大汇聚</h3><p>DenseNet 的过渡层使用平均汇聚。平均值保留了窗口内所有位置的信息，梯度会平均分配到窗口内的所有元素；最大汇聚只保留最大值，梯度只给到最大值所在位置。</p>
+<p>DenseNet 的核心是特征复用和稠密连接，作者倾向于使用较少信息损失的池化方式。平均汇聚比最大汇聚更平滑，不会直接把窗口内其他位置的特征丢掉。最大汇聚有时能提供更强的平移不变性，但也可能丢失弱特征；在 DenseNet 的过渡层里，平均汇聚是原始论文的选择。</p>
+<p>这不是绝对规则。可以实验对比平均汇聚和最大汇聚：分类准确率、训练稳定性、显存和速度都会变。书中的实现遵循原论文，使用 <code>nn.AvgPool2d</code>。</p>
+<hr>
+<h2 id="4-DenseNet-模型"><a href="#4-DenseNet-模型" class="headerlink" title="4. DenseNet 模型"></a>4. DenseNet 模型</h2><h3 id="4-1-Stem"><a href="#4-1-Stem" class="headerlink" title="4.1 Stem"></a>4.1 Stem</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">b1 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">7</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">3</span>),  <span class="hljs-comment"># 1→64，224→112</span><br>    nn.BatchNorm2d(<span class="hljs-number">64</span>),                                    <span class="hljs-comment"># 归一化</span><br>    nn.ReLU(),                                             <span class="hljs-comment"># 激活</span><br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>)       <span class="hljs-comment"># 112→56</span><br>)<br></code></pre></td></tr></table></figure>
+<p>与 ResNet 相同：<script type="math/tex">7\times7</script> 卷积、步幅 2、填充 3，接 BN、ReLU 和 <script type="math/tex">3\times3</script> 最大汇聚、步幅 2、填充 1。</p>
+<p>对 <script type="math/tex">224\times224</script> 输入，输出 <script type="math/tex">64\times56\times56</script>；对 <script type="math/tex">96\times96</script> 输入，输出 <script type="math/tex">64\times24\times24</script>。</p>
+<h3 id="4-2-四个稠密块"><a href="#4-2-四个稠密块" class="headerlink" title="4.2 四个稠密块"></a>4.2 四个稠密块</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># num_channels 为当前的通道数</span><br>num_channels, growth_rate = <span class="hljs-number">64</span>, <span class="hljs-number">32</span><br>num_convs_in_dense_blocks = [<span class="hljs-number">4</span>, <span class="hljs-number">4</span>, <span class="hljs-number">4</span>, <span class="hljs-number">4</span>]     <span class="hljs-comment"># 每个稠密块 4 个卷积块</span><br>blks = []                                    <span class="hljs-comment"># 存放稠密块和过渡层</span><br><br><span class="hljs-keyword">for</span> i, num_convs <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(num_convs_in_dense_blocks):<br>    blks.append(DenseBlock(num_convs, num_channels, growth_rate))<br>    <span class="hljs-comment"># 更新当前通道数：加上该稠密块新增的通道</span><br>    num_channels += num_convs * growth_rate<br>    <span class="hljs-comment"># 在稠密块之间添加过渡层，把通道数减半</span><br>    <span class="hljs-keyword">if</span> i != <span class="hljs-built_in">len</span>(num_convs_in_dense_blocks) - <span class="hljs-number">1</span>:<br>        blks.append(transition_block(num_channels, num_channels // <span class="hljs-number">2</span>))<br>        num_channels = num_channels // <span class="hljs-number">2</span><br></code></pre></td></tr></table></figure>
+<p>通道数变化：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>操作</th>
+<th style="text-align:right">通道数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stem</td>
+<td>7×7 卷积</td>
+<td style="text-align:right">64</td>
+</tr>
+<tr>
+<td>稠密块 1</td>
+<td><script type="math/tex">64+4\times32</script></td>
+<td style="text-align:right">192</td>
+</tr>
+<tr>
+<td>过渡层 1</td>
+<td>192/2</td>
+<td style="text-align:right">96</td>
+</tr>
+<tr>
+<td>稠密块 2</td>
+<td><script type="math/tex">96+4\times32</script></td>
+<td style="text-align:right">224</td>
+</tr>
+<tr>
+<td>过渡层 2</td>
+<td>224/2</td>
+<td style="text-align:right">112</td>
+</tr>
+<tr>
+<td>稠密块 3</td>
+<td><script type="math/tex">112+4\times32</script></td>
+<td style="text-align:right">240</td>
+</tr>
+<tr>
+<td>过渡层 3</td>
+<td>240/2</td>
+<td style="text-align:right">120</td>
+</tr>
+<tr>
+<td>稠密块 4</td>
+<td><script type="math/tex">120+4\times32</script></td>
+<td style="text-align:right">248</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>最后一个稠密块后不再接过渡层，最终通道数为 248。</p>
+<h3 id="4-3-完整模型"><a href="#4-3-完整模型" class="headerlink" title="4.3 完整模型"></a>4.3 完整模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    b1,                                       <span class="hljs-comment"># stem</span><br>    *blks,                                    <span class="hljs-comment"># 稠密块和过渡层</span><br>    nn.BatchNorm2d(num_channels),              <span class="hljs-comment"># 最后的 BN</span><br>    nn.ReLU(),                                 <span class="hljs-comment"># 最后的 ReLU</span><br>    nn.AdaptiveAvgPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),              <span class="hljs-comment"># 每个通道全局平均</span><br>    nn.Flatten(),                              <span class="hljs-comment"># (N,248,1,1) → (N,248)</span><br>    nn.Linear(num_channels, <span class="hljs-number">10</span>)                <span class="hljs-comment"># 248 → 10</span><br>)<br></code></pre></td></tr></table></figure>
+<p>为什么最后还要 BN + ReLU？因为 <code>conv_block</code> 的顺序是 BN → ReLU → 卷积，卷积之后没有激活；最后一个稠密块的输出是卷积结果，直接拿去做全局平均汇聚之前，需要补一个 BN 和 ReLU。这也和预激活残差网络的处理方式一致。</p>
+<p><code>*blks</code> 中的星号把列表展开成 <code>nn.Sequential</code> 的多个位置参数。</p>
+<h3 id="4-4-参数量与计算量"><a href="#4-4-参数量与计算量" class="headerlink" title="4.4 参数量与计算量"></a>4.4 参数量与计算量</h3><p>按书中实现，DenseNet 的参数量为 <script type="math/tex">758{,}226</script>，最终通道数 248，最后全连接层只有 <script type="math/tex">248\times10+10=2{,}490</script> 个参数。</p>
+<p>用 profiler 估算的卷积 FLOPs（按一次乘加算两次运算）：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>输入</th>
+<th style="text-align:right">计算量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><script type="math/tex">96\times96</script></td>
+<td style="text-align:right">约 0.258 GFLOPs（约 0.129 GMACs）</td>
+</tr>
+<tr>
+<td><script type="math/tex">224\times224</script></td>
+<td style="text-align:right">约 1.405 GFLOPs（约 0.703 GMACs）</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对比 ResNet-18：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">参数量</th>
+<th style="text-align:right">96 输入 FLOPs</th>
+<th style="text-align:right">224 输入 FLOPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResNet-18</td>
+<td style="text-align:right">约 11.18M</td>
+<td style="text-align:right">约 0.64 G</td>
+<td style="text-align:right">约 3.47 G</td>
+</tr>
+<tr>
+<td>DenseNet（书中版）</td>
+<td style="text-align:right">约 0.76M</td>
+<td style="text-align:right">约 0.26 G</td>
+<td style="text-align:right">约 1.41 G</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>DenseNet 的参数量和计算量都小得多，但它的激活显存没有按同样比例下降，甚至可能更高。</p>
+<hr>
+<h2 id="5-训练"><a href="#5-训练" class="headerlink" title="5. 训练"></a>5. 训练</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">256</span>   <span class="hljs-comment"># 学习率 0.1，10 轮，批量 256</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(<br>    batch_size, resize=<span class="hljs-number">96</span>                    <span class="hljs-comment"># 输入 96×96</span><br>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.140, train acc 0.948, test acc 0.885<br>5626.3 examples/sec on cuda: 0<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<ul>
+<li><p>训练损失 0.140，训练准确率 94.8%，测试准确率 88.5%；</p>
+</li>
+<li><p>训练和测试差约 6.3 个百分点，有轻度过拟合；</p>
+</li>
+<li><p>速度 5626.3 examples/sec；按 60,000 张训练图像估算，一个 epoch 约 10.7 秒，10 个 epoch 约 107 秒。</p>
+</li>
+</ul>
+<p>与 ResNet-18 对比：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">参数量</th>
+<th style="text-align:right">训练准确率</th>
+<th style="text-align:right">测试准确率</th>
+<th style="text-align:right">速度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResNet-18</td>
+<td style="text-align:right">约 11.18M</td>
+<td style="text-align:right">0.997</td>
+<td style="text-align:right">0.893</td>
+<td style="text-align:right">5032.7</td>
+</tr>
+<tr>
+<td>DenseNet</td>
+<td style="text-align:right">约 0.76M</td>
+<td style="text-align:right">0.948</td>
+<td style="text-align:right">0.885</td>
+<td style="text-align:right">5626.3</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>DenseNet 用约 1/15 的参数，测试准确率略低 0.8 个百分点，训练准确率低很多，过拟合更轻。参数量小并不自动意味着测试准确率更高，但 DenseNet 在参数效率上确实很强。</p>
+<h3 id="5-1-显存实测"><a href="#5-1-显存实测" class="headerlink" title="5.1 显存实测"></a>5.1 显存实测</h3><p>在 RTX 5050 Laptop 8GB、PyTorch 2.14.1+cu130 上，对书中 DenseNet 做前向、反向和一次 SGD 更新，测得：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th style="text-align:right">批量</th>
+<th style="text-align:right">峰值 allocated</th>
+<th style="text-align:right">峰值 reserved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练，96×96</td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">1545.1 MiB</td>
+<td style="text-align:right">1988.0 MiB</td>
+</tr>
+<tr>
+<td>训练，224×224</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">2079.4 MiB</td>
+<td style="text-align:right">2558.0 MiB</td>
+</tr>
+<tr>
+<td>训练，224×224</td>
+<td style="text-align:right">128</td>
+<td style="text-align:right">4078.8 MiB</td>
+<td style="text-align:right">5134.0 MiB</td>
+</tr>
+<tr>
+<td>推理，96×96，<code>inference_mode</code></td>
+<td style="text-align:right">256</td>
+<td style="text-align:right">557.4 MiB</td>
+<td style="text-align:right">1014.0 MiB</td>
+</tr>
+<tr>
+<td>推理，224×224，<code>inference_mode</code></td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">548.9 MiB</td>
+<td style="text-align:right">924.0 MiB</td>
+</tr>
+<tr>
+<td>推理，224×224，<code>inference_mode</code></td>
+<td style="text-align:right">128</td>
+<td style="text-align:right">1123.9 MiB</td>
+<td style="text-align:right">1630.0 MiB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>224×224、批量 256 的训练在 8GB 显存上大约需要 8GB 以上，实际很可能 OOM。DenseNet 的显存问题是真的，主要来源是拼接产生的激活值，而不是参数本身。</p>
+<p>参数只有 0.76M（float32 约 3MB），但训练激活值达到 1.5GB（96/256）或 4GB（224/128）。这说明参数量和显存不是同一件事。</p>
+<hr>
+<h2 id="6-注意"><a href="#6-注意" class="headerlink" title="6. 注意"></a>6. 注意</h2><ol>
+<li><p><strong>DenseNet 是拼接，不是相加。</strong> <code>torch.cat((X, Y), dim=1)</code> 沿通道维拼接；ResNet 是 <code>Y += X</code>。拼接会改变通道数，相加要求形状完全一致。</p>
+</li>
+<li><p><strong>稠密块的输出通道数是 <script type="math/tex">C_{\text{in}}+L\times g</script>，不是 <script type="math/tex">g</script>。</strong> 每个卷积块只输出 <script type="math/tex">g</script> 个新通道，但拼接后总通道数会不断增加。</p>
+</li>
+<li><p><strong><code>DenseBlock</code> 里的 <code>num_channels</code> 是增长率，不是总通道数。</strong> 参数命名容易混淆；总通道数由 <code>input_channels + num_convs * growth_rate</code> 决定。</p>
+</li>
+<li><p><strong>过渡层的输出通道通常减半。</strong> 但最后一个稠密块后不接过渡层，最终通道数是 248，不是 124。</p>
+</li>
+<li><p><strong>过渡层用平均汇聚。</strong> 这不是笔误；DenseNet 原论文就用平均汇聚。最大汇聚可能提高平移不变性，但会丢弃窗口内除最大值以外的信息；两者可以实验对比。</p>
+</li>
+<li><p><strong>最后的 BN + ReLU 不能省。</strong> 稠密块的卷积块是 BN → ReLU → 卷积，最后一个卷积后没有激活；直接接 GAP 会缺少非线性归一化。</p>
+</li>
+<li><p><strong>参数量小不等于显存小。</strong> DenseNet 的参数只有 0.76M，但拼接的激活值很大；224×224、批量 128 的训练峰值约 4GB，批量 256 可能超过 8GB。</p>
+</li>
+<li><p><strong>拼接会增加通道，必须用过渡层控制。</strong> 没有过渡层，通道数会一路上涨，后面的卷积和显存都会爆炸。</p>
+</li>
+<li><p><strong>DenseNet 的卷积块是预激活。</strong> BN 在卷积之前，不是之后；如果改成 BN 在卷积之后，结构就不是书中这一版。</p>
+</li>
+<li><p><strong>输入 96 是简化计算。</strong> 模型在 224 和 96 上都能跑，因为用了 GAP；但小图像直接用 7×7 卷积+最大汇聚可能下采样过度，现代小图网络会改 stem。</p>
+</li>
+<li><p><strong>训练时不要用测试集调参。</strong> 用验证集、早停、最佳 checkpoint；书中 96/10 epoch 的结果不是上限。</p>
+</li>
+<li><p><strong>DenseNet 的参数量小是因为特征复用和增长率，而不是因为拼接没有参数。</strong> 拼接本身没有参数，但后面的卷积输入通道变大，仍会增加参数和计算；过渡层负责压缩。</p>
+</li>
+</ol>
+<hr>
+<h2 id="7-练习解答"><a href="#7-练习解答" class="headerlink" title="7. 练习解答"></a>7. 练习解答</h2><h3 id="练习-1：为什么过渡层用平均汇聚而不是最大汇聚？"><a href="#练习-1：为什么过渡层用平均汇聚而不是最大汇聚？" class="headerlink" title="练习 1：为什么过渡层用平均汇聚而不是最大汇聚？"></a>练习 1：为什么过渡层用平均汇聚而不是最大汇聚？</h3><p>平均汇聚对每个 <script type="math/tex">2\times2</script> 窗口取平均，窗口内所有元素都参与，梯度也平均分配到所有位置。最大汇聚只保留最大值，梯度只给到最大值所在位置，其他元素的信息在局部被丢弃。</p>
+<p>DenseNet 的特点是每一层都能访问前面所有层的特征，强调特征复用。平均汇聚比最大汇聚更平滑，信息损失更少，与 DenseNet 的设计思路更一致。原论文的过渡层就使用平均汇聚。</p>
+<p>不过这不是绝对规律：</p>
+<ul>
+<li><p>最大汇聚有时能提供更强的平移不变性，可能提高分类准确率；</p>
+</li>
+<li><p>平均汇聚保留更多细节，但可能把显著特征“平均掉”；</p>
+</li>
+<li><p>哪个更好要用验证集实验，取决于任务和数据集。</p>
+</li>
+</ul>
+<p>书中遵循原论文，使用 <code>nn.AvgPool2d(kernel_size=2, stride=2)</code>。</p>
+<h3 id="练习-2：为什么-DenseNet-参数量比-ResNet-小？"><a href="#练习-2：为什么-DenseNet-参数量比-ResNet-小？" class="headerlink" title="练习 2：为什么 DenseNet 参数量比 ResNet 小？"></a>练习 2：为什么 DenseNet 参数量比 ResNet 小？</h3><p>几个原因：</p>
+<ol>
+<li><p><strong>每个卷积只输出 growth_rate 个新通道。</strong> 书中 growth_rate=32，每个卷积块只产生 32 个新通道；ResNet 的残差块通常输出完整通道数（如 64、128、256、512）。DenseNet 的输出靠拼接累积，而不是让每个卷积都输出很宽的通道。</p>
+</li>
+<li><p><strong>特征复用。</strong> 后面的层可以直接看到前面所有层的输出，不必像 ResNet 那样每个块都重新学习完整特征。</p>
+</li>
+<li><p><strong>过渡层压缩通道。</strong> 每个稠密块后，<script type="math/tex">1\times1</script> 卷积把通道数减半，避免通道无限增长。</p>
+</li>
+<li><p><strong>最后分类头很小。</strong> DenseNet 用 GAP + 一个小线性层（248→10），没有 VGG 式的巨大全连接层。</p>
+</li>
+<li><p><strong>标准 DenseNet 还使用 bottleneck。</strong> DenseNet-121 等在 <script type="math/tex">3\times3</script> 卷积前先用 <script type="math/tex">1\times1</script> 卷积降维，进一步减少参数；书中的简化版没有 bottleneck，参数已经只有 0.76M。</p>
+</li>
+<li><p><strong>参数量小不等于显存小。</strong> DenseNet 的参数效率高，但拼接产生的激活值多，显存消耗大；这是它常被批评的地方。</p>
+</li>
+</ol>
+<p>书中对比：DenseNet 约 0.76M 参数，ResNet-18 约 11.18M 参数。DenseNet 测试准确率 0.885，ResNet-18 0.893；DenseNet 参数少很多，测试准确率略低，训练准确率也低，过拟合更轻。参数效率确实高，但不是每个指标都更强。</p>
+<h3 id="练习-3：DenseNet-的显存消耗问题"><a href="#练习-3：DenseNet-的显存消耗问题" class="headerlink" title="练习 3：DenseNet 的显存消耗问题"></a>练习 3：DenseNet 的显存消耗问题</h3><p><strong>3.1 真的是这样吗？把输入换成 224×224 看看。</strong></p>
+<p>是。用书中 DenseNet、224×224 输入实测：</p>
+<ul>
+<li><p>批量 64：训练峰值 allocated 约 2079 MiB；</p>
+</li>
+<li><p>批量 128：训练峰值 allocated 约 4079 MiB；</p>
+</li>
+<li><p>批量 256：按线性估算约 8GB 以上，8GB 显存很可能 OOM。</p>
+</li>
+</ul>
+<p>对照 96×96、批量 256：训练峰值约 1545 MiB。224×224 的面积是 96×96 的约 5.44 倍，显存也大幅增加。</p>
+<p>原因：</p>
+<ul>
+<li><p>每个稠密块的输入是前面所有层特征的拼接，通道数随层数增长；</p>
+</li>
+<li><p><code>torch.cat</code> 生成新张量，前向、反向都要保留；</p>
+</li>
+<li><p>DenseNet 的中间激活值不是单个特征图，而是不断增长的拼接张量；</p>
+</li>
+<li><p>反向传播需要保存这些中间结果，导致激活显存远大于参数显存。</p>
+</li>
+</ul>
+<p><strong>3.2 减少显存的方法；需要改变框架吗？</strong></p>
+<p>可以用：</p>
+<ol>
+<li><p><strong>减小批量大小</strong>：最简单；224×224 从 128 降到 64，显存约减半，但训练可能变慢、BN 统计变噪。</p>
+</li>
+<li><p><strong>梯度检查点（gradient checkpointing）</strong>：前向不保存所有中间激活，反向时重新计算；用更多计算换显存。PyTorch 提供 <code>torch.utils.checkpoint.checkpoint</code>，可以在稠密块或网络段上使用。</p>
+</li>
+<li><p><strong>混合精度（AMP）</strong>：用 FP16/BF16 保存部分激活和计算，减少显存，提高吞吐量；注意数值稳定性和损失缩放（FP16 通常需要 GradScaler）。</p>
+</li>
+<li><p><strong>推理时用 <code>torch.inference_mode()</code></strong>：不构建计算图，不保存反向激活；比 <code>no_grad</code> 更彻底。</p>
+</li>
+<li><p><strong><code>channels_last</code> 内存格式</strong>：改善卷积内存访问，可能提高速度，对显存影响视实现。</p>
+</li>
+<li><p><strong>内存高效的 DenseNet 实现</strong>：有些实现避免不必要的拼接副本，或在反向时重计算；需要看具体库。</p>
+</li>
+<li><p><strong>减小输入分辨率或 growth rate</strong>：96×96、growth_rate=16 等，直接降低通道和激活规模。</p>
+</li>
+<li><p><strong>更小的批量 + 梯度累积</strong>：用梯度累积模拟大批量，显存按微批量算。</p>
+</li>
+</ol>
+<p>需要改变框架吗？不一定。PyTorch 自带梯度检查点，AMP、<code>inference_mode</code> 也是框架能力；需要改代码，但不一定换框架。如果所用框架没有 checkpointing，或者实现不支持，才需要考虑别的框架或自定义反向重计算。梯度检查点会增加计算时间，使用前要测量速度与显存的权衡。</p>
+<h3 id="练习-4：实现-DenseNet-论文表-1-的不同版本"><a href="#练习-4：实现-DenseNet-论文表-1-的不同版本" class="headerlink" title="练习 4：实现 DenseNet 论文表 1 的不同版本"></a>练习 4：实现 DenseNet 论文表 1 的不同版本</h3><p>DenseNet 论文表 1 的常见配置：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>每个稠密块的层数</th>
+<th style="text-align:right">growth rate</th>
+<th style="text-align:right">参数量（约）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DenseNet-121</td>
+<td><script type="math/tex">[6,12,24,16]</script></td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">8.0M</td>
+</tr>
+<tr>
+<td>DenseNet-169</td>
+<td><script type="math/tex">[6,12,32,32]</script></td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">14.1M</td>
+</tr>
+<tr>
+<td>DenseNet-201</td>
+<td><script type="math/tex">[6,12,48,32]</script></td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">20.0M</td>
+</tr>
+<tr>
+<td>DenseNet-264</td>
+<td><script type="math/tex">[6,12,64,48]</script></td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">33.3M</td>
+</tr>
+<tr>
+<td>DenseNet-161</td>
+<td><script type="math/tex">[6,12,36,24]</script></td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">28.7M</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>书中的模型是简化版：<script type="math/tex">[4,4,4,4]</script>、growth_rate=32、每个稠密块只有 3×3 卷积，没有 bottleneck，参数量约 0.76M。</p>
+<p>标准 DenseNet-121/169/201/264 通常还包含：</p>
+<ul>
+<li><p><strong>bottleneck 层</strong>：在每个稠密层的 <script type="math/tex">3\times3</script> 卷积前加一个 <script type="math/tex">1\times1</script> 卷积，把输入通道先压缩到 <script type="math/tex">4\times</script>growth_rate，再输出 growth_rate；减少参数和计算；</p>
+</li>
+<li><p><strong>compression</strong>：过渡层把通道数乘以压缩系数（通常 0.5）；</p>
+</li>
+<li><p><strong>stem</strong>：<script type="math/tex">7\times7</script> 卷积、BN、ReLU、最大汇聚；</p>
+</li>
+<li><p><strong>最终分类头</strong>：GAP + 线性层。</p>
+</li>
+</ul>
+<p>实现方式：把 <code>num_convs_in_dense_blocks</code>、<code>growth_rate</code>、是否使用 bottleneck、过渡层压缩系数参数化；bottleneck 稠密层的结构是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">BN → ReLU → 1×1 卷积（降到 4×growth）→ BN → ReLU → 3×3 卷积（输出 growth）<br></code></pre></td></tr></table></figure>
+<p>现代可以直接用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torchvision.models <span class="hljs-keyword">as</span> models<br><br>net = models.densenet121(weights=<span class="hljs-literal">None</span>)<br><span class="hljs-comment"># 将 classifier 改成 10 类</span><br>net.classifier = nn.Linear(net.classifier.in_features, <span class="hljs-number">10</span>)<br></code></pre></td></tr></table></figure>
+<p>也可以使用 <code>timm</code> 里的 DenseNet 变体。注意这些标准模型输入通常是 3 通道 224×224；用于 Fashion-MNIST 时要改第一个卷积为 1 通道，或把灰度图复制成 3 通道。</p>
+<h3 id="练习-5：把-DenseNet-思想用于-MLP，做房价预测"><a href="#练习-5：把-DenseNet-思想用于-MLP，做房价预测" class="headerlink" title="练习 5：把 DenseNet 思想用于 MLP，做房价预测"></a>练习 5：把 DenseNet 思想用于 MLP，做房价预测</h3><p>DenseNet 的核心是“把前面所有层的输出拼接起来给后面的层用”。把它用到 MLP：</p>
+<p>普通 MLP：</p>
+<script type="math/tex; mode=display">
+h_1=\sigma(W_1x+b_1),\quad
+h_2=\sigma(W_2h_1+b_2),\quad
+\hat y=W_3h_2+b_3</script><p>Dense MLP：</p>
+<script type="math/tex; mode=display">
+h_1=\sigma(W_1x+b_1)</script><script type="math/tex; mode=display">
+h_2=\sigma(W_2[x,h_1]+b_2)</script><script type="math/tex; mode=display">
+h_3=\sigma(W_3[x,h_1,h_2]+b_3)</script><script type="math/tex; mode=display">
+\hat y=W_4[x,h_1,h_2,h_3]+b_4</script><p>也就是每一层的输入是“原始输入 + 前面所有隐藏层的输出”。输入维度会随层数增加；如果特征很多，拼接后的维度会增长得很快，需要控制隐藏层宽度、层数或使用 bottleneck（先降维再拼接）。</p>
+<p>用于 4.10 节房价预测：</p>
+<ul>
+<li><p>输入特征做标准化；</p>
+</li>
+<li><p>输出是连续值，用均方误差损失；</p>
+</li>
+<li><p>可以用 AdamW/SGD + 学习率调度、权重衰减；</p>
+</li>
+<li><p>使用 K 折交叉验证，避免过拟合；</p>
+</li>
+<li><p>因为表格数据特征数可能较多，Dense MLP 的拼接会让第一层输入维度变大，隐藏层宽度不要太大；</p>
+</li>
+<li><p>可以加 BN/LayerNorm、Dropout、早停；</p>
+</li>
+<li><p>与普通 MLP、梯度提升树（如 XGBoost/LightGBM）比较；Dense 连接在表格数据上不一定优于普通 MLP 或树模型。</p>
+</li>
+</ul>
+<p>Dense MLP 的“稠密连接”可以提高特征复用，但也会增加参数和显存；是否有效要实验验证。</p>
+<hr>
+<h2 id="8-现代视角"><a href="#8-现代视角" class="headerlink" title="8. 现代视角"></a>8. 现代视角</h2><h3 id="8-1-DenseNet-的现状"><a href="#8-1-DenseNet-的现状" class="headerlink" title="8.1 DenseNet 的现状"></a>8.1 DenseNet 的现状</h3><p>DenseNet 在 2017 年提出后，因参数效率高、特征复用强而受到关注。它仍然是常见的 CNN 骨干之一，<code>torchvision</code> 提供 DenseNet-121/161/169/201，<code>timm</code> 也有多种变体。但在现代视觉任务中，ResNet、EfficientNet、ConvNeXt、ViT 等更常作为默认选择；DenseNet 的稠密拼接带来较高显存开销，部署时不如加法和深度卷积方便。</p>
+<p>DenseNet 的思想仍然有用：</p>
+<ul>
+<li><p>特征复用：后面的层可以直接使用前面层的特征；</p>
+</li>
+<li><p>多尺度融合：拼接不同层的特征；</p>
+</li>
+<li><p>参数效率：每个层只产生少量新特征；</p>
+</li>
+<li><p>过渡层压缩：控制通道和空间分辨率。</p>
+</li>
+</ul>
+<h3 id="8-2-标准-DenseNet-与书中简化版"><a href="#8-2-标准-DenseNet-与书中简化版" class="headerlink" title="8.2 标准 DenseNet 与书中简化版"></a>8.2 标准 DenseNet 与书中简化版</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>书中简化版</th>
+<th>标准 DenseNet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每个稠密层只有 BN → ReLU → 3×3 卷积</td>
+<td>通常有 bottleneck：BN → ReLU → 1×1 → BN → ReLU → 3×3</td>
+</tr>
+<tr>
+<td>4 个稠密块，每块 4 层</td>
+<td>DenseNet-121 为 <script type="math/tex">[6,12,24,16]</script>，更深</td>
+</tr>
+<tr>
+<td>growth_rate=32</td>
+<td>常见 growth_rate=32 或 48</td>
+</tr>
+<tr>
+<td>过渡层通道减半</td>
+<td>过渡层有 compression（通常 0.5）</td>
+</tr>
+<tr>
+<td>约 0.76M 参数</td>
+<td>DenseNet-121 约 8M 参数</td>
+</tr>
+<tr>
+<td>只用 3×3 卷积</td>
+<td>bottleneck 先降维再卷积，减少参数</td>
+</tr>
+<tr>
+<td>最后 248→10</td>
+<td>标准模型特征数更多，分类头更大</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>书中模型是为了教学简化，不是标准 DenseNet-121。它的参数量小，但结构和标准版本不完全相同。</p>
+<h3 id="8-3-训练与显存"><a href="#8-3-训练与显存" class="headerlink" title="8.3 训练与显存"></a>8.3 训练与显存</h3><p>书中 DenseNet 在 96×96、10 epoch、无增强下测试准确率 88.5%；ResNet-18 是 89.3%。DenseNet 参数量约 0.76M，ResNet-18 约 11.18M；DenseNet 训练准确率 94.8%，ResNet-18 99.7%。DenseNet 过拟合更轻，但测试准确率略低。</p>
+<p>现代训练会加入：</p>
+<ul>
+<li><p>数据增强：随机翻转、裁剪、旋转、Mixup/CutMix；</p>
+</li>
+<li><p>标签平滑、权重衰减；</p>
+</li>
+<li><p>余弦退火、warmup；</p>
+</li>
+<li><p>SGD + momentum 或 AdamW；</p>
+</li>
+<li><p>EMA、混合精度；</p>
+</li>
+<li><p>验证集、早停、最佳 checkpoint；</p>
+</li>
+<li><p>多种子重复。</p>
+</li>
+</ul>
+<p>DenseNet 的显存高，现代部署常用：</p>
+<ul>
+<li><p>梯度检查点；</p>
+</li>
+<li><p>混合精度；</p>
+</li>
+<li><p>更小的批量、梯度累积；</p>
+</li>
+<li><p><code>torch.inference_mode()</code> 推理；</p>
+</li>
+<li><p>内存高效的 DenseNet 实现；</p>
+</li>
+<li><p>在部署时把 DenseNet 换成 ResNet/ConvNeXt/EfficientNet 等更易优化的骨干。</p>
+</li>
+</ul>
+<h3 id="8-4-与-ResNet-的对比"><a href="#8-4-与-ResNet-的对比" class="headerlink" title="8.4 与 ResNet 的对比"></a>8.4 与 ResNet 的对比</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>ResNet</th>
+<th>DenseNet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨层连接</td>
+<td>相加</td>
+<td>拼接</td>
+</tr>
+<tr>
+<td>通道数</td>
+<td>块输出固定通道</td>
+<td>每层新增 growth_rate，拼接后增长</td>
+</tr>
+<tr>
+<td>参数量</td>
+<td>较大（ResNet-18 约 11.2M）</td>
+<td>较小（书中约 0.76M）</td>
+</tr>
+<tr>
+<td>激活显存</td>
+<td>较低</td>
+<td>较高，拼接产生副本</td>
+</tr>
+<tr>
+<td>特征复用</td>
+<td>通过残差</td>
+<td>直接拼接所有前层特征</td>
+</tr>
+<tr>
+<td>训练速度</td>
+<td>卷积/加法较简单</td>
+<td>拼接和通道增长可能增加内存/带宽开销</td>
+</tr>
+<tr>
+<td>典型用途</td>
+<td>通用骨干</td>
+<td>参数受限、特征复用场景</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>DenseNet 不是“比 ResNet 全面更好”。它在参数量上有优势，在显存和部署上有劣势；选择要看任务、硬件和训练预算。</p>
+<h3 id="8-5-现代架构"><a href="#8-5-现代架构" class="headerlink" title="8.5 现代架构"></a>8.5 现代架构</h3><p>DenseNet 的后续和现代替代包括：</p>
+<ul>
+<li><p><strong>ResNet / ResNeXt / Wide ResNet</strong>：加法残差、分组卷积，工程成熟；</p>
+</li>
+<li><p><strong>DenseNet</strong>：继续使用稠密连接，标准版本用 bottleneck/compression；</p>
+</li>
+<li><p><strong>EfficientNet</strong>：复合缩放、MBConv，强调效率；</p>
+</li>
+<li><p><strong>ConvNeXt</strong>：现代卷积网络，深度卷积、LayerNorm、倒瓶颈、残差；</p>
+</li>
+<li><p><strong>Vision Transformer</strong>：自注意力 + MLP + 残差，适合大规模预训练；</p>
+</li>
+<li><p><strong>混合架构</strong>：CNN 特征 + Transformer 注意力。</p>
+</li>
+</ul>
+<p>DenseNet 的“特征拼接”思想也出现在特征金字塔、多尺度融合、U-Net 的跳连等结构中；但要注意，这些结构的计算和显存代价需要单独评估。</p>
+<hr>
+<h2 id="9-小结"><a href="#9-小结" class="headerlink" title="9. 小结"></a>9. 小结</h2><ul>
+<li><p>DenseNet 用拼接代替 ResNet 的相加：每一层接收前面所有层的输出，在通道维拼接，实现稠密连接和特征复用。</p>
+</li>
+<li><p>稠密块由多个 BN → ReLU → 3×3 卷积组成，每个卷积输出 growth_rate 个新通道；总通道数为 <script type="math/tex">C_{\text{in}}+L\times g</script>。</p>
+</li>
+<li><p>过渡层用 <script type="math/tex">1\times1</script> 卷积压缩通道、<script type="math/tex">2\times2</script> 平均汇聚减半高宽，控制模型复杂度；最后一个稠密块后不接过渡层。</p>
+</li>
+<li><p>书中 DenseNet 约 0.76M 参数、96 输入约 0.258 GFLOPs；ResNet-18 约 11.18M 参数、96 输入约 0.64 GFLOPs。DenseNet 参数和计算更少，测试准确率 0.885，ResNet-18 0.893。</p>
+</li>
+<li><p>DenseNet 的激活显存高：拼接不断产生新张量，反向传播还要保存；224×224、批量 128 的训练峰值约 4GB，批量 256 在 8GB 显存上很可能 OOM。</p>
+</li>
+<li><p>降低显存可以用更小批量、梯度检查点、混合精度、<code>inference_mode</code>、内存高效实现；PyTorch 已支持 checkpoint/AMP，不一定需要换框架，但需要改代码和权衡计算。</p>
+</li>
+<li><p>标准 DenseNet 使用 bottleneck 和 compression，书中是简化版；现代可以复用其思想，但实际骨干选择还要比较 ResNet、EfficientNet、ConvNeXt、ViT 的显存、速度、部署和准确率。</p>
+</li>
+</ul>
+<h1 id="课件-——-稠密连接网络（DenseNet）"><a href="#课件-——-稠密连接网络（DenseNet）" class="headerlink" title="课件 —— 稠密连接网络（DenseNet）"></a>课件 —— 稠密连接网络（DenseNet）</h1><div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/23/juicer/">← 下一篇 自制深度学习框架技术要点</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-29/">ResNet 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#7-7-%E7%A8%A0%E5%AF%86%E8%BF%9E%E6%8E%A5%E7%BD%91%E7%BB%9C%EF%BC%88DenseNet%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">7.7 稠密连接网络（DenseNet）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%BB%8E-ResNet-%E5%88%B0-DenseNet"><span class="toc-number">1.2.</span> <span class="toc-text">1. 从 ResNet 到 DenseNet</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-ResNet%EF%BC%9A%E4%B8%A4%E9%83%A8%E5%88%86"><span class="toc-number">1.2.1.</span> <span class="toc-text">1.1 ResNet：两部分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-DenseNet%EF%BC%9A%E5%A4%9A%E4%B8%AA%E9%83%A8%E5%88%86%EF%BC%8C%E7%94%A8%E6%8B%BC%E6%8E%A5%E4%BB%A3%E6%9B%BF%E7%9B%B8%E5%8A%A0"><span class="toc-number">1.2.2.</span> <span class="toc-text">1.2 DenseNet：多个部分，用拼接代替相加</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E6%B3%B0%E5%8B%92%E5%B1%95%E5%BC%80%E7%9A%84%E7%B1%BB%E6%AF%94"><span class="toc-number">1.2.3.</span> <span class="toc-text">1.3 泰勒展开的类比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E5%8F%82%E6%95%B0%E6%95%88%E7%8E%87%E4%B8%8E%E6%98%BE%E5%AD%98"><span class="toc-number">1.2.4.</span> <span class="toc-text">1.4 参数效率与显存</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%A8%A0%E5%AF%86%E5%9D%97"><span class="toc-number">1.3.</span> <span class="toc-text">2. 稠密块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%8D%B7%E7%A7%AF%E5%9D%97%EF%BC%9ABN-%E2%86%92-ReLU-%E2%86%92-%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 卷积块：BN → ReLU → 卷积</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-DenseBlock"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 DenseBlock</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E5%A2%9E%E9%95%BF%E7%8E%87"><span class="toc-number">1.3.3.</span> <span class="toc-text">2.3 增长率</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E5%8F%82%E6%95%B0%E9%87%8F%E7%9A%84%E6%9D%A5%E6%BA%90"><span class="toc-number">1.3.4.</span> <span class="toc-text">2.4 参数量的来源</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E6%8B%BC%E6%8E%A5%E5%B8%A6%E6%9D%A5%E7%9A%84%E6%98%BE%E5%AD%98"><span class="toc-number">1.3.5.</span> <span class="toc-text">2.5 拼接带来的显存</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%BF%87%E6%B8%A1%E5%B1%82"><span class="toc-number">1.4.</span> <span class="toc-text">3. 过渡层</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E8%BF%87%E6%B8%A1%E5%B1%82"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 为什么需要过渡层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E5%B9%B3%E5%9D%87%E6%B1%87%E8%81%9A%E8%80%8C%E4%B8%8D%E6%98%AF%E6%9C%80%E5%A4%A7%E6%B1%87%E8%81%9A"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 为什么用平均汇聚而不是最大汇聚</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-DenseNet-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.</span> <span class="toc-text">4. DenseNet 模型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-Stem"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 Stem</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E5%9B%9B%E4%B8%AA%E7%A8%A0%E5%AF%86%E5%9D%97"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 四个稠密块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E5%AE%8C%E6%95%B4%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 完整模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E5%8F%82%E6%95%B0%E9%87%8F%E4%B8%8E%E8%AE%A1%E7%AE%97%E9%87%8F"><span class="toc-number">1.5.4.</span> <span class="toc-text">4.4 参数量与计算量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.6.</span> <span class="toc-text">5. 训练</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E6%98%BE%E5%AD%98%E5%AE%9E%E6%B5%8B"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 显存实测</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">7. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%87%E6%B8%A1%E5%B1%82%E7%94%A8%E5%B9%B3%E5%9D%87%E6%B1%87%E8%81%9A%E8%80%8C%E4%B8%8D%E6%98%AF%E6%9C%80%E5%A4%A7%E6%B1%87%E8%81%9A%EF%BC%9F"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：为什么过渡层用平均汇聚而不是最大汇聚？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-DenseNet-%E5%8F%82%E6%95%B0%E9%87%8F%E6%AF%94-ResNet-%E5%B0%8F%EF%BC%9F"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：为什么 DenseNet 参数量比 ResNet 小？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9ADenseNet-%E7%9A%84%E6%98%BE%E5%AD%98%E6%B6%88%E8%80%97%E9%97%AE%E9%A2%98"><span class="toc-number">1.8.3.</span> <span class="toc-text">练习 3：DenseNet 的显存消耗问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E5%AE%9E%E7%8E%B0-DenseNet-%E8%AE%BA%E6%96%87%E8%A1%A8-1-%E7%9A%84%E4%B8%8D%E5%90%8C%E7%89%88%E6%9C%AC"><span class="toc-number">1.8.4.</span> <span class="toc-text">练习 4：实现 DenseNet 论文表 1 的不同版本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-5%EF%BC%9A%E6%8A%8A-DenseNet-%E6%80%9D%E6%83%B3%E7%94%A8%E4%BA%8E-MLP%EF%BC%8C%E5%81%9A%E6%88%BF%E4%BB%B7%E9%A2%84%E6%B5%8B"><span class="toc-number">1.8.5.</span> <span class="toc-text">练习 5：把 DenseNet 思想用于 MLP，做房价预测</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.9.</span> <span class="toc-text">8. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-DenseNet-%E7%9A%84%E7%8E%B0%E7%8A%B6"><span class="toc-number">1.9.1.</span> <span class="toc-text">8.1 DenseNet 的现状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E6%A0%87%E5%87%86-DenseNet-%E4%B8%8E%E4%B9%A6%E4%B8%AD%E7%AE%80%E5%8C%96%E7%89%88"><span class="toc-number">1.9.2.</span> <span class="toc-text">8.2 标准 DenseNet 与书中简化版</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%98%BE%E5%AD%98"><span class="toc-number">1.9.3.</span> <span class="toc-text">8.3 训练与显存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E4%B8%8E-ResNet-%E7%9A%84%E5%AF%B9%E6%AF%94"><span class="toc-number">1.9.4.</span> <span class="toc-text">8.4 与 ResNet 的对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E7%8E%B0%E4%BB%A3%E6%9E%B6%E6%9E%84"><span class="toc-number">1.9.5.</span> <span class="toc-text">8.5 现代架构</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">9. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E7%A8%A0%E5%AF%86%E8%BF%9E%E6%8E%A5%E7%BD%91%E7%BB%9C%EF%BC%88DenseNet%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 稠密连接网络（DenseNet）</span></a></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

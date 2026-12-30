@@ -1,0 +1,720 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>物体检测算法——区域卷积神经网络（R-CNN）系列 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.8 区域卷积神经网络（R-CNN）系列1. 两阶段检测的基本结构R-CNN 系列属于两阶段（two-stage）检测： 12第一阶段：生成候选区域 proposals第二阶段：对每个候选区域分类 + 回归边界框 对比单阶段 SSD&#x2F;YOLO： 12SSD&#x2F;YOLO：在所有位置直接预测类别和框，一次前向R-CNN：先找候选区域，再逐个精修 四个模型关系：     模型 候选区域 特征提取 分类">
+<meta property="og:type" content="article">
+<meta property="og:title" content="物体检测算法——区域卷积神经网络（R-CNN）系列">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-40/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.8 区域卷积神经网络（R-CNN）系列1. 两阶段检测的基本结构R-CNN 系列属于两阶段（two-stage）检测： 12第一阶段：生成候选区域 proposals第二阶段：对每个候选区域分类 + 回归边界框 对比单阶段 SSD&#x2F;YOLO： 12SSD&#x2F;YOLO：在所有位置直接预测类别和框，一次前向R-CNN：先找候选区域，再逐个精修 四个模型关系：     模型 候选区域 特征提取 分类">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-43-52.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-44-30.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-29.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-51.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-20.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_16-05-57.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-56.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-48-23.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png">
+<meta property="article:published_time" content="2026-12-25T10:28:15.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:52.284Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-40/Snipaste_2026-12-28_14-43-52.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-40/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>物体检测算法——区域卷积神经网络（R-CNN）系列</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:15.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:52.284Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">5.3k</div></span><br><span>预计阅读时间: <div class="control">20 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-8-区域卷积神经网络（R-CNN）系列"><a href="#13-8-区域卷积神经网络（R-CNN）系列" class="headerlink" title="13.8 区域卷积神经网络（R-CNN）系列"></a>13.8 区域卷积神经网络（R-CNN）系列</h1><h2 id="1-两阶段检测的基本结构"><a href="#1-两阶段检测的基本结构" class="headerlink" title="1. 两阶段检测的基本结构"></a>1. 两阶段检测的基本结构</h2><p>R-CNN 系列属于两阶段（two-stage）检测：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">第一阶段：生成候选区域 proposals<br>第二阶段：对每个候选区域分类 + 回归边界框<br></code></pre></td></tr></table></figure>
+<p>对比单阶段 SSD/YOLO：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">SSD/YOLO：在所有位置直接预测类别和框，一次前向<br>R-CNN：先找候选区域，再逐个精修<br></code></pre></td></tr></table></figure>
+<p>四个模型关系：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>候选区域</th>
+<th>特征提取</th>
+<th>分类/回归</th>
+<th>关键改进</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-CNN</td>
+<td>选择性搜索</td>
+<td>每个 proposal 单独过 CNN</td>
+<td>SVM + 线性回归</td>
+<td>开创性</td>
+</tr>
+<tr>
+<td>Fast R-CNN</td>
+<td>选择性搜索</td>
+<td>整图 CNN 一次，RoI pooling</td>
+<td>Softmax + 边界框回归</td>
+<td>共享卷积计算</td>
+</tr>
+<tr>
+<td>Faster R-CNN</td>
+<td>RPN（区域提议网络）</td>
+<td>整图 CNN，共享特征</td>
+<td>Fast R-CNN 头</td>
+<td>端到端、可学习 proposals</td>
+</tr>
+<tr>
+<td>Mask R-CNN</td>
+<td>RPN</td>
+<td>RoIAlign</td>
+<td>分类、框、像素掩码</td>
+<td>实例分割</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="2-R-CNN"><a href="#2-R-CNN" class="headerlink" title="2. R-CNN"></a>2. R-CNN</h2><p><strong>13.8.1 R-CNN</strong></p>
+<h3 id="2-1-四个步骤"><a href="#2-1-四个步骤" class="headerlink" title="2.1 四个步骤"></a>2.1 四个步骤</h3><ol>
+<li><p><strong>候选区域</strong>：用选择性搜索（selective search）从输入图像中选约 2000 个高质量区域；多尺度、不同形状；每个区域标注类别和真实边界框。</p>
+</li>
+<li><p><strong>逐个提取特征</strong>：取预训练 CNN，去掉输出层；把每个候选区域变形（warp）到 CNN 输入尺寸；分别前向传播，得到区域特征。</p>
+</li>
+<li><p><strong>分类</strong>：每个区域特征 + 标注类别作为样本，训练多个 SVM，每个 SVM 判断是否属于某一类（one-vs-rest）。</p>
+</li>
+<li><p><strong>边界框回归</strong>：每个区域特征 + 标注边界框作为样本，训练线性回归模型预测真实框。</p>
+</li>
+</ol>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → 选择性搜索 → 约 2000 个 proposal<br>  → 每个 proposal 单独 warp 到 CNN 输入<br>  → CNN（截断输出层）→ 每个 proposal 的特征<br>  → SVM 分类 + 线性回归边界框<br></code></pre></td></tr></table></figure>
+<h3 id="2-2-为什么慢"><a href="#2-2-为什么慢" class="headerlink" title="2.2 为什么慢"></a>2.2 为什么慢</h3><ul>
+<li><p>2000 个 proposal 每个都要单独过一次 CNN；</p>
+</li>
+<li><p>这些区域高度重叠，但分别计算，没有共享卷积；</p>
+</li>
+<li><p>预处理、warp、保存特征、训练 SVM/回归都是多阶段；</p>
+</li>
+<li><p>不是端到端训练；</p>
+</li>
+<li><p>推理时间主要耗在 2000 次 CNN 前向。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>R-CNN 是“region-based CNN / regions with CNN features”；</p>
+</li>
+<li><p>候选区域由选择性搜索产生，不是学习得到；</p>
+</li>
+<li><p>原论文会先对 CNN 做领域微调，再训练 SVM 和回归器；书中为说明主线省略了微调细节；</p>
+</li>
+<li><p>SVM 是多类 one-vs-rest，不是 softmax；</p>
+</li>
+<li><p>R-CNN 的边界框回归是线性模型，不是深度回归头。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-Fast-R-CNN"><a href="#3-Fast-R-CNN" class="headerlink" title="3. Fast R-CNN"></a>3. Fast R-CNN</h2><p><strong>13.8.2 Fast R-CNN</strong></p>
+<h3 id="3-1-主要改进"><a href="#3-1-主要改进" class="headerlink" title="3.1 主要改进"></a>3.1 主要改进</h3><p>R-CNN 的性能瓶颈：每个 proposal 的 CNN 前向独立，重叠区域重复计算。</p>
+<p>Fast R-CNN 改为：</p>
+<ul>
+<li><p>先对整张图做一次 CNN；</p>
+</li>
+<li><p>得到共享特征图；</p>
+</li>
+<li><p>再把每个 proposal 投影到特征图上，用 RoI pooling 抽取固定大小特征；</p>
+</li>
+<li><p>最后接全连接层，同时做分类和边界框回归。</p>
+</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → CNN（整图一次）→ 特征图 1×c×h1×w1<br>  → 选择性搜索 → n 个 proposal<br>  → 每个 proposal 投影到特征图 + RoI pooling<br>  → n×c×h2×w2<br>  → 全连接层 → n×d<br>  → 分类 n×q + 边界框回归 n×4<br></code></pre></td></tr></table></figure>
+<h3 id="3-2-维度变化"><a href="#3-2-维度变化" class="headerlink" title="3.2 维度变化"></a>3.2 维度变化</h3><ul>
+<li><p>输入图像：一张；</p>
+</li>
+<li><p>CNN 输出：<script type="math/tex">1\times c\times h_1\times w_1</script>；</p>
+</li>
+<li><p>提议区域：<script type="math/tex">n</script> 个；</p>
+</li>
+<li><p>RoI pooling 输出：<script type="math/tex">n\times c\times h_2\times w_2</script>；每个区域固定 <script type="math/tex">h_2\times w_2</script>；</p>
+</li>
+<li><p>全连接层：<script type="math/tex">n\times d</script>；</p>
+</li>
+<li><p>分类：<script type="math/tex">n\times q</script>，<script type="math/tex">q</script> 是类别数，softmax；</p>
+</li>
+<li><p>边界框：<script type="math/tex">n\times 4</script>。</p>
+</li>
+</ul>
+<p>RoI pooling 解决了 proposal 形状不同、无法直接 batch 进全连接层的问题。</p>
+<h3 id="3-3-RoI-pooling"><a href="#3-3-RoI-pooling" class="headerlink" title="3.3 RoI pooling"></a>3.3 RoI pooling</h3><p>与普通池化不同：</p>
+<ul>
+<li><p>普通池化：通过窗口大小、填充、步幅间接控制输出；</p>
+</li>
+<li><p>RoI pooling：直接指定每个区域输出 <script type="math/tex">h_2\times w_2</script>；</p>
+</li>
+<li><p>对任意 <script type="math/tex">h\times w</script> 的 RoI，划分为 <script type="math/tex">h_2\times w_2</script> 个子窗口；</p>
+</li>
+<li><p>每个子窗口大小约 <script type="math/tex">h/h_2\times w/w_2</script>；</p>
+</li>
+<li><p>子窗口边界向上取整；</p>
+</li>
+<li><p>每个子窗口取最大值。</p>
+</li>
+</ul>
+<p>输出固定形状，因此不同大小的 proposal 可以进入同一全连接层。</p>
+<h3 id="3-4-代码：RoI-pooling-演示"><a href="#3-4-代码：RoI-pooling-演示" class="headerlink" title="3.4 代码：RoI pooling 演示"></a>3.4 代码：RoI pooling 演示</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-comment"># 只导入 PyTorch 和 torchvision；这里用 torchvision.ops.roi_pool</span><br><br>X = torch.arange(<span class="hljs-number">16.</span>).reshape(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>, <span class="hljs-number">4</span>)<br><span class="hljs-comment"># 构造 1 个 batch、1 个通道、4×4 的特征图</span><br><span class="hljs-comment"># 元素 0~15，reshape 为 (N,C,H,W)</span><br><br>X<br><span class="hljs-comment"># tensor([[[[ 0.,  1.,  2.,  3.],</span><br><span class="hljs-comment">#           [ 4.,  5.,  6.,  7.],</span><br><span class="hljs-comment">#           [ 8.,  9., 10., 11.],</span><br><span class="hljs-comment">#           [12., 13., 14., 15.]]]])</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python">rois = torch.Tensor([<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">20</span>, <span class="hljs-number">20</span>],<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">10</span>, <span class="hljs-number">30</span>, <span class="hljs-number">30</span>]<br>])<br><span class="hljs-comment"># rois 形状 (2,5)</span><br><span class="hljs-comment"># torchvision.ops.roi_pool 的格式：</span><br><span class="hljs-comment"># [batch_index, x1, y1, x2, y2]</span><br><span class="hljs-comment"># 不是 [类别, x1, y1, x2, y2]</span><br><br><span class="hljs-comment"># 两个 proposal 的坐标在 40×40 输入图像上：</span><br><span class="hljs-comment"># 第一个：左上(0,0)，右下(20,20)</span><br><span class="hljs-comment"># 第二个：左上(0,10)，右下(30,30)</span><br><br>torchvision.ops.roi_pool(<br>    X, rois,<br>    output_size=(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>),<br>    spatial_scale=<span class="hljs-number">0.1</span><br>)<br><span class="hljs-comment"># X：特征图 (1,1,4,4)</span><br><span class="hljs-comment"># rois：proposal 列表</span><br><span class="hljs-comment"># output_size=(2,2)：每个 RoI 输出 2×2</span><br><span class="hljs-comment"># spatial_scale=0.1：输入图像坐标 → 特征图坐标</span><br><span class="hljs-comment"># 40×40 图像映射到 4×4 特征图，比例 4/40 = 0.1</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">tensor([[[[ <span class="hljs-number">5.</span>,  <span class="hljs-number">6.</span>],<br>          [ <span class="hljs-number">9.</span>, <span class="hljs-number">10.</span>]]],<br><br>        [[[ <span class="hljs-number">9.</span>, <span class="hljs-number">11.</span>],<br>          [<span class="hljs-number">13.</span>, <span class="hljs-number">15.</span>]]]])<br></code></pre></td></tr></table></figure>
+<p>形状：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(2, 1, 2, 2)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>2 个 proposal；</p>
+</li>
+<li><p>1 个通道；</p>
+</li>
+<li><p>每个 RoI 输出 2×2；</p>
+</li>
+<li><p>第一个 proposal 输出 <code>[[5,6],[9,10]]</code>；</p>
+</li>
+<li><p>第二个 proposal 输出 <code>[[9,11],[13,15]]</code>。</p>
+</li>
+</ul>
+<h3 id="3-5-注意：rois-第一个元素是-batch-索引"><a href="#3-5-注意：rois-第一个元素是-batch-索引" class="headerlink" title="3.5 注意：rois 第一个元素是 batch 索引"></a>3.5 注意：<code>rois</code> 第一个元素是 batch 索引</h3><p>书中文字说每个区域由“目标类别、左上、右下”5 个元素表示，但 <code>torchvision.ops.roi_pool</code> 的实际 API 是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[batch_index, x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>代码中两个 proposa 的 <code>0</code> 是 batch 索引，不是类别。类别标签不需要传给 <code>roi_pool</code>；它只负责从特征图中提取区域，分类是后面的头。</p>
+<p>如果第一个元素写类别 1、2，<code>roi_pool</code> 会把它当 batch 索引，可能越界或取错图。多张图时，这个位置必须是样本索引。</p>
+<p>另外，RoI pooling 的坐标量化/取整会带来轻微空间不对齐；Mask R-CNN 的 RoIAlign 用双线性插值避免了这个问题。</p>
+<hr>
+<h2 id="4-Faster-R-CNN"><a href="#4-Faster-R-CNN" class="headerlink" title="4. Faster R-CNN"></a>4. Faster R-CNN</h2><p><strong>13.8.3 Faster R-CNN</strong></p>
+<h3 id="4-1-主要改进"><a href="#4-1-主要改进" class="headerlink" title="4.1 主要改进"></a>4.1 主要改进</h3><p>Fast R-CNN 仍然依赖选择性搜索；选择性搜索在 CPU 上较慢，而且不是学习得到的。Faster R-CNN 用区域提议网络（Region Proposal Network，RPN）替换选择性搜索。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → CNN 共享特征<br>  → RPN：锚框 → 目标/背景二分类 + 边界框回归 → NMS → proposals<br>  → RoI pooling<br>  → Fast R-CNN 头：分类 + 边界框<br></code></pre></td></tr></table></figure>
+<h3 id="4-2-RPN-的计算"><a href="#4-2-RPN-的计算" class="headerlink" title="4.2 RPN 的计算"></a>4.2 RPN 的计算</h3><ol>
+<li><p>用 <script type="math/tex">3\times3</script> 卷积（padding=1）变换 CNN 输出，输出通道数 <script type="math/tex">c</script>；</p>
+</li>
+<li><p>以特征图每个像素为中心，生成多个不同大小/宽高比的锚框；</p>
+</li>
+<li><p>用锚框中心位置的长度 <script type="math/tex">c</script> 特征，预测该锚框的二分类（前景/背景）和边界框；</p>
+</li>
+<li><p>用 NMS 去掉相似的前景框，输出 proposals。</p>
+</li>
+</ol>
+<p>这些 proposals 就是后续 RoI pooling 的输入。</p>
+<p>RPN 和整个 Faster R-CNN <strong>一起训练</strong>：</p>
+<ul>
+<li><p>检测头损失：类别 + 边界框；</p>
+</li>
+<li><p>RPN 损失：锚框前景/背景二分类 + 边界框；</p>
+</li>
+<li><p>端到端训练，RPN 学会生成高质量 proposals；</p>
+</li>
+<li><p>相比选择性搜索，减少提议数量，保持精度。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>RPN 的锚框生成和 13.4 的 anchor 一致；</p>
+</li>
+<li><p>RPN 的分类只有“前景/背景”，不是具体类别；</p>
+</li>
+<li><p>RPN 的边界框回归把 anchor 调整成 proposal；</p>
+</li>
+<li><p>NMS 用于 RPN 输出的去重；</p>
+</li>
+<li><p>Faster R-CNN 仍然是两阶段：RPN 生成 proposals，RoI head 再做检测；</p>
+</li>
+<li><p>共享 CNN 特征，减少计算；</p>
+</li>
+<li><p>选择性搜索被替换，不是被移除“候选区域”这个阶段。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-Mask-R-CNN"><a href="#5-Mask-R-CNN" class="headerlink" title="5. Mask R-CNN"></a>5. Mask R-CNN</h2><p><strong>13.8.4 Mask R-CNN</strong></p>
+<h3 id="5-1-对-Faster-R-CNN-的修改"><a href="#5-1-对-Faster-R-CNN-的修改" class="headerlink" title="5.1 对 Faster R-CNN 的修改"></a>5.1 对 Faster R-CNN 的修改</h3><p>Mask R-CNN 在 Faster R-CNN 基础上增加一个像素级掩码分支：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → CNN 特征 + RPN proposals<br>  → RoIAlign<br>  → 每个 RoI 固定大小特征<br>      ├── 类别预测<br>      ├── 边界框预测<br>      └── 全卷积网络 → 掩码预测<br></code></pre></td></tr></table></figure>
+<p>具体修改：</p>
+<ol>
+<li><p><strong>RoI pooling 换成 RoIAlign</strong>；</p>
+</li>
+<li><p>RoIAlign 用双线性插值，保留特征图上的空间信息；</p>
+</li>
+<li><p>输出与 RoI 形状一致的特征图，不随意量化；</p>
+</li>
+<li><p>额外接一个全卷积网络（FCN）预测每个目标的像素级掩码；</p>
+</li>
+<li><p>检测头输出类别和框，mask 分支输出像素级位置。</p>
+</li>
+</ol>
+<h3 id="5-2-为什么用-RoIAlign"><a href="#5-2-为什么用-RoIAlign" class="headerlink" title="5.2 为什么用 RoIAlign"></a>5.2 为什么用 RoIAlign</h3><p>RoI pooling：</p>
+<ul>
+<li><p>坐标划分、取整、max pool；</p>
+</li>
+<li><p>多次量化导致特征与输入像素错位；</p>
+</li>
+<li><p>对分类/框回归影响小；</p>
+</li>
+<li><p>对像素级 mask 影响大。</p>
+</li>
+</ul>
+<p>RoIAlign：</p>
+<ul>
+<li><p>使用双线性插值采样；</p>
+</li>
+<li><p>不做粗暴取整；</p>
+</li>
+<li><p>保留空间信息；</p>
+</li>
+<li><p>适合像素级预测；</p>
+</li>
+<li><p>现代实例分割、检测 head 常用。</p>
+</li>
+</ul>
+<h3 id="5-3-Mask-R-CNN-的特点"><a href="#5-3-Mask-R-CNN-的特点" class="headerlink" title="5.3 Mask R-CNN 的特点"></a>5.3 Mask R-CNN 的特点</h3><ul>
+<li><p>基于 Faster R-CNN；</p>
+</li>
+<li><p>额外 mask 分支；</p>
+</li>
+<li><p>可以做实例分割（instance segmentation）；</p>
+</li>
+<li><p>同时输出类别、边界框、像素掩码；</p>
+</li>
+<li><p>不同实例的 mask 分开；</p>
+</li>
+<li><p>需要像素级标注；</p>
+</li>
+<li><p>与语义分割不同：语义分割只分语义类别，不区分实例；Mask R-CNN 区分每个目标实例。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>Mask R-CNN 的 mask 分支通常是 FCN，在 RoI 特征上做卷积；</p>
+</li>
+<li><p>mask 是 per-instance 的，不是全图语义分割；</p>
+</li>
+<li><p>RoIAlign 输出保留空间尺寸；</p>
+</li>
+<li><p>Mask R-CNN 的检测头与 mask 分支并行；</p>
+</li>
+<li><p>它建立在 Faster R-CNN 上，不是全新的一阶段检测器；</p>
+</li>
+<li><p>现代实例分割还有 SOLO、Mask2Former 等。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-四个模型的关系"><a href="#6-四个模型的关系" class="headerlink" title="6. 四个模型的关系"></a>6. 四个模型的关系</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs text">R-CNN<br>  proposal = 选择性搜索（外部、非学习）<br>  CNN：每个 proposal 单独前向<br>  分类/框：SVM + 线性回归<br>  问题：重复计算、慢、多阶段<br><br>Fast R-CNN<br>  proposal = 选择性搜索（仍外部）<br>  CNN：整图一次<br>  RoI pooling：每个 proposal 固定特征<br>  分类/框：softmax + 回归<br>  改进：共享计算<br><br>Faster R-CNN<br>  proposal = RPN（可学习）<br>  CNN：整图共享<br>  RPN + RoI head 联合训练<br>  改进：端到端生成 proposals<br><br>Mask R-CNN<br>  基于 Faster R-CNN<br>  RoIAlign 替换 RoI pooling<br>  增加 mask FCN 分支<br>  改进：实例分割<br></code></pre></td></tr></table></figure>
+<p>R-CNN 系列的关键演化：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">独立卷积 → 整图共享卷积<br>外部候选 → 可学习 RPN<br>RoI pool → RoIAlign<br>检测 → 检测 + 实例分割<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="7-注意"><a href="#7-注意" class="headerlink" title="7. 注意"></a>7. 注意</h2><ol>
+<li><p><strong>R-CNN 不是端到端。</strong> 选择性搜索、CNN 特征、SVM、线性回归是多阶段；训练和推理都很慢。</p>
+</li>
+<li><p><strong>Fast R-CNN 仍使用选择性搜索。</strong> 它只解决了 CNN 重复计算，没有解决 proposal 生成。</p>
+</li>
+<li><p><strong>Faster R-CNN 的 RPN 是可学习的提议网络。</strong> 它和检测头一起训练；不是简单的“更快版选择性搜索”。</p>
+</li>
+<li><p><strong>RPN 只做前景/背景二分类。</strong> 具体类别由后面的检测头判断。</p>
+</li>
+<li><p><strong>RPN 的 anchors 与 13.4 一致。</strong> 每个特征图位置多个尺度/比例；预测对象性、框偏移；NMS。</p>
+</li>
+<li><p><strong>RoI pooling 需要固定输出尺寸。</strong> 不同 proposal 形状通过 <script type="math/tex">h_2\times w_2</script> 子窗口变成相同形状。</p>
+</li>
+<li><p><strong>RoI pooling 有量化误差。</strong> 它取整/离散划分；Mask R-CNN 用 RoIAlign 双线性插值。</p>
+</li>
+<li><p><strong><code>torchvision.ops.roi_pool</code> 的 <code>rois</code> 第一列是 batch 索引，不是类别。</strong> 书中文字有误；类别单独保存。</p>
+</li>
+<li><p><strong><code>spatial_scale</code> 是输入图像坐标到特征图坐标的比例。</strong> 40×40 输入、4×4 特征图，scale=0.1。</p>
+</li>
+<li><p><strong>RoI pool 输出形状 <code>(n,C,h2,w2)</code>。</strong> n 个 proposal，C 通道，固定 h2×w2。</p>
+</li>
+<li><p><strong>Fast R-CNN 的 RoI pooling 后接全连接层。</strong> 所以必须固定特征尺寸；这也是 RoIAlign 的动机。</p>
+</li>
+<li><p><strong>RoIAlign 对 mask 很重要。</strong> 像素级预测需要空间对齐；量化误差会伤害 mask。</p>
+</li>
+<li><p><strong>Mask R-CNN 的 mask 分支是 FCN。</strong> 在 RoI 特征上卷积，输出每实例 mask。</p>
+</li>
+<li><p><strong>Mask R-CNN 不是语义分割。</strong> 语义分割不区分实例；Mask R-CNN 区分每个目标。</p>
+</li>
+<li><p><strong>R-CNN 的 SVM 和 Fast R-CNN 的 softmax 不同。</strong> R-CNN 是多阶段 SVM；Fast 之后是统一的分类头。</p>
+</li>
+<li><p><strong>原版 R-CNN 有 CNN 领域微调。</strong> 书中为简化省略；它先微调 CNN，再训练 SVM/回归器。</p>
+</li>
+<li><p><strong>选择性搜索是手工算法。</strong> 不是学习得到的；依赖图像分割/启发式；慢。</p>
+</li>
+<li><p><strong>两阶段不一定比一阶段精度高。</strong> 现代一阶段 YOLO/FCOS 也很强；要比较速度、精度、数据。</p>
+</li>
+<li><p><strong>SSD 和 R-CNN 都是 anchor-based</strong>，但 SSD 是一阶段、直接预测；R-CNN 有 proposal/RoI。</p>
+</li>
+<li><p><strong>现代 DETR 不需要 NMS。</strong> R-CNN 系列通常仍需要 NMS；RPN 和检测头都可能用。</p>
+</li>
+<li><p><strong>本节只有 RoI pooling 演示代码。</strong> 没有完整实现 R-CNN/Fast/Faster/Mask；重点是设计思路。</p>
+</li>
+<li><p><strong>书中 <code>rois</code> 的注释“目标类别”与实际 API 不符。</strong> 这是需要注意的代码文本差异。</p>
+</li>
+</ol>
+<hr>
+<h2 id="8-练习解答"><a href="#8-练习解答" class="headerlink" title="8. 练习解答"></a>8. 练习解答</h2><h3 id="练习-1：目标检测能否视为回归问题？参考-YOLO"><a href="#练习-1：目标检测能否视为回归问题？参考-YOLO" class="headerlink" title="练习 1：目标检测能否视为回归问题？参考 YOLO"></a>练习 1：目标检测能否视为回归问题？参考 YOLO</h3><p>可以，尤其是单阶段检测器把检测写成多任务预测：</p>
+<ul>
+<li><p>每个网格/位置预测多个框；</p>
+</li>
+<li><p>框坐标回归：<script type="math/tex">x,y,w,h</script>；</p>
+</li>
+<li><p>目标置信度：objectness；</p>
+</li>
+<li><p>类别概率：<script type="math/tex">q</script> 类；</p>
+</li>
+<li><p>最后用 NMS 去重。</p>
+</li>
+</ul>
+<p>YOLO 的思路：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">图像 → 卷积网络 → S×S 网格<br>每个网格预测 B 个框：<br>  [x, y, w, h, confidence] + 类别概率<br></code></pre></td></tr></table></figure>
+<p>因此检测可以看作：</p>
+<ul>
+<li><p>框坐标的回归任务；</p>
+</li>
+<li><p>类别/置信度的分类任务；</p>
+</li>
+<li><p>多任务联合训练。</p>
+</li>
+</ul>
+<p>但它不是简单的“一个回归输出”：</p>
+<ul>
+<li><p>输出数量不固定；</p>
+</li>
+<li><p>多个目标/尺度；</p>
+</li>
+<li><p>类别是离散标签，需要分类损失；</p>
+</li>
+<li><p>框有尺度/重叠，需要 IoU/NMS；</p>
+</li>
+<li><p>早期 YOLO 对小目标、密集目标较弱；</p>
+</li>
+<li><p>现代 YOLO 采用 anchor-free、多尺度、解耦头、标签分配等。</p>
+</li>
+</ul>
+<p>结论：检测可以建模为“框回归 + 类别分类 + 置信度”的多任务问题；YOLO 是典型一阶段回归式检测器。它不是纯粹把整张图映射成几个连续数，而是网格/锚框/查询 + 多任务学习的组合。</p>
+<h3 id="练习-2：比较-SSD-与-R-CNN-系列"><a href="#练习-2：比较-SSD-与-R-CNN-系列" class="headerlink" title="练习 2：比较 SSD 与 R-CNN 系列"></a>练习 2：比较 SSD 与 R-CNN 系列</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>SSD</th>
+<th>R-CNN 系列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阶段</td>
+<td>一阶段 one-stage</td>
+<td>两阶段 two-stage</td>
+</tr>
+<tr>
+<td>候选区域</td>
+<td>不生成 proposals</td>
+<td>R-CNN/Fast 选择性搜索；Faster RPN</td>
+</tr>
+<tr>
+<td>特征</td>
+<td>多尺度特征图</td>
+<td>整图 CNN + RoI pooling</td>
+</tr>
+<tr>
+<td>预测方式</td>
+<td>直接在每个特征图位置/锚框上预测类别和框</td>
+<td>先 proposals，再每个 RoI 分类/回归</td>
+</tr>
+<tr>
+<td>速度</td>
+<td>快</td>
+<td>R-CNN 慢；Fast/Faster 较快但仍两阶段</td>
+</tr>
+<tr>
+<td>小目标</td>
+<td>多尺度特征图帮助</td>
+<td>RPN + FPN 帮助</td>
+</tr>
+<tr>
+<td>端到端</td>
+<td>是</td>
+<td>R-CNN 否；Fast 部分；Faster/Mask 是</td>
+</tr>
+<tr>
+<td>掩码</td>
+<td>原始 SSD 无</td>
+<td>Mask R-CNN 有 mask 分支</td>
+</tr>
+<tr>
+<td>典型代表</td>
+<td>SSD、RetinaNet、YOLO</td>
+<td>R-CNN、Fast、Faster、Mask</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>主要区别：</p>
+<ol>
+<li><p><strong>是否生成 proposals</strong>：SSD 不生成；R-CNN 先 proposals。</p>
+</li>
+<li><p><strong>计算方式</strong>：SSD 密集预测；R-CNN 对每个 RoI 再预测。</p>
+</li>
+<li><p><strong>共享特征</strong>：SSD 全卷积共享；R-CNN 有 RoI pooling/head。</p>
+</li>
+<li><p><strong>速度/精度权衡</strong>：SSD 快；R-CNN 系列通常更精细，尤其是小目标/实例分割。</p>
+</li>
+<li><p><strong>End-to-end</strong>：SSD 完全端到端；R-CNN 早期多阶段；Faster/Mask 端到端。</p>
+</li>
+<li><p><strong>Mask</strong>：SSD 原版不做实例分割；Mask R-CNN 做。</p>
+</li>
+</ol>
+<p>现代趋势：一阶段（YOLO、FCOS）在速度上强；两阶段（Faster R-CNN、Cascade R-CNN）仍用于高精度检测；DETR 用 Transformer 做端到端集合预测，不需要 NMS。</p>
+<hr>
+<h2 id="9-现代视角"><a href="#9-现代视角" class="headerlink" title="9. 现代视角"></a>9. 现代视角</h2><ul>
+<li><p><strong>FPN（特征金字塔）</strong>：多尺度特征，配合 RPN/RoIAlign，提升小目标；现代 Faster/Mask R-CNN 常用。</p>
+</li>
+<li><p><strong>Cascade R-CNN</strong>：多阶段级联，提高高 IoU 检测质量。</p>
+</li>
+<li><p><strong>RoIAlign</strong>：Mask R-CNN 引入，替代 RoI pooling；现代检测/分割常用。</p>
+</li>
+<li><p><strong>实例分割</strong>：Mask R-CNN、SOLO、Mask2Former。</p>
+</li>
+<li><p><strong>全景分割</strong>：同时做语义 + 实例。</p>
+</li>
+<li><p><strong>关键点检测</strong>：Keypoint R-CNN。</p>
+</li>
+<li><p><strong>一阶段</strong>：SSD、RetinaNet、FCOS、CenterNet、YOLO 系列。</p>
+</li>
+<li><p><strong>Transformer</strong>：DETR、Deformable DETR、DINO、RT-DETR；二分匹配，无需 NMS。</p>
+</li>
+<li><p><strong>Anchor-free</strong>：FCOS、CenterNet、YOLOv8 等不再显式生成 anchors。</p>
+</li>
+<li><p><strong>Backbone</strong>：ResNet、ResNeXt、Swin、ConvNeXt。</p>
+</li>
+<li><p><strong>数据增强</strong>：Mosaic、Mixup、Copy-Paste；框同步变换。</p>
+</li>
+<li><p><strong>训练</strong>：端到端、多尺度、混合精度、DDP。</p>
+</li>
+<li><p><strong>评价</strong>：mAP、AP50、AP75、不同尺度。</p>
+</li>
+<li><p><strong>R-CNN 留下的思想</strong>：两阶段、RoI、proposal、共享卷积、RoIAlign、mask head；即使现代模型不再直接用 SVM/选择性搜索，这些思想仍影响检测/分割。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-小结"><a href="#10-小结" class="headerlink" title="10. 小结"></a>10. 小结</h2><ul>
+<li><p>R-CNN 用选择性搜索取约 2000 个 proposal，每个分别过 CNN，再用 SVM 分类、线性回归框；准确但极慢，多阶段、不共享计算。</p>
+</li>
+<li><p>Fast R-CNN 对整图做一次 CNN，用 RoI pooling 从共享特征图抽取固定大小区域特征，再接 FC 做分类和框回归；仍依赖选择性搜索。</p>
+</li>
+<li><p>Faster R-CNN 用可学习的 RPN 替代选择性搜索：锚框 → 前景/背景 + 框回归 → NMS → proposals；RPN 与检测头端到端训练。</p>
+</li>
+<li><p>Mask R-CNN 在 Faster R-CNN 上用 RoIAlign 替代 RoI pooling，并增加 FCN mask 分支，实现实例分割；RoIAlign 用双线性插值保留空间信息。</p>
+</li>
+<li><p><code>torchvision.ops.roi_pool</code> 的 <code>rois</code> 格式是 <code>[batch_index, x1, y1, x2, y2]</code>，第一列不是类别；<code>spatial_scale</code> 把输入图像坐标映射到特征图；输出 <code>(n,C,h2,w2)</code>。</p>
+</li>
+<li><p>两阶段 vs 一阶段：SSD 直接密集预测、快；R-CNN 系列先 proposals、后 RoI 精修；现代一阶段和 Transformer 检测器发展很快，但 RoIAlign、proposal、mask head 等思想仍有影响。</p>
+</li>
+</ul>
+<h1 id="课件-——-物体检测算法"><a href="#课件-——-物体检测算法" class="headerlink" title="课件 —— 物体检测算法"></a>课件 —— 物体检测算法</h1 class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-43-52.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-43-52.png" class="" title="R-CNN">
+<blockquote>
+<p>把每个框当作一张图片，输入预训练模型，训练一个SVM对类别分类</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-44-30.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-44-30.png" class="" title="兴趣区域（Rol）池化层">
+<blockquote>
+<p>解决锚框大小不一,不管锚框原来是多大，给定一个 n x m 输出总是 n x m</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-29.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-29.png" class="" title="fast RCNN">
+<blockquote>
+<p>那一张图片，抽一次特征，计算量太大，改进为先对整张图片CNN抽一次特征，出来一个 feature map(得到共享特征图) 然后搜锚框，映射到 feature map （按比例）然后每个锚框经过Rol池化抽取特征，拉成向量，然后全连接层</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-51.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-45-51.png" class="" title="faster R-CNN">
+<blockquote>
+<p>Faster R-CNN 用区域提议网络（Region Proposal Network，RPN）替换选择性搜索。RPN就是一个糙一点的目标检测。他一起训练哦</p>
+</blockquote>
+<hr class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-20.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-20.png" class="" title="mask R-CNN">
+<blockquote>
+<p>在 Faster R-CNN 基础上增加一个像素级掩码分支。另外，<strong>RoI pooling 换成 RoIAlign</strong>，原因L: RoI pooling 是以坐标划分，难免会有误差，比如一个3x3的RoI，要求切成2x2，难免会造成量化误差的，切在哪里看下图：</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png" class="" title="RoI pooling">
+<blockquote>
+<p>这对于分类可能无碍，但是在像素级的任务中，可能造成的偏差就十分大了</p>
+</blockquote>
+<p>于是:<br class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_16-05-57.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_16-05-57.png" class="" title="RoIAlign"></p>
+<blockquote>
+<p>被切开的地方加权</p>
+</blockquote>
+<hr class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-56.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-47-56.png" class="" title="对比图">
+<img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_14-48-23.png" class="" title="总结">
+<h1 id="个人QA"><a href="#个人QA" class="headerlink" title="个人QA"></a>个人QA</h1><h2 id="RoI-pooling是这样切吗，那原图是3x3呢"><a href="#RoI-pooling是这样切吗，那原图是3x3呢" class="headerlink" title="RoI pooling是这样切吗，那原图是3x3呢?"></a>RoI pooling是这样切吗，那原图是3x3呢?</h2 class='item-img' data-src='/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png'><img src="/2026/12/25/d2l-40/Snipaste_2026-12-28_15-48-31.png" class="" title="RoI pooling">
+<p><strong>大体是这样，但这是带量化取整的经典 RoI Pooling 示意：</strong></p>
+<blockquote>
+<p>要注意切并不是作用在特征图上面，而是特征图经过 RoI pooling 时的 RoI </p>
+</blockquote>
+<ul>
+<li><p>实际流程：先把原图上的 RoI 坐标除以 stride 映射到特征图，再<strong>量化取整</strong>到特征图格子边界；</p>
+</li>
+<li><p>然后把 RoI 宽高除以输出网格数（这里是 2×2），得到每个 bin 的大小，再对边界取整；</p>
+</li>
+<li><p>3×3 切 2×2 不能均分，量化后就是 <code>2 和 1</code> 的组合（图中是左/上为 2，右/下为 1）；</p>
+</li>
+<li><p>每个 bin 内做 max pooling。</p>
+</li>
+</ul>
+<h3 id="那原图是-3×3-呢？"><a href="#那原图是-3×3-呢？" class="headerlink" title="那原图是 3×3 呢？"></a>那原图是 3×3 呢？</h3><p><strong>① 如果指特征图是 3×3：</strong><br>特征图只有 9 个格子（0~8）。如果整个 3×3 就是一个 RoI，池化成 2×2：</p>
+<ul>
+<li><p>同样按 3/2=1.5 量化切分，得到子区域：</p>
+<ul>
+<li><code>&#123;0,1,3,4&#125;</code> → max <code>4</code></li>
+<li><code>&#123;2,5&#125;</code> → max <code>5</code></li>
+<li><code>&#123;6,7&#125;</code> → max <code>7</code></li>
+<li><code>&#123;8&#125;</code> → max <code>8</code></li>
+</ul>
+</li>
+<li><p>输出就是 2×2 的 <code>4,5,7,8</code>（按同样的切法）。</p>
+</li>
+<li><p>其实就是上图</p>
+</li>
+</ul>
+<p><strong>② 如果指输入原图本身只有 3×3 像素：</strong><br>经过 CNN 下采样后特征图可能只剩 1×1 或 2×2，通常不够再切 2×2 的 RoI 网格；要么特征图太小做不了，要么需要补边/调整 stride。RoI Pooling 是作用在<strong>特征图</strong>上的，不是直接切原图。</p>
+<h2 id="这个编号的数值是哪来的，为什么要取最大值，这个RoI会平移吗，还是每个图片都取这么一块"><a href="#这个编号的数值是哪来的，为什么要取最大值，这个RoI会平移吗，还是每个图片都取这么一块" class="headerlink" title="这个编号的数值是哪来的，为什么要取最大值，这个RoI会平移吗，还是每个图片都取这么一块"></a>这个编号的数值是哪来的，为什么要取最大值，这个RoI会平移吗，还是每个图片都取这么一块</h2><h3 id="1-图里的编号数值是哪来的？"><a href="#1-图里的编号数值是哪来的？" class="headerlink" title="1. 图里的编号数值是哪来的？"></a>1. 图里的编号数值是哪来的？</h3><ul>
+<li>原图经过 CNN 卷积/池化后，得到一张特征图，每个格子是一个<strong>特征向量</strong>（比如 256 维），或者某个通道上的一个<strong>激活值</strong>（比如 ReLU 后的浮点数）。</li>
+<li><p>沐神这张图为了方便画，把 4×4 的特征图格子按顺序编号 <code>0~15</code>，并直接把这个编号当成该格子的“数值”。 </p>
+</li>
+<li><p>所以右边的 <code>5,6,9,10</code> 不是真实检测输出，只是在演示：<strong>这个 3×3 的 RoI 切 2×2 后，四个块分别包含哪些格子，每块取最大编号后得到 5,6,9,10。</strong></p>
+</li>
+</ul>
+<h3 id="2-为什么要取最大值？"><a href="#2-为什么要取最大值？" class="headerlink" title="2. 为什么要取最大值？"></a>2. 为什么要取最大值？</h3><p>因为这里是 <strong>RoI Max Pooling</strong>（区域最大池化）：</p>
+<ul>
+<li><p>每个子块（bin）里可能有多个格子，取最大激活值，相当于保留这个局部区域里<strong>响应最强的特征</strong>（比如最明显的边缘/纹理/目标响应）。</p>
+</li>
+<li><p>同时把大小不固定的 RoI 压缩成固定尺寸输出（比如 2×2 或 7×7），方便后面接全连接层。</p>
+</li>
+<li><p>如果换成取平均，就是 RoI Average Pooling；经典 Fast/Faster R-CNN 的 RoI Pooling 用的是 max。</p>
+</li>
+</ul>
+<h3 id="3-RoI-会平移吗？还是每张图都取这么一块？"><a href="#3-RoI-会平移吗？还是每张图都取这么一块？" class="headerlink" title="3. RoI 会平移吗？还是每张图都取这么一块？"></a>3. RoI 会平移吗？还是每张图都取这么一块？</h3><p><strong>会平移，也会缩放，不是每张图固定取左上角那一块。</strong></p>
+<ul>
+<li><p>RoI（Region of Interest）是候选区域框，由前面的 RPN（Faster R-CNN）或 Selective Search（Fast R-CNN）生成。</p>
+</li>
+<li><p>一张图里会有很多个 RoI，位置、大小、长宽比都不同；每个 RoI 映射到特征图上后，各自切成固定网格（比如 2×2 或 7×7）做池化。</p>
+</li>
+<li><p>所以图中的黑框只是一个<strong>例子</strong>：假设某个候选框刚好落在特征图左上角 3×3 区域，然后把它池化成 2×2。</p>
+</li>
+<li><p>实际每张图、每个候选框都会在自己对应的位置切，RoI 会随目标位置移动和缩放。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-41/">← 下一篇 单发多框检测（SSD）</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-39/">锚框 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-8-%E5%8C%BA%E5%9F%9F%E5%8D%B7%E7%A7%AF%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%EF%BC%88R-CNN%EF%BC%89%E7%B3%BB%E5%88%97"><span class="toc-number">1.</span> <span class="toc-text">13.8 区域卷积神经网络（R-CNN）系列</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%A4%E9%98%B6%E6%AE%B5%E6%A3%80%E6%B5%8B%E7%9A%84%E5%9F%BA%E6%9C%AC%E7%BB%93%E6%9E%84"><span class="toc-number">1.1.</span> <span class="toc-text">1. 两阶段检测的基本结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-R-CNN"><span class="toc-number">1.2.</span> <span class="toc-text">2. R-CNN</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%9B%9B%E4%B8%AA%E6%AD%A5%E9%AA%A4"><span class="toc-number">1.2.1.</span> <span class="toc-text">2.1 四个步骤</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%85%A2"><span class="toc-number">1.2.2.</span> <span class="toc-text">2.2 为什么慢</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-Fast-R-CNN"><span class="toc-number">1.3.</span> <span class="toc-text">3. Fast R-CNN</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E4%B8%BB%E8%A6%81%E6%94%B9%E8%BF%9B"><span class="toc-number">1.3.1.</span> <span class="toc-text">3.1 主要改进</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E7%BB%B4%E5%BA%A6%E5%8F%98%E5%8C%96"><span class="toc-number">1.3.2.</span> <span class="toc-text">3.2 维度变化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-RoI-pooling"><span class="toc-number">1.3.3.</span> <span class="toc-text">3.3 RoI pooling</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E4%BB%A3%E7%A0%81%EF%BC%9ARoI-pooling-%E6%BC%94%E7%A4%BA"><span class="toc-number">1.3.4.</span> <span class="toc-text">3.4 代码：RoI pooling 演示</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E6%B3%A8%E6%84%8F%EF%BC%9Arois-%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%85%83%E7%B4%A0%E6%98%AF-batch-%E7%B4%A2%E5%BC%95"><span class="toc-number">1.3.5.</span> <span class="toc-text">3.5 注意：rois 第一个元素是 batch 索引</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-Faster-R-CNN"><span class="toc-number">1.4.</span> <span class="toc-text">4. Faster R-CNN</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E4%B8%BB%E8%A6%81%E6%94%B9%E8%BF%9B"><span class="toc-number">1.4.1.</span> <span class="toc-text">4.1 主要改进</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-RPN-%E7%9A%84%E8%AE%A1%E7%AE%97"><span class="toc-number">1.4.2.</span> <span class="toc-text">4.2 RPN 的计算</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-Mask-R-CNN"><span class="toc-number">1.5.</span> <span class="toc-text">5. Mask R-CNN</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E5%AF%B9-Faster-R-CNN-%E7%9A%84%E4%BF%AE%E6%94%B9"><span class="toc-number">1.5.1.</span> <span class="toc-text">5.1 对 Faster R-CNN 的修改</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8-RoIAlign"><span class="toc-number">1.5.2.</span> <span class="toc-text">5.2 为什么用 RoIAlign</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-Mask-R-CNN-%E7%9A%84%E7%89%B9%E7%82%B9"><span class="toc-number">1.5.3.</span> <span class="toc-text">5.3 Mask R-CNN 的特点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E5%9B%9B%E4%B8%AA%E6%A8%A1%E5%9E%8B%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">1.6.</span> <span class="toc-text">6. 四个模型的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">7. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">8. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E8%83%BD%E5%90%A6%E8%A7%86%E4%B8%BA%E5%9B%9E%E5%BD%92%E9%97%AE%E9%A2%98%EF%BC%9F%E5%8F%82%E8%80%83-YOLO"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：目标检测能否视为回归问题？参考 YOLO</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E6%AF%94%E8%BE%83-SSD-%E4%B8%8E-R-CNN-%E7%B3%BB%E5%88%97"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：比较 SSD 与 R-CNN 系列</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.9.</span> <span class="toc-text">9. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">10. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E7%89%A9%E4%BD%93%E6%A3%80%E6%B5%8B%E7%AE%97%E6%B3%95"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 物体检测算法</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BAQA"><span class="toc-number">3.</span> <span class="toc-text">个人QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#RoI-pooling%E6%98%AF%E8%BF%99%E6%A0%B7%E5%88%87%E5%90%97%EF%BC%8C%E9%82%A3%E5%8E%9F%E5%9B%BE%E6%98%AF3x3%E5%91%A2"><span class="toc-number">3.1.</span> <span class="toc-text">RoI pooling是这样切吗，那原图是3x3呢?</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%82%A3%E5%8E%9F%E5%9B%BE%E6%98%AF-3%C3%973-%E5%91%A2%EF%BC%9F"><span class="toc-number">3.1.1.</span> <span class="toc-text">那原图是 3×3 呢？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%99%E4%B8%AA%E7%BC%96%E5%8F%B7%E7%9A%84%E6%95%B0%E5%80%BC%E6%98%AF%E5%93%AA%E6%9D%A5%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E5%8F%96%E6%9C%80%E5%A4%A7%E5%80%BC%EF%BC%8C%E8%BF%99%E4%B8%AARoI%E4%BC%9A%E5%B9%B3%E7%A7%BB%E5%90%97%EF%BC%8C%E8%BF%98%E6%98%AF%E6%AF%8F%E4%B8%AA%E5%9B%BE%E7%89%87%E9%83%BD%E5%8F%96%E8%BF%99%E4%B9%88%E4%B8%80%E5%9D%97"><span class="toc-number">3.2.</span> <span class="toc-text">这个编号的数值是哪来的，为什么要取最大值，这个RoI会平移吗，还是每个图片都取这么一块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%9B%BE%E9%87%8C%E7%9A%84%E7%BC%96%E5%8F%B7%E6%95%B0%E5%80%BC%E6%98%AF%E5%93%AA%E6%9D%A5%E7%9A%84%EF%BC%9F"><span class="toc-number">3.2.1.</span> <span class="toc-text">1. 图里的编号数值是哪来的？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E5%8F%96%E6%9C%80%E5%A4%A7%E5%80%BC%EF%BC%9F"><span class="toc-number">3.2.2.</span> <span class="toc-text">2. 为什么要取最大值？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-RoI-%E4%BC%9A%E5%B9%B3%E7%A7%BB%E5%90%97%EF%BC%9F%E8%BF%98%E6%98%AF%E6%AF%8F%E5%BC%A0%E5%9B%BE%E9%83%BD%E5%8F%96%E8%BF%99%E4%B9%88%E4%B8%80%E5%9D%97%EF%BC%9F"><span class="toc-number">3.2.3.</span> <span class="toc-text">3. RoI 会平移吗？还是每张图都取这么一块？</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

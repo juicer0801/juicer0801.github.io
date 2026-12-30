@@ -1,0 +1,1338 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>单发多框检测（SSD） | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.7 单发多框检测（SSD）原文摘录 在 13.3—13.6 节中，介绍了边界框、锚框、多尺度目标检测和目标检测数据集。现在设计单发多框检测（SSD，Liu et al., 2016）。模型简单、快速且被广泛使用。 SSD 主要由基础网络和几个多尺度特征块组成。基础网络从输入图像提取特征，可以使用深度卷积网络。SSD 原论文使用在分类层之前截断的 VGG，现在也常用 ResNet。基础网络输出">
+<meta property="og:type" content="article">
+<meta property="og:title" content="单发多框检测（SSD）">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-41/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.7 单发多框检测（SSD）原文摘录 在 13.3—13.6 节中，介绍了边界框、锚框、多尺度目标检测和目标检测数据集。现在设计单发多框检测（SSD，Liu et al., 2016）。模型简单、快速且被广泛使用。 SSD 主要由基础网络和几个多尺度特征块组成。基础网络从输入图像提取特征，可以使用深度卷积网络。SSD 原论文使用在分类层之前截断的 VGG，现在也常用 ResNet。基础网络输出">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-41/Snipaste_2026-12-28_16-23-57.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-41/Snipaste_2026-12-28_16-24-31.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-41/Snipaste_2026-12-28_16-24-52.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-41/Snipaste_2026-12-28_16-25-09.png">
+<meta property="article:published_time" content="2026-12-25T10:28:18.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:54.259Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-41/Snipaste_2026-12-28_16-23-57.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-41/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>单发多框检测（SSD）</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:18.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:54.259Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">27.5k</div></span><br><span>预计阅读时间: <div class="control">107 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-7-单发多框检测（SSD）"><a href="#13-7-单发多框检测（SSD）" class="headerlink" title="13.7 单发多框检测（SSD）"></a>13.7 单发多框检测（SSD）</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>在 13.3—13.6 节中，介绍了边界框、锚框、多尺度目标检测和目标检测数据集。现在设计单发多框检测（SSD，Liu et al., 2016）。模型简单、快速且被广泛使用。</p>
+<p>SSD 主要由基础网络和几个多尺度特征块组成。基础网络从输入图像提取特征，可以使用深度卷积网络。SSD 原论文使用在分类层之前截断的 VGG，现在也常用 ResNet。基础网络输出的高和宽较大，基于该特征图生成的锚框数量较多，可检测较小目标。每个多尺度特征块把上一层特征图的高和宽缩小（如减半），并使感受野更广。较深层的特征图较小、感受野较大，适合检测较大的物体。通过多个尺度生成不同大小的锚框并预测类别和偏移量，SSD 可以检测不同大小的目标。</p>
+<p>设类别数为 q，锚框有 q+1 类，0 是背景。某尺度特征图高宽为 h、w，每单元生成 a 个锚框，则需对 hwa 个锚框分类。类别预测层用保持高宽的 3×3 卷积，输出通道数为 a(q+1)，通道索引 i(q+1)+j 表示第 i 个锚框对第 j 类的预测。边界框预测层类似，输出通道数为 4a。</p>
+<p>训练时有两类损失：锚框类别的交叉熵损失；正类锚框偏移量的 L1 损失。mask 让负类锚框和填充锚框不参与偏移损失。预测时生成多尺度锚框、预测类别和偏移量，再用 NMS 得到边界框。</p>
+</blockquote>
+<hr>
+<h2 id="1-SSD-的总体结构"><a href="#1-SSD-的总体结构" class="headerlink" title="1. SSD 的总体结构"></a>1. SSD 的总体结构</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → 基础网络（提取特征，输出较大的特征图）<br>  → 多尺度特征块 1<br>  → 多尺度特征块 2<br>  → ...<br>  → 全局池化块<br>      ↓<br>每个尺度：<br>  特征图<br>   ├── 生成锚框（以每个特征图单元为中心）<br>   ├── 类别预测（3×3 卷积，输出 a(q+1) 通道）<br>   └── 边界框预测（3×3 卷积，输出 4a 通道）<br></code></pre></td></tr></table></figure>
+<p>SSD 的特点：</p>
+<ul>
+<li><p><strong>单阶段（one-stage）</strong>：不先生成 proposal，直接在每个特征图位置预测；</p>
+</li>
+<li><p><strong>多尺度（multi-scale）</strong>：不同特征图的高宽/感受野不同，负责不同大小目标；</p>
+</li>
+<li><p><strong>锚框（anchor）</strong>：每个特征图单元生成多个尺度和宽高比的锚框；</p>
+</li>
+<li><p><strong>全卷积预测</strong>：用 3×3 卷积输出类别和偏移量，不用全连接；</p>
+</li>
+<li><p><strong>类别 + 偏移量</strong>：每个锚框同时预测类别和边界框偏移；</p>
+</li>
+<li><p><strong>NMS</strong>：预测后去除高度重叠的框。</p>
+</li>
+</ul>
+<p>本书实现的 TinySSD 是简化版：</p>
+<ul>
+<li><p>基础网络不是 VGG/ResNet，而是三个自己写的下采样块；</p>
+</li>
+<li><p>5 个尺度；</p>
+</li>
+<li><p>每层每单元 4 个锚框；</p>
+</li>
+<li><p>图像 256×256；</p>
+</li>
+<li><p>1 个目标类别（香蕉）+ 背景；</p>
+</li>
+<li><p>从头训练，不加载预训练权重；</p>
+</li>
+<li><p>没有数据增广。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-类别预测层"><a href="#2-类别预测层" class="headerlink" title="2. 类别预测层"></a>2. 类别预测层</h2><h3 id="2-1-为什么用卷积而不是全连接"><a href="#2-1-为什么用卷积而不是全连接" class="headerlink" title="2.1 为什么用卷积而不是全连接"></a>2.1 为什么用卷积而不是全连接</h3><p>某个尺度特征图高宽为 <script type="math/tex">h\times w</script>。每个单元生成 <script type="math/tex">a</script> 个锚框，需要预测 <script type="math/tex">hwa</script> 个锚框的类别。如果直接把特征图展平后接全连接层，参数量会很大。</p>
+<p>SSD 用保持高宽的 3×3 卷积：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输入特征图： (B, num_inputs, H, W)<br>输出特征图： (B, a(q+1), H, W)<br></code></pre></td></tr></table></figure>
+<p>输出和输入在空间坐标 <script type="math/tex">(x,y)</script> 上对应：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输出特征图 (x,y) 的通道里，<br>包含以输入特征图 (x,y) 为中心的所有 a 个锚框的类别预测。<br></code></pre></td></tr></table></figure>
+<p>每个锚框有 <script type="math/tex">q+1</script> 个类别，包括背景 0：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">通道索引 = i * (q + 1) + j<br>i：锚框索引，0 ≤ i &lt; a<br>j：类别索引，0 ≤ j ≤ q<br></code></pre></td></tr></table></figure>
+<h3 id="2-2-代码说明"><a href="#2-2-代码说明" class="headerlink" title="2.2 代码说明"></a>2.2 代码说明</h3><p>预测类别</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># PyTorch 张量/训练</span><br><br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-comment"># torchvision 模型/工具</span><br><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-comment"># 神经网络层</span><br><br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F<br><span class="hljs-comment"># 函数式接口；后面用 F.softmax</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具；multibox_prior、multibox_target、multibox_detection 等</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">cls_predictor</span>(<span class="hljs-params">num_inputs, num_anchors, num_classes</span>):<br>    <span class="hljs-comment"># num_inputs：输入特征图通道数</span><br>    <span class="hljs-comment"># num_anchors：每个位置生成的锚框数 a</span><br>    <span class="hljs-comment"># num_classes：目标类别数 q；不含背景</span><br><br>    <span class="hljs-keyword">return</span> nn.Conv2d(<br>        num_inputs,<br>        num_anchors * (num_classes + <span class="hljs-number">1</span>), <br>        <span class="hljs-comment"># 输出通道数 = a * (q+1)</span><br>        <span class="hljs-comment"># 每个锚框有 q+1 个类别（含背景）</span><br>        <span class="hljs-comment"># 就是总像素数x每个位置的描框数</span><br><br>        kernel_size=<span class="hljs-number">3</span>,<br>        padding=<span class="hljs-number">1</span><br>        <span class="hljs-comment"># 3×3、padding=1：输出 H、W 与输入相同</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>q</code> 是目标类别数，不含背景；</p>
+</li>
+<li><p>输出类别数 <code>q+1</code>；</p>
+</li>
+<li><p><code>num_anchors*(num_classes+1)</code> 个通道；</p>
+</li>
+<li><p>3×3 卷积使每个空间位置使用局部邻域特征；</p>
+</li>
+<li><p><code>padding=1</code> 保证特征图高宽不变；</p>
+</li>
+<li><p>输出布局不是“先类别后位置”，而是“每个锚框一组类别”，后面用 <code>reshape</code> 拆开。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-边界框预测层"><a href="#3-边界框预测层" class="headerlink" title="3. 边界框预测层"></a>3. 边界框预测层</h2><p>预测偏移</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">bbox_predictor</span>(<span class="hljs-params">num_inputs, num_anchors</span>):<br>    <span class="hljs-comment"># num_inputs：输入通道数</span><br>    <span class="hljs-comment"># num_anchors：每个位置锚框数 a</span><br><br>    <span class="hljs-keyword">return</span> nn.Conv2d(<br>        num_inputs,<br>        num_anchors * <span class="hljs-number">4</span>,<br>        <span class="hljs-comment"># 每个锚框预测 4 个偏移量（cx,cy,w,h 的编码）</span><br>        kernel_size=<span class="hljs-number">3</span>,<br>        padding=<span class="hljs-number">1</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>类别预测输出 <script type="math/tex">a(q+1)</script> 通道；</p>
+</li>
+<li><p>边界框预测输出 <script type="math/tex">a\times4</script> 通道；</p>
+</li>
+<li><p>仍然是 3×3 卷积，保持高宽；</p>
+</li>
+<li><p>每个空间位置的中心对应一组锚框；</p>
+</li>
+<li><p>4 个输出是偏移量，不是直接输出绝对坐标。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-多尺度预测的连接"><a href="#4-多尺度预测的连接" class="headerlink" title="4. 多尺度预测的连接"></a>4. 多尺度预测的连接</h2><p>不同尺度的特征图高宽不同，直接拼接会遇到形状不一致。</p>
+<p>示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">x, block</span>):<br>    <span class="hljs-comment"># 简单测试函数：把一个张量送进 block</span><br>    <span class="hljs-keyword">return</span> block(x)<br><br><br>Y1 = forward(<br>    torch.zeros((<span class="hljs-number">2</span>, <span class="hljs-number">8</span>, <span class="hljs-number">20</span>, <span class="hljs-number">20</span>)),<br>    cls_predictor(<span class="hljs-number">8</span>, <span class="hljs-number">5</span>, <span class="hljs-number">10</span>)<br>)<br><span class="hljs-comment"># 输入：B=2，通道8，H=W=20</span><br><span class="hljs-comment"># 类别数 q=10，锚框数 a=5</span><br><span class="hljs-comment"># 输出通道：5*(10+1)=55</span><br><span class="hljs-comment"># Y1 形状 (2,55,20,20)</span><br><span class="hljs-comment"># 挪一下位置就清楚多了，[2, 20, 20, 55]，2是批量不管，20,20指代单个像素, 55就是每个像素的预测结果，单个像素有五个基础框，每个基础框要要预测11个类别</span><br><br><br>Y2 = forward(<br>    torch.zeros((<span class="hljs-number">2</span>, <span class="hljs-number">16</span>, <span class="hljs-number">10</span>, <span class="hljs-number">10</span>)),<br>    cls_predictor(<span class="hljs-number">16</span>, <span class="hljs-number">3</span>, <span class="hljs-number">10</span>)<br>)<br><span class="hljs-comment"># 输入：B=2，通道16，H=W=10</span><br><span class="hljs-comment"># 锚框数 a=3</span><br><span class="hljs-comment"># 输出通道：3*(10+1)=33</span><br><span class="hljs-comment"># Y2 形状 (2,33,10,10)</span><br><br>Y1.shape, Y2.shape<br><span class="hljs-comment"># (torch.Size([2, 55, 20, 20]),</span><br><span class="hljs-comment">#  torch.Size([2, 33, 10, 10]))</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>两个尺度的 batch 相同；</p>
+</li>
+<li><p>通道数、H、W 不同；</p>
+</li>
+<li><p><code>Y1</code> 是 20×20，<code>Y2</code> 是 10×10；</p>
+</li>
+<li><p>每层锚框数也可能不同（5 和 3）；</p>
+</li>
+<li><p>需要展平后按样本拼接。</p>
+</li>
+</ul>
+<h3 id="4-1-展平"><a href="#4-1-展平" class="headerlink" title="4.1 展平"></a>4.1 展平</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">flatten_pred</span>(<span class="hljs-params">pred</span>):<br>    <span class="hljs-comment"># pred: (B, C, H, W)</span><br>    <span class="hljs-keyword">return</span> torch.flatten(<br>        pred.permute(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>),<br>        <span class="hljs-comment"># (B,C,H,W) → (B,H,W,C)</span><br>        <span class="hljs-comment"># 把通道放到最后，保持每个空间位置的通道顺序</span><br>        start_dim=<span class="hljs-number">1</span><br>        <span class="hljs-comment"># 从第 1 维开始展平： (B,H,W,C) → (B,H*W*C)</span><br>    )<br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">concat_preds</span>(<span class="hljs-params">preds</span>):<br>    <span class="hljs-comment"># 对每个尺度的预测先展平，再沿样本维之后拼接</span><br>    <span class="hljs-keyword">return</span> torch.cat(<br>        [flatten_pred(p) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> preds],<br>        dim=<span class="hljs-number">1</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>permute(0,2,3,1)</code> 把通道移到最后一维；</p>
+</li>
+<li><p>这样每个空间位置的所有锚框预测连续排列；</p>
+</li>
+<li><p><code>torch.flatten(..., start_dim=1)</code> 把 H、W、C 合并；</p>
+</li>
+<li><p><code>concat_preds</code> 把不同尺度拼接成 <code>(B, 总锚框数×类别数)</code> 或 <code>(B, 总偏移数)</code>；</p>
+</li>
+<li><p>拼接之前每个尺度已经展平，形状在 dim=1 对齐。</p>
+</li>
+</ul>
+<p>示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">concat_preds([Y1, Y2]).shape<br><span class="hljs-comment"># torch.Size([2, 25300])</span><br></code></pre></td></tr></table></figure>
+<p>计算：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">Y1: 55 × 20 × 20 = 22,000<br>Y2: 33 × 10 × 10 = 3,300<br>总：25,300<br></code></pre></td></tr></table></figure>
+<p>最终：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(B, 25300)<br></code></pre></td></tr></table></figure>
+<p>后面类别分支会 reshape 成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(B, 锚框数, q+1)<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="5-高和宽减半块"><a href="#5-高和宽减半块" class="headerlink" title="5. 高和宽减半块"></a>5. 高和宽减半块</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">down_sample_blk</span>(<span class="hljs-params">in_channels, out_channels</span>):<br>    blk = []<br>    <span class="hljs-comment"># 按顺序存层</span><br><br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">2</span>):<br>        <span class="hljs-comment"># 两个卷积块</span><br><br>        blk.append(<br>            nn.Conv2d(<br>                in_channels, out_channels,<br>                kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span><br>            )<br>        )<br>        <span class="hljs-comment"># 第一轮：in_channels → out_channels</span><br>        <span class="hljs-comment"># 第二轮：out_channels → out_channels</span><br><br>        blk.append(nn.BatchNorm2d(out_channels))<br>        <span class="hljs-comment"># 批归一化</span><br><br>        blk.append(nn.ReLU())<br>        <span class="hljs-comment"># 激活</span><br><br>        in_channels = out_channels<br>        <span class="hljs-comment"># 第二轮输入通道变成 out_channels</span><br><br>    blk.append(nn.MaxPool2d(<span class="hljs-number">2</span>))<br>    <span class="hljs-comment"># 2×2 最大池化；默认 stride=2</span><br>    <span class="hljs-comment"># 高和宽各减半</span><br><br>    <span class="hljs-keyword">return</span> nn.Sequential(*blk)<br>    <span class="hljs-comment"># 解包列表，按顺序组成 Sequential</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>两次 3×3 卷积（padding=1）不改变 H/W；</p>
+</li>
+<li><p>每个卷积后接 BN、ReLU；</p>
+</li>
+<li><p><code>in_channels = out_channels</code> 让第二次卷积输入通道正确；</p>
+</li>
+<li><p>最后 2×2 max pool 把 H/W 减半；</p>
+</li>
+<li><p>感受野增大，输出更抽象；</p>
+</li>
+<li><p><code>nn.Sequential(*blk)</code> 用 <code>*</code> 解包层列表。</p>
+</li>
+</ul>
+<p>测试：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">forward(<br>    torch.zeros((<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">20</span>, <span class="hljs-number">20</span>)),<br>    down_sample_blk(<span class="hljs-number">3</span>, <span class="hljs-number">10</span>)<br>).shape<br><span class="hljs-comment"># torch.Size([2, 10, 10, 10])</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>输入 B=2、C=3、20×20；</p>
+</li>
+<li><p>输出 B=2、C=10、10×10；</p>
+</li>
+<li><p>高宽减半，通道变为 10；</p>
+</li>
+<li><p>两个卷积+BN+ReLU+maxpool。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-基础网络块"><a href="#6-基础网络块" class="headerlink" title="6. 基础网络块"></a>6. 基础网络块</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">base_net</span>():<br>    blk = []<br>    num_filters = [<span class="hljs-number">3</span>, <span class="hljs-number">16</span>, <span class="hljs-number">32</span>, <span class="hljs-number">64</span>]<br>    <span class="hljs-comment"># 输入 3 通道，经过 3 个下采样块变为 16、32、64</span><br><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(num_filters) - <span class="hljs-number">1</span>):<br>        <span class="hljs-comment"># i = 0,1,2</span><br><br>        blk.append(<br>            down_sample_blk(num_filters[i], num_filters[i + <span class="hljs-number">1</span>])<br>        )<br>        <span class="hljs-comment"># 3→16，16→32，32→64</span><br><br>    <span class="hljs-keyword">return</span> nn.Sequential(*blk)<br><br><br>forward(<br>    torch.zeros((<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">256</span>, <span class="hljs-number">256</span>)),<br>    base_net()<br>).shape<br><span class="hljs-comment"># torch.Size([2, 64, 32, 32])</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>3 个 <code>down_sample_blk</code>；</p>
+</li>
+<li><p>每个块高宽减半；</p>
+</li>
+<li><p>256 → 128 → 64 → 32；</p>
+</li>
+<li><p>通道 3 → 16 → 32 → 64；</p>
+</li>
+<li><p>输出 <code>(B,64,32,32)</code>；</p>
+</li>
+<li><p>后面从这个 32×32 特征图开始，生成小目标锚框。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-五个模块"><a href="#7-五个模块" class="headerlink" title="7. 五个模块"></a>7. 五个模块</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_blk</span>(<span class="hljs-params">i</span>):<br>    <span class="hljs-keyword">if</span> i == <span class="hljs-number">0</span>:<br>        blk = base_net()<br>        <span class="hljs-comment"># 32×32，64 通道</span><br><br>    <span class="hljs-keyword">elif</span> i == <span class="hljs-number">1</span>:<br>        blk = down_sample_blk(<span class="hljs-number">64</span>, <span class="hljs-number">128</span>)<br>        <span class="hljs-comment"># 16×16，128 通道</span><br><br>    <span class="hljs-keyword">elif</span> i == <span class="hljs-number">4</span>:<br>        blk = nn.AdaptiveMaxPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>))<br>        <span class="hljs-comment"># 全局最大池化：高宽变成 1×1</span><br>        <span class="hljs-comment"># 通道数不变</span><br><br>    <span class="hljs-keyword">else</span>:<br>        blk = down_sample_blk(<span class="hljs-number">128</span>, <span class="hljs-number">128</span>)<br>        <span class="hljs-comment"># i=2、3：8×8、4×4，128 通道</span><br><br>    <span class="hljs-keyword">return</span> blk<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<p>五个模块：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>索引</th>
+<th>模块</th>
+<th>输出形状（输入 256×256）</th>
+<th>通道</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>base_net()</code></td>
+<td>32×32</td>
+<td>64</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>down_sample_blk(64,128)</code></td>
+<td>16×16</td>
+<td>128</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>down_sample_blk(128,128)</code></td>
+<td>8×8</td>
+<td>128</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>down_sample_blk(128,128)</code></td>
+<td>4×4</td>
+<td>128</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>AdaptiveMaxPool2d((1,1))</code></td>
+<td>1×1</td>
+<td>128</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><p>第 0 个是基础网络；</p>
+</li>
+<li><p>第 1—4 个是多尺度特征块；</p>
+</li>
+<li><p>第 4 个用全局最大池化把高宽压到 1；</p>
+</li>
+<li><p>越深层，空间尺寸越小，感受野越大，负责越大目标。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-一个模块的前向传播"><a href="#8-一个模块的前向传播" class="headerlink" title="8. 一个模块的前向传播"></a>8. 一个模块的前向传播</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">blk_forward</span>(<span class="hljs-params">X, blk, size, ratio,</span><br><span class="hljs-params">                cls_predictor, bbox_predictor</span>):<br>    Y = blk(X)<br>    <span class="hljs-comment"># 该尺度特征图</span><br><br>    anchors = d2l.multibox_prior(<br>        Y, sizes=size, ratios=ratio<br>    )<br>    <span class="hljs-comment"># 以 Y 的每个特征图单元为中心生成锚框</span><br>    <span class="hljs-comment"># 返回 (1, H*W*a, 4)</span><br><br>    cls_preds = cls_predictor(Y)<br>    <span class="hljs-comment"># (B, a*(q+1), H, W)</span><br><br>    bbox_preds = bbox_predictor(Y)<br>    <span class="hljs-comment"># (B, a*4, H, W)</span><br><br>    <span class="hljs-keyword">return</span> (Y, anchors, cls_preds, bbox_preds)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>Y</code> 是当前尺度特征图；</p>
+</li>
+<li><p><code>multibox_prior</code> 根据 Y 的高宽、给定尺度和宽高比生成锚框；</p>
+</li>
+<li><p>锚框坐标是归一化坐标；</p>
+</li>
+<li><p><code>cls_predictor</code> 在 Y 的每个位置预测 a 个锚框的类别；</p>
+</li>
+<li><p><code>bbox_predictor</code> 在 Y 的每个位置预测 a 个锚框的偏移；</p>
+</li>
+<li><p>返回 4 个对象，供后续拼接和训练使用。</p>
+</li>
+</ul>
+<h3 id="8-1-五个尺度的锚框尺寸"><a href="#8-1-五个尺度的锚框尺寸" class="headerlink" title="8.1 五个尺度的锚框尺寸"></a>8.1 五个尺度的锚框尺寸</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python">sizes = [<br>    [<span class="hljs-number">0.2</span>, <span class="hljs-number">0.272</span>],<br>    [<span class="hljs-number">0.37</span>, <span class="hljs-number">0.447</span>],<br>    [<span class="hljs-number">0.54</span>, <span class="hljs-number">0.619</span>],<br>    [<span class="hljs-number">0.71</span>, <span class="hljs-number">0.79</span>],<br>    [<span class="hljs-number">0.88</span>, <span class="hljs-number">0.961</span>]<br>]<br><span class="hljs-comment"># 五个尺度，每个尺度两个基础尺寸</span><br><br>ratios = [[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0.5</span>]] * <span class="hljs-number">5</span><br><span class="hljs-comment"># 每个尺度使用 1:1、2:1、1:2 三种宽高比</span><br><br>num_anchors = <span class="hljs-built_in">len</span>(sizes[<span class="hljs-number">0</span>]) + <span class="hljs-built_in">len</span>(ratios[<span class="hljs-number">0</span>]) - <span class="hljs-number">1</span><br><span class="hljs-comment"># 每个尺度每单元锚框数 = 2 + 3 - 1 = 4</span><br><span class="hljs-comment"># 组合：两个尺寸配 r1、s1 配其余两个比例</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>基础尺寸从 0.2 到 0.88 五个值；</p>
+</li>
+<li><p>每个尺度有第二个尺寸，是相邻尺寸的几何平均；</p>
+</li>
+<li><p>0.2 与 0.37 的几何平均 0.272；0.37 与 0.54 的为 0.447；…… 最后 0.88 与 1.05 的为 0.961；</p>
+</li>
+<li><p>每个尺度 2 个尺寸 × 3 个比例，但只取 <script type="math/tex">n+m-1</script> 组合，得到 4 个锚框；</p>
+</li>
+<li><p>尺度和宽高比决定锚框覆盖的大小和形状；</p>
+</li>
+<li><p>浅层小目标、深层大目标。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-TinySSD"><a href="#9-TinySSD" class="headerlink" title="9. TinySSD"></a>9. TinySSD</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">TinySSD</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, num_classes, **kwargs</span>):<br>        <span class="hljs-built_in">super</span>(TinySSD, <span class="hljs-variable language_">self</span>).__init__(**kwargs)<br>        <span class="hljs-comment"># 正确调用 nn.Module 初始化</span><br><br>        <span class="hljs-variable language_">self</span>.num_classes = num_classes<br>        <span class="hljs-comment"># 目标类别数 q</span><br><br>        idx_to_in_channels = [<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>]<br>        <span class="hljs-comment"># 5 个模块的输入通道数</span><br><br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>):<br>            <span class="hljs-comment"># 动态创建 5 套模块</span><br><br>            <span class="hljs-comment"># 即赋值语句 self.blk_i = get_blk(i)</span><br>            <span class="hljs-built_in">setattr</span>(<span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;blk_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>, get_blk(i))<br>            <span class="hljs-comment"># 设置属性 blk_0 ~ blk_4</span><br>            <span class="hljs-comment"># Module 属性会被注册进 _modules</span><br><br>            <span class="hljs-built_in">setattr</span>(<br>                <span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;cls_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>,<br>                cls_predictor(<br>                    idx_to_in_channels[i],<br>                    num_anchors, num_classes<br>                )<br>            )<br>            <span class="hljs-comment"># 每个尺度的类别预测层</span><br><br>            <span class="hljs-built_in">setattr</span>(<br>                <span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;bbox_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>,<br>                bbox_predictor(<br>                    idx_to_in_channels[i],<br>                    num_anchors<br>                )<br>            )<br>            <span class="hljs-comment"># 每个尺度的边界框预测层</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        anchors, cls_preds, bbox_preds = (<br>            [<span class="hljs-literal">None</span>] * <span class="hljs-number">5</span>, [<span class="hljs-literal">None</span>] * <span class="hljs-number">5</span>, [<span class="hljs-literal">None</span>] * <span class="hljs-number">5</span><br>        )<br>        <span class="hljs-comment"># 存放 5 个尺度的结果</span><br><br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">5</span>):<br>            <span class="hljs-comment"># getattr(self, &#x27;blk_%d&#x27; % i) 即访问 self.blk_i</span><br>            X, anchors[i], cls_preds[i], bbox_preds[i] = blk_forward(<br>                X,<br>                <span class="hljs-built_in">getattr</span>(<span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;blk_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>),<br>                sizes[i],<br>                ratios[i],<br>                <span class="hljs-built_in">getattr</span>(<span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;cls_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>),<br>                <span class="hljs-built_in">getattr</span>(<span class="hljs-variable language_">self</span>, <span class="hljs-string">f&#x27;bbox_<span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>)<br>            )<br>            <span class="hljs-comment"># 用当前模块更新特征图 X</span><br>            <span class="hljs-comment"># 记录当前尺度的锚框/类别预测/框预测</span><br><br>        anchors = torch.cat(anchors, dim=<span class="hljs-number">1</span>)<br>        <span class="hljs-comment"># (1, 总锚框数, 4)</span><br>        <span class="hljs-comment"># 所有尺度锚框沿锚框维拼接</span><br><br>        cls_preds = concat_preds(cls_preds)<br>        <span class="hljs-comment"># (B, 总元素数)，每个元素是 a(q+1)</span><br><br>        cls_preds = cls_preds.reshape(<br>            cls_preds.shape[<span class="hljs-number">0</span>], -<span class="hljs-number">1</span>, <span class="hljs-variable language_">self</span>.num_classes + <span class="hljs-number">1</span><br>        )<br>        <span class="hljs-comment"># (B, 总锚框数, q+1)</span><br><br>        bbox_preds = concat_preds(bbox_preds)<br>        <span class="hljs-comment"># (B, 总锚框数*4)</span><br><br>        <span class="hljs-keyword">return</span> anchors, cls_preds, bbox_preds<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>setattr</code> 动态创建 <code>blk_0</code>、<code>cls_0</code>、<code>bbox_0</code> 等属性；</p>
+</li>
+<li><p>这些属性是 <code>nn.Module</code>，会自动注册；</p>
+</li>
+<li><p><code>getattr</code> 在 forward 中取出；</p>
+</li>
+<li><p>每个尺度：特征图 → 锚框 + 类别预测 + 框预测；</p>
+</li>
+<li><p>下一尺度用上一尺度的 <code>X</code>；</p>
+</li>
+<li><p>最后把所有尺度拼接；</p>
+</li>
+<li><p>锚框只有一份，batch 维为 1；</p>
+</li>
+<li><p>类别预测 reshape 成 <code>(B, N, q+1)</code>；</p>
+</li>
+<li><p>框预测保持 <code>(B, N*4)</code>，因为后面 <code>multibox_target</code> 需要这种形状。</p>
+</li>
+</ul>
+<blockquote>
+<p>这个函数的作用其实就是将每一层的锚框数 预测类别 偏移等进行汇总输出</p>
+</blockquote>
+<h3 id="9-1-形状测试"><a href="#9-1-形状测试" class="headerlink" title="9.1 形状测试"></a>9.1 形状测试</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">net = TinySSD(num_classes=<span class="hljs-number">1</span>)<br><span class="hljs-comment"># 1 个目标类（香蕉）+ 背景 = 2 类</span><br><br>X = torch.zeros((<span class="hljs-number">32</span>, <span class="hljs-number">3</span>, <span class="hljs-number">256</span>, <span class="hljs-number">256</span>))<br><span class="hljs-comment"># batch 32，3 通道，256×256</span><br><br>anchors, cls_preds, bbox_preds = net(X)<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;output anchors: &#x27;</span>, anchors.shape)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;output class preds: &#x27;</span>, cls_preds.shape)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;output bbox preds: &#x27;</span>, bbox_preds.shape)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">output anchors:  torch.Size([1, 5444, 4])<br>output class preds:  torch.Size([32, 5444, 2])   5444个锚框，每一个锚框做2分类预测<br>output bbox preds:  torch.Size([32, 21776])<br></code></pre></td></tr></table></figure>
+<p>计算锚框数：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">32×32 特征图：1024 个位置<br>16×16：256<br>8×8：64<br>4×4：16<br>1×1：1<br>总位置：1024+256+64+16+1 = 1361<br>每位置 4 个锚框：1361×4 = 5444<br></code></pre></td></tr></table></figure>
+<p>其他形状：</p>
+<ul>
+<li><p><code>anchors</code>：<code>(1,5444,4)</code>，所有样本共享同一组锚框；</p>
+</li>
+<li><p><code>cls_preds</code>：<code>(32,5444,2)</code>，每个锚框 2 类（背景/香蕉）；</p>
+</li>
+<li><p><code>bbox_preds</code>：<code>(32,21776)</code>，5444×4=21776，展平的偏移量。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-训练模型"><a href="#10-训练模型" class="headerlink" title="10. 训练模型"></a>10. 训练模型</h2><h3 id="10-1-读取数据和初始化"><a href="#10-1-读取数据和初始化" class="headerlink" title="10.1 读取数据和初始化"></a>10.1 读取数据和初始化</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">32</span><br>train_iter, _ = d2l.load_data_bananas(batch_size)<br><span class="hljs-comment"># 训练迭代器；验证集丢弃</span><br><br>device, net = d2l.try_gpu(), TinySSD(num_classes=<span class="hljs-number">1</span>)<br><span class="hljs-comment"># 选择 GPU；1 个目标类别 + 背景</span><br><br>trainer = torch.optim.SGD(<br>    net.parameters(), lr=<span class="hljs-number">0.2</span>, weight_decay=<span class="hljs-number">5e-4</span><br>)<br><span class="hljs-comment"># SGD；学习率 0.2；L2 权重衰减</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>香蕉数据集：每图 1 个香蕉，类别 0；</p>
+</li>
+<li><p><code>num_classes=1</code>：目标类别只有 1 类；加上背景，预测 2 类；</p>
+</li>
+<li><p>图像 256×256，batch 32；</p>
+</li>
+<li><p>从头训练，没有预训练；</p>
+</li>
+<li><p>优化器是 SGD，没有 momentum；</p>
+</li>
+<li><p><code>train_iter</code> 训练；验证集未使用；</p>
+</li>
+<li><p>学习率 0.2 较大，因为模型从头训练、任务简单。</p>
+</li>
+</ul>
+<h3 id="10-2-损失函数"><a href="#10-2-损失函数" class="headerlink" title="10.2 损失函数"></a>10.2 损失函数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><code class="hljs python">cls_loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br><span class="hljs-comment"># 类别损失：逐元素交叉熵</span><br><br>bbox_loss = nn.L1Loss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br><span class="hljs-comment"># 边界框偏移损失：逐元素 L1，L2不适合远距离</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">calc_loss</span>(<span class="hljs-params">cls_preds, cls_labels,</span><br><span class="hljs-params">              bbox_preds, bbox_labels, bbox_masks</span>):<br>    batch_size, num_classes = (<br>        cls_preds.shape[<span class="hljs-number">0</span>], cls_preds.shape[<span class="hljs-number">2</span>]<br>    )<br>    <span class="hljs-comment"># B；类别数 q+1</span><br><br>    cls = cls_loss(<br>        cls_preds.reshape(-<span class="hljs-number">1</span>, num_classes),<br>        cls_labels.reshape(-<span class="hljs-number">1</span>)<br>    ).reshape(batch_size, -<span class="hljs-number">1</span>).mean(dim=<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 类别预测 (B,N,C) → (B*N,C)</span><br>    <span class="hljs-comment"># 标签 (B,N) → (B*N,)</span><br>    <span class="hljs-comment"># CE → (B*N,)</span><br>    <span class="hljs-comment"># reshape (B,N)；对 N 取平均 → (B,)</span><br><br>    bbox = bbox_loss(<br>        bbox_preds * bbox_masks,<br>        bbox_labels * bbox_masks<br>    ).mean(dim=<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 偏移预测/标签乘 mask</span><br>    <span class="hljs-comment"># 背景偏移被置 0</span><br>    <span class="hljs-comment"># L1 → (B,N*4)；对 N*4 平均 → (B,)</span><br><br>    <span class="hljs-keyword">return</span> cls + bbox<br>    <span class="hljs-comment"># 每张图一个总损失 (B,)</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>类别损失：CrossEntropy，逐样本；</p>
+</li>
+<li><p>边界框损失：L1，逐元素；</p>
+</li>
+<li><p><code>cls_preds</code> 形状 <code>(B,N,q+1)</code>；</p>
+</li>
+<li><p><code>cls_labels</code> 形状 <code>(B,N)</code>；</p>
+</li>
+<li><p>类别损失按每个锚框计算，再对每张图的 N 个锚框平均；</p>
+</li>
+<li><p>框损失先乘 mask：</p>
+<ul>
+<li><p>正样本 mask=1；</p>
+</li>
+<li><p>背景 mask=0；</p>
+</li>
+<li><p>背景偏移置 0；</p>
+</li>
+</ul>
+</li>
+<li><p>框损失对 N×4 个元素平均；</p>
+</li>
+<li><p>返回 <code>(B,)</code>；训练时 <code>.mean().backward()</code>。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>框损失的分母是 <code>N*4</code>，包含背景元素；正样本贡献被背景稀释；这是该实现的一个特点。</p>
+</li>
+<li><p>类别损失也包含大量背景锚框；背景远多于目标；</p>
+</li>
+<li><p>所以 class error/bbox MAE 都很低，但不等于检测 mAP；</p>
+</li>
+<li><p>现代会用 focal loss、hard negative mining、只对正样本计算框损失等。</p>
+</li>
+</ul>
+<h3 id="10-3-评价函数"><a href="#10-3-评价函数" class="headerlink" title="10.3 评价函数"></a>10.3 评价函数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">cls_eval</span>(<span class="hljs-params">cls_preds, cls_labels</span>):<br>    <span class="hljs-comment"># 类别预测在最后一维，argmax 指定 dim=-1</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">float</span>(<br>        (<br>            cls_preds.argmax(dim=-<span class="hljs-number">1</span>).<span class="hljs-built_in">type</span>(cls_labels.dtype)<br>            == cls_labels<br>        ).<span class="hljs-built_in">sum</span>()<br>    )<br>    <span class="hljs-comment"># 返回正确分类的锚框数</span><br><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">bbox_eval</span>(<span class="hljs-params">bbox_preds, bbox_labels, bbox_masks</span>):<br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">float</span>(<br>        (<br>            torch.<span class="hljs-built_in">abs</span>(<br>                (bbox_labels - bbox_preds) * bbox_masks<br>            )<br>        ).<span class="hljs-built_in">sum</span>()<br>    )<br>    <span class="hljs-comment"># 返回被 mask 的绝对误差总和</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>cls_eval</code> 返回正确数，不是准确率；</p>
+</li>
+<li><p><code>bbox_eval</code> 返回绝对误差总和；</p>
+</li>
+<li><p>训练时用 <code>metric</code> 除以样本总数/元素总数得到 average；</p>
+</li>
+<li><p><code>bbox_masks</code> 屏蔽背景；</p>
+</li>
+<li><p>分母 <code>bbox_labels.numel()</code> 包含背景，所以 bbox MAE 被稀释；</p>
+</li>
+<li><p>这只是训练监控指标，不是 mAP。</p>
+</li>
+</ul>
+<h3 id="10-4-训练循环"><a href="#10-4-训练循环" class="headerlink" title="10.4 训练循环"></a>10.4 训练循环</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br></pre></td><td class="code"><pre><code class="hljs python">num_epochs, timer = <span class="hljs-number">20</span>, d2l.Timer()<br><span class="hljs-comment"># 20 个 epoch</span><br><br>animator = d2l.Animator(<br>    xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>,<br>    xlim=[<span class="hljs-number">1</span>, num_epochs],<br>    legend=[<span class="hljs-string">&#x27;class error&#x27;</span>, <span class="hljs-string">&#x27;bbox mae&#x27;</span>]<br>)<br><span class="hljs-comment"># 画图对象</span><br><br>net = net.to(device)<br><span class="hljs-comment"># 模型放 GPU</span><br><br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>    <span class="hljs-comment"># 4 个累计量：正确数、类别标签数、绝对误差和、框标签数</span><br>    metric = d2l.Accumulator(<span class="hljs-number">4</span>)<br><br>    net.train()<br>    <span class="hljs-comment"># 训练模式；BN 更新</span><br><br>    <span class="hljs-keyword">for</span> features, target <span class="hljs-keyword">in</span> train_iter:<br>        timer.start()<br>        trainer.zero_grad()<br>        <span class="hljs-comment"># 清空梯度</span><br><br>        X, Y = features.to(device), target.to(device)<br>        <span class="hljs-comment"># 数据和标签放 GPU</span><br><br>        anchors, cls_preds, bbox_preds = net(X)<br>        <span class="hljs-comment"># 生成多尺度锚框，预测类别和偏移</span><br><br>        bbox_labels, bbox_masks, cls_labels = d2l.multibox_target(<br>            anchors, Y<br>        )<br>        <span class="hljs-comment"># 给锚框分配真实框、类别、偏移、mask</span><br><br>        l = calc_loss(<br>            cls_preds, cls_labels,<br>            bbox_preds, bbox_labels,<br>            bbox_masks<br>        )<br>        <span class="hljs-comment"># 每张图的总损失 (B,)</span><br><br>        l.mean().backward()<br>        <span class="hljs-comment"># 批量平均后反向传播</span><br><br>        trainer.step()<br>        <span class="hljs-comment"># 更新参数</span><br><br>        metric.add(<br>            cls_eval(cls_preds, cls_labels),<br>            cls_labels.numel(),<br>            bbox_eval(bbox_preds, bbox_labels, bbox_masks),<br>            bbox_labels.numel()<br>        )<br>        <span class="hljs-comment"># 累计正确数、类别总数、绝对误差、框元素数</span><br><br>    cls_err, bbox_mae = (<br>        <span class="hljs-number">1</span> - metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>],<br>        metric[<span class="hljs-number">2</span>] / metric[<span class="hljs-number">3</span>]<br>    )<br>    <span class="hljs-comment"># 类别错误率；框平均绝对误差</span><br><br>    animator.add(epoch + <span class="hljs-number">1</span>, (cls_err, bbox_mae))<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;class err <span class="hljs-subst">&#123;cls_err:<span class="hljs-number">.2</span>e&#125;</span>, bbox mae <span class="hljs-subst">&#123;bbox_mae:<span class="hljs-number">.2</span>e&#125;</span>&#x27;</span>)<br><br><span class="hljs-built_in">print</span>(<br>    <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;<span class="hljs-built_in">len</span>(train_iter.dataset) / timer.stop():<span class="hljs-number">.1</span>f&#125;</span> examples/sec on &#x27;</span><br>    <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;<span class="hljs-built_in">str</span>(device)&#125;</span>&#x27;</span><br>)<br></code></pre></td></tr></table></figure>
+<p>训练结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">class err 3.22e-03, bbox mae 3.16e-03<br>3353.9 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>训练时每次前向都重新生成锚框；</p>
+</li>
+<li><p>用 <code>multibox_target</code> 把真实框分配给锚框，得到类别、偏移、mask；</p>
+</li>
+<li><p>损失 = 类别 CE + 框 L1；</p>
+</li>
+<li><p>只训练，不评估验证集；</p>
+</li>
+<li><p>class error 0.32%、bbox MAE 0.00316；</p>
+</li>
+<li><p>这些数值看起来很小，但类别中背景占绝大多数，框 MAE 也被背景 0 稀释，不是 mAP；</p>
+</li>
+<li><p>代码没有保存检查点、没有早停、没有验证 mAP；</p>
+</li>
+<li><p>训练速度 3353.9 样本/秒（单 GPU）。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-预测"><a href="#11-预测" class="headerlink" title="11. 预测"></a>11. 预测</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torchvision.io.read_image(<span class="hljs-string">&#x27;../img/banana.jpg&#x27;</span>).unsqueeze(<span class="hljs-number">0</span>).<span class="hljs-built_in">float</span>()<br><span class="hljs-comment"># 读取图像 → (C,H,W)</span><br><span class="hljs-comment"># unsqueeze(0) → (1,C,H,W)</span><br><span class="hljs-comment"># float：0~255 浮点</span><br><br>img = X.squeeze(<span class="hljs-number">0</span>).permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>).long()<br><span class="hljs-comment"># 去掉 batch；CHW → HWC</span><br><span class="hljs-comment"># long 用于 matplotlib 显示</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>测试图像读入，没有 resize；</p>
+</li>
+<li><p>没有归一化；</p>
+</li>
+<li><p>图像仍为 0~255；</p>
+</li>
+<li><p>显示用的 <code>img</code> 是 HWC；</p>
+</li>
+<li><p>模型输入 <code>X</code> 是 4D。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">predict</span>(<span class="hljs-params">X</span>):<br>    net.<span class="hljs-built_in">eval</span>()<br>    <span class="hljs-comment"># 推断模式；BN 用 running stats</span><br><br>    anchors, cls_preds, bbox_preds = net(X.to(device))<br>    <span class="hljs-comment"># 生成锚框、类别预测、偏移预测</span><br><br>    cls_probs = F.softmax(<br>        cls_preds, dim=<span class="hljs-number">2</span><br>    ).permute(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># cls_preds: (B,N,q+1)</span><br>    <span class="hljs-comment"># softmax 在类别维 dim=2</span><br>    <span class="hljs-comment"># permute → (B,q+1,N)，符合 multibox_detection 的输入</span><br><br>    output = d2l.multibox_detection(<br>        cls_probs, bbox_preds, anchors<br>    )<br>    <span class="hljs-comment"># 反偏移、NMS、输出 (B,N,6)</span><br><br>    idx = [<br>        i <span class="hljs-keyword">for</span> i, row <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(output[<span class="hljs-number">0</span>])<br>        <span class="hljs-keyword">if</span> row[<span class="hljs-number">0</span>] != -<span class="hljs-number">1</span><br>    ]<br>    <span class="hljs-comment"># 过滤背景/被 NMS 去掉的框</span><br><br>    <span class="hljs-keyword">return</span> output[<span class="hljs-number">0</span>, idx]<br><br><br>output = predict(X)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>net.eval()</code> 推断模式；</p>
+</li>
+<li><p>输出类别 logits、框偏移、锚框；</p>
+</li>
+<li><p>softmax 得到概率；</p>
+</li>
+<li><p><code>permute</code> 成 <code>(B,C,N)</code>，因为 <code>multibox_detection</code> 的 <code>cls_probs</code> 形状是 <code>(B,类别数,锚框数)</code>；</p>
+</li>
+<li><p><code>multibox_detection</code> 内部做偏移反变换和 NMS；</p>
+</li>
+<li><p>输出每个框 <code>[类别, 置信度, x1,y1,x2,y2]</code>；</p>
+</li>
+<li><p>类别 -1 是背景/被移除；</p>
+</li>
+<li><p><code>idx</code> 过滤后返回。</p>
+</li>
+<li><p><code>output</code> 形状 <code>(N_保留,6)</code>。</p>
+</li>
+</ul>
+<h3 id="11-1-显示"><a href="#11-1-显示" class="headerlink" title="11.1 显示"></a>11.1 显示</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">display</span>(<span class="hljs-params">img, output, threshold</span>):<br>    d2l.set_figsize((<span class="hljs-number">5</span>, <span class="hljs-number">5</span>))<br>    <span class="hljs-comment"># 设置图大小</span><br><br>    fig = d2l.plt.imshow(img)<br>    <span class="hljs-comment"># 显示图像</span><br><br>    <span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> output:<br>        score = <span class="hljs-built_in">float</span>(row[<span class="hljs-number">1</span>])<br>        <span class="hljs-comment"># 置信度</span><br><br>        <span class="hljs-keyword">if</span> score &lt; threshold:<br>            <span class="hljs-keyword">continue</span><br>        <span class="hljs-comment"># 低于阈值跳过</span><br><br>        h, w = img.shape[<span class="hljs-number">0</span>:<span class="hljs-number">2</span>]<br>        <span class="hljs-comment"># 图像高、宽</span><br><br>        bbox = [<br>            row[<span class="hljs-number">2</span>:<span class="hljs-number">6</span>] * torch.tensor(<br>                (w, h, w, h), device=row.device<br>            )<br>        ]<br>        <span class="hljs-comment"># 归一化坐标 → 像素坐标</span><br><br>        d2l.show_bboxes(<br>            fig.axes, bbox, <span class="hljs-string">&#x27;%.2f&#x27;</span> % score, <span class="hljs-string">&#x27;w&#x27;</span><br>        )<br>        <span class="hljs-comment"># 画框并标置信度</span><br><br><br>display(img, output.cpu(), threshold=<span class="hljs-number">0.9</span>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>只显示置信度 ≥0.9 的框；</p>
+</li>
+<li><p><code>row[2:6]</code> 是归一化框坐标；</p>
+</li>
+<li><p>乘 <code>(w,h,w,h)</code> 还原像素；</p>
+</li>
+<li><p><code>show_bboxes</code> 画白色框；</p>
+</li>
+<li><p>标签是置信度字符串；</p>
+</li>
+<li><p>图中显示香蕉检测结果，置信度 1.00、0.98、1.00、1.00；</p>
+</li>
+<li><p>没有显示类别名，因为只有香蕉一个目标类；</p>
+</li>
+<li><p>阈值 0.9 是后处理参数。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-注意"><a href="#12-注意" class="headerlink" title="12. 注意"></a>12. 注意</h2><ol>
+<li><p><strong>SSD 是一阶段检测。</strong> 没有 proposal/RoI，直接在多尺度特征图上预测；不要和 R-CNN 的两阶段混淆。</p>
+</li>
+<li><p><strong>每个尺度都生成锚框。</strong> 特征图越浅，空间尺寸越大、感受野越小、锚框越小；越深，空间尺寸越小、锚框越大。</p>
+</li>
+<li><p><strong>每单元锚框数由 <code>sizes</code> 和 <code>ratios</code> 决定。</strong> 本代码 <code>2+3-1=4</code>；不是 2×3=6。</p>
+</li>
+<li><p><strong>类别预测用卷积，不用全连接。</strong> 3×3 卷积保持 H/W；参数量比全连接少；输出通道 <code>a(q+1)</code>。</p>
+</li>
+<li><p><strong>通道顺序。</strong> 每个锚框一组 <code>q+1</code> 类；<code>reshape(B,-1,q+1)</code> 后最后一维是类别；<code>multibox_detection</code> 前还要 <code>permute</code>。</p>
+</li>
+<li><p><strong>框预测输出 <code>a*4</code> 通道。</strong> 然后展平成 <code>(B,N*4)</code>；<code>multibox_target</code> 返回的偏移也是 <code>(B,N*4)</code>。</p>
+</li>
+<li><p><strong><code>anchors</code> 只有一份。</strong> 形状 <code>(1,N,4)</code>，所有 batch 共享；类别/框预测是 <code>(B,...)</code>。</p>
+</li>
+<li><p><strong><code>down_sample_blk</code> 的结构。</strong> 两个 3×3 卷积 + BN + ReLU，再 2×2 maxpool；高宽减半；感受野约 6×6。</p>
+</li>
+<li><p><strong><code>base_net</code> 是简化版。</strong> 三层下采样，3→16→32→64 通道，256→32；不是 VGG/ResNet 原版。</p>
+</li>
+<li><p><strong>第五个模块是全局池化。</strong> <code>AdaptiveMaxPool2d((1,1))</code> 把 H/W 压到 1，专门负责最大的目标。</p>
+</li>
+<li><p><strong>锚框尺寸递增。</strong> 0.2、0.37、0.54、0.71、0.88；较大尺寸是相邻的几何平均（0.272、0.447、0.619、0.79、0.961）。</p>
+</li>
+<li><p><strong>总锚框数 5444。</strong> <script type="math/tex">32^2+16^2+8^2+4^2+1=1361</script> 个位置，每位置 4 个，共 5444。</p>
+</li>
+<li><p><strong>类别数 <code>num_classes=1</code>。</strong> 只有香蕉一个目标类；加背景后 2 类；不要写成 2。</p>
+</li>
+<li><p><strong>损失是 CE + L1。</strong> 类别用交叉熵；偏移用 L1，不是 smooth L1；mask 屏蔽背景/填充。</p>
+</li>
+<li><p><strong>框损失的均值包含背景。</strong> <code>bbox_loss(...).mean</code> 的分母是 N×4，背景 0 也计入；正样本贡献被稀释；这是训练指标看起来很小的原因。</p>
+</li>
+<li><p><strong>class error 不是 mAP。</strong> 类别错误率 0.32%、bbox MAE 0.00316 只是训练统计；背景占绝大多数，不能说明检测性能。</p>
+</li>
+<li><p><strong>没有验证。</strong> 读取了 val 但丢弃；没有 mAP、没有保存最佳模型、没有早停；现代应加验证集。</p>
+</li>
+<li><p><strong>图像没有归一化。</strong> 香蕉数据是 0~255；Demo 显示才除以 255；训练直接用 0~255。用预训练模型要补归一化。</p>
+</li>
+<li><p><strong>训练没有数据增广。</strong> 没有 crop/flip/color jitter；现代 SSD 会用增广、hard negative mining 等。</p>
+</li>
+<li><p><strong>测试图像没有 resize。</strong> <code>banana.jpg</code> 直接输入；模型用自适应池化，但训练分辨率是 256×256；换分辨率要测试。</p>
+</li>
+<li><p><strong>NMS 是类别无关的。</strong> <code>multibox_detection</code> 内部 NMS 不按类别分组；多类别任务要按类 NMS。</p>
+</li>
+<li><p><strong>阈值 0.9 是后处理。</strong> 只显示高置信度结果；实际检测要调阈值、算 mAP，不能只看可视化。</p>
+</li>
+<li><p><strong><code>predict</code> 的 <code>cls_probs</code> 形状要正确。</strong> 类别在 dim=2；必须 <code>permute(0,2,1)</code> 成 <code>(B,C,N)</code>；否则 <code>multibox_detection</code> 会错。</p>
+</li>
+<li><p><strong>没有显式 <code>torch.no_grad</code>。</strong> 预测时 <code>net.eval()</code> 但没有 <code>no_grad</code>，会构建计算图；现代应加 <code>with torch.no_grad()</code>。</p>
+</li>
+<li><p><strong><code>display</code> 的坐标反归一化。</strong> <code>row[2:6]</code> 是归一化坐标；乘 <code>(w,h,w,h)</code>；不要和 <code>edge_size</code> 混。</p>
+</li>
+<li><p><strong>BatchNorm。</strong> 训练时 train mode；预测 eval mode；这里只用了 BN，没有 Dropout。</p>
+</li>
+<li><p><strong>类别索引。</strong> 训练标签背景 0、香蕉 1；<code>multibox_detection</code> 输出前景类别 0；显示时不看类别；多类要映射。</p>
+</li>
+<li><p><strong>现代 SSD。</strong> 原版用 VGG、多尺度特征图、hard negative mining、数据增广、NMS；TinySSD 是教学简化版。</p>
+</li>
+</ol>
+<hr>
+<h2 id="13-练习解答"><a href="#13-练习解答" class="headerlink" title="13. 练习解答"></a>13. 练习解答</h2><h3 id="练习-1：改进损失函数，使用-smooth-L1-和-focal-loss"><a href="#练习-1：改进损失函数，使用-smooth-L1-和-focal-loss" class="headerlink" title="练习 1：改进损失函数，使用 smooth L1 和 focal loss"></a>练习 1：改进损失函数，使用 smooth L1 和 focal loss</h3><h4 id="13-1-smooth-L1"><a href="#13-1-smooth-L1" class="headerlink" title="13.1 smooth L1"></a>13.1 smooth L1</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">smooth_l1</span>(<span class="hljs-params">data, scalar</span>):<br>    out = []<br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> data:<br>        <span class="hljs-comment"># 逐个元素计算</span><br><br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">abs</span>(i) &lt; <span class="hljs-number">1</span> / (scalar ** <span class="hljs-number">2</span>):<br>            <span class="hljs-comment"># |x| &lt; 1/σ²：二次段</span><br>            out.append(((scalar * i) ** <span class="hljs-number">2</span>) / <span class="hljs-number">2</span>)<br>        <span class="hljs-keyword">else</span>:<br>            <span class="hljs-comment"># |x| ≥ 1/σ²：线性段</span><br>            out.append(<span class="hljs-built_in">abs</span>(i) - <span class="hljs-number">0.5</span> / (scalar ** <span class="hljs-number">2</span>))<br>    <span class="hljs-keyword">return</span> torch.tensor(out)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>scalar</code> 对应公式中的 <script type="math/tex">\sigma</script>；</p>
+</li>
+<li><p>小误差用平方（平滑、梯度小）；</p>
+</li>
+<li><p>大误差用线性（鲁棒、不像 L2 那样放大离群点）；</p>
+</li>
+<li><p><script type="math/tex">\sigma</script> 越大，阈值 <script type="math/tex">1/\sigma^2</script> 越小，越接近 L1；</p>
+</li>
+<li><p><script type="math/tex">\sigma</script> 越小，平方区间越大，越平滑；</p>
+</li>
+<li><p>Python 循环逐个算，现代可用向量化 <code>torch.where</code>；</p>
+</li>
+<li><p>返回 CPU 张量；训练用需注意 device。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">sigmas = [<span class="hljs-number">10</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.5</span>]<br>lines = [<span class="hljs-string">&#x27;-&#x27;</span>, <span class="hljs-string">&#x27;--&#x27;</span>, <span class="hljs-string">&#x27;-.&#x27;</span>]<br>x = torch.arange(-<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0.1</span>)<br><span class="hljs-comment"># 画图</span><br><br><span class="hljs-keyword">for</span> l, s <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(lines, sigmas):<br>    y = smooth_l1(x, scalar=s)<br>    d2l.plt.plot(x, y, l, label=<span class="hljs-string">&#x27;sigma=%.1f&#x27;</span> % s)<br>d2l.plt.legend()<br></code></pre></td></tr></table></figure>
+<p>结论：</p>
+<ul>
+<li><p><code>sigma=10</code>：接近 L1；</p>
+</li>
+<li><p><code>sigma=1</code>：中间；</p>
+</li>
+<li><p><code>sigma=0.5</code>：零点附近更平滑；</p>
+</li>
+<li><p>smooth L1 比 L1 在零点附近更平滑，训练更稳定；检测框回归常用 smooth L1/Huber。</p>
+</li>
+</ul>
+<h4 id="13-2-focal-loss"><a href="#13-2-focal-loss" class="headerlink" title="13.2 focal loss"></a>13.2 focal loss</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">focal_loss</span>(<span class="hljs-params">gamma, x</span>):<br>    <span class="hljs-keyword">return</span> -(<span class="hljs-number">1</span> - x) ** gamma * torch.log(x)<br>    <span class="hljs-comment"># x 是预测概率 p</span><br>    <span class="hljs-comment"># gamma=0：退化为 -log(p)，即交叉熵</span><br>    <span class="hljs-comment"># gamma&gt;0：对高置信度样本降权</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">x = torch.arange(<span class="hljs-number">0.01</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.01</span>)<br><br><span class="hljs-keyword">for</span> l, gamma <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(lines, [<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">5</span>]):<br>    y = d2l.plt.plot(<br>        x, focal_loss(gamma, x), l,<br>        label=<span class="hljs-string">&#x27;gamma=%.1f&#x27;</span> % gamma<br>    )<br>d2l.plt.legend()<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>x</code> 是真实类别的预测概率 <script type="math/tex">p_j</script>；</p>
+</li>
+<li><p>交叉熵：<script type="math/tex">-\log p_j</script>；</p>
+</li>
+<li><p>focal loss：<script type="math/tex">-\alpha(1-p_j)^\gamma\log p_j</script>；</p>
+</li>
+<li><p>代码未实现 <script type="math/tex">\alpha</script>，只演示 <script type="math/tex">\gamma</script>；</p>
+</li>
+<li><p>当 <script type="math/tex">p_j</script> 接近 1（简单样本），<script type="math/tex">(1-p_j)^\gamma</script> 很小，损失被压低；</p>
+</li>
+<li><p>当 <script type="math/tex">p_j</script> 小（困难样本），权重接近 1，损失保留；</p>
+</li>
+<li><p><script type="math/tex">\gamma</script> 越大，对简单样本抑制越强；</p>
+</li>
+<li><p>适合类别不平衡，背景锚框很多的情况。</p>
+</li>
+</ul>
+<p>结论：</p>
+<ul>
+<li><p>可以用 smooth L1 替代 L1 改进框回归；</p>
+</li>
+<li><p>可以用 focal loss 替代 CE 改进类别不平衡；</p>
+</li>
+<li><p>但这会增加超参数（σ、γ、α），需要调；</p>
+</li>
+<li><p>现代 RetinaNet 用 focal loss，SSD 原版常用 hard negative mining。</p>
+</li>
+</ul>
+<h3 id="练习-2：进一步改进-SSD"><a href="#练习-2：进一步改进-SSD" class="headerlink" title="练习 2：进一步改进 SSD"></a>练习 2：进一步改进 SSD</h3><ol>
+<li><p><strong>目标比图像小很多时放大输入</strong>：</p>
+<ul>
+<li><p>提高分辨率可以让小目标占更多像素；</p>
+</li>
+<li><p>代价是显存/计算；</p>
+</li>
+<li><p>可多尺度训练、测试时放大。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>负锚框太多，缩小负锚框高宽</strong>：</p>
+<ul>
+<li><p>负样本过多导致类别不平衡；</p>
+</li>
+<li><p>把负锚框高宽减半，可以改变样本分布/降低 obvious negatives；</p>
+</li>
+<li><p>现代用 hard negative mining、focal loss、OHEM。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>类别损失和偏移损失不同权重</strong>：</p>
+<ul>
+<li><p>总损失 = λ_cls <em> L_cls + λ_bbox </em> L_bbox；</p>
+</li>
+<li><p>λ 是超参数；</p>
+</li>
+<li><p>平衡分类和回归。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>用更好的评价方法</strong>：</p>
+<ul>
+<li><p>训练时的 class error/bbox MAE 不够；</p>
+</li>
+<li><p>用 IoU、AP、mAP、不同置信度阈值；</p>
+</li>
+<li><p>用验证集评估；</p>
+</li>
+<li><p>SSD 原论文用 mAP。</p>
+</li>
+</ul>
+</li>
+</ol>
+<p>现代 SSD 还常加：</p>
+<ul>
+<li><p>预训练 VGG/ResNet；</p>
+</li>
+<li><p>FPN 多尺度特征；</p>
+</li>
+<li><p>hard negative mining；</p>
+</li>
+<li><p>数据增广（random crop、flip、color jitter、zoom out）；</p>
+</li>
+<li><p>smooth L1/focal loss；</p>
+</li>
+<li><p>NMS；</p>
+</li>
+<li><p>更大输入 300/512；</p>
+</li>
+<li><p>更深/更宽特征图。</p>
+</li>
+</ul>
+<hr>
+<h2 id="14-现代视角"><a href="#14-现代视角" class="headerlink" title="14. 现代视角"></a>14. 现代视角</h2><ul>
+<li><p>SSD 属于一阶段、anchor-based 检测器；</p>
+</li>
+<li><p>原版 SSD300/SSD512 使用 VGG16、多尺度特征图、默认框、hard negative mining；</p>
+</li>
+<li><p>现代一阶段：</p>
+<ul>
+<li><p>RetinaNet：focal loss；</p>
+</li>
+<li><p>FCOS、CenterNet、YOLOv8：anchor-free/center-based；</p>
+</li>
+<li><p>YOLO 系列：速度优先；</p>
+</li>
+</ul>
+</li>
+<li><p>两阶段：Faster R-CNN、Cascade R-CNN；</p>
+</li>
+<li><p>Transformer：DETR、Deformable DETR，无需 NMS；</p>
+</li>
+<li><p>数据增强：Mosaic、MixUp、Copy-Paste、RandomResizedCrop；</p>
+</li>
+<li><p>训练：预训练 backbone、BN、AdamW/SGD momentum、cosine、混合精度、DDP；</p>
+</li>
+<li><p>评价：mAP、AP50、AP75、不同尺度；</p>
+</li>
+<li><p>TinySSD 是教学版：无预训练、无增广、无 hard negative mining、无 mAP、图像未归一化；适合理解结构，不适合直接当生产模型。</p>
+</li>
+<li><p>SSD 的多尺度、锚框、类别/偏移双分支、NMS 仍是检测基础。</p>
+</li>
+</ul>
+<hr>
+<h2 id="15-小结"><a href="#15-小结" class="headerlink" title="15. 小结"></a>15. 小结</h2><ul>
+<li><p>SSD 是一阶段多尺度检测器：基础网络 + 多个特征块；浅层大特征图检测小目标，深层小特征图检测大目标。</p>
+</li>
+<li><p>类别预测层用 3×3 卷积输出 <script type="math/tex">a(q+1)</script> 通道，保持 H/W；边界框预测层输出 <script type="math/tex">4a</script> 通道；两者都在每个特征图位置生成。</p>
+</li>
+<li><p>多尺度预测通过 <code>permute + flatten</code> 变成 <code>(B,H*W*C)</code>，再沿 dim=1 拼接；类别再 reshape 成 <code>(B,N,q+1)</code>，框保持 <code>(B,N*4)</code>。</p>
+</li>
+<li><p>TinySSD 有 5 个模块：基础网络、3 个下采样块、1 个全局池化；每位置 4 个锚框，共 5444 个锚框。</p>
+</li>
+<li><p>训练：CE 类别损失 + L1 框损失；mask 屏蔽背景；<code>multibox_target</code> 生成标签；20 epoch、SGD；只训练、没验证。</p>
+</li>
+<li><p>训练指标：class err 3.22e-03、bbox MAE 3.16e-03；由于背景占多数，指标被稀释，不代表 mAP。</p>
+</li>
+<li><p>预测：softmax、<code>permute</code>、<code>multibox_detection</code>、过滤背景、阈值 0.9；显示归一化框反变换后的结果。</p>
+</li>
+<li><p>可改进：smooth L1、focal loss、hard negative mining、数据增广、预训练 backbone、FPN、mAP 验证；现代 anchor-free/Transformer 检测器进一步发展，但 SSD 的多尺度与锚框思想仍是基础。</p>
+</li>
+</ul>
+<h1 id="课件-——-单发多框检测（SSD）"><a href="#课件-——-单发多框检测（SSD）" class="headerlink" title="课件 —— 单发多框检测（SSD）"></a>课件 —— 单发多框检测（SSD）</h1 class='item-img' data-src='/2026/12/25/d2l-41/Snipaste_2026-12-28_16-23-57.png'><img src="/2026/12/25/d2l-41/Snipaste_2026-12-28_16-23-57.png" class="" title="生成锚框">
+<img src="/2026/12/25/d2l-41/Snipaste_2026-12-28_16-24-31.png" class="" title="SSD模型">
+<blockquote>
+<p>速度好，精度低</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-41/Snipaste_2026-12-28_16-24-52.png'><img src="/2026/12/25/d2l-41/Snipaste_2026-12-28_16-24-52.png" class="" title="效果图">
+<img src="/2026/12/25/d2l-41/Snipaste_2026-12-28_16-25-09.png" class="" title="总结">
+<h1 id="个人QA"><a href="#个人QA" class="headerlink" title="个人QA"></a>个人QA</h1><h2 id="num-anchors-num-classes-1-个通道；-单元锚框的数量x预测类别-背景，是打算1个通道表示一个框的类别预测吗"><a href="#num-anchors-num-classes-1-个通道；-单元锚框的数量x预测类别-背景，是打算1个通道表示一个框的类别预测吗" class="headerlink" title="num_anchors*(num_classes+1) 个通道；  单元锚框的数量x预测类别+背景，是打算1个通道表示一个框的类别预测吗"></a><code>num_anchors*(num_classes+1)</code> 个通道；  单元锚框的数量x预测类别+背景，是打算1个通道表示一个框的类别预测吗</h2><blockquote>
+<p>通道真正代表的是一个单元的其中一个框对某个类别的预测分数，一个框占有的通道就是总目标类别数（q）+ 背景（1），而这样的框在一个单元上有a个</p>
+</blockquote>
+<p>不是。”1 个通道表示 1 个框的类别预测”这个理解不对——一个框的类别预测是一个长度为 <code>q+1</code> 的向量，没法压进 1 个通道。</p>
+<p>一个通道只对应一个（锚框, 类别）对；一个框的所有类别预测要靠连续 q+1 个通道共同表示。</p>
+<p>准确地说：</p>
+<blockquote>
+<p><strong>1 个通道 = 某个空间位置、某个锚框、某一个类别的预测分数（logit）。</strong></p>
+</blockquote>
+<p>所以通道数是 <code>a × (q+1)</code>，是”锚框数 × 类别数”的笛卡尔积，不是”锚框数”。</p>
+<h3 id="具体对应关系"><a href="#具体对应关系" class="headerlink" title="具体对应关系"></a>具体对应关系</h3><p>输出形状 <code>(B, a(q+1), H, W)</code>，在空间位置 <code>(x, y)</code> 上：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">通道索引 = i * (q+1) + j<br>i：第 i 个锚框，0 ≤ i &lt; a<br>j：第 j 个类别，0 ≤ j ≤ q（0 是背景）<br></code></pre></td></tr></table></figure>
+<p>也就是说：</p>
+<ul>
+<li>同一个锚框 <code>i</code> 占用<strong>连续的 <code>q+1</code> 个通道</strong>，分别对应它在每个类别上的分数；</li>
+<li>这 <code>q+1</code> 个值合起来才是这个锚框的类别预测（一个 logit 向量）；</li>
+<li>之后 <code>reshape(B, -1, q+1)</code> 把最后一维变成类别维，再 softmax/argmax。</li>
+</ul>
+<h3 id="举例（TinySSD：a-4，q-1，含背景共-2-类）"><a href="#举例（TinySSD：a-4，q-1，含背景共-2-类）" class="headerlink" title="举例（TinySSD：a=4，q=1，含背景共 2 类）"></a>举例（TinySSD：a=4，q=1，含背景共 2 类）</h3><p>输出通道数 = <code>4 × 2 = 8</code>：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>通道</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>锚框0 对 背景 的 logit</td>
+</tr>
+<tr>
+<td>1</td>
+<td>锚框0 对 香蕉 的 logit</td>
+</tr>
+<tr>
+<td>2</td>
+<td>锚框1 对 背景 的 logit</td>
+</tr>
+<tr>
+<td>3</td>
+<td>锚框1 对 香蕉 的 logit</td>
+</tr>
+<tr>
+<td>4</td>
+<td>锚框2 对 背景 的 logit</td>
+</tr>
+<tr>
+<td>5</td>
+<td>锚框2 对 香蕉 的 logit</td>
+</tr>
+<tr>
+<td>6</td>
+<td>锚框3 对 背景 的 logit</td>
+</tr>
+<tr>
+<td>7</td>
+<td>锚框3 对 香蕉 的 logit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>可以看到：<strong>锚框0 的类别预测 = 通道0、1 两个值</strong>，不是一个通道。每个通道只是”某一类的一票”。</p>
+<h3 id="对比边界框预测层"><a href="#对比边界框预测层" class="headerlink" title="对比边界框预测层"></a>对比边界框预测层</h3><p>边界框预测层输出 <code>4a</code> 通道，也是同样的逻辑：每个锚框占连续 4 个通道（cx, cy, w, h 的偏移编码），<code>a</code> 个锚框就是 <code>4a</code> 个通道。不是”1 通道 = 1 个框”。</p>
+<h3 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h3><p><code>a(q+1)</code> 通道 = <strong>a 个锚框 × 每个锚框 q+1 个类别的分数</strong>；每个通道是”一个锚框在一个类别上的打分”，一个框的完整类别预测需要 <code>q+1</code> 个通道合起来看。</p>
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-1：分辨率和-size-什么关系？w，h-和-s"><a href="#问题-1：分辨率和-size-什么关系？w，h-和-s" class="headerlink" title="问题 1：分辨率和 size 什么关系？w，h 和 s"></a>问题 1：分辨率和 size 什么关系？w，h 和 s</h2><p>w、h 是锚框的宽和高。它们是归一化到 0~1 的相对量（相对原图尺寸），所以同一个 (w, h) 组合在不同分辨率的图上对应的实际像素大小不同——这就是“分辨率”和“size”的连接点：锚框的相对 size 固定时，图像分辨率越高，锚框覆盖的实际像素越多。</p>
+<p>s（size，面积比例）是锚框面积占整张图面积的比例，即 w·h = s。它和 w、h 的换算就是之前问题 25 那组公式：给定面积 s 和宽高比 r，w = √(s·r)，h = √(s/r)。SSD 多尺度设计的 s 列表（0.1、0.2、……、0.9 之类）让浅层特征图配小 s（小锚框管小目标）、深层配大 s（大锚框管大目标）。</p>
+<p>输入 256×256 的图，某层 s = 0.25、r = 1，则 w = h = 0.5，锚框在图上占 128×128 实际像素；同一配置在 512×512 输入上锚框是 256×256 像素——相对 size 不变、绝对尺寸随分辨率翻倍。所以调检测器时，分辨率变了，锚框的 s 列表通常要相应重新核对（理想情况：让锚框的绝对尺寸仍落在目标尺寸范围内）。</p>
+<h2 id="问题-2：num-inputs-和-num-anchors-什么关系？每个-channel-上的-anchor-个数固定吗"><a href="#问题-2：num-inputs-和-num-anchors-什么关系？每个-channel-上的-anchor-个数固定吗" class="headerlink" title="问题 2：num_inputs 和 num_anchors 什么关系？每个 channel 上的 anchor 个数固定吗"></a>问题 2：num_inputs 和 num_anchors 什么关系？每个 channel 上的 anchor 个数固定吗</h2><p>类别预测层（cls_predictor）参数里的量</p>
+<p>num_anchors 是每个空间位置上的锚框个数，由该层的 sizes 和 ratios 列表决定（个数 = len(sizes) + len(ratios) − 1），比如 4+4−1 = 7，实际 SSD 每层通常 4 个。它是空间意义上的量，和通道无关。</p>
+<p>num_inputs 是这层特征图的输入通道数（backbone 输出的 C）。它决定预测卷积核“能看到多少特征信息”，不决定锚框个数。</p>
+<p>锚框不是挂在通道上的，是挂在空间位置上的。每个通道不单独有自己的锚框——所有通道共同服务于同一组空间锚框：预测层是一个 3×3 卷积，输入 numinputs 个通道，输出 num_anchors × (num_classes + 1) 个通道，输出在空间上每个 (h, w) 位置恰好对应 num_anchors 个锚框的类别预测。所以“每个 channel 上的 anchor 个数”这个说法不对：不是每个通道一套锚框，而是每个空间位置一套锚框，通道是算这套预测的“原料”。numinputs 在代码里的作用只是让卷积核形状对上输入通道数（nn.Conv2d(numinputs, num_anchors × (num_classes+1), kernelsize=3, padding=1)），改变 numinputs 不改变锚框数量，只改变预测用的信息量。</p>
+<h2 id="问题-3：输出的类别预测个数：input-w-input-h-input-channel-num-anchor-num-class-1-？"><a href="#问题-3：输出的类别预测个数：input-w-input-h-input-channel-num-anchor-num-class-1-？" class="headerlink" title="问题 3：输出的类别预测个数：input_w  input_h  input_channel  num_anchor  (num_class + 1)？"></a>问题 3：输出的类别预测个数：input_w <em> input_h </em> input_channel <em> num_anchor </em> (num_class + 1)？</h2><p>正确公式是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">输出张量元素数 = N × H × W × num_anchors × (num_classes + 1)<br></code></pre></td></tr></table></figure>
+<p>不含通道数。推导：预测卷积的输出形状是 (N, num_anchors×(num_classes+1), H, W)——输出通道数被 num_anchors×(numc_lasses+1) 占据，空间上 H×W。通道这个维度在“输出多少”里已经换成了 num_anchors×(num_classes+1)，不再出现输入通道 input_channel（它只出现在卷积核的另一侧，决定每个输出值由多少输入通道加权而来）。</p>
+<p>每个空间位置 (h, w) 产生 num_anchors 组预测，每组 (num_classes+1) 个数（各类 + 背景）。一张 H×W 的特征图共 H × W × num_anchors 个锚框，每个出 num_classes+1 个类别分数，乘出来就是上面的公式。SSD 的多个预测层各自出一个这样的张量，最后在通道维和空间维一起展平拼接（flattenpred + concat），得到 (N, 总锚框数 × (num_classes+1)) 的大矩阵去算损失。类别数 +1 的 1 是背景类：实现里背景也占一个类别通道，负样本（背景锚框）的监督就是“把概率压到背景那个通道”。</p>
+<h2 id="问题-4：可以把变换过程画一下图么"><a href="#问题-4：可以把变换过程画一下图么" class="headerlink" title="问题 4：可以把变换过程画一下图么"></a>问题 4：可以把变换过程画一下图么</h2><p>段。以单张图、特征图 H=2、W=2、num_anchors=2、类别数 3（+背景 = 4）为例：</p>
+<p>卷积直接输出（NCHW，通道优先）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">维度顺序: (H, W, anchors, classes) = (2, 2, 2, 4)<br>axis0 (H):  h=0 ──────── h=1 ────────<br>axis1 (W):  w=0    w=1    w=0    w=1<br>axis2 (A):  a0 a1  a0 a1  a0 a1  a0 a1<br>axis3 (C):  4个数   4个数  4个数  4个数<br></code></pre></td></tr></table></figure>
+<p>即内存里排布是：先按 h，再按 w，同一 (h,w) 里先锚框 a0 的 4 个类别分数、a1 的 4 个分数。</p>
+<p>但损失函数需要的排布是“第 i 个锚框的预测挨着第 i 个锚框的标签”：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">permute(0, 2, 3, 1) 之后 → (N, H, W, A×C) → flatten → (N, H×W×A×C)<br>内存顺序: (h0,w0,a0)(h0,w0,a1)(h0,w1,a0)(h0,w1,a1)(h1,w0,a0)...<br></code></pre></td></tr></table></figure>
+<p>卷积输出 (N, A×C, H, W)；permute(0, 2, 3, 1) 把维度调到 (N, H, W, A×C)，让空间维在前、锚框类别在最后；reshape/flatten 压成 (N, H×W×A×C) 的二维矩阵。标签张量（每个锚框的类别号）按同样的 (H×W×A) 顺序排布，两边一一对应，交叉熵直接可算。permute 那步不可省：不调维度直接 flatten 的话，内存顺序变成“所有位置的 a0 类0、所有位置的 a0 类1……”，和标签顺序对不上，损失全错——这是 SSD 实现里最经典的 bug 位置。之前问题 8 讲的 batch.permute(0, 2, 3, 1) 是为了显示图像，这里是损失对齐。</p>
+<h2 id="问题-5：目标检测时如果图像尺寸很大（1000×1000），锚点数量再乘以检测边框的不同尺寸数量，检测数量将会很大，如何降低这个检测的数量"><a href="#问题-5：目标检测时如果图像尺寸很大（1000×1000），锚点数量再乘以检测边框的不同尺寸数量，检测数量将会很大，如何降低这个检测的数量" class="headerlink" title="问题 5：目标检测时如果图像尺寸很大（1000×1000），锚点数量再乘以检测边框的不同尺寸数量，检测数量将会很大，如何降低这个检测的数量"></a>问题 5：目标检测时如果图像尺寸很大（1000×1000），锚点数量再乘以检测边框的不同尺寸数量，检测数量将会很大，如何降低这个检测的数量</h2><p>降低特征图分辨率：SSD 本来就把锚框铺在多层下采样特征图上（stride 8~64 不等），1000×1000 输入下最小 stride 层的特征图才 125×125 量级，锚框总数已是原图像素的几百分之一。进一步降可以加大下采样（首层 stride 从 8 提到 16），代价是极小目标丢召回。</p>
+<p>减少每位置的锚框数：sizes 和 ratios 列表做减法（4 个 size × 3 个 ratio 砍成 3×2），或用 k-means 聚类数据集真实框尺寸，只保留数据里真实出现的几种形状——数据集统计是最可靠的锚框设计依据，冗余锚框本来就是可削减的。</p>
+<p>FPN 分层分摊：不同大小的锚框分给不同深度的层，每层每位置 1~2 个就够，比单层堆 9 个便宜得多。</p>
+<p>推理阶段：锚框数决定计算量，但最终“检测数量”（输出框）由 objectness 阈值先砍一道（几十万候选 → 几百个过阈值的），再 NMS 去重到十几个。SSD 训练时也用难例挖掘把参与损失计算的负样本压到正样本的 3 倍左右，避免背景淹没。</p>
+<p>范式更换：DETR 用 100 个 query 直接把候选数量降到常数级；现代 YOLO（v8 等）在 stride 8/16/32 三层上每位置 1 个锚框。1000×1000 的大图输入，现成方案是 YOLO 系（预留好 mosaic 和多尺度）加推理前 resize/切图策略，不需要自己在老 SSD 上调这些参数。</p>
+<h2 id="问题-6：如何处理目标检测中尺度特殊的物体，如特别细长的、道路检测中的电线杆"><a href="#问题-6：如何处理目标检测中尺度特殊的物体，如特别细长的、道路检测中的电线杆" class="headerlink" title="问题 6：如何处理目标检测中尺度特殊的物体，如特别细长的、道路检测中的电线杆"></a>问题 6：如何处理目标检测中尺度特殊的物体，如特别细长的、道路检测中的电线杆</h2><p>细长目标（电线杆、长直道路、桥梁）对标准检测器不适配：锚框库里没有匹配的长宽比（惯例最大 1:3，电线杆可达 1:20），回归头要从方形锚框修到极端比例，学习负担大；更麻烦的是 NMS——两个斜着的细长框轻微交叉，轴对齐 IoU 很低但确实指向同一根杆子，去重失效产生重复框。</p>
+<p>锚框/参数化层面：把数据集目标的宽高比统计出来，往锚框列表里加长宽比大的档位（比如加 1:8、1:16）；或者换参数化表示——极坐标/轮廓表示（TextSnake 对弯曲文本的做法）、线段表示（把电线杆建模为一条竖线段，检测任务退化成“线段两端点 + 宽度”，极细长目标的专用范式，LaneNet 车道线检测就是这个思路）。目标是“宽可忽略”时，线段表示比框表示干净得多。</p>
+<p>结构层面：多尺度预测层让细长目标的大尺寸由大感受野的深层负责（细长不等于小，电线杆在图上可能挺大但形状难回归）；可变形卷积（DCN）的采样点按目标形状自适应偏移，对极端形状特征的捕捉比固定方核好，是形状特殊目标涨点的通用手段。</p>
+<p>后处理层面：用旋转框+ 按角度调整的 NMS；斜线目标必须旋转框，轴对齐框会把大片背景圈进来，IoU 语义失真。</p>
+<p>建议：电线杆这种目标，如果只是要“杆子的位置”，线段/关键点检测范式（上下两个端点）比框检测要好；如果下游需要框（比如判断杆子旁有没有车），上 YOLO-OBB 加定制长宽比锚框，统计数据集再定参数。</p>
+<h2 id="问题-7：for-in-range-，请问下划线什么意思？什么时候采用呢"><a href="#问题-7：for-in-range-，请问下划线什么意思？什么时候采用呢" class="headerlink" title="问题 7：for _ in range()，请问下划线什么意思？什么时候采用呢"></a>问题 7：for _ in range()，请问下划线什么意思？什么时候采用呢</h2><p>下划线是 Python 约定的“丢弃变量名”：这个变量会被赋值，但代码逻辑里用不到，起名_表示“我不打算用它”。</p>
+<p>for _ in range(n) 的场景：循环体不需要知道当前是第几次迭代，只想要“重复 n 次”：</p>
+<h2 id="问题-8：每个锚框预测的-c-1-个类别之间是共享-local-的吗？这和-YOLO-之间的差别有区别吗"><a href="#问题-8：每个锚框预测的-c-1-个类别之间是共享-local-的吗？这和-YOLO-之间的差别有区别吗" class="headerlink" title="问题 8：每个锚框预测的 (c+1) 个类别之间是共享 local 的吗？这和 YOLO 之间的差别有区别吗"></a>问题 8：每个锚框预测的 (c+1) 个类别之间是共享 local 的吗？这和 YOLO 之间的差别有区别吗</h2><p>“每个锚框的类别预测是共享同一个预测头（卷积核），还是每个锚框有自己独立的一套”。特征共享。</p>
+<p>SSD 的类别预测层是一个 3×3 卷积服务于该层所有空间位置的所有锚框：卷积核只有一套，在特征图上滑动，滑到每个位置给那里的 numanchors 个锚框各出 c+1 个分数。权重参数量是 3×3×Cin×A×(C+1)，与特征图多大、多少个位置无关。锚框之间共享这个核——同一套卷积核看不同位置的窗口，输出各自的判断。共享的理由：参数量可控（不共享的话每个位置一套参数，特征图 38×38 就是几百万参数）、且各位置的任务本质相同（判断这个窗口里是什么类），共享带来权重复用和泛化。</p>
+<p>和 YOLO 的差别：在“共享头”这点上没有差别——YOLO 同样是每层一套卷积核滑遍全图，所有网格共享。差异在头的结构：SSD/YOLOv3 之前用耦合头（同一个卷积输出通道里既有类别分数又有框坐标，1×1 或 3×3 卷积一把出）；YOLOX 之后的现代做法是 decoupled head（分类和回归分成两个独立分支，各自几层卷积）——分类要的是空间不变性（目标在窗口里偏一点还是同类），回归要空间敏感性（偏一点框就该变），两种需求挤在一个卷积里互相牵制，分头后各自优化，涨点明显。所以“共享 local”这个概念下有两个层次：位置间共享（SSD 和 YOLO 都共享，无差别）和任务间共享（老 YOLO/SSD 耦合，新 YOLO 分离，这是差别所在）。</p>
+<h2 id="问题-9：为什么用-L1？L2-比较远的-penalty-比较大不好吗"><a href="#问题-9：为什么用-L1？L2-比较远的-penalty-比较大不好吗" class="headerlink" title="问题 9：为什么用 L1？L2 比较远的 penalty 比较大不好吗"></a>问题 9：为什么用 L1？L2 比较远的 penalty 比较大不好吗</h2><p>直觉上“离得远罚得更狠”应该更好学，但是L2 在这里不如给 L1（及其平滑版 smooth L1）。</p>
+<p>L2 对大误差的惩罚是平方级的，一个离群标注（框错了几百像素）产生的梯度也是平方级的，会主导整个 batch 的梯度方向，把其他正常样本的学习带偏；训练初期预测框乱飞，L2 下的巨大梯度让训练不稳定。L1 对误差线性响应，大误差梯度有界（恒为 ±1 量级），对离群点鲁棒——这是检测界选 L1 的主因：检测框标注本身噪声大（人工框有抖动），L2 会放大这些噪声的影响。</p>
+<p>L2 的平方惩罚在误差已经很小时才是优点（梯度随误差减小，精细收敛平稳）——于是折中方案 smooth L1（Huber 损失）成了检测标配：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">smooth_L1(x) = 0.5x²          当 |x| &lt; 1   （小误差：L2 的平滑好收敛）<br>smooth_L1(x) = |x| − 0.5      当 |x| ≥ 1   （大误差：L1 的有界梯度抗离群）<br></code></pre></td></tr></table></figure>
+<p>Faster R-CNN 起沿用至今。</p>
+<p>L1 在误差 0 处梯度不连续（|x| 在 0 点导数跳变），会造成收敛末段在最优点附近抖动，这是它的另一个小缺点，smooth L1 解决了。</p>
+<p>还有：直接用 IoU 系损失（GIoU/DIoU/CIoU），不回归坐标差而直接优化重叠度，对大小框一致、和评估指标对齐，YOLOv8/RT-DETR 都已用 CIoU 或 SIoU。所以这个问题的完整答案：L2 不是不好，是不匹配“标注有噪声 + 误差分布长尾”的检测回归场景；L1/smooth L1/IoU 系损失都是为控制大误差时的梯度而设计的。</p>
+<h2 id="问题-10：blk-以及-arg-是什么意思"><a href="#问题-10：blk-以及-arg-是什么意思" class="headerlink" title="问题 10：blk 以及 *arg 是什么意思"></a>问题 10：<em>blk 以及 *</em>arg 是什么意思</h2><p>可变参数打包/解包语法。</p>
+<p>*blk（单星号）：收集调用时多余的位置参数成元组，或在调用时把序列解包成位置参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">f</span>(<span class="hljs-params">*blk</span>):            <span class="hljs-comment"># f(1, 2, 3) 时 blk = (1, 2, 3)</span><br>    ...<br><br>f(*[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>])           <span class="hljs-comment"># 等价 f(1, 2, 3)，列表解包成逐个参数</span><br></code></pre></td></tr></table></figure>
+<p>block = [conv_block, downsample_block] 这类写法就是把两个列表拼接。</p>
+<p>**kwargs（双星号）：收集多余的关键字参数成字典，或调用时把字典解包成关键字参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">g</span>(<span class="hljs-params">**arg</span>):           <span class="hljs-comment"># g(a=1, b=2) 时 arg = &#123;&#x27;a&#x27;: 1, &#x27;b&#x27;: 2&#125;</span><br>    ...<br><br>g(**&#123;<span class="hljs-string">&#x27;lr&#x27;</span>: <span class="hljs-number">0.1</span>&#125;)        <span class="hljs-comment"># 等价 g(lr=0.1)</span><br></code></pre></td></tr></table></figure>
+<p>常见：转发参数（def wrapper(args, kwargs): return func(args, kwargs)，装饰器的标准形）；PyTorch 里 nn.Sequential(<em>layers) 把列表里的层逐个传入；字典合并 z = {d1, *</em>d2}。区分记忆：一个星号管位置参数/序列，两个星号管关键字参数/字典；函数定义处是“收集”（打包），函数调用处是“展开”（解包），同一个符号两个方向。命名 args/blk/kwargs/arg 本身无语法含义，约定俗成而已。</p>
+<h2 id="问题-11：CrossEntropy-loss-和-L1-loss-的取值范围一样吗？多个-loss-直接相加，会不会导致一个-loss-dominate-整个损失函数，其他的-loss-根本没什么用"><a href="#问题-11：CrossEntropy-loss-和-L1-loss-的取值范围一样吗？多个-loss-直接相加，会不会导致一个-loss-dominate-整个损失函数，其他的-loss-根本没什么用" class="headerlink" title="问题 11：CrossEntropy loss 和 L1 loss 的取值范围一样吗？多个 loss 直接相加，会不会导致一个 loss dominate 整个损失函数，其他的 loss 根本没什么用"></a>问题 11：CrossEntropy loss 和 L1 loss 的取值范围一样吗？多个 loss 直接相加，会不会导致一个 loss dominate 整个损失函数，其他的 loss 根本没什么用</h2><p>多任务学习</p>
+<p>取值范围不一样。交叉熵的理论范围是 [0, +∞)：完全错误且自信的预测（真实类概率趋近 0）损失趋近无穷，随机初始化时通常在 ln(C) 附近（C 是类别数，均匀预测时），训好后降到 0.01~1 量级；L1 范围是 [0, +∞)，数值上取决于坐标的尺度和单位（像素坐标下几百的损失很常见）。所以两个 loss 相加时量纲和量级都不同——交叉熵“1”和 L1“500”相加，不太妙呢。</p>
+<p>会 dominate，所以也有方法：</p>
+<p>手动加权：L = w₁·Lcls + w₂·Lreg，权重把两项调到相近量级、且按任务重要性倾斜。常用，代价是权重本身成了要调的超参数。</p>
+<p>归一化：把各项除以自己的初始值或滑动平均，使各项无量纲（FastestDet 等轻量检测器的做法）。</p>
+<p>不确定度加权（Kendall &amp; 2018 经典工作）：把每项噪声建模成可学习参数 σᵢ，损失变成 L = Σ (1/(2σᵢ²))·Lᵢ + log σᵢ，模型自己学出各项的平衡权重，任务多、手动调不动的场景可用。</p>
+<p>梯度层面：dominate 的本质是梯度被一项垄断，判断标准应该是各项反传的梯度范数对比（训练日志里打印各 loss 值和梯度范数），数值大的项梯度不一定大（L1 的梯度恒为 ±1，数值再大梯度也小——这也是 L1 和交叉熵能共用原因之一）。</p>
+<p>多任务反向时：各项量级相近也不代表平衡，可能某项梯度方向和其余项长期冲突（分类和回归的博弈），方法有 GradNorm（动态调权重使各项训练速度均衡）、PCGrad（冲突梯度投影）。</p>
+<p>建议：检测器里分类/回归/置信度三权的相对权重（如 RetinaNet 的 α=0.25、检测回归权重 1~2）从成熟开源实现的默认值抄起，它们已被大量实验校准过；自己设计多任务损失时，先让各项在训练初期处于同一数量级，再按梯度范数微调。</p>
+<h2 id="问题-12：anchor’s-回归是哪个"><a href="#问题-12：anchor’s-回归是哪个" class="headerlink" title="问题 12：anchor’s 回归是哪个"></a>问题 12：anchor’s 回归是哪个</h2><blockquote>
+<p>偏移</p>
+</blockquote>
+<p>bboxpredictor（边界框预测层），和 clspredictor 是并列的两个卷积头。</p>
+<p>clspredictor 输出每个锚框的类别分数（含背景），回答“这是什么/是不是背景”；</p>
+<p>bboxpredictor 输出每个锚框的四个偏移量 (tx, ty, tw, th)，回答“框要怎么修”，这就是锚框的回归。</p>
+<p>卷积输出通道数是 num_anchors × 4（每个锚框 4 个数），同样在每个空间位置上为该位置的全部锚框出数。</p>
+<p>训练时：真实框和被认领的锚框按公式算出目标偏移，bboxpredictor 的预测与之做 smooth L1；推理时预测偏移经逆变换（乘宽加中心、乘 exp）还原成最终框，再进 NMS。</p>
+<p>注意区分 SSD 代码里的两个相关张量：锚框本身（multiboxprior 生成，形状 (H×W×A, 4)，存的是锚框坐标）和偏移预测（bbox_predictor 输出，存的是修正量），回归的对象是后者。</p>
+<p>“anchor’s 回归”就是指以锚框为参照的这组偏移预测。</p>
+<h2 id="问题-13：NMS-在-GPU-上怎么修改才能跑得比较快"><a href="#问题-13：NMS-在-GPU-上怎么修改才能跑得比较快" class="headerlink" title="问题 13：NMS 在 GPU 上怎么修改才能跑得比较快"></a>问题 13：NMS 在 GPU 上怎么修改才能跑得比较快</h2><p>NMS 的朴素实现（按分数排序 → 循环取最高分 → 和剩余框算 IoU → 删除重叠 → 重复）是串行的循环 + 频繁的动态删除，然而 GPU 的并行模式——它依赖“顺序决策”（每次迭代的结果依赖上一次删了谁），这也是 NMS 长期跑在 CPU 上的原因。GPU 加速的思路都是“把串行依赖改造/绕开”：</p>
+<p>向量化单类 NMS：不逐个删除，每轮迭代一次性算出当前最高分框与全部剩余框的 IoU（一个并行向量运算），用掩码一步筛掉重叠者，循环次数从“框数”降到“保留框数”（通常几轮就完事）。PyTorch 内置的 torchvision.ops.nms 就是高度优化的 CUDA 版本。</p>
+<p>按类别批处理：多类框用 batched_nms（torchvision 提供），通过坐标偏移技巧把逐类循环变成一个 batch 调用。</p>
+<p>Soft-NMS/矩阵化变体：先把所有框两两 IoU 预计算成一个 N×N 矩阵（纯并行、GPU 擅长），再在矩阵上做抑制逻辑，把“循环内计算”搬到循环外。</p>
+<p>数据量控制：进 NMS 前先用 objectness 阈值和 top-k 截断（只留前 1000~4000 个高分框），NMS 的成本和框数近似平方相关，输入砍十倍时间是快十倍——这一步在检测器的 head 里做（如 YOLO 的 topk），比优化 NMS 可能效果更好。</p>
+<p>换 DETR 系端到端检测器，集合预测 + 二分匹配免除 NMS，推理管线里没有这一步。实践建议排序：torchvision.ops.nms → 前置 topk 截断 → batched_nms（多类）→ 还不够快再考虑算法改造。多数“NMS 慢”的案例，瓶颈其实是进 NMS 的框没截断或整个后处理在 Python 循环里，而不是 GPU 算力。</p>
+<h2 id="问题-14：整个流程的梯度是如何传的，中间的流程怎么保证梯度不会断掉的"><a href="#问题-14：整个流程的梯度是如何传的，中间的流程怎么保证梯度不会断掉的" class="headerlink" title="问题 14：整个流程的梯度是如何传的，中间的流程怎么保证梯度不会断掉的"></a>问题 14：整个流程的梯度是如何传的，中间的流程怎么保证梯度不会断掉的</h2><p>前向链：输入图 → backbone（VGG/ResNet 卷积层）→ 多个特征图 → 每层过 clspredictor 和 bboxpredictor 两个卷积头 → 输出类别分数和偏移量 → 偏移量与锚框坐标做逆变换合成预测框 → 预测框/预测类别与标签算损失。</p>
+<p>梯度回传沿这条链逐段可导：损失对偏移量预测 t̂ 的梯度穿过逆变换（加法和乘法梯度是常数，exp 的梯度是自身，都可导）→ 传到 bbox_predictor 的卷积 → 穿过特征图传到 backbone 全部层 → Autograd 按计算图自动完成</p>
+<p>梯度“断掉”：</p>
+<p>不可导操作处（真正的断点）：锚框生成、IoU 计算、锚框-真实框匹配、NMS——这些是离散/含取整的操作，梯度穿不过去，也不需要穿过去：锚框是常量不是网络参数，匹配结果在 d2l 实现里是事先算好的常量标签（类似分类里的整数标签不参与梯度），网络参数的梯度只经由 cls/bbox predictor 的输出流动。</p>
+<p>框架层面的断点：对张量做了 .detach()、torch.nograd()、或转成 numpy——只有想冻结某段（如冻结 backbone 微调）才用，当然误用会造成“模型不学习”的 bug，排查方法是 print(x.requiresgrad) 逐段检查。</p>
+<p>链路结构性的问题：长链的梯度消失（前面章节的 BN/残差连接就是保障手段）；以及多输出汇聚点——SSD 有 6 个预测层，各自损失相加后梯度从每条支路分别回传到 backbone， Autograd 自动处理多路汇聚（累加）。</p>
+<h2 id="问题-15：深度学习解决问题的步骤总结，结合目标检测抽象一下解决问题的步骤"><a href="#问题-15：深度学习解决问题的步骤总结，结合目标检测抽象一下解决问题的步骤" class="headerlink" title="问题 15：深度学习解决问题的步骤总结，结合目标检测抽象一下解决问题的步骤"></a>问题 15：深度学习解决问题的步骤总结，结合目标检测抽象一下解决问题的步骤</h2><p>第一步：定义任务与数据。输入输出是什么、成功标准是什么。检测：输入图像，输出（类别，框）集合；指标 mAP，不是分类的准确率。数据从哪来、多少量、标注格式。</p>
+<p>第二步：选择模型范式。任务结构映射到模型家族：分类 → CNN+softmax；检测 → 是否需要位置先验（锚框/anchor-free/DETR）、单阶段还是两阶段、精度和延迟的预算怎么分。</p>
+<p>第三步：定义数学表达。模型的输出参数化（锚框 + 偏移编码）、损失函数（分类交叉熵 + 回归 smooth L1，含正负样本平衡策略）、评估指标。</p>
+<p>第四步：构建计算图（前向）。网络结构、多尺度特征怎么接、头怎么共享（前面几问的 clspredictor/bboxpredictor 设计）。尽量用成熟组件拼。</p>
+<p>第五步：训练与调参循环。学习率/warmup/调度器、数据增强、监控训练验证曲线判断欠过拟合、定位瓶颈在数据还是优化。</p>
+<p>第六步：推理与部署验证。测试时预处理对齐训练（问题 19）、TTA/集成按需、后处理（NMS）调参、上线前的延迟和精度复核。</p>
+<h2 id="问题-16：cls-bbox-predictor-卷积-kernel-size-3-是固定的，不同输出通道感受野相同，那怎么体现同一个像素下不同锚框长宽和大小呢？尤其物体远大于锚框时，感受野远小于物体，bbox-会有很大偏差吗"><a href="#问题-16：cls-bbox-predictor-卷积-kernel-size-3-是固定的，不同输出通道感受野相同，那怎么体现同一个像素下不同锚框长宽和大小呢？尤其物体远大于锚框时，感受野远小于物体，bbox-会有很大偏差吗" class="headerlink" title="问题 16：cls/bbox_predictor 卷积 kernel_size = 3 是固定的，不同输出通道感受野相同，那怎么体现同一个像素下不同锚框长宽和大小呢？尤其物体远大于锚框时，感受野远小于物体，bbox 会有很大偏差吗"></a>问题 16：cls/bbox_predictor 卷积 kernel_size = 3 是固定的，不同输出通道感受野相同，那怎么体现同一个像素下不同锚框长宽和大小呢？尤其物体远大于锚框时，感受野远小于物体，bbox 会有很大偏差吗</h2><p>不同锚框的差异从哪来；感受野小于物体时回归准不准。</p>
+<ul>
+<li><p>锚框的差异不由卷积核体现，由输出通道的分组体现。同一个 3×3 窗口的同一份特征，经过卷积后输出 num_anchors×4 个通道，其中前 4 个通道是锚框 0 的偏移、接下来 4 个是锚框 1 的……每个锚框有自己专属的卷积输出通道（即专属的卷积核权重，每个输出通道对应一套独立的 3×3×Cin 权重）。所以“看”是同一只眼睛（共享 3×3 感受野），但“解读”是各锚框各自的脑子（独立输出通道学出不同的偏移映射）：同一个窗口特征，锚框 0（方形小框）的通道学出“往左上修 2 像素、缩小”，锚框 1（横长框）的通道学出“拉宽 3 倍”。感受野相同不妨碍输出不同——它们是同一个输入经过不同权重的不同线性组合。锚框大小本身则以常量形式进入解码公式（逆变换里的 wa, ha），不依赖感受野。</p>
+</li>
+<li><p>物体远大于锚框、感受野不够时，回归确实会差，但：bbox 预测的可信度取决于特征有没有“看到”整个物体。感受野小于物体时，特征只反映物体的局部，偏移回归等于盲人摸象，中心和大小的估计偏差大——这正是小锚框配大物体的固有失败模式。但检测器有几层补偿机制：SSD 多层设计里大物体天然落在深层（stride 大、感受野大）的锚框上，锚框尺寸和层感受野是配套设计的（问题 5/25 的 s 列表），”3×3 感受野远小于物体”的情况在正确配置下不该出现在主要预测层；感受野和卷积核尺寸不是一回事——3×3 核堆几十层后有效感受野随网络深度指数增长，backbone 深层的每个“3×3 窗口”实际综合了原图上百像素的信息，所以担心的“感受野=9 像素”不会发生。</p>
+</li>
+<li><p>出问题的边界情形：物体尺寸落在两层锚框的覆盖缝隙里、或极小目标在深层已无响应。这也是 IoU 系回归损失和 GIoU 的价值所在——它们对“框修得离谱”给出更一致的梯度信号。检验自己数据集是否失配的方法：统计真实框尺寸分布，画出来对照锚框的 s 列表。</p>
+</li>
+</ul>
+<h2 id="问题-17：目标检测要怎么做-fine-tune？是不是要把-cls-predictor-和-bbox-predictor-重新训练？那是不是和用预训练的-backbone-新的-predictor-重新训练更方便？还是说可以在-cls-predictor-和-bbox-predictor-上再加一层-conv2d"><a href="#问题-17：目标检测要怎么做-fine-tune？是不是要把-cls-predictor-和-bbox-predictor-重新训练？那是不是和用预训练的-backbone-新的-predictor-重新训练更方便？还是说可以在-cls-predictor-和-bbox-predictor-上再加一层-conv2d" class="headerlink" title="问题 17：目标检测要怎么做 fine-tune？是不是要把 cls_predictor 和 bbox_predictor 重新训练？那是不是和用预训练的 backbone + 新的 predictor 重新训练更方便？还是说可以在 cls_predictor 和 bbox_predictor 上再加一层 conv2d"></a>问题 17：目标检测要怎么做 fine-tune？是不是要把 cls_predictor 和 bbox_predictor 重新训练？那是不是和用预训练的 backbone + 新的 predictor 重新训练更方便？还是说可以在 cls_predictor 和 bbox_predictor 上再加一层 conv2d</h2><p>检测 fine-tune ：分类任务的微调里“新分类头”是最后一个全连接层；检测里“新头”体量大得多——clspredictor 和 bboxpredictor 的类别数变了（比如从 COCO 的 80 类变成你的 5 类），预测层参数确实要重新随机初始化训练；而 backbone 加载预训练权重（ImageNet 或 COCO 检测预训练）小学习率微调。所以“预训练 backbone + 新 predictor 重新训练”是检测微调的定义。进一步的选择在“预训练什么”：只载 ImageNet 分类权重，还是直接载 COCO 上训好的完整检测模型（torchvision 的 fasterrcnnresnet50fpn 有 weights 参数可选 COCO 权重）——后者连 RPN、回归头都带着检测先验，换头后收敛更快精度更高，有匹配的类别场景优先用。</p>
+<p>“在 predictor 上再加一层 conv2d”是想给新头加适配层，：一是换类别数时只重建输出卷积（nn.Conv2d(Cin, newA×(C+1), 3, padding=1)），中间的共享特征层全保留——torchvision 的替换 box_predictor 就是这个操作；二是如果用了 decoupled head（YOLOX 式），头本身就是好几层卷积，新任务只换最后一层输出卷积、保留中间层权重，这就是“加在 predictor 上再微调”的落地形态。收益比从零训头好一些，但远不如“载 COCO 检测预训练”来得直接。</p>
+<p>有 COCO 重叠类别或相似目标 → 直接用 COCO 检测预训练整体微调；没有 → ImageNet backbone + 新头，先冻结 backbone 训头几个 epoch，再解冻小学习率（2e-4 量级）全网络微调，参上。数据量小（几百张）时保持 backbone 冻结。</p>
+<h2 id="问题-18：目标检测的话-pytorch-是没法做么？还是直接写-C-再用-python-调用"><a href="#问题-18：目标检测的话-pytorch-是没法做么？还是直接写-C-再用-python-调用" class="headerlink" title="问题 18：目标检测的话 pytorch 是没法做么？还是直接写 C++ 再用 python 调用"></a>问题 18：目标检测的话 pytorch 是没法做么？还是直接写 C++ 再用 python 调用</h2><p>完全没问题</p>
+<h2 id="问题-19：嵌入式设备上计算资源有限，有什么修改-SSD-的策略减少计算量吗？PyTorch-训练得到的-model-可以直接用在嵌入式上吗"><a href="#问题-19：嵌入式设备上计算资源有限，有什么修改-SSD-的策略减少计算量吗？PyTorch-训练得到的-model-可以直接用在嵌入式上吗" class="headerlink" title="问题 19：嵌入式设备上计算资源有限，有什么修改 SSD 的策略减少计算量吗？PyTorch 训练得到的 model 可以直接用在嵌入式上吗"></a>问题 19：嵌入式设备上计算资源有限，有什么修改 SSD 的策略减少计算量吗？PyTorch 训练得到的 model 可以直接用在嵌入式上吗</h2><p>换 backbone：SSD 原配 VGG16 又大又慢，嵌入式标配是 MobileNet 系（v2/v3，深度可分离卷积把计算量降一个数量级）或 ShuffleNet——SSD-Lite（MobileNetV2 + SSDLite，SSDLite 把预测层也换成深度可分离卷积）就是为端侧设计的官方组合，论文报告在手机上实时。</p>
+<p>降输入分辨率：计算量和像素数成正比，300×300 → 200×200 计算量砍一半多，代价小目标召回，按任务下限定分辨率。</p>
+<p>减预测层和锚框：极小目标如果业务上不存在，最浅层预测层整个去掉；锚框按数据集统计精简。</p>
+<p>模型压缩：剪枝（结构化剪掉不重要的通道，VGG 系能剪 50%+ 通道精度基本不掉）、量化（FP32 → INT8，体积 4 倍降、推理 2~4 倍提速，TensorRT/NCNN 的量化工具链成熟，精度损失通常 1% 以内）、蒸馏（大 SSD 教小 SSD-Lite）。</p>
+<p>第二问，PyTorch 模型上嵌入式的标准流水线：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">model.<span class="hljs-built_in">eval</span>()<br>example = torch.randn(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">300</span>, <span class="hljs-number">300</span>)<br>torch.onnx.export(model, example, <span class="hljs-string">&quot;ssd.onnx&quot;</span>,<br>                    opset_version=<span class="hljs-number">17</span>,<br>                    inputnames=[<span class="hljs-string">&#x27;image&#x27;</span>], outputnames=[<span class="hljs-string">&#x27;boxes&#x27;</span>, <span class="hljs-string">&#x27;scores&#x27;</span>])<br><span class="hljs-comment"># 然后 onnxruntime 或 TensorRT 量化并推理</span><br></code></pre></td></tr></table></figure></p>
+<p>步骤：模型转 ONNX（通用中间表示）→ 嵌入式端用对应推理引擎加载（NVIDIA 设备用 TensorRT，手机/MCU 用 NCNN/MNN/TFLite，x86 工控机用 ONNX Runtime）→ 需要再快就做 INT8 量化（校准数据集 + 引擎的量化工具）。注意坑：导出前必须 model.eval()（BN 用全局统计、关 dropout）；NMS 这类含动态形状的后处理多数引擎不原生支持，常见做法是网络只输出原始预测，NMS 放在端侧 CPU 上做（或用引擎的条件算子版本）；动态尺寸的输入建议固定尺寸导出，端侧引擎对静态图优化最好。PyTorch 官方的执行路径还有 torch.export + ExecuTorch（端侧部署的新一代官方方案），可以关注。总结：训练在 PC 的 Python，部署是“转格式 + 换引擎 + 量化”三件套，模型文件本身不直接跨端。</p>
+<h2 id="问题-20：尺度的特征图如何组织到一起，是原先的通道维度作为多尺度的维度么？每个锚框作为一个通道？替代原先的-RGB-通道"><a href="#问题-20：尺度的特征图如何组织到一起，是原先的通道维度作为多尺度的维度么？每个锚框作为一个通道？替代原先的-RGB-通道" class="headerlink" title="问题 20：尺度的特征图如何组织到一起，是原先的通道维度作为多尺度的维度么？每个锚框作为一个通道？替代原先的 RGB 通道"></a>问题 20：尺度的特征图如何组织到一起，是原先的通道维度作为多尺度的维度么？每个锚框作为一个通道？替代原先的 RGB 通道</h2><blockquote>
+<p>尺度这个东西，就是不同模块输出的图分辨率不同，换句话说，下层的空间分辨率高，但是感受野小，低维，上层反之</p>
+</blockquote>
+<p>都不是——多尺度特征图不拼在通道维上，锚框也不占通道。</p>
+<p>多尺度特征图的组织方式：各层独立预测、最后在“预测条目”维度上拼接。SSD 的六个特征图（如 38×38、19×19、10×10、5×5、3×3、1×1）各自过自己的预测头，各自输出 (N, A×(C+1), Hᵢ, Wᵢ) 和 (N, A×4, Hᵢ, Wᵢ)；随后用之前permute + flatten 把每层压成 (N, Hᵢ×Wᵢ×A×(C+1)) 的矩阵，再把六层横向拼接成 (N, ΣHᵢWᵢ×A×(C+1))——拼的是“锚框条目”这个维度，不是 RGB 通道，也不是空间维。锚框标签（分配结果）也按同样的总条目数排好，损失函数在拼好的大矩阵上一次算完。所以“多尺度”不进入张量的任何保留维度，它体现在“总条目数是各层贡献之和”。</p>
+<p>通道维的正确理解：特征图本身的通道（深层特征图是 512 通道这种）是 backbone 提取的特征描述，预测头把它们压缩成锚框预测；预测头的输出通道数 = A×(C+1) 或 A×4，这是“每位置输出多少数”，与 RGB（输入图的 3 通道）和特征通道都是不同层的东西。三个“通道”概念：输入 RGB 3 通道 → backbone 各层特征通道（128/256/512…）→ 预测头输出通道（A×(C+1) / A×4）。RGB 通道只在网络入口，不被替代；特征通道只存在于 backbone 内部；输出通道承载锚框预测。</p>
+<p>真正“把多尺度拼进通道维”的是另一种融合方式——FPN 的横向连接把上采样后的深层特征和浅层特征逐元素相加/拼接（那一步确实在通道维操作），但融合产生的是新的单尺度特征图，各尺度预测仍各自出，最终拼接仍发生在条目维。SSD 没有这一步（各层独立），检测头拿到的是六路独立预测——这也是 SSD 和 FPN 系的核心结构差异。</p>
+<h2 id="问题-21：目标检测调用的话有比较好的包推荐吗"><a href="#问题-21：目标检测调用的话有比较好的包推荐吗" class="headerlink" title="问题 21：目标检测调用的话有比较好的包推荐吗"></a>问题 21：目标检测调用的话有比较好的包推荐吗</h2><p>快速落地（推荐）：ultralytics（YOLOv8/v11 的官方库），pip 一装，训练推理各几行代码，文档好、生态活跃、支持检测/分割/OBB/跟踪全套任务，自标数据到出模型最快路径；MMDetection，检测界的“全家桶”，汇集上百种检测器（SSD/Faster R-CNN/RetinaNet/DETR 系都有官方复现），配置文件驱动，做研究复现论文、对比模型选它，缺点是配置体系学习曲线陡。</p>
+<p>学术基准：Detectron2（Meta 出品，Faster R-CNN/Mask R-CNN 系的标准实现，代码质量高，论文圈常用）。</p>
+<p>学习/教学：torchvision.models.detection——fasterrcnnresnet50fpn、retinanet、ssd 直接一行调用且带 COCO 预训练，实现源码可读性极好，d2l 课程之外的进阶建议从这里读源码理解检测器内部；模型微调官方教程就是拿它写的。</p>
+<p>选型建议：做项目用 ultralytics（要灵活的模型结构再上 MMDetection）；复现论文用 MMDetection/Detectron2；学原理读 torchvision 源码 + d2l 章节。课程实验阶段就用 torchvision，和书里自己写的 SSD 代码对照着看收获最大。</p>
+<h2 id="问题-22：除了速度上，SSD-和-R-CNN-系列在精度上的差异，除了-tricks，和算法主体流程本身有哪些主要关系"><a href="#问题-22：除了速度上，SSD-和-R-CNN-系列在精度上的差异，除了-tricks，和算法主体流程本身有哪些主要关系" class="headerlink" title="问题 22：除了速度上，SSD 和 R-CNN 系列在精度上的差异，除了 tricks，和算法主体流程本身有哪些主要关系"></a>问题 22：除了速度上，SSD 和 R-CNN 系列在精度上的差异，除了 tricks，和算法主体流程本身有哪些主要关系</h2><blockquote>
+<p>其实是难以比较的</p>
+</blockquote>
+<p>两阶段先用 RPN 把几十万个位置筛成千余个高质量候选，第二个网络对候选做“聚焦式”的精细分类回归——每个候选经 RoIAlign 提取完整特征再判断，相当于“先圈定嫌疑人再审讯”；一阶段对每个位置一次出结论，相当于“全体人群直接判案”，注意力资源被摊薄，难样本（小目标、遮挡、密集）在一阶段更容易漏。</p>
+<p>正负样本分布的差异。一阶段面对十万量级的锚框、正样本几十个，极端失衡逼着损失函数做妥协（focal loss 就是为此发明的补偿）；两阶段在候选层面失衡已大幅缓解，分类头面对的是千余候选里几百正样本。补偿手段（focal、采样、难例挖掘）效果再好，也是对流程结构性劣势的补救</p>
+<p>回归精度的差异。两阶段的回归发生在 RoIAlign 之后：候选已经比较准，回归量小且特征对齐候选本身；一阶段从锚框一步到位，大物体/奇特长宽比需要大偏移量，回归误差放大。检测精度的高 IoU 段（mAP@0.75+）两阶段历来占优，也是如此。</p>
+<p>反过来 SSD 式一阶段的结构优势也真实存在：全图密集监督（每个位置都有梯度信号）学习信号丰富、推理管线简单稳定；两阶段的候选生成是串行瓶颈且 RPN 质量成为天花板。所以演化方向是互相吸收：RetinaNet 用 focal loss 让一阶段追平两阶段，Cascade R-CNN 用多级回归把两阶段回归精度再推一档，DETR 用端到端查询把两者范式合并。</p>
+<h2 id="问题-23：模型保存再重新加载之后-accuracy-就变得不一样了，这种情况是-pytorch-的原因吗？还是说我只是代码写错了"><a href="#问题-23：模型保存再重新加载之后-accuracy-就变得不一样了，这种情况是-pytorch-的原因吗？还是说我只是代码写错了" class="headerlink" title="问题 23：模型保存再重新加载之后 accuracy 就变得不一样了，这种情况是 pytorch 的原因吗？还是说我只是代码写错了"></a>问题 23：模型保存再重新加载之后 accuracy 就变得不一样了，这种情况是 pytorch 的原因吗？还是说我只是代码写错了</h2><p>大概率是代码里漏了 eval 模式</p>
+<p>模型状态没切对。训练时 dropout 随机丢弃、BN 用当前 batch 统计量；保存前模型在 train() 模式，重新加载后如果直接推理（忘了调 model.eval()），dropout 还在随机扔单元、BN 用推理数据的 batch 统计（batch 小时严重偏移），精度自然对不上。修复：加载后推理前 model.eval()；评估完想继续训练再 model.train()。这也解释了一个变种现象：同一次加载、eval 模式下结果每次都一样，train 模式下每次都不一样。</p>
+<p>保存/加载不完整。只保存了 statedict 但加载时模型结构定义变了（层顺序、参数名对不上导致部分权重没载入，strict=False 会静默漏载）；或保存的是整个 pickle 的模型对象、加载环境版本不一致。修复：保存 statedict，加载时检查 model.loadstatedict(sd) 的返回值（缺失/多余的键会列出来），别用 strict=False 掩盖问题。</p>
+<p>用了随机性的组件且需要复现：推理里加了 TTA/增强（每次随机不同）、或 dropout 之外的随机采样。修复：固定种子 torch.manual_seed + random.seed + np.random.seed。</p>
+<h2 id="问题-24：老师一直说对每个像素做锚框，这里的每个像素是-feature-map-上的像素吧，而不是输入图片的像素"><a href="#问题-24：老师一直说对每个像素做锚框，这里的每个像素是-feature-map-上的像素吧，而不是输入图片的像素" class="headerlink" title="问题 24：老师一直说对每个像素做锚框，这里的每个像素是 feature map 上的像素吧，而不是输入图片的像素"></a>问题 24：老师一直说对每个像素做锚框，这里的每个像素是 feature map 上的像素吧，而不是输入图片的像素</h2><p>对，是 feature map 上的像素（格子），不是输入图像的像素。这个区分之前问题 23、27 都碰到过，这里把要点集中说一遍：</p>
+<p>锚框锚定在特征图格子上，数量由特征图尺寸决定：38×38 的特征图是 38×38 个锚定位置，而不是输入图 300×300 个。一个特征图格子对应原图 stride × stride 的一块区域（stride 8 则对应 8×8 像素），锚框以格子中心在原图上的投影为中心展开。所以“每个像素做锚框”，准确说是“特征图的每个空间位置做锚框” —— 锚框数量已经是原图像素的 1/stride²，致使计算量可控。</p>
+<p>推论：同一张图上<strong>不同深度</strong>的特征图各自铺锚框（38×38 那层铺小锚框、1×1 那层铺大锚框），总锚框数是各层之和；特征图分辨率是可调的设计参数——想要更密的小目标覆盖，把预测层放到 stride 更小的浅层特征上，代价是计算量按平方增长。 代码里对应的就是 multiboxprior(featuremap, sizes, ratios)：传入的是特征图张量，函数按它的 H、W 生成锚框，输出形状 (1, H×W×num_anchors, 4)——从形状就能确认锚定位置数是 H×W。</p>
+<h2 id="问题-25：SSD-中，类别的损失函数比较好理解，偏移在梯度下降中优化的是什么？每次迭代优化的是什么"><a href="#问题-25：SSD-中，类别的损失函数比较好理解，偏移在梯度下降中优化的是什么？每次迭代优化的是什么" class="headerlink" title="问题 25：SSD 中，类别的损失函数比较好理解，偏移在梯度下降中优化的是什么？每次迭代优化的是什么"></a>问题 25：SSD 中，类别的损失函数比较好理解，偏移在梯度下降中优化的是什么？每次迭代优化的是什么</h2><p>优化的对象自始至终是网络的权重——backbone 的卷积核和 cls/bbox_predictor 的卷积核，和分类任务没有区别。锚框、偏移的目标值、标签都是常量，不参与优化。</p>
+<p>“偏移损失在优化什么”具体拆开：bbox_predictor 最后一层卷积的权重，决定了“输入特征（某个 3×3 窗口的卷积特征组合）→ 输出四个偏移数”的映射。梯度下降调整这层权重（以及 backbone 各层权重，因为损失对特征的梯度会继续往回传），让网络学会“看到这样的特征模式时，输出这样的修正量”。迭代一次的完整循环：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">前向: 图 → backbone特征 → 预测偏移 t̂（网络权重算出来的）<br>目标: 真实框和锚框按公式算出 t（常量，问题20的编码）<br>损失: Lreg = smoothL1(t̂ − t)，只对正样本锚框<br>反传: ∂L/∂权重 从输出层一路传回 backbone<br>更新: 权重 -= lr · 梯度<br></code></pre></td></tr></table></figure>
+<p>所以“每次迭代优化的是偏移量吗”：每次迭代更新的是权重；偏移量 t̂ 是权重的函数，权重变好了，t̂ 自然逼近 t——优化的是映射，不是映射的输出值。类比分类：分类损失优化的也不是“各类别分数”本身，而是产生分数的权重。</p>
+<ul>
+<li>为什么这么设计而不是让网络直接输出绝对坐标？</li>
+</ul>
+<p>因为把“知识”放在权重里（如何从特征推修正量）让模型泛化到新位置新尺寸的物体，权重学的是规律；如果直接优化每个锚框的输出数值（把 t̂ 当参数），那是在背答案，换个位置就不会了。偏移编码,让“规律”的数值范围紧凑，权重更容易学到位。</p>
+<h2 id="问题-26：在最后算分类置信度的时候，不用在锚框经过-bbox-修正后，在预测置信度来进行-nms-吗"><a href="#问题-26：在最后算分类置信度的时候，不用在锚框经过-bbox-修正后，在预测置信度来进行-nms-吗" class="headerlink" title="问题 26：在最后算分类置信度的时候，不用在锚框经过 bbox 修正后，在预测置信度来进行 nms 吗"></a>问题 26：在最后算分类置信度的时候，不用在锚框经过 bbox 修正后，在预测置信度来进行 nms 吗</h2><p>问题的意思应该是：NMS 之前，需不需要根据 bbox 修正后的框重新算一遍置信度？答案是——不需要重算。</p>
+<p>流程：clspredictor 出类别分数、bboxpredictor 出偏移、偏移解码成修正后的框——这些都在网络内部/紧接着完成。进入 NMS 的每个候选是完整的三元组（类别分数， 类别， 修正后的框）：排序依据直接用 cls_predictor 的类别分数（乘 objectness，视实现而定，前面问题 17 讲过合成方式），框坐标用解码后的修正框算 IoU。分数在修正框之前就已经有了，不依赖修正结果。</p>
+<p>分数要不要因为框的质量调整？现代实践中一般不调（分数只反映分类置信度，框的质量由回归损失在训练时保证）；</p>
+<p>但有些实现确实把框质量并入分数——centerness 分支（FCOS）和 IoU 分支（IoU-Net、VFNet）就是专门预测“这个框和真实框的 IoU 有多高”的头，推理时用它重打分（score × 预测 IoU），让 NMS 排序偏向“框得准”的候选而不是“分类自信但框歪”的候选。</p>
+<p>框质量参与排序是有价值的，但它是用一个专门的分支学出来的，不是用修正后的框现算的。另外注意时间成本：修正后的框和真实框的 IoU 在推理时根本算不了（没有真实框），所以“用修正结果算置信度”在推理时只有“预测框之间的自洽性”可用（如 box voting/NMS 的加权平均变体），这是后处理优化而非置信度重算。</p>
+<h2 id="问题-27：对于每个锚框，在-forward-的时候其实没有用到锚框信息，而是看整个-feature-map。这样难道不会导致所有锚框的预测值都一样吗"><a href="#问题-27：对于每个锚框，在-forward-的时候其实没有用到锚框信息，而是看整个-feature-map。这样难道不会导致所有锚框的预测值都一样吗" class="headerlink" title="问题 27：对于每个锚框，在 forward 的时候其实没有用到锚框信息，而是看整个 feature map。这样难道不会导致所有锚框的预测值都一样吗"></a>问题 27：对于每个锚框，在 forward 的时候其实没有用到锚框信息，而是看整个 feature map。这样难道不会导致所有锚框的预测值都一样吗</h2><blockquote>
+<p>不会一样，因为空间位置之间是独立的，同一位置的不同锚框靠不同输出通道区分。</p>
+</blockquote>
+<p>不同位置的锚框为什么不一样：3×3 卷积在特征图上滑动，滑到位置 (0,0) 看的是左上角窗口的特征，滑到 (20,20) 看的是另一块区域的特征——输入特征不同，输出就不同。</p>
+<p>这就是卷积“共享权重、逐位置计算”的设计：权重一套，但每个位置的计算是独立的（该位置窗口内的特征与权重的局部互相关）。</p>
+<p>所以位置维度上的预测值各不相同，且随内容变化——猫位置的类别分数高、空白位置背景分数高。预测头输出的通道维被切成 A 组，每组 4 个（回归）或 C+1 个（分类），分别对应不同的锚框——同一窗口特征乘以不同的权重（每个输出通道一套卷积核），输出自然不同。</p>
+<p>“没有用到锚框信息”：forward 时锚框的尺寸和长宽比信息确实没有进入网络（网络不知道第 i 组输出对应的锚框有多大），网络只输出“通用修正量”的含义由训练约定赋给每组通道——训练时第 1 组输出的监督目标永远是相对锚框 0 的偏移，第 2 组永远相对锚框 1，通道-锚框的对应关系在损失计算时由编码公式（锚框尺寸作为常量参与）建立。所以锚框信息在两处以“约定”形式存在：输出通道的分组顺序（前向隐含）、解码公式里的锚框坐标和尺寸（后向显式）。网络学到的能力因此是“输出与锚框无关的通用修正”，泛化性反而更好</p>
+<p>预测值 = f(该位置的特征， 该输出通道的权重)，位置由卷积滑动区分，锚框由通道分组区分，两个维度都不会塌缩成同一个值。</p>
+<h2 id="问题-28：能不能把损失函数拆开，单独对-cls-predictor-和-bbox-predictor-计算损失"><a href="#问题-28：能不能把损失函数拆开，单独对-cls-predictor-和-bbox-predictor-计算损失" class="headerlink" title="问题 28：能不能把损失函数拆开，单独对 cls_predictor 和 bbox_predictor 计算损失"></a>问题 28：能不能把损失函数拆开，单独对 cls_predictor 和 bbox_predictor 计算损失</h2><p>可以，而且实际上就是这么算的——只是相加在最后一步：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">Lcls = 交叉熵(clspredictor的输出, 类别标签)     <span class="hljs-comment"># 只用 cls_predictor 的输出</span><br>Lreg = smoothL1(bboxpredictor的输出, 偏移目标)  <span class="hljs-comment"># 只用 bboxpredictor 的输出，且只算正样本</span><br>L = Lcls + α·Lreg<br></code></pre></td></tr></table></figure>
+<p>两个损失各自由各自预测头的输出计算，互不读对方的输出；唯一共享的是 backbone 的特征 —— 两路损失反传时在 backbone 汇聚、梯度累加，两个头的梯度各走各的支路。这就是问题 8 提过的“耦合头 vs decoupled head”讨论中，耦合头（SSD/YOLOv3 从同一个卷积输出里切通道）也遵循的损失结构：哪怕预测层共享卷积输出通道，损失仍然是按用途切开后分别算的。PyTorch 实现上就是两次独立的损失调用再相加，forward 里可以清楚看到两个分支。</p>
+<p>既然结构上独立，就可以分别诊断——训练日志里分别打印 Lcls 和 Lreg 的值和梯度范数，分类不学时查分类支路，框回归不动时查回归支路；极端情况下甚至可以分阶段训练（先只开 Lreg 让框先学会修，再加 Lcls），或对两个头用不同的学习率。唯一不能拆开的是 backbone：两个损失都必须流过它，单独冻结一头的损失训练时，注意另一头的损失仍在更新 backbone——想让 backbone 只被某一个信号影响，需要 detach 特征或冻结层。</p>
+<h2 id="问题-29：SSD-的一个缺点是不是对小尺度的物体检测性能不好？FPN-是不是就是-SSD-的改进"><a href="#问题-29：SSD-的一个缺点是不是对小尺度的物体检测性能不好？FPN-是不是就是-SSD-的改进" class="headerlink" title="问题 29：SSD 的一个缺点是不是对小尺度的物体检测性能不好？FPN 是不是就是 SSD 的改进"></a>问题 29：SSD 的一个缺点是不是对小尺度的物体检测性能不好？FPN 是不是就是 SSD 的改进</h2><p>两个判断都对，FPN 确实可以看作对 SSD 这类多尺度检测器小目标短板的系统性改进。</p>
+<p>SSD 小目标差的机制：小目标在连续下采样后响应只剩不足一个像素，浅层（stride 8）虽然是唯一覆盖它的层，但浅层特征语义弱——SSD 的浅层直接从 backbone 的中段拿特征，没有高层语义的注入，“看得见但不知道是什么”；SSD 的各层是孤立的（各自独立预测，没有融合路径），浅层只能靠自己的信息判断；小目标的锚框匹配宽容度低（几个像素的偏移 IoU 就掉一截），浅层 stride 8 意味着格子对不准就漏。</p>
+<p>FPN（Feature Pyramid Network，2017）的改进：横向连接（1×1 卷积把浅层特征压到统一通道数）+ 自顶向下路径（深层特征上采样）+ 逐元素相加 + 3×3 卷积消除混叠——层层融合后，每个尺度的特征图同时具备“高分辨率”（来自浅层）和“强语义”（来自深层），小目标在浅层被检测时不再“孤立无援”。效果：FPN 加到 Faster R-CNN 上小目标 AP 提升显著（COCO 上 AP_small 涨了几个点），此后成为几乎所有检测器的标配结构——RetinaNet = FPN + focal loss，YOLOv3 起的 neck 也是 FPN 变体（PANet 加了自底向上的第二条路径，BiFPN 加权融合，是这个方向的继续演化）。</p>
+<p>SSD 是“多尺度、无融合”（各层自食其力），FPN 是“多尺度、有融合”（各层互相支援）。当然 FPN 的融合不是免费的（上采样和融合有计算开销、浅层通道数被压低），且 SSD 的简单性有它的工程价值；现在共识是“融合换精度”，所以除了极特殊场景，新项目没有人再用无融合的多尺度设计。</p>
+<h2 id="问题-30：多标签识别的准确率评估与严重数据不平衡处理"><a href="#问题-30：多标签识别的准确率评估与严重数据不平衡处理" class="headerlink" title="问题 30：多标签识别的准确率评估与严重数据不平衡处理"></a>问题 30：多标签识别的准确率评估与严重数据不平衡处理</h2><h2 id="一、多标签问题不能用普通“准确率”评估"><a href="#一、多标签问题不能用普通“准确率”评估" class="headerlink" title="一、多标签问题不能用普通“准确率”评估"></a>一、多标签问题不能用普通“准确率”评估</h2><h3 id="1-多标签与单标签的本质区别"><a href="#1-多标签与单标签的本质区别" class="headerlink" title="1. 多标签与单标签的本质区别"></a>1. 多标签与单标签的本质区别</h3><ul>
+<li><p><strong>单标签（softmax 分类）</strong>：每张图只属于一个类别，标签互斥。模型最后一层是 <code>num_classes</code> 个神经元，接 <code>CrossEntropyLoss</code>（内部自带 <code>log_softmax</code>）。</p>
+</li>
+<li><p><strong>多标签（multi-label）</strong>：每张图可以同时属于多个类别（例如一张农田照片可以同时标有“土壤、作物、灌溉设备”）。标签之间<strong>不互斥</strong>。</p>
+<ul>
+<li><p>模型最后一层仍然是 <code>num_classes</code> 个神经元，但每个神经元独立经过一个 <strong>Sigmoid</strong>，得到该标签存在的概率 <script type="math/tex">p_c = \sigma(z_c) = \frac{1}{1+e^{-z_c}} \in (0,1)</script>。</p>
+</li>
+<li><p>损失函数用<strong>二元交叉熵</strong>：<code>BCEWithLogitsLoss</code>。</p>
+</li>
+<li><p>推理时把概率与<strong>阈值</strong>（默认常取 0.5，但不合理，后文会讲）比较，大于阈值则预测该标签为 1。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-为什么不能直接用“准确率（Accuracy）”"><a href="#2-为什么不能直接用“准确率（Accuracy）”" class="headerlink" title="2. 为什么不能直接用“准确率（Accuracy）”"></a>2. 为什么不能直接用“准确率（Accuracy）”</h3><p>在单标签里，<code>Accuracy = 预测正确的样本数 / 总样本数</code>。搬到多标签时有两种常见定义，都有明显缺陷：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>定义</th>
+<th>缺陷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>完全匹配率 / 子集准确率（Subset Accuracy / Exact Match Ratio）</strong></td>
+<td>一张图的<strong>所有标签</strong>（包括所有 1 和所有 0）全部预测对，该样本才算对</td>
+<td>极其严苛。假设每张图有 20 个标签，模型每个标签有 90% 的准确率，若独立则全对概率只有 <script type="math/tex">0.9^{20} \approx 12\%</script></td>
+</tr>
+<tr>
+<td><strong>朴素标签准确率（把所有标签位置展平算二分类准确率）</strong></td>
+<td>把 <code>(N, C)</code> 的预测矩阵和真实矩阵逐元素对比算准确率</td>
+<td>严重受负样本主导。若每张图平均只有 2 个正标签、共 20 个类别，则负标签占 90%，<strong>全部预测为 0 也能拿到 90% 准确率</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="3-推荐使用的评估指标体系"><a href="#3-推荐使用的评估指标体系" class="headerlink" title="3. 推荐使用的评估指标体系"></a>3. 推荐使用的评估指标体系</h3><blockquote>
+<p><strong>注意</strong>：没有单一指标能全面评价多标签模型，实际应组合看以下几个指标。</p>
+</blockquote>
+<h4 id="（1）Hamming-Loss（汉明损失）"><a href="#（1）Hamming-Loss（汉明损失）" class="headerlink" title="（1）Hamming Loss（汉明损失）"></a>（1）Hamming Loss（汉明损失）</h4><p>逐元素统计“预测错的标签位置数”占总位置数的比例，取值 <script type="math/tex">[0, 1]</script>，<strong>越低越好</strong>。</p>
+<script type="math/tex; mode=display">
+\text{Hamming Loss} = \frac{1}{N \cdot C} \sum_{i=1}^{N} \sum_{c=1}^{C} \mathbb{I}(\hat{y}_{ic} \neq y_{ic})</script><p>其中 <script type="math/tex">\mathbb{I}(\cdot)</script> 是指示函数（条件成立为 1，否则为 0），<script type="math/tex">N</script> 是样本数，<script type="math/tex">C</script> 是标签总数。</p>
+<ul>
+<li><p>优点：平滑、直观，衡量平均每个标签犯错的频率。</p>
+</li>
+<li><p><strong>注意</strong>：在严重不平衡时同样会被大量负标签“稀释”，模型全猜 0 也能拿到很低的 Hamming Loss，因此必须配合下面的查准率/查全率一起看。</p>
+</li>
+</ul>
+<h4 id="（2）每个标签的-Precision-Recall-F1，以及-Macro-与-Micro-平均"><a href="#（2）每个标签的-Precision-Recall-F1，以及-Macro-与-Micro-平均" class="headerlink" title="（2）每个标签的 Precision / Recall / F1，以及 Macro 与 Micro 平均"></a>（2）每个标签的 Precision / Recall / F1，以及 Macro 与 Micro 平均</h4><p>对某一个标签 <script type="math/tex">c</script>，把它单独看作一个二分类问题：</p>
+<ul>
+<li><p>真正例 <script type="math/tex">\text{TP}_c</script>：真实为 1 且预测为 1</p>
+</li>
+<li><p>假正例 <script type="math/tex">\text{FP}_c</script>：真实为 0 但预测为 1（误报）</p>
+</li>
+<li><p>假负例 <script type="math/tex">\text{FN}_c</script>：真实为 1 但预测为 0（漏报）</p>
+</li>
+</ul>
+<script type="math/tex; mode=display">
+\text{Precision}_c = \frac{\text{TP}_c}{\text{TP}_c + \text{FP}_c} \quad (\text{查准率：报出来的有多少是对的})</script><script type="math/tex; mode=display">
+\text{Recall}_c = \frac{\text{TP}_c}{\text{TP}_c + \text{FN}_c} \quad (\text{查全率：真正有的找到了多少})</script><script type="math/tex; mode=display">
+F1_c = \frac{2 \cdot \text{Precision}_c \cdot \text{Recall}_c}{\text{Precision}_c + \text{Recall}_c}</script><p>再对 <script type="math/tex">C</script> 个标签做平均，平均方式决定了你关心谁：</p>
+<ul>
+<li><p><strong>Macro-F1</strong>：直接对各类 F1 求算术平均 <script type="math/tex">\frac{1}{C}\sum_c F1_c</script>。<strong>每个类别权重相等，无论样本多寡</strong>。<strong>严重不平衡时最该关注 Macro-F1</strong>，因为它直接暴露少数类学得好不好。</p>
+</li>
+<li><p><strong>Micro-F1</strong>：先把所有类别的 TP、FP、FN 加总，再算一次全局 F1。等价于把所有标签位置展平后的整体 F1（多标签下全局 Precision、全局 Recall 与全局 F1 三者相等）。<strong>受多数类主导</strong>，类别极不平衡时数值会很好看，但掩盖少数类崩盘。</p>
+</li>
+<li><p><strong>Weighted-F1</strong>：按每个类别的样本数加权平均，同样偏向多数类。</p>
+</li>
+</ul>
+<h4 id="（3）mAP（mean-Average-Precision，多标签最常用综合指标）"><a href="#（3）mAP（mean-Average-Precision，多标签最常用综合指标）" class="headerlink" title="（3）mAP（mean Average Precision，多标签最常用综合指标）"></a>（3）mAP（mean Average Precision，多标签最常用综合指标）</h4><ul>
+<li>上述 Precision / Recall / F1 都<strong>依赖阈值</strong>（0.5 还是 0.3 结果差别很大）。mAP 的思路是：<strong>不固定阈值</strong>，把阈值从 1 扫到 0，画出每个类别的 <strong>PR 曲线（Precision-Recall 曲线）</strong>，计算曲线下面积得到该类别的 <strong>AP（Average Precision）</strong>，再对所有类别的 AP 取平均即 <strong>mAP</strong>：</li>
+</ul>
+<script type="math/tex; mode=display">
+\text{AP}_c = \int_0^1 P_c(R)\,dR \approx \sum_k (R_k - R_{k-1}) P_k, \qquad \text{mAP} = \frac{1}{C}\sum_{c=1}^{C} \text{AP}_c</script><ul>
+<li><p>AP 的直观理解：按模型给的置信度从高到低排序，每当召回率上升一段，就看当前的查准率是多少，加权平均起来。模型把正样本排在越前面，AP 越高。</p>
+</li>
+<li><p><strong>不平衡场景为什么优先看 mAP 和 PR-AUC，而不是 ROC-AUC</strong>：ROC 曲线的横轴是假正率 <script type="math/tex">\text{FPR} = \frac{\text{FP}}{\text{FP}+\text{TN}}</script>。负样本极多时，分母 <script type="math/tex">\text{FP}+\text{TN}</script> 巨大，哪怕误报了几千个负样本，FPR 依然很小，ROC-AUC 会非常虚高。而 PR 曲线不涉及 TN，只关心预测为正的那些样本质量，对少数类敏感得多。</p>
+</li>
+</ul>
+<h4 id="（4）Precision-K-Top-K-相关指标（特定场景）"><a href="#（4）Precision-K-Top-K-相关指标（特定场景）" class="headerlink" title="（4）Precision@K / Top-K 相关指标（特定场景）"></a>（4）Precision@K / Top-K 相关指标（特定场景）</h4><p>如果业务上只取置信度最高的前 <script type="math/tex">K</script> 个标签（例如推荐系统或场景打标固定输出 3 个标签），可以算 <code>Precision@K</code>（前 K 个预测中命中真实标签的比例）或 <code>Recall@K</code>。前提是每张图标签数量大致已知或固定，否则不如 mAP 通用。</p>
+<h3 id="4-可直接运行的评估代码（PyTorch-scikit-learn）"><a href="#4-可直接运行的评估代码（PyTorch-scikit-learn）" class="headerlink" title="4. 可直接运行的评估代码（PyTorch + scikit-learn）"></a>4. 可直接运行的评估代码（PyTorch + scikit-learn）</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> sklearn.metrics <span class="hljs-keyword">import</span> (<br>    f1_score, precision_score, recall_score,<br>    average_precision_score, hamming_loss<br>)<br><br><span class="hljs-comment"># y_true: 真实标签矩阵，形状 (N, C)，元素为 0 或 1</span><br><span class="hljs-comment"># logits: 模型最后一层原始输出（未经 sigmoid），形状 (N, C)</span><br><span class="hljs-comment"># 注意：务必传入验证集/测试集结果，不要传训练集</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_multilabel</span>(<span class="hljs-params">y_true: np.ndarray, logits: np.ndarray,</span><br><span class="hljs-params">                        thresholds=<span class="hljs-literal">None</span></span>) -&gt; <span class="hljs-built_in">dict</span>:<br>    <span class="hljs-string">&quot;&quot;&quot;</span><br><span class="hljs-string">    y_true: (N, C) 的 0/1 数组</span><br><span class="hljs-string">    logits: (N, C) 的模型原始输出</span><br><span class="hljs-string">    thresholds: None 或长度为 C 的数组（每个类别各自的阈值）</span><br><span class="hljs-string">    &quot;&quot;&quot;</span><br>    <span class="hljs-comment"># 1. logits -&gt; 概率，数值稳定，无需手写 exp</span><br>    probs = torch.sigmoid(torch.from_numpy(logits)).numpy()<br><br>    <span class="hljs-comment"># 2. 概率 -&gt; 0/1 预测</span><br>    <span class="hljs-keyword">if</span> thresholds <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:<br>        thresholds = <span class="hljs-number">0.5</span>  <span class="hljs-comment"># 标量广播到所有类别</span><br>    y_pred = (probs &gt;= thresholds).astype(<span class="hljs-built_in">int</span>)<br><br>    <span class="hljs-comment"># 3. 逐类别平均精度 AP（average=None 返回长度为 C 的数组）</span><br>    <span class="hljs-comment"># 注意：若某类别在测试集中一个正样本都没有，AP 无意义（sklearn 会给出警告并返回 0）</span><br>    ap_per_class = average_precision_score(y_true, probs, average=<span class="hljs-literal">None</span>)<br>    valid_mask = y_true.<span class="hljs-built_in">sum</span>(axis=<span class="hljs-number">0</span>) &gt; <span class="hljs-number">0</span>  <span class="hljs-comment"># 只对测试集里真正出现过的类别求平均</span><br><br>    metrics = &#123;<br>        <span class="hljs-comment"># 严苛指标，仅作参考</span><br>        <span class="hljs-string">&quot;subset_accuracy&quot;</span>: <span class="hljs-built_in">float</span>((y_pred == y_true).<span class="hljs-built_in">all</span>(axis=<span class="hljs-number">1</span>).mean()),<br>        <span class="hljs-comment"># 越低越好</span><br>        <span class="hljs-string">&quot;hamming_loss&quot;</span>: <span class="hljs-built_in">float</span>(hamming_loss(y_true, y_pred)),<br>        <span class="hljs-comment"># mAP：只在有正样本的类别上求均值，更稳健</span><br>        <span class="hljs-string">&quot;mAP&quot;</span>: <span class="hljs-built_in">float</span>(ap_per_class[valid_mask].mean()),<br>        <span class="hljs-comment"># 不平衡重点看 Macro；Micro 用来看整体表现</span><br>        <span class="hljs-string">&quot;macro_P&quot;</span>: <span class="hljs-built_in">float</span>(precision_score(y_true, y_pred, average=<span class="hljs-string">&quot;macro&quot;</span>, zero_division=<span class="hljs-number">0</span>)),<br>        <span class="hljs-string">&quot;macro_R&quot;</span>: <span class="hljs-built_in">float</span>(recall_score(y_true, y_pred, average=<span class="hljs-string">&quot;macro&quot;</span>, zero_division=<span class="hljs-number">0</span>)),<br>        <span class="hljs-string">&quot;macro_F1&quot;</span>: <span class="hljs-built_in">float</span>(f1_score(y_true, y_pred, average=<span class="hljs-string">&quot;macro&quot;</span>, zero_division=<span class="hljs-number">0</span>)),<br>        <span class="hljs-string">&quot;micro_F1&quot;</span>: <span class="hljs-built_in">float</span>(f1_score(y_true, y_pred, average=<span class="hljs-string">&quot;micro&quot;</span>, zero_division=<span class="hljs-number">0</span>)),<br>        <span class="hljs-comment"># 每个类别单独的 F1，方便找出拖后腿的少数类</span><br>        <span class="hljs-string">&quot;per_class_F1&quot;</span>: f1_score(y_true, y_pred, average=<span class="hljs-literal">None</span>, zero_division=<span class="hljs-number">0</span>),<br>    &#125;<br>    <span class="hljs-keyword">return</span> metrics<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><strong>成熟指标库</strong>：工业代码里更常用 <code>torchmetrics</code>（<code>pip install torchmetrics</code>），其中的 <code>torchmetrics.classification.MultilabelPrecision</code>、<code>MultilabelRecall</code>、<code>MultilabelF1Score</code>、<code>MultilabelAveragePrecision</code> 支持 GPU 张量、支持自定义 <code>thresholds</code> 和 <code>average=&#39;macro&#39;/&#39;micro&#39;</code>，写训练循环时不用在 CPU/GPU 之间来回搬数据。</p>
+</li>
+<li><p><strong>阈值调优（零成本涨点）</strong>：默认阈值 0.5 对不平衡数据通常很差（模型概率整体偏低，0.5 会漏掉大量少数类正样本）。正确做法是在<strong>验证集</strong>上为每个类别单独搜索使该类 F1 最大的阈值 <code>thresholds[c]</code>（例如在 <code>0.05 ~ 0.95</code> 之间步长 0.05 网格搜索），再把这组阈值固定用于测试集和线上推理。</p>
+</li>
+<li><p><strong>注意：阈值搜索只能用验证集，不能用测试集</strong>，否则属于数据泄露，测试指标会虚高。</p>
+</li>
+</ul>
+<hr>
+<h2 id="二、严重数据不平衡的处理方法"><a href="#二、严重数据不平衡的处理方法" class="headerlink" title="二、严重数据不平衡的处理方法"></a>二、严重数据不平衡的处理方法</h2><p>不平衡在损失函数层面的本质是：<strong>梯度被多数标签淹没</strong>。一个出现频率 0.1% 的标签，在一个 batch 里几乎全是负样本，模型只要对它恒输出接近 0 的 logit，就能让平均 BCE 损失很小，梯度信号极其微弱。</p>
+<h3 id="1-数据层面"><a href="#1-数据层面" class="headerlink" title="1. 数据层面"></a>1. 数据层面</h3><ul>
+<li><p><strong>补充少数类真实数据</strong>：如果某些标签只有几十张正样本，怎么调损失函数都有上限。优先检查数据采集环节能否定向补充少数类场景。数据量够时，简单方法就能超过复杂方法。</p>
+</li>
+<li><p><strong>分析标签共现矩阵（Co-occurrence Matrix）</strong>：多标签的不平衡和普通单标签不同——少数类标签往往和某个多数类标签高度共现（例如“土壤侵蚀”几乎都伴随“土壤”出现）。统计 <script type="math/tex">C \times C</script> 的共现矩阵，能发现模型是不是学会了“偷懒”：只预测强共现的多数标签。如果存在这种结构性偏置，可以后续用标签相关性建模（如图神经网络 GCN 建模标签图，或后文的 ML-Decoder）来改善。</p>
+</li>
+<li><p><strong>数据增强（有针对性，不要乱用）</strong>：</p>
+<ul>
+<li><p>对含少数类标签的图片做翻转、色彩抖动、缩放、Mixup 等。</p>
+</li>
+<li><p><strong>Mixup 在多标签下的写法</strong>：两张图 <script type="math/tex">x_i, x_j</script> 按 <script type="math/tex">x = \lambda x_i + (1-\lambda) x_j</script> 混合，标签也按同样比例混合 <script type="math/tex">y = \lambda y_i + (1-\lambda) y_j</script>，损失写成 <code>-(y * log(p) + (1-y) * log(1-p))</code> 形式（即软标签 BCE）。PyTorch 的 <code>BCEWithLogitsLoss</code> 原生支持 <code>target</code> 为 <code>[0,1]</code> 浮点数，不需要改损失类。</p>
+</li>
+<li><p><strong>注意：盲目过采样（Oversampling）的副作用</strong>：多标签里直接复制少数类样本，会把这张图上的<strong>所有其他标签</strong>（大多是多数类）也一起复制一遍，反而加剧了其他标签的不平衡，还容易过拟合那几张图。必须配合强数据增强。</p>
+</li>
+<li><p><strong>注意：慎用 SMOTE 处理图像</strong>：SMOTE（合成少数类过采样技术）通过在特征空间线性插值生成新样本，在表格数据里常用，但在原始像素空间插值两张图片会得到重影叠加的伪影图。图像领域如果要在特征空间做插值混合，正确形式是 Mixup，而不是 SMOTE。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-损失函数层面"><a href="#2-损失函数层面" class="headerlink" title="2. 损失函数层面"></a>2. 损失函数层面</h3><h4 id="（1）基础款：pos-weight-类别加权"><a href="#（1）基础款：pos-weight-类别加权" class="headerlink" title="（1）基础款：pos_weight 类别加权"></a>（1）基础款：<code>pos_weight</code> 类别加权</h4><p><code>BCEWithLogitsLoss</code> 的 <code>pos_weight</code> 参数是一个形状为 <code>(C,)</code> 的张量，作用是把每个类别<strong>正样本那一项损失</strong>放大 <code>pos_weight[c]</code> 倍：</p>
+<script type="math/tex; mode=display">
+L = -\frac{1}{N}\sum_{i=1}^{N}\sum_{c=1}^{C} \Big[\,w_c\, y_{ic}\log \sigma(z_{ic}) + (1-y_{ic})\log(1-\sigma(z_{ic}))\,\Big]</script><p>其中 <script type="math/tex">w_c</script> 就是 <code>pos_weight[c]</code>。</p>
+<ul>
+<li><p>经验初值：<script type="math/tex">w_c = \frac{N_{\text{neg}, c}}{N_{\text{pos}, c}}</script>（负样本数除以正样本数），让正负样本对损失的贡献大致相等。</p>
+</li>
+<li><p><strong>注意</strong>：</p>
+<ol>
+<li><p><code>pos_weight</code> 必须传给 <code>BCEWithLogitsLoss(pos_weight=...)</code>，不要传给普通 <code>BCELoss</code> 然后自己手动加 <code>torch.sigmoid</code>——先 sigmoid 再 BCE 在数值接近 0 或 1 时容易溢出或梯度消失，<code>BCEWithLogitsLoss</code> 内部用 log-sum-exp 技巧合并了这两步，数值更稳定。这是老教程里常见的写法，现在应淘汰。</p>
+</li>
+<li><p><code>pos_weight</code> 设得过大（如直接给极端值 1000）会导致模型疯狂报正样本，Recall 极高但 Precision 崩掉。实际可以在 <script type="math/tex">\sqrt{N_{\text{neg}}/N_{\text{pos}}}</script> 到 <script type="math/tex">N_{\text{neg}}/N_{\text{pos}}</script> 之间调，并在验证集上看 Macro-F1。</p>
+</li>
+</ol>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br><span class="hljs-comment"># counts_per_class: 每个标签在整个训练集中的正样本数，形状 (C,)</span><br><span class="hljs-comment"># num_samples: 训练集图片总数</span><br>num_samples = <span class="hljs-number">50000</span><br>pos_counts = torch.tensor([<span class="hljs-number">40000.0</span>, <span class="hljs-number">30000.0</span>, <span class="hljs-number">500.0</span>, <span class="hljs-number">120.0</span>], dtype=torch.<span class="hljs-built_in">float</span>)<br><span class="hljs-comment"># 对应的负样本数 = 总样本数 - 正样本数（因为多标签中每个标签非正即负）</span><br>neg_counts = num_samples - pos_counts<br><br><span class="hljs-comment"># 避免 pos_counts 为 0 时除零（clamp 最小为 1）</span><br>pos_weight = neg_counts / pos_counts.clamp(<span class="hljs-built_in">min</span>=<span class="hljs-number">1.0</span>)<br><span class="hljs-comment"># 如果模型在 GPU 上，pos_weight 也必须放到同一个 GPU 上，否则报 device mismatch</span><br>criterion = nn.BCEWithLogitsLoss(pos_weight=pos_weight.to(device))<br></code></pre></td></tr></table></figure>
+<h4 id="（2）Focal-Loss（抑制海量简单负样本）"><a href="#（2）Focal-Loss（抑制海量简单负样本）" class="headerlink" title="（2）Focal Loss（抑制海量简单负样本）"></a>（2）Focal Loss（抑制海量简单负样本）</h4><p>多标签里绝大多数负标签都是“一眼就能排除的简单负样本”（它们单个梯度虽小，但数量庞大，累加起来淹没正样本梯度）。Focal Loss（Lin et al., 2017）在标准交叉熵前乘一个调制因子 <script type="math/tex">(1-p_t)^\gamma</script>：</p>
+<script type="math/tex; mode=display">
+FL(p_t) = -\alpha_t (1 - p_t)^\gamma \log(p_t), \quad \text{其中 } p_t = \begin{cases} p, & y=1 \\ 1-p, & y=0 \end{cases}</script><ul>
+<li><p>直觉：一个很容易识别的负样本，模型预测负类概率 <script type="math/tex">1-p = 0.99</script>（即 <script type="math/tex">p_t = 0.99</script>），乘上 <script type="math/tex">(1-p_t)^\gamma = (0.01)^\gamma</script> 后损失几乎归零；难分类或分错的样本（<script type="math/tex">p_t</script> 小），<script type="math/tex">(1-p_t)^\gamma</script> 接近 1，梯度被保留。</p>
+</li>
+<li><p>常用超参：<script type="math/tex">\gamma = 2</script>，<script type="math/tex">\alpha</script> 常取 0.25（或者对每个类别用类别频率算 <script type="math/tex">\alpha_c</script>，但更推荐直接用下面的 ASL）。</p>
+</li>
+</ul>
+<h4 id="（3）ASL（Asymmetric-Loss，非对称损失）——-多标签长尾的现代标配"><a href="#（3）ASL（Asymmetric-Loss，非对称损失）——-多标签长尾的现代标配" class="headerlink" title="（3）ASL（Asymmetric Loss，非对称损失）—— 多标签长尾的现代标配"></a>（3）ASL（Asymmetric Loss，非对称损失）—— 多标签长尾的现代标配</h4><p>来自论文 <em>Asymmetric Loss For Multi-Label Classification</em>（Ridnik et al., ICCV 2021）。它对正样本和负样本采用<strong>不同的聚焦参数和解耦策略</strong>，是多标签分类里非常强的基线损失，直接替换 BCE 往往就有明显提升。</p>
+<p>核心设计两点：</p>
+<ol>
+<li><p><strong>非对称聚焦</strong>：负样本用较大的聚焦参数 <script type="math/tex">\gamma_-</script>（如 4），快速压低海量简单负样本权重；正样本用较小的 <script type="math/tex">\gamma_+</script>（如 0 或 1），保留正样本学习信号。</p>
+</li>
+<li><p><strong>概率平移（Probability Margin）</strong>：把负样本的预测概率人为减去一个小 margin <script type="math/tex">m</script>（如 0.05）：<script type="math/tex">p_m = \max(p - m, 0)</script>。这相当于把判定正样本的门槛抬高了一点，进一步把负样本的损失压到接近 0；当 <script type="math/tex">p < m</script> 时负样本损失直接为 0。</p>
+</li>
+</ol>
+<p>ASL 公式为：</p>
+<script type="math/tex; mode=display">
+L = -\frac{1}{N}\sum_{i}\sum_{c}\Big[\, y_{ic}(1-p_{ic})^{\gamma_+}\log(p_{ic}) + (1-y_{ic})(p_{ic}^{m})^{\gamma_-}\log(1-p_{ic}^{m}) \,\Big]</script><p>其中 <script type="math/tex">p_{ic}^{m} = \max(p_{ic} - m, 0)</script> 是平移后的概率。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">AsymmetricLoss</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, gamma_neg=<span class="hljs-number">4.0</span>, gamma_pos=<span class="hljs-number">1.0</span>, clip=<span class="hljs-number">0.05</span>, eps=<span class="hljs-number">1e-8</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.gamma_neg = gamma_neg  <span class="hljs-comment"># 负样本聚焦参数 gamma_-</span><br>        <span class="hljs-variable language_">self</span>.gamma_pos = gamma_pos  <span class="hljs-comment"># 正样本聚焦参数 gamma_+</span><br>        <span class="hljs-variable language_">self</span>.clip = clip            <span class="hljs-comment"># 概率平移 margin m，设为 0 表示关闭平移</span><br>        <span class="hljs-variable language_">self</span>.eps = eps              <span class="hljs-comment"># 防止 log(0) 的小常数</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, logits, targets</span>):<br>        <span class="hljs-comment"># logits: (N, C) 未经 sigmoid 的原始输出；targets: (N, C) 0/1 浮点标签</span><br>        probs = torch.sigmoid(logits)<br><br>        <span class="hljs-comment"># 负样本使用平移后的概率 p_m = max(p - m, 0)</span><br>        <span class="hljs-comment"># clamp(min=0) 会把小于 m 的概率直接截成 0，这部分样本损失为 0 且无梯度</span><br>        probs_neg = (probs - <span class="hljs-variable language_">self</span>.clip).clamp(<span class="hljs-built_in">min</span>=<span class="hljs-number">0</span>) <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.clip &gt; <span class="hljs-number">0</span> <span class="hljs-keyword">else</span> probs<br><br>        <span class="hljs-comment"># 正负样本分别计算聚焦权重 (1-p)^gamma_+ 和 (p_m)^gamma_-</span><br>        weight_pos = (<span class="hljs-number">1</span> - probs).clamp(<span class="hljs-built_in">min</span>=<span class="hljs-number">0</span>).<span class="hljs-built_in">pow</span>(<span class="hljs-variable language_">self</span>.gamma_pos)<br>        weight_neg = probs_neg.clamp(<span class="hljs-built_in">min</span>=<span class="hljs-number">0</span>).<span class="hljs-built_in">pow</span>(<span class="hljs-variable language_">self</span>.gamma_neg)<br><br>        <span class="hljs-comment"># 正负样本交叉熵项（乘上 eps 防止 log(0) 产生 NaN）</span><br>        loss_pos = targets * weight_pos * torch.log(probs.clamp(<span class="hljs-built_in">min</span>=<span class="hljs-variable language_">self</span>.eps))<br>        loss_neg = (<span class="hljs-number">1</span> - targets) * weight_neg * torch.log((<span class="hljs-number">1</span> - probs_neg).clamp(<span class="hljs-built_in">min</span>=<span class="hljs-variable language_">self</span>.eps))<br><br>        <span class="hljs-comment"># 取负号并求平均（与标准 BCE 的 mean reduction 对齐）</span><br>        <span class="hljs-keyword">return</span> -(loss_pos + loss_neg).mean()<br></code></pre></td></tr></table></figure>
+<p>如果不想自己维护这段代码，可以直接用 <code>timm</code> 或作者官方仓库 <code>Alibaba-MIIL/ASL</code>（<code>asl</code> 包）里的 <code>AsymmetricLoss</code> 实现，多标签竞赛和工业基线中验证非常充分。</p>
+<h4 id="（4）Logit-Adjustment（对数几率调整）"><a href="#（4）Logit-Adjustment（对数几率调整）" class="headerlink" title="（4）Logit Adjustment（对数几率调整）"></a>（4）Logit Adjustment（对数几率调整）</h4><p>原理基于贝叶斯：普通模型学到的是带偏数据分布下的后验 <script type="math/tex">p(y|x) \propto p(x|y)\pi_y</script>（<script type="math/tex">\pi_y</script> 是标签先验频率），我们真正想要的是去掉先验偏置后的似然 <script type="math/tex">p(x|y)</script>。多标签独立假设下，只需在推理时从每个类别的 logit 中减去 <script type="math/tex">\tau \log \pi_c</script>：</p>
+<script type="math/tex; mode=display">
+z_c^{\text{adjusted}} = z_c - \tau \log \pi_c</script><ul>
+<li><p><script type="math/tex">\pi_c = N_{\text{pos}, c} / N</script> 是训练集中该标签的出现频率。少数类 <script type="math/tex">\pi_c</script> 极小，<script type="math/tex">-\tau \log \pi_c</script> 是一个很大的正数，相当于在推理时“抬升”少数类的 logit。</p>
+</li>
+<li><p><script type="math/tex">\tau</script> 是温度系数（0 到 1 之间，常用 0.5~1.0），在验证集上调。<script type="math/tex">\tau=0</script> 时不做任何调整。</p>
+</li>
+<li><p>优点是<strong>几乎不增加训练成本</strong>（只改推理后处理的一行减法），效果往往与复杂重加权相当。还可以配合类别权重 BCE 一起用（训练时让模型把正样本概率学高，推理时用 logit adjustment 精细校准先验）。</p>
+</li>
+</ul>
+<h4 id="（5）部分标签-噪声标签场景：Partial-BCE（现代化的玩意）"><a href="#（5）部分标签-噪声标签场景：Partial-BCE（现代化的玩意）" class="headerlink" title="（5）部分标签 / 噪声标签场景：Partial BCE（现代化的玩意）"></a>（5）部分标签 / 噪声标签场景：Partial BCE（现代化的玩意）</h4><p>多标签长尾数据集经常伴随<strong>标注缺失</strong>：标注员只标了显眼的多数类，少数类没标并不代表不存在（记为 unknown 而不是 0）。如果把这些 unknown 当成 0 去算 BCE，模型会被迫把真实存在的少数类压成 0，这是长尾学不好的隐藏元凶之一。</p>
+<ul>
+<li><strong>Partial BCE</strong>（Ben-Baruch et al., 2020）：只为已知标签（明确为 1 或明确为 0 的）计算损失，未知位置乘掩码 <code>mask=0</code> 屏蔽掉：</li>
+</ul>
+<script type="math/tex; mode=display">
+L_{\text{partial}} = \frac{\sum_{i,c} m_{ic} \cdot \ell_{ic}}{\sum_{i,c} m_{ic}}</script><p>其中 <script type="math/tex">m_{ic} \in \{0, 1\}</script> 表示该位置标签是否已知，<script type="math/tex">\ell_{ic}</script> 是单个位置的 BCE 损失。</p>
+<ul>
+<li><strong>注意</strong>：如果你的数据标注本身不完整（比如网络爬虫自动抓取的弱标签），先排查标签噪声，比盲目换 Focal Loss 有效得多。李沐多次强调过类似观点：模型效果异常时，优先可视化预测结果和原始标签，检查是不是标签本身错了或缺了。</li>
+</ul>
+<h3 id="3-模型与训练策略层面"><a href="#3-模型与训练策略层面" class="headerlink" title="3. 模型与训练策略层面"></a>3. 模型与训练策略层面</h3><ul>
+<li><p><strong>解耦表征与分类器（Decoupled Learning）</strong>：Kang et al.（ICLR 2020）在长尾巴分类中证明：长尾问题很大程度出在分类器权重（分类头偏向多数类），而不是骨干网络没学好特征。两阶段做法：第一阶段正常采样训练整个网络；第二阶段冻结骨干网络（backbone），用类别平衡采样或重加权只重训最后的全连接分类头（cRT / LWS）。在多标签里同理，把 <code>nn.Linear</code> 分类头单独拿出来用类别平衡权重微调几个 epoch，常常比从头折腾采样器简单有效。</p>
+</li>
+<li><p><strong>现代分类头结构</strong>：传统多标签最后一层是 <code>nn.Linear</code>（每个标签一个权重向量，只看特征与权重内积）。微软提出的 <strong>ML-Decoder</strong>（Ridnik et al., 2022）改用轻量 Transformer Decoder，用 <script type="math/tex">C</script> 个可学习的类别 query 与空间特征做交叉注意力，显式建模标签之间的共现关系，在多标签基准上显著优于纯 <code>nn.Linear</code> 头。如果标签共现强、长尾严重，值得尝试。</p>
+</li>
+<li><p><strong>强预训练骨干</strong>：用大规模预训练 backbone（如 ViT / Swin / ConvNeXt，在 ImageNet-21k 或 LAION 上预训练）替代从零训练的 ResNet，配合强预训练权重微调，本身就能缓解长尾（骨干已经见过海量长尾视觉模式）。直接 <code>pip install timm</code> 后一行 <code>timm.create_model(&#39;convnext_tiny&#39;, pretrained=True, num_classes=C)</code> 即可拿到现代多标签分类器。</p>
+</li>
+</ul>
+<hr>
+<h1 id="问题-31：无固定形状的事物（如“土壤”）如何检测"><a href="#问题-31：无固定形状的事物（如“土壤”）如何检测" class="headerlink" title="问题 31：无固定形状的事物（如“土壤”）如何检测"></a>问题 31：无固定形状的事物（如“土壤”）如何检测</h1><h2 id="Things-与-Stuff，以及任务定义"><a href="#Things-与-Stuff，以及任务定义" class="headerlink" title="Things 与 Stuff，以及任务定义"></a>Things 与 Stuff，以及任务定义</h2><ul>
+<li><p><strong>Things（可数实体）</strong>：边界清晰、个体可数、有相对固定形态的事物，如人、汽车、猫、苹果。这类事物适合用<strong>目标检测（Object Detection）</strong>画矩形框（Bounding Box），或者用实例分割。</p>
+</li>
+<li><p><strong>Stuff（无定形物质/背景区域）</strong>：没有固定几何形状、连续延展、难以按“个数”计数的事物，如<strong>土壤、天空、道路、草地、水面、云层</strong>。这类事物用矩形框描述非常别扭：框里会混入大量石头、植物、路面等非土壤区域；土壤面积形状不规则时，框的 IoU（交并比）对微小边界变化极敏感且物理意义弱。</p>
+</li>
+</ul>
+<p>因此，“图像里有没有土壤”和“土壤在图像的哪里”是两个完全不同的任务</p>
+<hr>
+<h2 id="只需判断“有没有土壤”——-多标签图像分类"><a href="#只需判断“有没有土壤”——-多标签图像分类" class="headerlink" title="只需判断“有没有土壤”—— 多标签图像分类"></a>只需判断“有没有土壤”—— 多标签图像分类</h2><p>如果业务只需要一个布尔值（有 / 没有），直接做图像分类即可。</p>
+<ul>
+<li><p><strong>为什么是多标签而不是单标签</strong>：一张图里完全可以既有土壤又有道路、既有土壤又有植被。如果只用二分类 <code>CrossEntropyLoss</code>（只有“有土壤”和“无土壤”两个互斥类），遇到“既有土壤又有水泥地”的图时标签定义就会混乱。正确的做法是把所有关注的元素（土壤、道路、建筑、水体、植被……）做成一个多标签向量，用<strong>多标签分类 + <code>BCEWithLogitsLoss</code></strong>（正好复用问题 30 的整套方法）。</p>
+</li>
+<li><p><strong>真正影响效果的不是模型，而是标签定义</strong>：对于“土壤”这种材质类标签，在标注前必须写清楚规则，否则标注员之间一致性极差，模型怎么学都学不对。例如：</p>
+<ul>
+<li><p>裸露的土算土壤，被草盖住只露出一点的算不算？</p>
+</li>
+<li><p>沙子、泥浆、红土、冻土算不算土壤？</p>
+</li>
+<li><p>一张图里土壤只占 1% 像素（远处一条土路边缘）算不算“有”？（建议规定一个最小面积占比阈值，比如像素占比 <script type="math/tex">\ge 5\%</script> 才标 1）</p>
+</li>
+<li><p>阴影下、雨后湿润颜色很深的土壤算不算？（算，但是要专门采集这类样本）</p>
+</li>
+</ul>
+</li>
+<li><p><strong>模型选择</strong>：用 <code>timm</code> 库加载现代预训练骨干微调即可，不必自己写 ResNet：</p>
+<ul>
+<li><p><code>convnext_tiny</code> / <code>convnext_small</code>：现代卷积网络，训练稳定、微调省心。</p>
+</li>
+<li><p><code>vit_base_patch16_224</code> / <code>swin_tiny_patch4_window7_224</code>：视觉 Transformer，数据量大或大规模预训练下上限更高。</p>
+</li>
+<li><p>如果数据很少（几千张以内），优先用预训练权重 + 冻结部分底层参数微调，或者直接冻结骨干只训分类头。</p>
+</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="三、路线-2：需要知道“土壤在哪里-占多少面积”——-语义分割（Semantic-Segmentation）"><a href="#三、路线-2：需要知道“土壤在哪里-占多少面积”——-语义分割（Semantic-Segmentation）" class="headerlink" title="三、路线 2：需要知道“土壤在哪里 / 占多少面积”—— 语义分割（Semantic Segmentation）"></a>三、路线 2：需要知道“土壤在哪里 / 占多少面积”—— 语义分割（Semantic Segmentation）</h2><p>Stuff 类问题的标准解法是<strong>语义分割</strong>：给图像中每一个像素打上类别标签（该像素是土壤、植被、天空还是道路）。</p>
+<ul>
+<li><p><strong>输出形式</strong>：一张与输入图像空间尺寸对应的二维类别图（掩码 Mask，Mask 中每个像素值代表类别编号）。无定形边界可以被精确勾勒出来，土壤面积占比直接就是 <code>土壤像素数 / 总像素数</code>。</p>
+</li>
+<li><p><strong>为什么不推荐普通目标检测</strong>：如果一定要框出土壤，可以用开放词汇检测器试试，但对于成片、分散、不规则的土壤区域，框会非常碎或者非常大，后续算面积、算覆盖率都得靠分割。</p>
+</li>
+<li><p><strong>分割模型选型（注意新旧更替）</strong>：</p>
+<ul>
+<li><p><strong>经典老基线</strong>：FCN（2015）、U-Net（2015）、DeepLabv3+（2018）。U-Net 的编码器-解码器跳跃连接思想至今仍有教学价值（医学影像、小数据集上仍常用）；纯卷积的 FCN 已较少作为新项目首选。</p>
+</li>
+<li><p><strong>现代主流推荐</strong>：</p>
+<ul>
+<li><p><strong>SegFormer</strong>（Xie et al., NeurIPS 2021）：用纯 Transformer 层次化编码器（MiT）+ 极轻量的全 MLP 解码器，没有复杂的卷积解码结构，在 ADE20K、Cityscapes 等包含大量 stuff 类别的数据集上精度与速度平衡得很好，是语义分割入门的现代首选。</p>
+</li>
+<li><p><strong>Mask2Former</strong>（Cheng et al., CVPR 2022）：把 things（实例/目标）和 stuff（背景区域）统一成“掩码分类”框架，能直接做<strong>全景分割（Panoptic Segmentation）</strong>——既分割土壤、天空，又能把其中的每辆车、每个人区分开实例。任务统一是近年的大趋势。</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><p><strong>分割的评估指标（注意别只看像素准确率）</strong>：</p>
+<ul>
+<li><p><strong>Pixel Accuracy（像素准确率）</strong>：预测对的像素比例。如果土壤只占全图 5% 像素，模型全预测成背景也能拿 95% 准确率——和问题 30 的负样本主导是同一个陷阱。</p>
+</li>
+<li><p><strong>mIoU（mean Intersection over Union，平均交并比）</strong>：对每一类计算 IoU，再对所有类别取平均：</p>
+</li>
+</ul>
+</li>
+</ul>
+<script type="math/tex; mode=display">
+\text{IoU}_c = \frac{\text{TP}_c}{\text{TP}_c + \text{FP}_c + \text{FN}_c}, \qquad \text{mIoU} = \frac{1}{C}\sum_{c=1}^{C} \text{IoU}_c</script><p><strong>mIoU 是语义分割最核心的指标</strong>，每个类别权重相等，能真实反映土壤这类区域的划分质量。</p>
+<h3 id="现代语义分割最小代码示例（基于-Hugging-Face-transformers-的-SegFormer）"><a href="#现代语义分割最小代码示例（基于-Hugging-Face-transformers-的-SegFormer）" class="headerlink" title="现代语义分割最小代码示例（基于 Hugging Face transformers 的 SegFormer）"></a>现代语义分割最小代码示例（基于 Hugging Face <code>transformers</code> 的 SegFormer）</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image<br><span class="hljs-keyword">from</span> transformers <span class="hljs-keyword">import</span> SegformerForSemanticSegmentation, SegformerImageProcessor<br><br><span class="hljs-comment"># 以在 ADE20K 上预训练过的 SegFormer 为例（ADE20K 包含 earth 等地表材质类别）</span><br><span class="hljs-comment"># 若有自己的土壤标注数据集，则用自己的 num_labels 从头微调分类头（骨干加载预训练权重）</span><br>model_name = <span class="hljs-string">&quot;nvidia/segformer-b2-finetuned-ade-512-512&quot;</span><br><br>processor = SegformerImageProcessor.from_pretrained(model_name)<br>model = SegformerForSemanticSegmentation.from_pretrained(model_name)<br>model.<span class="hljs-built_in">eval</span>()  <span class="hljs-comment"># 推理模式：关闭 Dropout 等训练专用行为</span><br><br>image = Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;field.jpg&quot;</span>).convert(<span class="hljs-string">&quot;RGB&quot;</span>)<br><span class="hljs-comment"># 图像预处理（缩放、归一化）并转成 PyTorch 张量</span><br>inputs = processor(images=image, return_tensors=<span class="hljs-string">&quot;pt&quot;</span>)<br><br><span class="hljs-keyword">with</span> torch.no_grad():  <span class="hljs-comment"># 推理时不构建计算图，节省显存、加快运算</span><br>    outputs = model(**inputs)<br>    <span class="hljs-comment"># outputs.logits 形状为 (1, num_labels, H/4, W/4)，SegFormer 原始输出是 1/4 分辨率</span><br>    <span class="hljs-comment"># 上采样插值回原始图像大小，双线性插值 mode=&quot;bilinear&quot; 是分割标准做法</span><br>    logits_upsampled = F.interpolate(<br>        outputs.logits,<br>        size=(image.height, image.width),<br>        mode=<span class="hljs-string">&quot;bilinear&quot;</span>,<br>        align_corners=<span class="hljs-literal">False</span>,<br>    )<br><br><span class="hljs-comment"># 逐像素取 logit 最大的类别编号，得到形状 (H, W) 的类别掩码</span><br>pred_mask = logits_upsampled.argmax(dim=<span class="hljs-number">1</span>).squeeze(<span class="hljs-number">0</span>).numpy()<br><br><span class="hljs-comment"># 计算土壤类别的像素占比（在 id2label 中查找 earth / soil 对应的类别 id）</span><br>soil_ids = [k <span class="hljs-keyword">for</span> k, v <span class="hljs-keyword">in</span> model.config.id2label.items()<br>            <span class="hljs-keyword">if</span> <span class="hljs-string">&quot;soil&quot;</span> <span class="hljs-keyword">in</span> v.lower() <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;earth&quot;</span> <span class="hljs-keyword">in</span> v.lower()]<br><span class="hljs-keyword">if</span> soil_ids:<br>    soil_ratio = (pred_mask == soil_ids[<span class="hljs-number">0</span>]).mean()<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;土壤像素占比: <span class="hljs-subst">&#123;soil_ratio:<span class="hljs-number">.2</span>%&#125;</span>&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p><strong>注意</strong>：ADE20K 数据集标签里的 <code>earth</code> 指的是泥土/地面表层，不一定严格等同于农学意义上的“土壤”。若业务定义严格，应在自有数据集上微调（fine-tune）——只需加载 <code>SegformerForSemanticSegmentation.from_pretrained(..., num_labels=你的类别数, ignore_mismatched_sizes=True)</code>，库会自动替换最后一层分类头而保留预训练骨干。其中 <code>ignore_mismatched_sizes=True</code> 的作用是允许加载时跳过形状不匹配的预训练分类头权重（因为类别数变了）。</p>
+<hr>
+<h2 id="没有标注数据，想先快速验证-——-开放词汇-零样本视觉大模型（现代方法）"><a href="#没有标注数据，想先快速验证-——-开放词汇-零样本视觉大模型（现代方法）" class="headerlink" title="没有标注数据，想先快速验证 —— 开放词汇 / 零样本视觉大模型（现代方法）"></a>没有标注数据，想先快速验证 —— 开放词汇 / 零样本视觉大模型（现代方法）</h2><p>几年前问这个问题，标准答案一定是“标数据、训分类器/分割器”。现在可以先花几十分钟用预训练视觉基础模型做零样本（zero-shot）验证，再决定要不要投入标注。</p>
+<h3 id="1-图像级“有没有”：CLIP-SigLIP-零样本分类"><a href="#1-图像级“有没有”：CLIP-SigLIP-零样本分类" class="headerlink" title="1. 图像级“有没有”：CLIP / SigLIP 零样本分类"></a>1. 图像级“有没有”：CLIP / SigLIP 零样本分类</h3><p>CLIP（OpenAI, 2021）把图像和文本映射到同一个特征空间，计算余弦相似度。不需要任何训练样本，写几句文本提示（prompt）就能分类。</p>
+<p><strong>注意：CLIP 对“物体”（猫、狗、车）的零样本能力很强，但对“材质、纹理、无定形物质”（如土壤、布料质地）的零样本能力明显弱一档</strong>，因为 CLIP 预训练文本更偏向物体名称。使用时注意两点：</p>
+<ul>
+<li><p>Prompt 写得具体、视觉化，例如 <code>&quot;a photo of bare brown soil&quot;</code>、<code>&quot;a close-up photo of soil texture&quot;</code>、<code>&quot;a photo of farmland with exposed soil&quot;</code>，而不是孤零零一个单词 <code>&quot;soil&quot;</code>。</p>
+</li>
+<li><p>使用 <strong>Prompt Ensemble（多提示集成）</strong>：写 3~5 个不同措辞的描述同一件事的句子，把它们的文本特征算平均（或分别算相似度取平均），能显著减少单句措辞带来的偶然性。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image<br><span class="hljs-keyword">from</span> transformers <span class="hljs-keyword">import</span> CLIPModel, CLIPProcessor<br><br>model_id = <span class="hljs-string">&quot;openai/clip-vit-large-patch14&quot;</span><br>model = CLIPModel.from_pretrained(model_id)<br>processor = CLIPProcessor.from_pretrained(model_id)<br>model.<span class="hljs-built_in">eval</span>()<br><br>image = Image.<span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;test_image.jpg&quot;</span>).convert(<span class="hljs-string">&quot;RGB&quot;</span>)<br><br><span class="hljs-comment"># Prompt Ensemble：每个候选概念写多条描述</span><br>text_prompts = [<br>    <span class="hljs-string">&quot;a photo of bare soil on the ground, soil texture&quot;</span>,<br>    <span class="hljs-string">&quot;a close-up photo of brown earth and dirt&quot;</span>,<br>    <span class="hljs-string">&quot;a photo of exposed farmland soil without plants&quot;</span>,<br>    <span class="hljs-string">&quot;a photo of rocky dirt ground and loose soil&quot;</span>,<br>]<br>negative_prompts = [<br>    <span class="hljs-string">&quot;a photo of concrete floor and cement pavement&quot;</span>,<br>    <span class="hljs-string">&quot;a photo of green grass lawn covering the ground&quot;</span>,<br>    <span class="hljs-string">&quot;a photo of asphalt road and city street&quot;</span>,<br>]<br>all_texts = text_prompts + negative_prompts<br><br>inputs = processor(text=all_texts, images=image, return_tensors=<span class="hljs-string">&quot;pt&quot;</span>, padding=<span class="hljs-literal">True</span>)<br><span class="hljs-keyword">with</span> torch.no_grad():<br>    outputs = model(**inputs)<br>    img_feat = outputs.image_embeds      <span class="hljs-comment"># (1, D) 图像特征向量</span><br>    txt_feats = outputs.text_embeds      <span class="hljs-comment"># (num_texts, D) 各文本特征向量</span><br><br>    <span class="hljs-comment"># CLIP 的特征默认未严格归一化，先 L2 归一化再算点积才是余弦相似度</span><br>    img_feat = F.normalize(img_feat, dim=-<span class="hljs-number">1</span>)<br>    txt_feats = F.normalize(txt_feats, dim=-<span class="hljs-number">1</span>)<br>    sims = (img_feat @ txt_feats.T).squeeze(<span class="hljs-number">0</span>)  <span class="hljs-comment"># (num_texts,) 余弦相似度</span><br><br><span class="hljs-comment"># 按正负两组分别求平均余弦相似度，比较两者差值</span><br>pos_score = sims[:<span class="hljs-built_in">len</span>(text_prompts)].mean().item()<br>neg_score = sims[<span class="hljs-built_in">len</span>(text_prompts):].mean().item()<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;正类平均相似度: <span class="hljs-subst">&#123;pos_score:<span class="hljs-number">.4</span>f&#125;</span>, 负类平均相似度: <span class="hljs-subst">&#123;neg_score:<span class="hljs-number">.4</span>f&#125;</span>&quot;</span>)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;相似度差值: <span class="hljs-subst">&#123;pos_score - neg_score:<span class="hljs-number">.4</span>f&#125;</span>&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p><strong>注意</strong>：余弦相似度不是概率，不要直接把 <code>0.5</code> 当成判断阈值。判断“有没有”更稳妥的依据是<strong>余弦相似度的差值（<code>pos_score - neg_score</code>）</strong>，并人工抽几十张有/无土壤的图片，画出这个差值的分布，在验证集上选出合适的分界线（相似度阈值）。</p>
+<p>国内场景还可以关注中文友好的替代模型，如 <strong>Chinese-CLIP</strong>（阿里开源），可以直接用中文提示词如 <code>&quot;一张裸露土壤的照片&quot;</code>、<code>&quot;一张泥土质地的特写照片&quot;</code> 做零样本判别，避免把专业词汇翻成英文后词义偏移。</p>
+<h3 id="2-像素级“在哪里”（零样本分割）：Grounded-SAM-SAM-2"><a href="#2-像素级“在哪里”（零样本分割）：Grounded-SAM-SAM-2" class="headerlink" title="2. 像素级“在哪里”（零样本分割）：Grounded-SAM / SAM 2"></a>2. 像素级“在哪里”（零样本分割）：Grounded-SAM / SAM 2</h3><ul>
+<li><p><strong>SAM（Segment Anything Model，Meta, 2023）及其后续 SAM 2（2024，支持图像与视频分割）</strong>：它是“可提示分割模型”，给它一个点、一个框或一个掩码作为提示，它就能吐出非常精细的物体/区域轮廓。但 SAM <strong>本身不认识类别</strong>（不知道哪块是土壤）。</p>
+</li>
+<li><p>组合方案 <strong>Grounded-SAM</strong>：先用 <strong>Grounding DINO</strong>（开放词汇目标检测器，能读懂文本提示如 <code>&quot;soil&quot;</code>、<code>&quot;bare ground&quot;</code>）在图中框出疑似土壤的区域，再把这些框交给 SAM 2 生成精确的像素级掩码。</p>
+</li>
+<li><p><strong>注意</strong>：对土壤这类连成片、没有清晰边界的 stuff，Grounding DINO 给出的框质量不稳定（可能把整个画面框进去，或只框局部）。因此零样本分割适合<strong>快速生成伪标签（Pseudo Labels）辅助人工标注</strong>，不建议不经验证就直接用于高精度生产指标。</p>
+</li>
+</ul>
+<hr>
+<h2 id="补充说明"><a href="#补充说明" class="headerlink" title="补充说明"></a>补充说明</h2><ul>
+<li><p><strong>传统手工纹理特征（LBP、Gabor 滤波、GLCM 灰度共生矩阵）+ SVM / 随机森林</strong>：土壤和草地的区别很大程度上是<strong>纹理和颜色</strong>的差异（土壤颗粒粗糙随机，植被有叶片结构），传统上确实用局部二值模式（LBP）或颜色直方图（HSV 空间阈值分割）来识别土壤。</p>
+<ul>
+<li><p><strong>现状</strong>：在通用开放场景下，手工特征 + 浅层分类器已被深度卷积网络 / Transformer 全面取代，不建议作为新项目主力方案投入学习（了解其存在即可）。</p>
+</li>
+<li><p><strong>例外</strong>：在严格受控的工业/农业近景场景（固定相机、固定光源、背景单一），简单的 HSV 颜色阈值或纹理阈值仍然有效，零训练成本、毫秒级运行。如果能用几十行 OpenCV 阈值规则解决问题且准确率达标，就不必强行上深度学习——这也是“先看任务需求，再选工具”的体现。</p>
+</li>
+</ul>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-42/">← 下一篇 YOLO</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-40/">物体检测算法——区域卷积神经网络（R-CNN）系列 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-7-%E5%8D%95%E5%8F%91%E5%A4%9A%E6%A1%86%E6%A3%80%E6%B5%8B%EF%BC%88SSD%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">13.7 单发多框检测（SSD）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-SSD-%E7%9A%84%E6%80%BB%E4%BD%93%E7%BB%93%E6%9E%84"><span class="toc-number">1.2.</span> <span class="toc-text">1. SSD 的总体结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%B1%BB%E5%88%AB%E9%A2%84%E6%B5%8B%E5%B1%82"><span class="toc-number">1.3.</span> <span class="toc-text">2. 类别预测层</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E5%8D%B7%E7%A7%AF%E8%80%8C%E4%B8%8D%E6%98%AF%E5%85%A8%E8%BF%9E%E6%8E%A5"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 为什么用卷积而不是全连接</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%BB%A3%E7%A0%81%E8%AF%B4%E6%98%8E"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 代码说明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%BE%B9%E7%95%8C%E6%A1%86%E9%A2%84%E6%B5%8B%E5%B1%82"><span class="toc-number">1.4.</span> <span class="toc-text">3. 边界框预测层</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%A4%9A%E5%B0%BA%E5%BA%A6%E9%A2%84%E6%B5%8B%E7%9A%84%E8%BF%9E%E6%8E%A5"><span class="toc-number">1.5.</span> <span class="toc-text">4. 多尺度预测的连接</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%B1%95%E5%B9%B3"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 展平</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E9%AB%98%E5%92%8C%E5%AE%BD%E5%87%8F%E5%8D%8A%E5%9D%97"><span class="toc-number">1.6.</span> <span class="toc-text">5. 高和宽减半块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E5%9F%BA%E7%A1%80%E7%BD%91%E7%BB%9C%E5%9D%97"><span class="toc-number">1.7.</span> <span class="toc-text">6. 基础网络块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E4%BA%94%E4%B8%AA%E6%A8%A1%E5%9D%97"><span class="toc-number">1.8.</span> <span class="toc-text">7. 五个模块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E4%B8%80%E4%B8%AA%E6%A8%A1%E5%9D%97%E7%9A%84%E5%89%8D%E5%90%91%E4%BC%A0%E6%92%AD"><span class="toc-number">1.9.</span> <span class="toc-text">8. 一个模块的前向传播</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E4%BA%94%E4%B8%AA%E5%B0%BA%E5%BA%A6%E7%9A%84%E9%94%9A%E6%A1%86%E5%B0%BA%E5%AF%B8"><span class="toc-number">1.9.1.</span> <span class="toc-text">8.1 五个尺度的锚框尺寸</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-TinySSD"><span class="toc-number">1.10.</span> <span class="toc-text">9. TinySSD</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E5%BD%A2%E7%8A%B6%E6%B5%8B%E8%AF%95"><span class="toc-number">1.10.1.</span> <span class="toc-text">9.1 形状测试</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.11.</span> <span class="toc-text">10. 训练模型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E5%92%8C%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.11.1.</span> <span class="toc-text">10.1 读取数据和初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-2-%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">1.11.2.</span> <span class="toc-text">10.2 损失函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-3-%E8%AF%84%E4%BB%B7%E5%87%BD%E6%95%B0"><span class="toc-number">1.11.3.</span> <span class="toc-text">10.3 评价函数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-4-%E8%AE%AD%E7%BB%83%E5%BE%AA%E7%8E%AF"><span class="toc-number">1.11.4.</span> <span class="toc-text">10.4 训练循环</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E9%A2%84%E6%B5%8B"><span class="toc-number">1.12.</span> <span class="toc-text">11. 预测</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#11-1-%E6%98%BE%E7%A4%BA"><span class="toc-number">1.12.1.</span> <span class="toc-text">11.1 显示</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.13.</span> <span class="toc-text">12. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.14.</span> <span class="toc-text">13. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%94%B9%E8%BF%9B%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%EF%BC%8C%E4%BD%BF%E7%94%A8-smooth-L1-%E5%92%8C-focal-loss"><span class="toc-number">1.14.1.</span> <span class="toc-text">练习 1：改进损失函数，使用 smooth L1 和 focal loss</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#13-1-smooth-L1"><span class="toc-number">1.14.1.1.</span> <span class="toc-text">13.1 smooth L1</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#13-2-focal-loss"><span class="toc-number">1.14.1.2.</span> <span class="toc-text">13.2 focal loss</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E8%BF%9B%E4%B8%80%E6%AD%A5%E6%94%B9%E8%BF%9B-SSD"><span class="toc-number">1.14.2.</span> <span class="toc-text">练习 2：进一步改进 SSD</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.15.</span> <span class="toc-text">14. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.16.</span> <span class="toc-text">15. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E5%8D%95%E5%8F%91%E5%A4%9A%E6%A1%86%E6%A3%80%E6%B5%8B%EF%BC%88SSD%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 单发多框检测（SSD）</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%AA%E4%BA%BAQA"><span class="toc-number">3.</span> <span class="toc-text">个人QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#num-anchors-num-classes-1-%E4%B8%AA%E9%80%9A%E9%81%93%EF%BC%9B-%E5%8D%95%E5%85%83%E9%94%9A%E6%A1%86%E7%9A%84%E6%95%B0%E9%87%8Fx%E9%A2%84%E6%B5%8B%E7%B1%BB%E5%88%AB-%E8%83%8C%E6%99%AF%EF%BC%8C%E6%98%AF%E6%89%93%E7%AE%971%E4%B8%AA%E9%80%9A%E9%81%93%E8%A1%A8%E7%A4%BA%E4%B8%80%E4%B8%AA%E6%A1%86%E7%9A%84%E7%B1%BB%E5%88%AB%E9%A2%84%E6%B5%8B%E5%90%97"><span class="toc-number">3.1.</span> <span class="toc-text">num_anchors*(num_classes+1) 个通道；  单元锚框的数量x预测类别+背景，是打算1个通道表示一个框的类别预测吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B7%E4%BD%93%E5%AF%B9%E5%BA%94%E5%85%B3%E7%B3%BB"><span class="toc-number">3.1.1.</span> <span class="toc-text">具体对应关系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BE%E4%BE%8B%EF%BC%88TinySSD%EF%BC%9Aa-4%EF%BC%8Cq-1%EF%BC%8C%E5%90%AB%E8%83%8C%E6%99%AF%E5%85%B1-2-%E7%B1%BB%EF%BC%89"><span class="toc-number">3.1.2.</span> <span class="toc-text">举例（TinySSD：a&#x3D;4，q&#x3D;1，含背景共 2 类）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%B9%E6%AF%94%E8%BE%B9%E7%95%8C%E6%A1%86%E9%A2%84%E6%B5%8B%E5%B1%82"><span class="toc-number">3.1.3.</span> <span class="toc-text">对比边界框预测层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">3.1.4.</span> <span class="toc-text">总结</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">4.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E5%88%86%E8%BE%A8%E7%8E%87%E5%92%8C-size-%E4%BB%80%E4%B9%88%E5%85%B3%E7%B3%BB%EF%BC%9Fw%EF%BC%8Ch-%E5%92%8C-s"><span class="toc-number">4.1.</span> <span class="toc-text">问题 1：分辨率和 size 什么关系？w，h 和 s</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9Anum-inputs-%E5%92%8C-num-anchors-%E4%BB%80%E4%B9%88%E5%85%B3%E7%B3%BB%EF%BC%9F%E6%AF%8F%E4%B8%AA-channel-%E4%B8%8A%E7%9A%84-anchor-%E4%B8%AA%E6%95%B0%E5%9B%BA%E5%AE%9A%E5%90%97"><span class="toc-number">4.2.</span> <span class="toc-text">问题 2：num_inputs 和 num_anchors 什么关系？每个 channel 上的 anchor 个数固定吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E8%BE%93%E5%87%BA%E7%9A%84%E7%B1%BB%E5%88%AB%E9%A2%84%E6%B5%8B%E4%B8%AA%E6%95%B0%EF%BC%9Ainput-w-input-h-input-channel-num-anchor-num-class-1-%EF%BC%9F"><span class="toc-number">4.3.</span> <span class="toc-text">问题 3：输出的类别预测个数：input_w  input_h  input_channel  num_anchor  (num_class + 1)？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E5%8F%AF%E4%BB%A5%E6%8A%8A%E5%8F%98%E6%8D%A2%E8%BF%87%E7%A8%8B%E7%94%BB%E4%B8%80%E4%B8%8B%E5%9B%BE%E4%B9%88"><span class="toc-number">4.4.</span> <span class="toc-text">问题 4：可以把变换过程画一下图么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E6%97%B6%E5%A6%82%E6%9E%9C%E5%9B%BE%E5%83%8F%E5%B0%BA%E5%AF%B8%E5%BE%88%E5%A4%A7%EF%BC%881000%C3%971000%EF%BC%89%EF%BC%8C%E9%94%9A%E7%82%B9%E6%95%B0%E9%87%8F%E5%86%8D%E4%B9%98%E4%BB%A5%E6%A3%80%E6%B5%8B%E8%BE%B9%E6%A1%86%E7%9A%84%E4%B8%8D%E5%90%8C%E5%B0%BA%E5%AF%B8%E6%95%B0%E9%87%8F%EF%BC%8C%E6%A3%80%E6%B5%8B%E6%95%B0%E9%87%8F%E5%B0%86%E4%BC%9A%E5%BE%88%E5%A4%A7%EF%BC%8C%E5%A6%82%E4%BD%95%E9%99%8D%E4%BD%8E%E8%BF%99%E4%B8%AA%E6%A3%80%E6%B5%8B%E7%9A%84%E6%95%B0%E9%87%8F"><span class="toc-number">4.5.</span> <span class="toc-text">问题 5：目标检测时如果图像尺寸很大（1000×1000），锚点数量再乘以检测边框的不同尺寸数量，检测数量将会很大，如何降低这个检测的数量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E5%A6%82%E4%BD%95%E5%A4%84%E7%90%86%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E4%B8%AD%E5%B0%BA%E5%BA%A6%E7%89%B9%E6%AE%8A%E7%9A%84%E7%89%A9%E4%BD%93%EF%BC%8C%E5%A6%82%E7%89%B9%E5%88%AB%E7%BB%86%E9%95%BF%E7%9A%84%E3%80%81%E9%81%93%E8%B7%AF%E6%A3%80%E6%B5%8B%E4%B8%AD%E7%9A%84%E7%94%B5%E7%BA%BF%E6%9D%86"><span class="toc-number">4.6.</span> <span class="toc-text">问题 6：如何处理目标检测中尺度特殊的物体，如特别细长的、道路检测中的电线杆</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9Afor-in-range-%EF%BC%8C%E8%AF%B7%E9%97%AE%E4%B8%8B%E5%88%92%E7%BA%BF%E4%BB%80%E4%B9%88%E6%84%8F%E6%80%9D%EF%BC%9F%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E9%87%87%E7%94%A8%E5%91%A2"><span class="toc-number">4.7.</span> <span class="toc-text">问题 7：for _ in range()，请问下划线什么意思？什么时候采用呢</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E6%AF%8F%E4%B8%AA%E9%94%9A%E6%A1%86%E9%A2%84%E6%B5%8B%E7%9A%84-c-1-%E4%B8%AA%E7%B1%BB%E5%88%AB%E4%B9%8B%E9%97%B4%E6%98%AF%E5%85%B1%E4%BA%AB-local-%E7%9A%84%E5%90%97%EF%BC%9F%E8%BF%99%E5%92%8C-YOLO-%E4%B9%8B%E9%97%B4%E7%9A%84%E5%B7%AE%E5%88%AB%E6%9C%89%E5%8C%BA%E5%88%AB%E5%90%97"><span class="toc-number">4.8.</span> <span class="toc-text">问题 8：每个锚框预测的 (c+1) 个类别之间是共享 local 的吗？这和 YOLO 之间的差别有区别吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8-L1%EF%BC%9FL2-%E6%AF%94%E8%BE%83%E8%BF%9C%E7%9A%84-penalty-%E6%AF%94%E8%BE%83%E5%A4%A7%E4%B8%8D%E5%A5%BD%E5%90%97"><span class="toc-number">4.9.</span> <span class="toc-text">问题 9：为什么用 L1？L2 比较远的 penalty 比较大不好吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9Ablk-%E4%BB%A5%E5%8F%8A-arg-%E6%98%AF%E4%BB%80%E4%B9%88%E6%84%8F%E6%80%9D"><span class="toc-number">4.10.</span> <span class="toc-text">问题 10：blk 以及 *arg 是什么意思</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9ACrossEntropy-loss-%E5%92%8C-L1-loss-%E7%9A%84%E5%8F%96%E5%80%BC%E8%8C%83%E5%9B%B4%E4%B8%80%E6%A0%B7%E5%90%97%EF%BC%9F%E5%A4%9A%E4%B8%AA-loss-%E7%9B%B4%E6%8E%A5%E7%9B%B8%E5%8A%A0%EF%BC%8C%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%AF%BC%E8%87%B4%E4%B8%80%E4%B8%AA-loss-dominate-%E6%95%B4%E4%B8%AA%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%EF%BC%8C%E5%85%B6%E4%BB%96%E7%9A%84-loss-%E6%A0%B9%E6%9C%AC%E6%B2%A1%E4%BB%80%E4%B9%88%E7%94%A8"><span class="toc-number">4.11.</span> <span class="toc-text">问题 11：CrossEntropy loss 和 L1 loss 的取值范围一样吗？多个 loss 直接相加，会不会导致一个 loss dominate 整个损失函数，其他的 loss 根本没什么用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9Aanchor%E2%80%99s-%E5%9B%9E%E5%BD%92%E6%98%AF%E5%93%AA%E4%B8%AA"><span class="toc-number">4.12.</span> <span class="toc-text">问题 12：anchor’s 回归是哪个</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9ANMS-%E5%9C%A8-GPU-%E4%B8%8A%E6%80%8E%E4%B9%88%E4%BF%AE%E6%94%B9%E6%89%8D%E8%83%BD%E8%B7%91%E5%BE%97%E6%AF%94%E8%BE%83%E5%BF%AB"><span class="toc-number">4.13.</span> <span class="toc-text">问题 13：NMS 在 GPU 上怎么修改才能跑得比较快</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E6%95%B4%E4%B8%AA%E6%B5%81%E7%A8%8B%E7%9A%84%E6%A2%AF%E5%BA%A6%E6%98%AF%E5%A6%82%E4%BD%95%E4%BC%A0%E7%9A%84%EF%BC%8C%E4%B8%AD%E9%97%B4%E7%9A%84%E6%B5%81%E7%A8%8B%E6%80%8E%E4%B9%88%E4%BF%9D%E8%AF%81%E6%A2%AF%E5%BA%A6%E4%B8%8D%E4%BC%9A%E6%96%AD%E6%8E%89%E7%9A%84"><span class="toc-number">4.14.</span> <span class="toc-text">问题 14：整个流程的梯度是如何传的，中间的流程怎么保证梯度不会断掉的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E8%A7%A3%E5%86%B3%E9%97%AE%E9%A2%98%E7%9A%84%E6%AD%A5%E9%AA%A4%E6%80%BB%E7%BB%93%EF%BC%8C%E7%BB%93%E5%90%88%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E6%8A%BD%E8%B1%A1%E4%B8%80%E4%B8%8B%E8%A7%A3%E5%86%B3%E9%97%AE%E9%A2%98%E7%9A%84%E6%AD%A5%E9%AA%A4"><span class="toc-number">4.15.</span> <span class="toc-text">问题 15：深度学习解决问题的步骤总结，结合目标检测抽象一下解决问题的步骤</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9Acls-bbox-predictor-%E5%8D%B7%E7%A7%AF-kernel-size-3-%E6%98%AF%E5%9B%BA%E5%AE%9A%E7%9A%84%EF%BC%8C%E4%B8%8D%E5%90%8C%E8%BE%93%E5%87%BA%E9%80%9A%E9%81%93%E6%84%9F%E5%8F%97%E9%87%8E%E7%9B%B8%E5%90%8C%EF%BC%8C%E9%82%A3%E6%80%8E%E4%B9%88%E4%BD%93%E7%8E%B0%E5%90%8C%E4%B8%80%E4%B8%AA%E5%83%8F%E7%B4%A0%E4%B8%8B%E4%B8%8D%E5%90%8C%E9%94%9A%E6%A1%86%E9%95%BF%E5%AE%BD%E5%92%8C%E5%A4%A7%E5%B0%8F%E5%91%A2%EF%BC%9F%E5%B0%A4%E5%85%B6%E7%89%A9%E4%BD%93%E8%BF%9C%E5%A4%A7%E4%BA%8E%E9%94%9A%E6%A1%86%E6%97%B6%EF%BC%8C%E6%84%9F%E5%8F%97%E9%87%8E%E8%BF%9C%E5%B0%8F%E4%BA%8E%E7%89%A9%E4%BD%93%EF%BC%8Cbbox-%E4%BC%9A%E6%9C%89%E5%BE%88%E5%A4%A7%E5%81%8F%E5%B7%AE%E5%90%97"><span class="toc-number">4.16.</span> <span class="toc-text">问题 16：cls&#x2F;bbox_predictor 卷积 kernel_size &#x3D; 3 是固定的，不同输出通道感受野相同，那怎么体现同一个像素下不同锚框长宽和大小呢？尤其物体远大于锚框时，感受野远小于物体，bbox 会有很大偏差吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E8%A6%81%E6%80%8E%E4%B9%88%E5%81%9A-fine-tune%EF%BC%9F%E6%98%AF%E4%B8%8D%E6%98%AF%E8%A6%81%E6%8A%8A-cls-predictor-%E5%92%8C-bbox-predictor-%E9%87%8D%E6%96%B0%E8%AE%AD%E7%BB%83%EF%BC%9F%E9%82%A3%E6%98%AF%E4%B8%8D%E6%98%AF%E5%92%8C%E7%94%A8%E9%A2%84%E8%AE%AD%E7%BB%83%E7%9A%84-backbone-%E6%96%B0%E7%9A%84-predictor-%E9%87%8D%E6%96%B0%E8%AE%AD%E7%BB%83%E6%9B%B4%E6%96%B9%E4%BE%BF%EF%BC%9F%E8%BF%98%E6%98%AF%E8%AF%B4%E5%8F%AF%E4%BB%A5%E5%9C%A8-cls-predictor-%E5%92%8C-bbox-predictor-%E4%B8%8A%E5%86%8D%E5%8A%A0%E4%B8%80%E5%B1%82-conv2d"><span class="toc-number">4.17.</span> <span class="toc-text">问题 17：目标检测要怎么做 fine-tune？是不是要把 cls_predictor 和 bbox_predictor 重新训练？那是不是和用预训练的 backbone + 新的 predictor 重新训练更方便？还是说可以在 cls_predictor 和 bbox_predictor 上再加一层 conv2d</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E7%9A%84%E8%AF%9D-pytorch-%E6%98%AF%E6%B2%A1%E6%B3%95%E5%81%9A%E4%B9%88%EF%BC%9F%E8%BF%98%E6%98%AF%E7%9B%B4%E6%8E%A5%E5%86%99-C-%E5%86%8D%E7%94%A8-python-%E8%B0%83%E7%94%A8"><span class="toc-number">4.18.</span> <span class="toc-text">问题 18：目标检测的话 pytorch 是没法做么？还是直接写 C++ 再用 python 调用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9A%E5%B5%8C%E5%85%A5%E5%BC%8F%E8%AE%BE%E5%A4%87%E4%B8%8A%E8%AE%A1%E7%AE%97%E8%B5%84%E6%BA%90%E6%9C%89%E9%99%90%EF%BC%8C%E6%9C%89%E4%BB%80%E4%B9%88%E4%BF%AE%E6%94%B9-SSD-%E7%9A%84%E7%AD%96%E7%95%A5%E5%87%8F%E5%B0%91%E8%AE%A1%E7%AE%97%E9%87%8F%E5%90%97%EF%BC%9FPyTorch-%E8%AE%AD%E7%BB%83%E5%BE%97%E5%88%B0%E7%9A%84-model-%E5%8F%AF%E4%BB%A5%E7%9B%B4%E6%8E%A5%E7%94%A8%E5%9C%A8%E5%B5%8C%E5%85%A5%E5%BC%8F%E4%B8%8A%E5%90%97"><span class="toc-number">4.19.</span> <span class="toc-text">问题 19：嵌入式设备上计算资源有限，有什么修改 SSD 的策略减少计算量吗？PyTorch 训练得到的 model 可以直接用在嵌入式上吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E5%B0%BA%E5%BA%A6%E7%9A%84%E7%89%B9%E5%BE%81%E5%9B%BE%E5%A6%82%E4%BD%95%E7%BB%84%E7%BB%87%E5%88%B0%E4%B8%80%E8%B5%B7%EF%BC%8C%E6%98%AF%E5%8E%9F%E5%85%88%E7%9A%84%E9%80%9A%E9%81%93%E7%BB%B4%E5%BA%A6%E4%BD%9C%E4%B8%BA%E5%A4%9A%E5%B0%BA%E5%BA%A6%E7%9A%84%E7%BB%B4%E5%BA%A6%E4%B9%88%EF%BC%9F%E6%AF%8F%E4%B8%AA%E9%94%9A%E6%A1%86%E4%BD%9C%E4%B8%BA%E4%B8%80%E4%B8%AA%E9%80%9A%E9%81%93%EF%BC%9F%E6%9B%BF%E4%BB%A3%E5%8E%9F%E5%85%88%E7%9A%84-RGB-%E9%80%9A%E9%81%93"><span class="toc-number">4.20.</span> <span class="toc-text">问题 20：尺度的特征图如何组织到一起，是原先的通道维度作为多尺度的维度么？每个锚框作为一个通道？替代原先的 RGB 通道</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E8%B0%83%E7%94%A8%E7%9A%84%E8%AF%9D%E6%9C%89%E6%AF%94%E8%BE%83%E5%A5%BD%E7%9A%84%E5%8C%85%E6%8E%A8%E8%8D%90%E5%90%97"><span class="toc-number">4.21.</span> <span class="toc-text">问题 21：目标检测调用的话有比较好的包推荐吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E9%99%A4%E4%BA%86%E9%80%9F%E5%BA%A6%E4%B8%8A%EF%BC%8CSSD-%E5%92%8C-R-CNN-%E7%B3%BB%E5%88%97%E5%9C%A8%E7%B2%BE%E5%BA%A6%E4%B8%8A%E7%9A%84%E5%B7%AE%E5%BC%82%EF%BC%8C%E9%99%A4%E4%BA%86-tricks%EF%BC%8C%E5%92%8C%E7%AE%97%E6%B3%95%E4%B8%BB%E4%BD%93%E6%B5%81%E7%A8%8B%E6%9C%AC%E8%BA%AB%E6%9C%89%E5%93%AA%E4%BA%9B%E4%B8%BB%E8%A6%81%E5%85%B3%E7%B3%BB"><span class="toc-number">4.22.</span> <span class="toc-text">问题 22：除了速度上，SSD 和 R-CNN 系列在精度上的差异，除了 tricks，和算法主体流程本身有哪些主要关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-23%EF%BC%9A%E6%A8%A1%E5%9E%8B%E4%BF%9D%E5%AD%98%E5%86%8D%E9%87%8D%E6%96%B0%E5%8A%A0%E8%BD%BD%E4%B9%8B%E5%90%8E-accuracy-%E5%B0%B1%E5%8F%98%E5%BE%97%E4%B8%8D%E4%B8%80%E6%A0%B7%E4%BA%86%EF%BC%8C%E8%BF%99%E7%A7%8D%E6%83%85%E5%86%B5%E6%98%AF-pytorch-%E7%9A%84%E5%8E%9F%E5%9B%A0%E5%90%97%EF%BC%9F%E8%BF%98%E6%98%AF%E8%AF%B4%E6%88%91%E5%8F%AA%E6%98%AF%E4%BB%A3%E7%A0%81%E5%86%99%E9%94%99%E4%BA%86"><span class="toc-number">4.23.</span> <span class="toc-text">问题 23：模型保存再重新加载之后 accuracy 就变得不一样了，这种情况是 pytorch 的原因吗？还是说我只是代码写错了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-24%EF%BC%9A%E8%80%81%E5%B8%88%E4%B8%80%E7%9B%B4%E8%AF%B4%E5%AF%B9%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E5%81%9A%E9%94%9A%E6%A1%86%EF%BC%8C%E8%BF%99%E9%87%8C%E7%9A%84%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E6%98%AF-feature-map-%E4%B8%8A%E7%9A%84%E5%83%8F%E7%B4%A0%E5%90%A7%EF%BC%8C%E8%80%8C%E4%B8%8D%E6%98%AF%E8%BE%93%E5%85%A5%E5%9B%BE%E7%89%87%E7%9A%84%E5%83%8F%E7%B4%A0"><span class="toc-number">4.24.</span> <span class="toc-text">问题 24：老师一直说对每个像素做锚框，这里的每个像素是 feature map 上的像素吧，而不是输入图片的像素</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-25%EF%BC%9ASSD-%E4%B8%AD%EF%BC%8C%E7%B1%BB%E5%88%AB%E7%9A%84%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E6%AF%94%E8%BE%83%E5%A5%BD%E7%90%86%E8%A7%A3%EF%BC%8C%E5%81%8F%E7%A7%BB%E5%9C%A8%E6%A2%AF%E5%BA%A6%E4%B8%8B%E9%99%8D%E4%B8%AD%E4%BC%98%E5%8C%96%E7%9A%84%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F%E6%AF%8F%E6%AC%A1%E8%BF%AD%E4%BB%A3%E4%BC%98%E5%8C%96%E7%9A%84%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">4.25.</span> <span class="toc-text">问题 25：SSD 中，类别的损失函数比较好理解，偏移在梯度下降中优化的是什么？每次迭代优化的是什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-26%EF%BC%9A%E5%9C%A8%E6%9C%80%E5%90%8E%E7%AE%97%E5%88%86%E7%B1%BB%E7%BD%AE%E4%BF%A1%E5%BA%A6%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E4%B8%8D%E7%94%A8%E5%9C%A8%E9%94%9A%E6%A1%86%E7%BB%8F%E8%BF%87-bbox-%E4%BF%AE%E6%AD%A3%E5%90%8E%EF%BC%8C%E5%9C%A8%E9%A2%84%E6%B5%8B%E7%BD%AE%E4%BF%A1%E5%BA%A6%E6%9D%A5%E8%BF%9B%E8%A1%8C-nms-%E5%90%97"><span class="toc-number">4.26.</span> <span class="toc-text">问题 26：在最后算分类置信度的时候，不用在锚框经过 bbox 修正后，在预测置信度来进行 nms 吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-27%EF%BC%9A%E5%AF%B9%E4%BA%8E%E6%AF%8F%E4%B8%AA%E9%94%9A%E6%A1%86%EF%BC%8C%E5%9C%A8-forward-%E7%9A%84%E6%97%B6%E5%80%99%E5%85%B6%E5%AE%9E%E6%B2%A1%E6%9C%89%E7%94%A8%E5%88%B0%E9%94%9A%E6%A1%86%E4%BF%A1%E6%81%AF%EF%BC%8C%E8%80%8C%E6%98%AF%E7%9C%8B%E6%95%B4%E4%B8%AA-feature-map%E3%80%82%E8%BF%99%E6%A0%B7%E9%9A%BE%E9%81%93%E4%B8%8D%E4%BC%9A%E5%AF%BC%E8%87%B4%E6%89%80%E6%9C%89%E9%94%9A%E6%A1%86%E7%9A%84%E9%A2%84%E6%B5%8B%E5%80%BC%E9%83%BD%E4%B8%80%E6%A0%B7%E5%90%97"><span class="toc-number">4.27.</span> <span class="toc-text">问题 27：对于每个锚框，在 forward 的时候其实没有用到锚框信息，而是看整个 feature map。这样难道不会导致所有锚框的预测值都一样吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-28%EF%BC%9A%E8%83%BD%E4%B8%8D%E8%83%BD%E6%8A%8A%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E6%8B%86%E5%BC%80%EF%BC%8C%E5%8D%95%E7%8B%AC%E5%AF%B9-cls-predictor-%E5%92%8C-bbox-predictor-%E8%AE%A1%E7%AE%97%E6%8D%9F%E5%A4%B1"><span class="toc-number">4.28.</span> <span class="toc-text">问题 28：能不能把损失函数拆开，单独对 cls_predictor 和 bbox_predictor 计算损失</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-29%EF%BC%9ASSD-%E7%9A%84%E4%B8%80%E4%B8%AA%E7%BC%BA%E7%82%B9%E6%98%AF%E4%B8%8D%E6%98%AF%E5%AF%B9%E5%B0%8F%E5%B0%BA%E5%BA%A6%E7%9A%84%E7%89%A9%E4%BD%93%E6%A3%80%E6%B5%8B%E6%80%A7%E8%83%BD%E4%B8%8D%E5%A5%BD%EF%BC%9FFPN-%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E6%98%AF-SSD-%E7%9A%84%E6%94%B9%E8%BF%9B"><span class="toc-number">4.29.</span> <span class="toc-text">问题 29：SSD 的一个缺点是不是对小尺度的物体检测性能不好？FPN 是不是就是 SSD 的改进</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9A%E5%A4%9A%E6%A0%87%E7%AD%BE%E8%AF%86%E5%88%AB%E7%9A%84%E5%87%86%E7%A1%AE%E7%8E%87%E8%AF%84%E4%BC%B0%E4%B8%8E%E4%B8%A5%E9%87%8D%E6%95%B0%E6%8D%AE%E4%B8%8D%E5%B9%B3%E8%A1%A1%E5%A4%84%E7%90%86"><span class="toc-number">4.30.</span> <span class="toc-text">问题 30：多标签识别的准确率评估与严重数据不平衡处理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%A4%9A%E6%A0%87%E7%AD%BE%E9%97%AE%E9%A2%98%E4%B8%8D%E8%83%BD%E7%94%A8%E6%99%AE%E9%80%9A%E2%80%9C%E5%87%86%E7%A1%AE%E7%8E%87%E2%80%9D%E8%AF%84%E4%BC%B0"><span class="toc-number">4.31.</span> <span class="toc-text">一、多标签问题不能用普通“准确率”评估</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%A4%9A%E6%A0%87%E7%AD%BE%E4%B8%8E%E5%8D%95%E6%A0%87%E7%AD%BE%E7%9A%84%E6%9C%AC%E8%B4%A8%E5%8C%BA%E5%88%AB"><span class="toc-number">4.31.1.</span> <span class="toc-text">1. 多标签与单标签的本质区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E7%9B%B4%E6%8E%A5%E7%94%A8%E2%80%9C%E5%87%86%E7%A1%AE%E7%8E%87%EF%BC%88Accuracy%EF%BC%89%E2%80%9D"><span class="toc-number">4.31.2.</span> <span class="toc-text">2. 为什么不能直接用“准确率（Accuracy）”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%8E%A8%E8%8D%90%E4%BD%BF%E7%94%A8%E7%9A%84%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87%E4%BD%93%E7%B3%BB"><span class="toc-number">4.31.3.</span> <span class="toc-text">3. 推荐使用的评估指标体系</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%881%EF%BC%89Hamming-Loss%EF%BC%88%E6%B1%89%E6%98%8E%E6%8D%9F%E5%A4%B1%EF%BC%89"><span class="toc-number">4.31.3.1.</span> <span class="toc-text">（1）Hamming Loss（汉明损失）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%882%EF%BC%89%E6%AF%8F%E4%B8%AA%E6%A0%87%E7%AD%BE%E7%9A%84-Precision-Recall-F1%EF%BC%8C%E4%BB%A5%E5%8F%8A-Macro-%E4%B8%8E-Micro-%E5%B9%B3%E5%9D%87"><span class="toc-number">4.31.3.2.</span> <span class="toc-text">（2）每个标签的 Precision &#x2F; Recall &#x2F; F1，以及 Macro 与 Micro 平均</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%883%EF%BC%89mAP%EF%BC%88mean-Average-Precision%EF%BC%8C%E5%A4%9A%E6%A0%87%E7%AD%BE%E6%9C%80%E5%B8%B8%E7%94%A8%E7%BB%BC%E5%90%88%E6%8C%87%E6%A0%87%EF%BC%89"><span class="toc-number">4.31.3.3.</span> <span class="toc-text">（3）mAP（mean Average Precision，多标签最常用综合指标）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%884%EF%BC%89Precision-K-Top-K-%E7%9B%B8%E5%85%B3%E6%8C%87%E6%A0%87%EF%BC%88%E7%89%B9%E5%AE%9A%E5%9C%BA%E6%99%AF%EF%BC%89"><span class="toc-number">4.31.3.4.</span> <span class="toc-text">（4）Precision@K &#x2F; Top-K 相关指标（特定场景）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%8F%AF%E7%9B%B4%E6%8E%A5%E8%BF%90%E8%A1%8C%E7%9A%84%E8%AF%84%E4%BC%B0%E4%BB%A3%E7%A0%81%EF%BC%88PyTorch-scikit-learn%EF%BC%89"><span class="toc-number">4.31.4.</span> <span class="toc-text">4. 可直接运行的评估代码（PyTorch + scikit-learn）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E4%B8%A5%E9%87%8D%E6%95%B0%E6%8D%AE%E4%B8%8D%E5%B9%B3%E8%A1%A1%E7%9A%84%E5%A4%84%E7%90%86%E6%96%B9%E6%B3%95"><span class="toc-number">4.32.</span> <span class="toc-text">二、严重数据不平衡的处理方法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%95%B0%E6%8D%AE%E5%B1%82%E9%9D%A2"><span class="toc-number">4.32.1.</span> <span class="toc-text">1. 数据层面</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E5%B1%82%E9%9D%A2"><span class="toc-number">4.32.2.</span> <span class="toc-text">2. 损失函数层面</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%881%EF%BC%89%E5%9F%BA%E7%A1%80%E6%AC%BE%EF%BC%9Apos-weight-%E7%B1%BB%E5%88%AB%E5%8A%A0%E6%9D%83"><span class="toc-number">4.32.2.1.</span> <span class="toc-text">（1）基础款：pos_weight 类别加权</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%882%EF%BC%89Focal-Loss%EF%BC%88%E6%8A%91%E5%88%B6%E6%B5%B7%E9%87%8F%E7%AE%80%E5%8D%95%E8%B4%9F%E6%A0%B7%E6%9C%AC%EF%BC%89"><span class="toc-number">4.32.2.2.</span> <span class="toc-text">（2）Focal Loss（抑制海量简单负样本）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%883%EF%BC%89ASL%EF%BC%88Asymmetric-Loss%EF%BC%8C%E9%9D%9E%E5%AF%B9%E7%A7%B0%E6%8D%9F%E5%A4%B1%EF%BC%89%E2%80%94%E2%80%94-%E5%A4%9A%E6%A0%87%E7%AD%BE%E9%95%BF%E5%B0%BE%E7%9A%84%E7%8E%B0%E4%BB%A3%E6%A0%87%E9%85%8D"><span class="toc-number">4.32.2.3.</span> <span class="toc-text">（3）ASL（Asymmetric Loss，非对称损失）—— 多标签长尾的现代标配</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%884%EF%BC%89Logit-Adjustment%EF%BC%88%E5%AF%B9%E6%95%B0%E5%87%A0%E7%8E%87%E8%B0%83%E6%95%B4%EF%BC%89"><span class="toc-number">4.32.2.4.</span> <span class="toc-text">（4）Logit Adjustment（对数几率调整）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%EF%BC%885%EF%BC%89%E9%83%A8%E5%88%86%E6%A0%87%E7%AD%BE-%E5%99%AA%E5%A3%B0%E6%A0%87%E7%AD%BE%E5%9C%BA%E6%99%AF%EF%BC%9APartial-BCE%EF%BC%88%E7%8E%B0%E4%BB%A3%E5%8C%96%E7%9A%84%E7%8E%A9%E6%84%8F%EF%BC%89"><span class="toc-number">4.32.2.5.</span> <span class="toc-text">（5）部分标签 &#x2F; 噪声标签场景：Partial BCE（现代化的玩意）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%A8%A1%E5%9E%8B%E4%B8%8E%E8%AE%AD%E7%BB%83%E7%AD%96%E7%95%A5%E5%B1%82%E9%9D%A2"><span class="toc-number">4.32.3.</span> <span class="toc-text">3. 模型与训练策略层面</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E6%97%A0%E5%9B%BA%E5%AE%9A%E5%BD%A2%E7%8A%B6%E7%9A%84%E4%BA%8B%E7%89%A9%EF%BC%88%E5%A6%82%E2%80%9C%E5%9C%9F%E5%A3%A4%E2%80%9D%EF%BC%89%E5%A6%82%E4%BD%95%E6%A3%80%E6%B5%8B"><span class="toc-number">5.</span> <span class="toc-text">问题 31：无固定形状的事物（如“土壤”）如何检测</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Things-%E4%B8%8E-Stuff%EF%BC%8C%E4%BB%A5%E5%8F%8A%E4%BB%BB%E5%8A%A1%E5%AE%9A%E4%B9%89"><span class="toc-number">5.1.</span> <span class="toc-text">Things 与 Stuff，以及任务定义</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AA%E9%9C%80%E5%88%A4%E6%96%AD%E2%80%9C%E6%9C%89%E6%B2%A1%E6%9C%89%E5%9C%9F%E5%A3%A4%E2%80%9D%E2%80%94%E2%80%94-%E5%A4%9A%E6%A0%87%E7%AD%BE%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB"><span class="toc-number">5.2.</span> <span class="toc-text">只需判断“有没有土壤”—— 多标签图像分类</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E8%B7%AF%E7%BA%BF-2%EF%BC%9A%E9%9C%80%E8%A6%81%E7%9F%A5%E9%81%93%E2%80%9C%E5%9C%9F%E5%A3%A4%E5%9C%A8%E5%93%AA%E9%87%8C-%E5%8D%A0%E5%A4%9A%E5%B0%91%E9%9D%A2%E7%A7%AF%E2%80%9D%E2%80%94%E2%80%94-%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%EF%BC%88Semantic-Segmentation%EF%BC%89"><span class="toc-number">5.3.</span> <span class="toc-text">三、路线 2：需要知道“土壤在哪里 &#x2F; 占多少面积”—— 语义分割（Semantic Segmentation）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E6%9C%80%E5%B0%8F%E4%BB%A3%E7%A0%81%E7%A4%BA%E4%BE%8B%EF%BC%88%E5%9F%BA%E4%BA%8E-Hugging-Face-transformers-%E7%9A%84-SegFormer%EF%BC%89"><span class="toc-number">5.3.1.</span> <span class="toc-text">现代语义分割最小代码示例（基于 Hugging Face transformers 的 SegFormer）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B2%A1%E6%9C%89%E6%A0%87%E6%B3%A8%E6%95%B0%E6%8D%AE%EF%BC%8C%E6%83%B3%E5%85%88%E5%BF%AB%E9%80%9F%E9%AA%8C%E8%AF%81-%E2%80%94%E2%80%94-%E5%BC%80%E6%94%BE%E8%AF%8D%E6%B1%87-%E9%9B%B6%E6%A0%B7%E6%9C%AC%E8%A7%86%E8%A7%89%E5%A4%A7%E6%A8%A1%E5%9E%8B%EF%BC%88%E7%8E%B0%E4%BB%A3%E6%96%B9%E6%B3%95%EF%BC%89"><span class="toc-number">5.4.</span> <span class="toc-text">没有标注数据，想先快速验证 —— 开放词汇 &#x2F; 零样本视觉大模型（现代方法）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%9B%BE%E5%83%8F%E7%BA%A7%E2%80%9C%E6%9C%89%E6%B2%A1%E6%9C%89%E2%80%9D%EF%BC%9ACLIP-SigLIP-%E9%9B%B6%E6%A0%B7%E6%9C%AC%E5%88%86%E7%B1%BB"><span class="toc-number">5.4.1.</span> <span class="toc-text">1. 图像级“有没有”：CLIP &#x2F; SigLIP 零样本分类</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%83%8F%E7%B4%A0%E7%BA%A7%E2%80%9C%E5%9C%A8%E5%93%AA%E9%87%8C%E2%80%9D%EF%BC%88%E9%9B%B6%E6%A0%B7%E6%9C%AC%E5%88%86%E5%89%B2%EF%BC%89%EF%BC%9AGrounded-SAM-SAM-2"><span class="toc-number">5.4.2.</span> <span class="toc-text">2. 像素级“在哪里”（零样本分割）：Grounded-SAM &#x2F; SAM 2</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A1%A5%E5%85%85%E8%AF%B4%E6%98%8E"><span class="toc-number">5.5.</span> <span class="toc-text">补充说明</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

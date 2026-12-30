@@ -1,0 +1,806 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>实战 Kaggle 比赛：图像分类 (CIFAR-10) | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.13 实战 Kaggle 比赛：图像分类（CIFAR-10）原文摘录（节选） 之前几节一直用深度学习框架的高级 API 直接获取张量格式的图像数据集。但实践中，图像数据集通常以图像文件形式出现。本节从原始图像文件开始，逐步组织、读取并转换为张量格式。 CIFAR-10 是计算机视觉领域的重要数据集。本节运用前几节知识参加 CIFAR-10 图像分类的 Kaggle 竞赛。 比赛数据集分为训练">
+<meta property="og:type" content="article">
+<meta property="og:title" content="实战 Kaggle 比赛：图像分类 (CIFAR-10)">
+<meta property="og:url" content="http://example.com/2026/12/30/d2l-48/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.13 实战 Kaggle 比赛：图像分类（CIFAR-10）原文摘录（节选） 之前几节一直用深度学习框架的高级 API 直接获取张量格式的图像数据集。但实践中，图像数据集通常以图像文件形式出现。本节从原始图像文件开始，逐步组织、读取并转换为张量格式。 CIFAR-10 是计算机视觉领域的重要数据集。本节运用前几节知识参加 CIFAR-10 图像分类的 Kaggle 竞赛。 比赛数据集分为训练">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-30T08:22:52.000Z">
+<meta property="article:modified_time" content="2026-12-30T10:55:51.534Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/30/d2l-48/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>实战 Kaggle 比赛：图像分类 (CIFAR-10)</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-30T08:22:52.000Z" id="date"> 2026-12-30</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T10:55:51.534Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">5.6k</div></span><br><span>预计阅读时间: <div class="control">24 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-13-实战-Kaggle-比赛：图像分类（CIFAR-10）"><a href="#13-13-实战-Kaggle-比赛：图像分类（CIFAR-10）" class="headerlink" title="13.13 实战 Kaggle 比赛：图像分类（CIFAR-10）"></a>13.13 实战 Kaggle 比赛：图像分类（CIFAR-10）</h1><h2 id="原文摘录（节选）"><a href="#原文摘录（节选）" class="headerlink" title="原文摘录（节选）"></a>原文摘录（节选）</h2><blockquote>
+<p>之前几节一直用深度学习框架的高级 API 直接获取张量格式的图像数据集。但实践中，图像数据集通常以图像文件形式出现。本节从原始图像文件开始，逐步组织、读取并转换为张量格式。</p>
+<p>CIFAR-10 是计算机视觉领域的重要数据集。本节运用前几节知识参加 CIFAR-10 图像分类的 Kaggle 竞赛。</p>
+<p>比赛数据集分为训练集和测试集：训练集 50,000 张，测试集 300,000 张。测试集中 10,000 张用于评估，剩下 290,000 张不参与评估，只是为了防止手动标记测试集并提交标记结果。图像都是 PNG，高宽均为 32 像素，3 个 RGB 通道。共 10 个类别：飞机、汽车、鸟类、猫、鹿、狗、青蛙、马、船和卡车。</p>
+<p>训练集和测试集目录：</p>
+<ul>
+<li><code>train/[1-50000].png</code></li>
+<li><code>test/[1-300000].png</code></li>
+<li><code>trainLabels.csv</code></li>
+<li><code>sampleSubmission.csv</code></li>
+</ul>
+<p>为了便于入门，书中提供包含前 1000 个训练图像和 5 个随机测试图像的小样本。要使用完整数据集，把 <code>demo</code> 设为 <code>False</code>。</p>
+<p>目标检测领域之外的 CIFAR-10 任务，除了用卷积网络，还需要自己组织原始图像文件。小结：</p>
+<ul>
+<li>将包含原始图像文件的数据集组织为所需格式后，可以读取。</li>
+<li>可以在图像分类竞赛中使用卷积神经网络和图像增广。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-代码总流程"><a href="#1-代码总流程" class="headerlink" title="1. 代码总流程"></a>1. 代码总流程</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs text">原始 PNG + trainLabels.csv<br>        │<br>        ├── read_csv_labels：读取 &#123;文件名: 标签&#125;<br>        ├── reorg_train_valid：按类别建文件夹、拆分 train/valid<br>        ├── reorg_test：测试集放入 test/unknown<br>        └── ImageFolder + DataLoader<br>                │<br>                ├── train：train，验证：valid<br>                ├── train_valid：train + valid，最终重训练<br>                └── test：测试集，unknown<br>                │<br>                ├── ResNet-18（10 类）<br>                ├── SGD + momentum + StepLR + DataParallel<br>                ├── 20 epoch 训练 + 验证<br>                └── 全量 train_valid 重训练 → 预测 → submission.csv<br></code></pre></td></tr></table></figure>
+<p>这段代码与分类任务的主要区别不在模型，而在数据组织：</p>
+<ul>
+<li><p>原始文件不是张量；</p>
+</li>
+<li><p>标签在 CSV 中；</p>
+</li>
+<li><p>需要按类别建文件夹；</p>
+</li>
+<li><p>需要自己划分 train/valid；</p>
+</li>
+<li><p>测试集没有标签，要用 <code>unknown</code> 占位；</p>
+</li>
+<li><p>需要生成 Kaggle 提交文件。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-导入与下载"><a href="#2-导入与下载" class="headerlink" title="2. 导入与下载"></a>2. 导入与下载</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> collections<br><span class="hljs-comment"># Counter：统计类别数量</span><br><br><span class="hljs-keyword">import</span> math<br><span class="hljs-comment"># floor：计算验证集每类样本数</span><br><br><span class="hljs-keyword">import</span> os<br><span class="hljs-comment"># 路径、目录、文件列表</span><br><br><span class="hljs-keyword">import</span> shutil<br><span class="hljs-comment"># 复制文件</span><br><br><span class="hljs-keyword">import</span> pandas <span class="hljs-keyword">as</span> pd<br><span class="hljs-comment"># 生成 submission.csv</span><br><br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># PyTorch</span><br><br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-comment"># 图像数据集、transforms、ResNet</span><br><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-comment"># 神经网络层</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>d2l.DATA_HUB[<span class="hljs-string">&#x27;cifar10_tiny&#x27;</span>] = (<br>    d2l.DATA_URL + <span class="hljs-string">&#x27;kaggle_cifar10_tiny.zip&#x27;</span>,<br>    <span class="hljs-string">&#x27;2068874e4b9a9f0fb07ebe0ad2b29754449ccacd&#x27;</span><br>)<br><span class="hljs-comment"># 数据 URL + 校验哈希</span><br><br>demo = <span class="hljs-literal">True</span><br><span class="hljs-comment"># True：小样本；False：完整 Kaggle 数据</span><br><br><span class="hljs-keyword">if</span> demo:<br>    data_dir = d2l.download_extract(<span class="hljs-string">&#x27;cifar10_tiny&#x27;</span>)<br>    <span class="hljs-comment"># 下载并解压小样本</span><br><br><span class="hljs-keyword">else</span>:<br>    data_dir = <span class="hljs-string">&#x27;../data/cifar-10/&#x27;</span><br>    <span class="hljs-comment"># 完整数据目录；自己下载解压</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>demo=True</code>：1,000 张训练图、5 张测试图，跑通流程；</p>
+</li>
+<li><p><code>demo=False</code>：50,000 训练、300,000 测试；</p>
+</li>
+<li><p><code>download_extract</code> 返回解压目录；</p>
+</li>
+<li><p>完整数据从 Kaggle “Data” 页下载，手动解压 <code>train.7z</code>、<code>test.7z</code>；</p>
+</li>
+<li><p>小样本不包含完整测试集；</p>
+</li>
+<li><p>实际训练时把 <code>batch_size</code> 从 32 改 128。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-读取-CSV-标签"><a href="#3-读取-CSV-标签" class="headerlink" title="3. 读取 CSV 标签"></a>3. 读取 CSV 标签</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">read_csv_labels</span>(<span class="hljs-params">fname</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;读取fname来给标签字典返回一个文件名&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(fname, <span class="hljs-string">&#x27;r&#x27;</span>) <span class="hljs-keyword">as</span> f:<br>        <span class="hljs-comment"># 打开 CSV</span><br><br>        lines = f.readlines()[<span class="hljs-number">1</span>:]<br>        <span class="hljs-comment"># 跳过第一行表头</span><br><br>        tokens = [<br>            l.rstrip().split(<span class="hljs-string">&#x27;,&#x27;</span>) <span class="hljs-keyword">for</span> l <span class="hljs-keyword">in</span> lines<br>        ]<br>        <span class="hljs-comment"># 每行去掉换行符，再按逗号切分</span><br>        <span class="hljs-comment"># 得到 [文件名, 标签] 的列表</span><br><br>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">dict</span>(<br>            ((name, label) <span class="hljs-keyword">for</span> name, label <span class="hljs-keyword">in</span> tokens)<br>        )<br>        <span class="hljs-comment"># 返回 &#123;文件名: 标签&#125; 字典</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">labels = read_csv_labels(<br>    os.path.join(data_dir, <span class="hljs-string">&#x27;trainLabels.csv&#x27;</span>)<br>)<br><span class="hljs-comment"># 读取训练标签</span><br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;# 训练样本 :&#x27;</span>, <span class="hljs-built_in">len</span>(labels))<br><span class="hljs-comment"># 1000（demo）</span><br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;# 类别 :&#x27;</span>, <span class="hljs-built_in">len</span>(<span class="hljs-built_in">set</span>(labels.values())))<br><span class="hljs-comment"># 10</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>CSV 内容类似：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">id,label<br>1,frog<br>2,truck<br>...<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>返回字典：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">&#123;<span class="hljs-string">&#x27;1&#x27;</span>: <span class="hljs-string">&#x27;frog&#x27;</span>, <span class="hljs-string">&#x27;2&#x27;</span>: <span class="hljs-string">&#x27;truck&#x27;</span>, ...&#125;<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>文件名不含 <code>.png</code>；</p>
+</li>
+<li><p>标签是字符串；</p>
+</li>
+<li><p><code>set(labels.values())</code> 去重后得到 10；</p>
+</li>
+<li><p>该字典用于 <code>reorg_train_valid</code> 给每个文件找类别；</p>
+</li>
+<li><p>标签字符串也要和后续 <code>ImageFolder</code> 文件夹名对应。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p><code>f.readline()</code> 会包含换行；<code>rstrip</code> 去掉；</p>
+</li>
+<li><p>每行只有两个字段；</p>
+</li>
+<li><p>如果 CSV 有额外空格/引号，需要额外清洗；</p>
+</li>
+<li><p><code>read_csv_labels</code> 不验证图片是否存在。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-复制文件：copyfile"><a href="#4-复制文件：copyfile" class="headerlink" title="4. 复制文件：copyfile"></a>4. 复制文件：<code>copyfile</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">copyfile</span>(<span class="hljs-params">filename, target_dir</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;将文件复制到目标目录&quot;&quot;&quot;</span><br>    os.makedirs(target_dir, exist_ok=<span class="hljs-literal">True</span>)<br>    <span class="hljs-comment"># 目标目录不存在就创建；存在也不报错</span><br><br>    shutil.copy(filename, target_dir)<br>    <span class="hljs-comment"># 复制文件到目标目录</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>makedirs(..., exist_ok=True)</code>：递归创建，已存在忽略；</p>
+</li>
+<li><p><code>shutil.copy</code>：保留源文件，复制到目录；</p>
+</li>
+<li><p>不是 <code>move</code>；原数据保留；</p>
+</li>
+<li><p>每个类别一个目标子目录；</p>
+</li>
+<li><p>复制会增加磁盘占用；</p>
+</li>
+<li><p>如果重复运行，会重复复制/覆盖；</p>
+</li>
+<li><p>现代可用硬链接/符号链接节省空间。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-拆分-train-valid"><a href="#5-拆分-train-valid" class="headerlink" title="5. 拆分 train / valid"></a>5. 拆分 train / valid</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">reorg_train_valid</span>(<span class="hljs-params">data_dir, labels, valid_ratio</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;将验证集从原始的训练集中拆分出来&quot;&quot;&quot;</span><br>    <span class="hljs-comment"># 训练数据集中样本最少的类别中的样本数</span><br>    n = collections.Counter(<br>        labels.values()<br>    ).most_common()[-<span class="hljs-number">1</span>][<span class="hljs-number">1</span>]<br>    <span class="hljs-comment"># Counter 统计每个标签出现次数</span><br>    <span class="hljs-comment"># most_common() 按数量降序</span><br>    <span class="hljs-comment"># [-1] 取数量最少的类别</span><br>    <span class="hljs-comment"># [1] 取该类别数量</span><br><br>    <span class="hljs-comment"># 验证集中每个类别的样本数</span><br>    n_valid_per_label = <span class="hljs-built_in">max</span>(<br>        <span class="hljs-number">1</span>, math.floor(n * valid_ratio)<br>    )<br>    <span class="hljs-comment"># floor(n*ratio)；至少 1 张，避免小类别没有验证样本</span><br><br>    label_count = &#123;&#125;<br>    <span class="hljs-comment"># 记录每个类别已经放入 valid 的数量</span><br><br>    <span class="hljs-keyword">for</span> train_file <span class="hljs-keyword">in</span> os.listdir(<br>        os.path.join(data_dir, <span class="hljs-string">&#x27;train&#x27;</span>)<br>    ):<br>        <span class="hljs-comment"># 遍历 train 目录下的 PNG</span><br><br>        label = labels[train_file.split(<span class="hljs-string">&#x27;.&#x27;</span>)[<span class="hljs-number">0</span>]]<br>        <span class="hljs-comment"># 文件名如 &#x27;1.png&#x27;；split(&#x27;.&#x27;)[0] 得 &#x27;1&#x27;</span><br>        <span class="hljs-comment"># 用字典查标签</span><br><br>        fname = os.path.join(<br>            data_dir, <span class="hljs-string">&#x27;train&#x27;</span>, train_file<br>        )<br>        <span class="hljs-comment"># 原图路径</span><br><br>        copyfile(<br>            fname,<br>            os.path.join(<br>                data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>,<br>                <span class="hljs-string">&#x27;train_valid&#x27;</span>, label<br>            )<br>        )<br>        <span class="hljs-comment"># 先全部复制到 train_valid</span><br>        <span class="hljs-comment"># 最终重训练会用全部标记数据</span><br><br>        <span class="hljs-keyword">if</span> (<br>            label <span class="hljs-keyword">not</span> <span class="hljs-keyword">in</span> label_count <span class="hljs-keyword">or</span><br>            label_count[label] &lt; n_valid_per_label<br>        ):<br>            <span class="hljs-comment"># 该类别还没开始放验证集，或放的还不够</span><br><br>            copyfile(<br>                fname,<br>                os.path.join(<br>                    data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>,<br>                    <span class="hljs-string">&#x27;valid&#x27;</span>, label<br>                )<br>            )<br>            <span class="hljs-comment"># 复制到 valid</span><br><br>            label_count[label] = label_count.get(<br>                label, <span class="hljs-number">0</span><br>            ) + <span class="hljs-number">1</span><br>            <span class="hljs-comment"># 该类别 valid 计数 +1</span><br><br>        <span class="hljs-keyword">else</span>:<br>            copyfile(<br>                fname,<br>                os.path.join(<br>                    data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>,<br>                    <span class="hljs-string">&#x27;train&#x27;</span>, label<br>                )<br>            )<br>            <span class="hljs-comment"># 超过验证数量的样本放入 train</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>n</code>：样本最少的类别数量；</p>
+</li>
+<li><p>验证比例按最小类别算，保证每个类别都至少有一个；</p>
+</li>
+<li><p>以 <code>valid_ratio=0.1</code>、50,000 张、10 类均衡为例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">n = 5000<br>n_valid_per_label = 500<br>train = 45,000<br>valid = 5,000<br>train_valid = 50,000<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>对每个文件：</p>
+<ol>
+<li><p>先复制到 <code>train_valid</code>；</p>
+</li>
+<li><p>如果该类别 valid 数量未满，复制到 <code>valid</code>；</p>
+</li>
+<li><p>否则复制到 <code>train</code>；</p>
+</li>
+</ol>
+</li>
+<li><p><code>train</code> 和 <code>valid</code> 互斥；</p>
+</li>
+<li><p><code>train_valid</code> 是并集；</p>
+</li>
+<li><p><code>label_count</code> 只统计 valid；</p>
+</li>
+<li><p>返回每个类的验证数。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p><code>os.listdir</code> 顺序不保证，且没有随机打乱；</p>
+</li>
+<li><p>划分是按文件顺序取每类前 N 个，<strong>不是随机分层抽样</strong>；</p>
+</li>
+<li><p>文件顺序可能影响类别分布/验证集代表性；</p>
+</li>
+<li><p>现代应使用随机分层划分/固定 seed；</p>
+</li>
+<li><p>没有复制不进去的异常处理；</p>
+</li>
+<li><p>每次运行重复复制会慢；</p>
+</li>
+<li><p>标签目录名是标签字符串；</p>
+</li>
+<li><p>如果类别不均衡，<code>n</code> 取最小类，小类可能只有 1 张 valid；</p>
+</li>
+<li><p>这里的 <code>label_count</code> 逻辑：如果 <code>label</code> 未出现，条件 <code>label not in label_count</code> 为真，会先复制到 valid，然后 <code>get(label,0)+1</code>；之后继续填 valid，直到达到 <code>n_valid_per_label</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-测试集整理"><a href="#6-测试集整理" class="headerlink" title="6. 测试集整理"></a>6. 测试集整理</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">reorg_test</span>(<span class="hljs-params">data_dir</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;在预测期间整理测试集，以方便读取&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">for</span> test_file <span class="hljs-keyword">in</span> os.listdir(<br>        os.path.join(data_dir, <span class="hljs-string">&#x27;test&#x27;</span>)<br>    ):<br>        copyfile(<br>            os.path.join(data_dir, <span class="hljs-string">&#x27;test&#x27;</span>, test_file),<br>            os.path.join(<br>                data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>,<br>                <span class="hljs-string">&#x27;test&#x27;</span>, <span class="hljs-string">&#x27;unknown&#x27;</span><br>            )<br>        )<br>        <span class="hljs-comment"># 测试集放 test/unknown</span><br><br>    <span class="hljs-comment"># 测试集没有标签；unknown 只是占位类</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>ImageFolder</code> 要求每个类别一个子目录；</p>
+</li>
+<li><p>测试集标签未知，用 <code>unknown</code> 作为类名；</p>
+</li>
+<li><p><code>ImageFolder</code> 会把 <code>unknown</code> 映射为 0；</p>
+</li>
+<li><p>预测时只用图像和模型输出，不使用这个标签；</p>
+</li>
+<li><p>最后类别映射用 <code>train_valid_ds.classes</code>，不能用 <code>test_ds.classes</code>（只有 unknown）。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">reorg_cifar10_data</span>(<span class="hljs-params">data_dir, valid_ratio</span>):<br>    labels = read_csv_labels(<br>        os.path.join(data_dir, <span class="hljs-string">&#x27;trainLabels.csv&#x27;</span>)<br>    )<br>    <span class="hljs-comment"># 读取标签</span><br><br>    reorg_train_valid(<br>        data_dir, labels, valid_ratio<br>    )<br>    <span class="hljs-comment"># 拆分 train/valid/train_valid</span><br><br>    reorg_test(data_dir)<br>    <span class="hljs-comment"># 整理 test</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">32</span> <span class="hljs-keyword">if</span> demo <span class="hljs-keyword">else</span> <span class="hljs-number">128</span><br><span class="hljs-comment"># demo 小样本 32；完整数据 128</span><br><br>valid_ratio = <span class="hljs-number">0.1</span><br><span class="hljs-comment"># 10% 训练样本作验证集</span><br><br>reorg_cifar10_data(data_dir, valid_ratio)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>batch_size</code> 根据 demo 选择；</p>
+</li>
+<li><p><code>valid_ratio</code> 0.1；</p>
+</li>
+<li><p>该函数把 CSV、文件复制、目录结构串起来；</p>
+</li>
+<li><p>数据目录会变成：</p>
+</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">cifar-10/<br>  train_valid_test/<br>    train/<br>      airplane/ ...<br>      automobile/ ...<br>      ...<br>    valid/<br>      ...<br>    train_valid/<br>      ...<br>    test/<br>      unknown/<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>class 文件夹名字来自 CSV 标签；</p>
+</li>
+<li><p><code>ImageFolder</code> 按文件夹名排序；</p>
+</li>
+<li><p>10 类顺序与 <code>train_valid_ds.classes</code> 一致；</p>
+</li>
+<li><p>注意文件夹名不能有非法字符；</p>
+</li>
+<li><p>图片文件名 <code>1.png</code> 等，和 CSV 的 id 对应。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-图像增广"><a href="#7-图像增广" class="headerlink" title="7. 图像增广"></a>7. 图像增广</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_train = torchvision.transforms.Compose([<br>    <span class="hljs-comment"># 先把图像放大到 40×40</span><br>    torchvision.transforms.Resize(<span class="hljs-number">40</span>),<br><br>    <span class="hljs-comment"># 随机裁剪面积为原 40×40 的 0.64~1.0</span><br>    <span class="hljs-comment"># 宽高比固定 1:1；再缩放到 32×32</span><br>    torchvision.transforms.RandomResizedCrop(<br>        <span class="hljs-number">32</span>, scale=(<span class="hljs-number">0.64</span>, <span class="hljs-number">1.0</span>), ratio=(<span class="hljs-number">1.0</span>, <span class="hljs-number">1.0</span>)<br>    ),<br><br>    <span class="hljs-comment"># 随机水平翻转</span><br>    torchvision.transforms.RandomHorizontalFlip(),<br><br>    <span class="hljs-comment"># PIL → Tensor (C,H,W)，值 0~1</span><br>    torchvision.transforms.ToTensor(),<br><br>    <span class="hljs-comment"># CIFAR-10 通道均值/标准差</span><br>    torchvision.transforms.Normalize(<br>        [<span class="hljs-number">0.4914</span>, <span class="hljs-number">0.4822</span>, <span class="hljs-number">0.4465</span>],<br>        [<span class="hljs-number">0.2023</span>, <span class="hljs-number">0.1994</span>, <span class="hljs-number">0.2010</span>]<br>    )<br>])<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_test = torchvision.transforms.Compose([<br>    torchvision.transforms.ToTensor(),<br>    <span class="hljs-comment"># 测试集只做转换</span><br><br>    torchvision.transforms.Normalize(<br>        [<span class="hljs-number">0.4914</span>, <span class="hljs-number">0.4822</span>, <span class="hljs-number">0.4465</span>],<br>        [<span class="hljs-number">0.2023</span>, <span class="hljs-number">0.1994</span>, <span class="hljs-number">0.2010</span>]<br>    )<br>])<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>Resize(40)</code>：为随机裁剪提供余量；</p>
+</li>
+<li><p><code>RandomResizedCrop(32, scale=(0.64,1), ratio=(1,1))</code>：</p>
+<ul>
+<li><p>随机裁 32~40 的正方形；</p>
+</li>
+<li><p>缩放到 32×32；</p>
+</li>
+<li><p>训练时随机；</p>
+</li>
+</ul>
+</li>
+<li><p><code>RandomHorizontalFlip</code>：训练额外增广；</p>
+</li>
+<li><p><code>ToTensor</code>：PIL→Tensor；</p>
+</li>
+<li><p><code>Normalize</code>：CIFAR-10 均值/标准差；</p>
+</li>
+<li><p>测试阶段只 ToTensor + Normalize；</p>
+</li>
+<li><p>测试集已是 32×32，不需要 resize；</p>
+</li>
+<li><p>训练增广，测试确定性；</p>
+</li>
+<li><p>数据增广用来减轻过拟合；</p>
+</li>
+<li><p>现代可加 Cutout/RandomErasing、RandAugment、Mixup/CutMix、ColorJitter 等。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>均值和标准差是 CIFAR-10 的；不要用 ImageNet 的；</p>
+</li>
+<li><p>均值/标准差是 RGB 顺序；</p>
+</li>
+<li><p><code>scale=(0.64,1.0)</code> 表示裁剪面积为原 40×40 的 0.64~1.0；</p>
+</li>
+<li><p><code>ratio=(1,1)</code> 强制正方形；</p>
+</li>
+<li><p>训练和测试预处理必须一致（除了随机增广）；</p>
+</li>
+<li><p>没有 <code>RandomVerticalFlip</code>；可加；</p>
+</li>
+<li><p>没有颜色抖动；可加。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-数据集与-DataLoader"><a href="#8-数据集与-DataLoader" class="headerlink" title="8. 数据集与 DataLoader"></a>8. 数据集与 DataLoader</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">train_ds, train_valid_ds = [<br>    torchvision.datasets.ImageFolder(<br>        os.path.join(<br>            data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>, folder<br>        ),<br>        transform=transform_train<br>    )<br>    <span class="hljs-keyword">for</span> folder <span class="hljs-keyword">in</span> [<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;train_valid&#x27;</span>]<br>]<br><span class="hljs-comment"># train 和 train_valid 使用训练增广</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">valid_ds, test_ds = [<br>    torchvision.datasets.ImageFolder(<br>        os.path.join(<br>            data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>, folder<br>        ),<br>        transform=transform_test<br>    )<br>    <span class="hljs-keyword">for</span> folder <span class="hljs-keyword">in</span> [<span class="hljs-string">&#x27;valid&#x27;</span>, <span class="hljs-string">&#x27;test&#x27;</span>]<br>]<br><span class="hljs-comment"># valid 和 test 使用确定性预处理</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>ImageFolder</code> 根据子文件夹自动建类别；</p>
+</li>
+<li><p><code>train</code>：训练集；</p>
+</li>
+<li><p><code>valid</code>：验证集；</p>
+</li>
+<li><p><code>train_valid</code>：训练+验证，最终重训；</p>
+</li>
+<li><p><code>test</code>：测试集；</p>
+</li>
+<li><p>训练集/训练验证集用增广；</p>
+</li>
+<li><p>验证/测试用确定性预处理；</p>
+</li>
+<li><p><code>ImageFolder</code> 类别顺序按文件夹名排序；</p>
+</li>
+<li><p><code>.classes</code> 给出类别名列表；</p>
+</li>
+<li><p>测试集 <code>unknown</code> 目录；</p>
+</li>
+<li><p>测试集标签是 0；预测时不用。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">train_iter, train_valid_iter = [<br>    torch.utils.data.DataLoader(<br>        dataset, batch_size,<br>        shuffle=<span class="hljs-literal">True</span>, drop_last=<span class="hljs-literal">True</span><br>    )<br>    <span class="hljs-keyword">for</span> dataset <span class="hljs-keyword">in</span> (train_ds, train_valid_ds)<br>]<br><span class="hljs-comment"># 训练集打乱；drop_last 丢掉最后不完整 batch</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">valid_iter = torch.utils.data.DataLoader(<br>    valid_ds, batch_size,<br>    shuffle=<span class="hljs-literal">False</span>, drop_last=<span class="hljs-literal">True</span><br>)<br><br>test_iter = torch.utils.data.DataLoader(<br>    test_ds, batch_size,<br>    shuffle=<span class="hljs-literal">False</span>, drop_last=<span class="hljs-literal">False</span><br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>train</code>/<code>train_valid</code>：shuffle True；</p>
+</li>
+<li><p><code>valid</code>/<code>test</code>：shuffle False；</p>
+</li>
+<li><p><code>drop_last=True</code>：训练/验证丢弃最后小 batch；</p>
+</li>
+<li><p><code>test</code> <code>drop_last=False</code>：保证全部预测；</p>
+</li>
+<li><p><code>batch_size</code> 32/128；</p>
+</li>
+<li><p><code>num_workers</code> 未设置；</p>
+</li>
+<li><p>训练集/验证集没有 <code>sampler</code>；</p>
+</li>
+<li><p>没有类别平衡采样；</p>
+</li>
+<li><p>没有 pin_memory；</p>
+</li>
+<li><p>测试集顺序与 <code>ImageFolder</code> 文件名排序一致；</p>
+</li>
+<li><p>这个顺序与 <code>sorted(os.listdir(...))</code> 不同？<code>ImageFolder</code> 按文件名排序；后面 <code>sorted_ids</code> 要匹配。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-模型"><a href="#9-模型" class="headerlink" title="9. 模型"></a>9. 模型</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_net</span>():<br>    num_classes = <span class="hljs-number">10</span><br>    <span class="hljs-comment"># CIFAR-10 10 类</span><br><br>    net = d2l.resnet18(num_classes, <span class="hljs-number">3</span>)<br>    <span class="hljs-comment"># 10 类，3 通道</span><br>    <span class="hljs-comment"># d2l.resnet18 是 12.6 节为小图改过的 ResNet-18</span><br>    <span class="hljs-comment"># 3×3 stem、无 maxpool 等，适合 32×32</span><br><br>    <span class="hljs-keyword">return</span> net<br><br>loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br><span class="hljs-comment"># 逐样本损失</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>CIFAR-10 输入 32×32；</p>
+</li>
+<li><p><code>torchvision.models.resnet18</code> 默认 7×7 stem + maxpool，对 32×32 下采样太狠；</p>
+</li>
+<li><p><code>d2l.resnet18</code> 是修改版，适配小图；</p>
+</li>
+<li><p>10 类输出；</p>
+</li>
+<li><p><code>loss</code> reduction none；</p>
+</li>
+<li><p>后续 <code>train_batch_ch13</code> 对 loss 求和/平均处理；</p>
+</li>
+<li><p>不是预训练权重；从随机初始化开始训练；</p>
+</li>
+<li><p>这个任务是从头训练，不是迁移学习。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-训练函数"><a href="#10-训练函数" class="headerlink" title="10. 训练函数"></a>10. 训练函数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">net, train_iter, valid_iter,</span><br><span class="hljs-params">          num_epochs, lr, wd,</span><br><span class="hljs-params">          devices, lr_period, lr_decay</span>):<br>    trainer = torch.optim.SGD(<br>        net.parameters(),<br>        lr=lr,<br>        momentum=<span class="hljs-number">0.9</span>,<br>        weight_decay=wd<br>    )<br>    <span class="hljs-comment"># SGD + momentum + L2</span><br><br>    scheduler = torch.optim.lr_scheduler.StepLR(<br>        trainer, lr_period, lr_decay<br>    )<br>    <span class="hljs-comment"># 每 lr_period 轮，lr *= lr_decay</span><br><br>    num_batches = <span class="hljs-built_in">len</span>(train_iter)<br>    timer = d2l.Timer()<br>    <span class="hljs-comment"># batch 数、计时器</span><br><br>    legend = [<span class="hljs-string">&#x27;train loss&#x27;</span>, <span class="hljs-string">&#x27;train acc&#x27;</span>]<br>    <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>        legend.append(<span class="hljs-string">&#x27;valid acc&#x27;</span>)<br>    <span class="hljs-comment"># 最终重训时 valid_iter=None，不画 valid</span><br><br>    animator = d2l.Animator(<br>        xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs],<br>        legend=legend<br>    )<br><br>    net = nn.DataParallel(<br>        net, device_ids=devices<br>    ).to(devices[<span class="hljs-number">0</span>])<br>    <span class="hljs-comment"># DataParallel 包装；模型放第一块 GPU</span><br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        net.train()<br>        <span class="hljs-comment"># 训练模式</span><br><br>        metric = d2l.Accumulator(<span class="hljs-number">3</span>)<br>        <span class="hljs-comment"># 损失和、正确数、样本数</span><br><br>        <span class="hljs-keyword">for</span> i, (features, labels) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(train_iter):<br>            timer.start()<br><br>            l, acc = d2l.train_batch_ch13(<br>                net, features, labels,<br>                loss, trainer, devices<br>            )<br>            <span class="hljs-comment"># 一批前向/反向/更新</span><br>            <span class="hljs-comment"># 返回 loss 和正确数</span><br><br>            metric.add(l, acc, labels.shape[<span class="hljs-number">0</span>])<br>            <span class="hljs-comment"># 累计</span><br><br>            timer.stop()<br><br>            <span class="hljs-keyword">if</span> (<br>                (i + <span class="hljs-number">1</span>) % (num_batches // <span class="hljs-number">5</span>) == <span class="hljs-number">0</span><br>                <span class="hljs-keyword">or</span> i == num_batches - <span class="hljs-number">1</span><br>            ):<br>                animator.add(<br>                    epoch + (i + <span class="hljs-number">1</span>) / num_batches,<br>                    (<br>                        metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>],<br>                        metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">2</span>],<br>                        <span class="hljs-literal">None</span><br>                    )<br>                )<br>                <span class="hljs-comment"># 每 1/5 个 epoch 更新 loss/acc</span><br><br>        <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            valid_acc = d2l.evaluate_accuracy_gpu(<br>                net, valid_iter<br>            )<br>            <span class="hljs-comment"># 验证</span><br><br>            animator.add(<br>                epoch + <span class="hljs-number">1</span>, (<span class="hljs-literal">None</span>, <span class="hljs-literal">None</span>, valid_acc)<br>            )<br><br>        scheduler.step()<br>        <span class="hljs-comment"># epoch 结束更新 lr</span><br><br>        measures = (<br>            <span class="hljs-string">f&#x27;train loss <span class="hljs-subst">&#123;metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>]:<span class="hljs-number">.3</span>f&#125;</span>, &#x27;</span><br>            <span class="hljs-string">f&#x27;train acc <span class="hljs-subst">&#123;metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">2</span>]:<span class="hljs-number">.3</span>f&#125;</span>&#x27;</span><br>        )<br>        <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            measures += <span class="hljs-string">f&#x27;, valid acc <span class="hljs-subst">&#123;valid_acc:<span class="hljs-number">.3</span>f&#125;</span>&#x27;</span><br><br>        <span class="hljs-built_in">print</span>(<br>            measures + <span class="hljs-string">f&#x27;\n&#x27;</span><br>            <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;metric[<span class="hljs-number">2</span>] * num_epochs / timer.<span class="hljs-built_in">sum</span>():<span class="hljs-number">.1</span>f&#125;</span>&#x27;</span><br>            <span class="hljs-string">f&#x27; examples/sec on <span class="hljs-subst">&#123;<span class="hljs-built_in">str</span>(devices)&#125;</span>&#x27;</span><br>        )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>使用 <code>d2l.train_batch_ch13</code>；</p>
+</li>
+<li><p><code>loss</code> 是 <code>reduction=&#39;none&#39;</code>；</p>
+</li>
+<li><p><code>train_batch_ch13</code> 内部处理 DataParallel、loss 求和、反向、step；</p>
+</li>
+<li><p><code>metric[0]</code> 是损失和；<code>metric[1]</code> 是正确数；<code>metric[2]</code> 是样本数；</p>
+</li>
+<li><p><code>animator</code> 每 1/5 训练进度更新；</p>
+</li>
+<li><p>验证每 epoch 一次；</p>
+</li>
+<li><p><code>StepLR</code> 每 <code>lr_period</code> 轮乘 <code>lr_decay</code>；</p>
+</li>
+<li><p><code>valid_iter=None</code> 用于最终重训；</p>
+</li>
+<li><p>训练模式 <code>net.train()</code>；</p>
+</li>
+<li><p>只保存/验证指标，不保存 best checkpoint；</p>
+</li>
+<li><p>没有早停；</p>
+</li>
+<li><p>没有 <code>torch.no_grad</code> 包裹验证（由 <code>evaluate_accuracy_gpu</code> 内部处理）；</p>
+</li>
+<li><p>DataParallel 是旧方案；</p>
+</li>
+<li><p>如果 dropout/BN，<code>net.train</code> 正确；预测时应 <code>net.eval</code>，但最终代码没有。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p><code>lr_period=4, lr_decay=0.9</code>：每 4 轮乘 0.9；</p>
+</li>
+<li><p>完整数据集练习用 <code>lr=0.1, lr_period=50, lr_decay=0.1</code>；</p>
+</li>
+<li><p>batch 32/128；</p>
+</li>
+<li><p>2 GPU 书中；</p>
+</li>
+<li><p>没有 pretrained；</p>
+</li>
+<li><p>没有数据增强之外的正则；有 weight decay；</p>
+</li>
+<li><p>没有 label smoothing；</p>
+</li>
+<li><p>没有 cosine；</p>
+</li>
+<li><p>没有 AMP；</p>
+</li>
+<li><p>没有 DDP。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-训练和验证"><a href="#11-训练和验证" class="headerlink" title="11. 训练和验证"></a>11. 训练和验证</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python">devices, num_epochs, lr, wd = (<br>    d2l.try_all_gpus(), <span class="hljs-number">20</span>, <span class="hljs-number">2e-4</span>, <span class="hljs-number">5e-4</span><br>)<br><span class="hljs-comment"># 所有 GPU；20 轮；lr=2e-4；weight_decay=5e-4</span><br><br>lr_period, lr_decay, net = (<br>    <span class="hljs-number">4</span>, <span class="hljs-number">0.9</span>, get_net()<br>)<br><span class="hljs-comment"># 每 4 轮 lr×0.9；创建模型</span><br><br>train(<br>    net, train_iter, valid_iter,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">train loss 0.668, train acc 0.761, valid acc 0.406<br>758.4 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>demo 只有 1000 训练图、100 验证图；</p>
+</li>
+<li><p>训练准确率 76.1%，验证 40.6%，明显过拟合；</p>
+</li>
+<li><p>2 GPU DataParallel；</p>
+</li>
+<li><p>20 epoch；</p>
+</li>
+<li><p>lr 2e-4；wd 5e-4；</p>
+</li>
+<li><p>每 4 轮乘 0.9；</p>
+</li>
+<li><p>训练 loss 0.668；</p>
+</li>
+<li><p>验证准确率低，不是完整数据表现；</p>
+</li>
+<li><p>demo 只是展示流程，不是竞争成绩。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-最终训练与提交"><a href="#12-最终训练与提交" class="headerlink" title="12. 最终训练与提交"></a>12. 最终训练与提交</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">net, preds = get_net(), []<br><span class="hljs-comment"># 新模型；preds 存放预测标签</span><br><br>train(<br>    net, train_valid_iter, <span class="hljs-literal">None</span>,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br><span class="hljs-comment"># 用 train + valid 全部数据重训</span><br><span class="hljs-comment"># valid_iter=None，不再验证</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> X, _ <span class="hljs-keyword">in</span> test_iter:<br>    y_hat = net(X.to(devices[<span class="hljs-number">0</span>]))<br>    <span class="hljs-comment"># 前向</span><br><br>    preds.extend(<br>        y_hat.argmax(dim=<span class="hljs-number">1</span>)<br>        .<span class="hljs-built_in">type</span>(torch.int32)<br>        .cpu()<br>        .numpy()<br>    )<br>    <span class="hljs-comment"># argmax 取类别索引</span><br>    <span class="hljs-comment"># int32、CPU、numpy，加入列表</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">sorted_ids = <span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, <span class="hljs-built_in">len</span>(test_ds) + <span class="hljs-number">1</span>))<br><span class="hljs-comment"># 测试文件 id：1..N</span><br><br>sorted_ids.sort(key=<span class="hljs-keyword">lambda</span> x: <span class="hljs-built_in">str</span>(x))<br><span class="hljs-comment"># 按字符串排序</span><br><br><span class="hljs-comment"># 关键：ImageFolder 按文件名排序：</span><br><span class="hljs-comment"># 1.png, 10.png, 100.png, ...</span><br><span class="hljs-comment"># 必须与 preds 顺序一致</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">df = pd.DataFrame(&#123;<br>    <span class="hljs-string">&#x27;id&#x27;</span>: sorted_ids,<br>    <span class="hljs-string">&#x27;label&#x27;</span>: preds<br>&#125;)<br><span class="hljs-comment"># 生成提交表</span><br><br>df[<span class="hljs-string">&#x27;label&#x27;</span>] = df[<span class="hljs-string">&#x27;label&#x27;</span>].apply(<br>    <span class="hljs-keyword">lambda</span> x: train_valid_ds.classes[x]<br>)<br><span class="hljs-comment"># 类别索引 → 类别名字符串</span><br><br>df.to_csv(<span class="hljs-string">&#x27;submission.csv&#x27;</span>, index=<span class="hljs-literal">False</span>)<br><span class="hljs-comment"># 写出 Kaggle 提交</span><br></code></pre></td></tr></table></figure>
+<p>最终训练结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">train loss 0.745, train acc 0.734<br>883.3 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>最终重训练用所有标记数据；</p>
+</li>
+<li><p>没有验证；</p>
+</li>
+<li><p>没有测试标签；</p>
+</li>
+<li><p><code>argmax</code> 输出类别索引；</p>
+</li>
+<li><p><code>sorted_ids</code> 必须匹配 <code>test_ds</code> 的字典序；</p>
+</li>
+<li><p><code>train_valid_ds.classes</code> 是 10 个类别名；</p>
+</li>
+<li><p><code>submission.csv</code> 是 <code>id,label</code>；</p>
+</li>
+<li><p>最终训练 loss 0.745、train acc 0.734；</p>
+</li>
+<li><p>没有报告 test accuracy；</p>
+</li>
+<li><p>因为测试集没有标签，只能提交后看 Kaggle；</p>
+</li>
+<li><p>最终模型没有 <code>net.eval()</code>，预测用训练模式；BN 统计可能影响结果；</p>
+</li>
+<li><p>也没有 <code>torch.no_grad</code>，会构建计算图；现代应加。</p>
+</li>
+</ul>
+<hr>
+<h2 id="13-代码中特别需要注意的细节"><a href="#13-代码中特别需要注意的细节" class="headerlink" title="13. 代码中特别需要注意的细节"></a>13. 代码中特别需要注意的细节</h2><ol>
+<li><p><strong>CSV 标签是字符串。</strong> <code>read_csv_labels</code> 返回 <code>{文件名: 标签}</code>；<code>train_file.split(&#39;.&#39;)[0]</code> 去掉 <code>.png</code>。</p>
+</li>
+<li><p><strong>类别文件夹名决定 <code>ImageFolder</code> 的类别索引。</strong> 顺序按名字排序；<code>train_valid_ds.classes</code> 必须与 <code>argmax</code> 的类别索引对应。</p>
+</li>
+<li><p><strong><code>label_count</code> 只统计验证集。</strong> 每类先填满 <code>n_valid_per_label</code> 到 <code>valid</code>，剩余到 <code>train</code>；所有都进 <code>train_valid</code>。</p>
+</li>
+<li><p><strong><code>n_valid_per_label</code> 按最小类别计算。</strong> <code>max(1, floor(n*r))</code>；类别不均衡时保证每类至少有验证样本。</p>
+</li>
+<li><p><strong>划分没有随机打乱。</strong> 按 <code>os.listdir</code> 顺序取前 N 个；可能引入偏差；现代应随机分层。</p>
+</li>
+<li><p><strong><code>train_valid</code> 是并集。</strong> 最终重训用它；<code>train</code>/<code>valid</code> 互斥；不要混淆。</p>
+</li>
+<li><p><strong><code>reorg_test</code> 用 <code>unknown</code>。</strong> 测试集无标签；预测后映射用 <code>train_valid_ds.classes</code>。</p>
+</li>
+<li><p><strong><code>test_ds</code> 只有 <code>unknown</code> 类。</strong> 不要用 <code>test_ds.classes</code> 映射真实类别。</p>
+</li>
+<li><p><strong><code>batch_size</code> 32/128。</strong> demo 用 32；完整用 128；改 batch 影响显存和梯度尺度。</p>
+</li>
+<li><p><strong><code>train</code> 使用 <code>loss=CrossEntropyLoss(reduction=&#39;none&#39;)</code>。</strong> 逐样本损失；<code>train_batch_ch13</code> 里处理；报告 loss 是平均。</p>
+</li>
+<li><p><strong><code>train</code> 没有保存最佳模型。</strong> 只画曲线/打印；最终重训用固定超参数；现代应保存 best。</p>
+</li>
+<li><p><strong><code>train</code> 没有早停。</strong> 固定 20 epoch；可用验证集 early stopping。</p>
+</li>
+<li><p><strong><code>train</code> 的 <code>valid_iter=None</code> 用于最终重训。</strong> 这时 <code>valid_acc</code> 未定义，但打印条件也跳过。</p>
+</li>
+<li><p><strong><code>StepLR</code> 在 epoch 结束时 step。</strong> 每 <code>lr_period</code> 轮乘 <code>lr_decay</code>；<code>scheduler.step()</code> 不要放在 batch 内。</p>
+</li>
+<li><p><strong><code>DataParallel</code> 是旧方案。</strong> 现代用 DDP；<code>device_ids</code> 需模型在 <code>devices[0]</code>。</p>
+</li>
+<li><p><strong><code>train</code> 没有 <code>torch.no_grad</code> 验证。</strong> <code>evaluate_accuracy_gpu</code> 内部可能处理；现代检查。</p>
+</li>
+<li><p><strong>最终预测没有 <code>net.eval()</code>。</strong> 训练后模型仍是 train 模式；BN 使用 batch 统计而不是 running stats；预测应 <code>net.eval()</code>。</p>
+</li>
+<li><p><strong>最终预测没有 <code>torch.no_grad()</code>。</strong> 会构建图、浪费显存；现代应加。</p>
+</li>
+<li><p><strong><code>sorted_ids.sort(key=lambda x: str(x))</code> 必须做。</strong> <code>ImageFolder</code> 按字符串文件名排序；数字排序会错位。</p>
+</li>
+<li><p><strong><code>argmax(dim=1)</code> 取类别。</strong> <code>y_hat</code> 是 <code>(B,10)</code>；<code>argmax(dim=1)</code> 得 <code>(B,)</code>；再 <code>int32</code>/CPU/numpy。</p>
+</li>
+<li><p><strong><code>df[&#39;label&#39;].apply(...)</code> 映射类别名。</strong> <code>train_valid_ds.classes</code> 顺序；不是 <code>test_ds.classes</code>。</p>
+</li>
+<li><p><strong><code>submission.csv</code> 无 index。</strong> <code>index=False</code>；Kaggle 要求。</p>
+</li>
+<li><p><strong>demo 结果不代表完整数据。</strong> 1000 训练、100 验证；验证 40.6%；完整 50k 训练应明显更高。</p>
+</li>
+<li><p><strong>完整测试 300k，只有 10k 评估。</strong> 290k 是防止手动标注；不要用测试集调参。</p>
+</li>
+<li><p><strong><code>train_valid</code> 最终重训用了验证集。</strong> 标准做法；测试只最终提交；但验证集指标不能再用于选模型。</p>
+</li>
+<li><p><strong>数据增强只有随机裁剪/翻转。</strong> 没有 Cutout、Mixup、CutMix、RandAugment；现代可加。</p>
+</li>
+<li><p><strong>没有预训练。</strong> 从头训练 ResNet-18；CIFAR-10 50k 可以；小样本很难。</p>
+</li>
+<li><p><strong><code>d2l.resnet18</code> 是自定义小图版本。</strong> 不是 <code>torchvision.models.resnet18</code> 默认 7×7 stem；不要换成默认而忽略尺寸。</p>
+</li>
+<li><p><strong>CIFAR-10 均值/标准差。</strong> 训练/测试都用；不要用 ImageNet 均值。</p>
+</li>
+<li><p><strong><code>Resize(40)</code> + <code>RandomResizedCrop(32)</code>。</strong> 先放大再随机裁；<code>scale=(0.64,1)</code>、<code>ratio=(1,1)</code>；测试只 ToTensor+Normalize。</p>
+</li>
+<li><p><strong><code>drop_last</code> 训练/验证 True，测试 False。</strong> 测试不能丢样本。</p>
+</li>
+<li><p><strong><code>test_iter</code> 没有 shuffle。</strong> 预测顺序与 <code>test_ds</code> 一致；<code>sorted_ids</code> 再匹配。</p>
+</li>
+<li><p><strong>验证集是 10%。</strong> <code>valid_ratio=0.1</code>；<code>n</code> 最小类；每类 floor；至少 1。</p>
+</li>
+<li><p><strong><code>read_csv_labels</code> 文件头跳过。</strong> 如果 CSV 格式变化需调整。</p>
+</li>
+<li><p><strong><code>copyfile</code> 重复运行会覆盖/重复。</strong> 大量文件复制慢；现代用硬链接/符号链接。</p>
+</li>
+<li><p><strong>最终 <code>net</code> 是 DataParallel 包装的。</strong> 预测 <code>net(X)</code> 接受 <code>(B,3,32,32)</code>；输出 <code>(B,10)</code>。</p>
+</li>
+<li><p><strong><code>net</code> 训练完成后未恢复单卡/保存。</strong> 与提交无直接关系；但部署需导出。</p>
+</li>
+<li><p><strong><code>test_ds</code> 标签是 <code>unknown</code> 的索引。</strong> 不影响预测；<code>_</code> 忽略。</p>
+</li>
+<li><p><strong>Kaggle 提交类别名不能写错。</strong> <code>train_valid_ds.classes</code> 的 10 个名字；不是数字。</p>
+</li>
+<li><p><strong>加速项。</strong> 现代 DDP、AMP、channels_last、<code>torch.compile</code>、更高效数据加载、混合精度；CIFAR 小图 CPU/模型不是重点。</p>
+</li>
+</ol>
+<hr>
+<h2 id="14-练习解答"><a href="#14-练习解答" class="headerlink" title="14. 练习解答"></a>14. 练习解答</h2><h3 id="练习-1：完整-CIFAR-10，batch-128、100-epoch、lr-0-1、lr-period-50、lr-decay-0-1"><a href="#练习-1：完整-CIFAR-10，batch-128、100-epoch、lr-0-1、lr-period-50、lr-decay-0-1" class="headerlink" title="练习 1：完整 CIFAR-10，batch 128、100 epoch、lr 0.1、lr_period 50、lr_decay 0.1"></a>练习 1：完整 CIFAR-10，batch 128、100 epoch、lr 0.1、lr_period 50、lr_decay 0.1</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs python">demo = <span class="hljs-literal">False</span><br><span class="hljs-comment"># 使用完整数据</span><br><br>data_dir = <span class="hljs-string">&#x27;../data/cifar-10/&#x27;</span><br><span class="hljs-comment"># 解压后的完整目录</span><br><br>batch_size = <span class="hljs-number">128</span><br><span class="hljs-comment"># 完整数据 batch 128</span><br><br>valid_ratio = <span class="hljs-number">0.1</span><br>reorg_cifar10_data(data_dir, valid_ratio)<br><span class="hljs-comment"># 重新整理数据</span><br><br>devices, num_epochs, lr, wd = (<br>    d2l.try_all_gpus(), <span class="hljs-number">100</span>, <span class="hljs-number">0.1</span>, <span class="hljs-number">5e-4</span><br>)<br>lr_period, lr_decay, net = (<br>    <span class="hljs-number">50</span>, <span class="hljs-number">0.1</span>, get_net()<br>)<br>train(<br>    net, train_iter, valid_iter,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br></code></pre></td></tr></table></figure>
+<p>需要：</p>
+<ul>
+<li><p>完整 50k 训练；</p>
+</li>
+<li><p>45k train、5k valid；</p>
+</li>
+<li><p>100 epoch；</p>
+</li>
+<li><p>lr 0.1；每 50 轮乘 0.1；</p>
+</li>
+<li><p>SGD momentum 0.9；</p>
+</li>
+<li><p>图像增广；</p>
+</li>
+<li><p>2 GPU/单 GPU 都可；</p>
+</li>
+<li><p>8GB 单 GPU 可执行但较慢；batch 128 可能 OOM，需减小；</p>
+</li>
+<li><p>注意 <code>batch_size=128</code> 与 sum-loss 的等效 lr 变化；</p>
+</li>
+<li><p>结果看验证集，不看测试；</p>
+</li>
+<li><p>具体准确率和 Kaggle 排名取决于训练/数据/随机性，书中没有固定数字。</p>
+</li>
+</ul>
+<p>改进：</p>
+<ul>
+<li><p>数据增强：Cutout、RandAugment、Mixup/CutMix、ColorJitter；</p>
+</li>
+<li><p>学习率：cosine、warmup；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>更长时间；</p>
+</li>
+<li><p>更大模型：ResNet-34/50、WideResNet、PreActResNet；</p>
+</li>
+<li><p>测试时增广；</p>
+</li>
+<li><p>多模型集成；</p>
+</li>
+<li><p>混合精度；</p>
+</li>
+<li><p>DDP；</p>
+</li>
+<li><p>EMA；</p>
+</li>
+<li><p>超参数搜索。</p>
+</li>
+</ul>
+<h3 id="练习-2：不使用图像增广"><a href="#练习-2：不使用图像增广" class="headerlink" title="练习 2：不使用图像增广"></a>练习 2：不使用图像增广</h3><p>把 <code>transform_train</code> 改成：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_train = torchvision.transforms.Compose([<br>    torchvision.transforms.ToTensor(),<br>    torchvision.transforms.Normalize(<br>        [<span class="hljs-number">0.4914</span>, <span class="hljs-number">0.4822</span>, <span class="hljs-number">0.4465</span>],<br>        [<span class="hljs-number">0.2023</span>, <span class="hljs-number">0.1994</span>, <span class="hljs-number">0.2010</span>]<br>    )<br>])<br></code></pre></td></tr></table></figure>
+<p>或直接：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_train = transform_test<br></code></pre></td></tr></table></figure>
+<p>比较：</p>
+<ul>
+<li><p>没有增广时训练准确率更高；</p>
+</li>
+<li><p>验证准确率可能更低；</p>
+</li>
+<li><p>train/val gap更大；</p>
+</li>
+<li><p>增广提高泛化；</p>
+</li>
+<li><p>需要固定 seed/epoch 比较；</p>
+</li>
+<li><p>增广不是万能的；太强也伤害；</p>
+</li>
+<li><p>小样本时增广帮助更明显；</p>
+</li>
+<li><p>可用验证集选增广策略。</p>
+</li>
+</ul>
+<hr>
+<h2 id="15-现代视角"><a href="#15-现代视角" class="headerlink" title="15. 现代视角"></a>15. 现代视角</h2><ul>
+<li><p>CIFAR-10 标准配方：</p>
+<ul>
+<li><p>ResNet-18；</p>
+</li>
+<li><p>随机裁剪 + 翻转；</p>
+</li>
+<li><p>Cutout/RandAugment/AutoAugment；</p>
+</li>
+<li><p>Mixup/CutMix；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>cosine/warmup；</p>
+</li>
+<li><p>SGD momentum 或 AdamW；</p>
+</li>
+<li><p>100~300 epoch；</p>
+</li>
+<li><p>混合精度；</p>
+</li>
+<li><p>DDP；</p>
+</li>
+<li><p>TTA/集成；</p>
+</li>
+</ul>
+</li>
+<li><p>现代 CIFAR-10 ResNet-18 可到 94~95% 左右；具体取决于增广/训练/模型；</p>
+</li>
+<li><p>书中 demo 40.6% 是 1000 张训练图；不能代表完整数据；</p>
+</li>
+<li><p>完整数据 100 epoch lr 0.1 是常见基线；</p>
+</li>
+<li><p>图像文件组织：Kaggle 原始文件；ImageFolder；CSV；</p>
+</li>
+<li><p>原始数据读取现代可用 <code>torchvision.io</code> / PIL / <code>cv2</code> / <code>ImageFolder</code>；</p>
+</li>
+<li><p>大规模数据：WebDataset、FDS、DALI；</p>
+</li>
+<li><p>数据增强：<code>torchvision.transforms.v2</code>、<code>timm</code>；</p>
+</li>
+<li><p>模型：<code>timm</code>、<code>torchvision</code>、WideResNet、ConvNeXt、ViT；</p>
+</li>
+<li><p>竞赛：validation split、cross-validation、test-time augmentation、ensemble；</p>
+</li>
+<li><p>许可证/数据使用：Kaggle 规则；不能手动标注测试；290k 未评估用于防作弊。</p>
+</li>
+</ul>
+<hr>
+<h2 id="16-小结"><a href="#16-小结" class="headerlink" title="16. 小结"></a>16. 小结</h2><ul>
+<li><p>原始文件 → CSV 标签 → 按类别建文件夹 → train/valid/train_valid/test → ImageFolder → DataLoader。</p>
+</li>
+<li><p><code>read_csv_labels</code> 建 <code>{文件名: 标签}</code>；<code>reorg_train_valid</code> 分层拆分；<code>reorg_test</code> 用 <code>unknown</code>。</p>
+</li>
+<li><p>训练增广：Resize(40)、RandomResizedCrop(32)、RandomHorizontalFlip、ToTensor、CIFAR-10 Normalize；测试只 ToTensor+Normalize。</p>
+</li>
+<li><p>模型是 10 类、3 通道的修改版 ResNet-18；用 SGD momentum 0.9、StepLR、weight decay、DataParallel。</p>
+</li>
+<li><p>Demo：1000 训练、100 验证；20 epoch；train 76.1%、valid 40.6%；2 GPU；过拟合示范。</p>
+</li>
+<li><p>最终用 <code>train_valid</code> 全量重训；测试预测；ID 按字符串排序；类别索引映射成类别名；写 <code>submission.csv</code>。</p>
+</li>
+<li><p>关键细节：数值排序 vs 字符串排序；<code>test_ds</code> 是 unknown；最终预测要 <code>net.eval()</code>/<code>torch.no_grad()</code>；没有保存 best checkpoint；数据划分未随机。</p>
+</li>
+<li><p>现代：CIFAR-10 标准增强/调度/EMA/DDP/混合精度/集成；完整数据 100 epoch；书中流程是教学基线。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/30/d2l-49/">← 下一篇 实战Kaggle比赛：狗的品种识别（ImageNet Dogs）</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/30/d2l-47/">样式迁移 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-13-%E5%AE%9E%E6%88%98-Kaggle-%E6%AF%94%E8%B5%9B%EF%BC%9A%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB%EF%BC%88CIFAR-10%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">13.13 实战 Kaggle 比赛：图像分类（CIFAR-10）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95%EF%BC%88%E8%8A%82%E9%80%89%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录（节选）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%BB%A3%E7%A0%81%E6%80%BB%E6%B5%81%E7%A8%8B"><span class="toc-number">1.2.</span> <span class="toc-text">1. 代码总流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%AF%BC%E5%85%A5%E4%B8%8E%E4%B8%8B%E8%BD%BD"><span class="toc-number">1.3.</span> <span class="toc-text">2. 导入与下载</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%AF%BB%E5%8F%96-CSV-%E6%A0%87%E7%AD%BE"><span class="toc-number">1.4.</span> <span class="toc-text">3. 读取 CSV 标签</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%A4%8D%E5%88%B6%E6%96%87%E4%BB%B6%EF%BC%9Acopyfile"><span class="toc-number">1.5.</span> <span class="toc-text">4. 复制文件：copyfile</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%8B%86%E5%88%86-train-valid"><span class="toc-number">1.6.</span> <span class="toc-text">5. 拆分 train &#x2F; valid</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B5%8B%E8%AF%95%E9%9B%86%E6%95%B4%E7%90%86"><span class="toc-number">1.7.</span> <span class="toc-text">6. 测试集整理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.8.</span> <span class="toc-text">7. 图像增广</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%8E-DataLoader"><span class="toc-number">1.9.</span> <span class="toc-text">8. 数据集与 DataLoader</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.10.</span> <span class="toc-text">9. 模型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E8%AE%AD%E7%BB%83%E5%87%BD%E6%95%B0"><span class="toc-number">1.11.</span> <span class="toc-text">10. 训练函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E8%AE%AD%E7%BB%83%E5%92%8C%E9%AA%8C%E8%AF%81"><span class="toc-number">1.12.</span> <span class="toc-text">11. 训练和验证</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E6%9C%80%E7%BB%88%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%8F%90%E4%BA%A4"><span class="toc-number">1.13.</span> <span class="toc-text">12. 最终训练与提交</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E4%BB%A3%E7%A0%81%E4%B8%AD%E7%89%B9%E5%88%AB%E9%9C%80%E8%A6%81%E6%B3%A8%E6%84%8F%E7%9A%84%E7%BB%86%E8%8A%82"><span class="toc-number">1.14.</span> <span class="toc-text">13. 代码中特别需要注意的细节</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.15.</span> <span class="toc-text">14. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E5%AE%8C%E6%95%B4-CIFAR-10%EF%BC%8Cbatch-128%E3%80%81100-epoch%E3%80%81lr-0-1%E3%80%81lr-period-50%E3%80%81lr-decay-0-1"><span class="toc-number">1.15.1.</span> <span class="toc-text">练习 1：完整 CIFAR-10，batch 128、100 epoch、lr 0.1、lr_period 50、lr_decay 0.1</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%8D%E4%BD%BF%E7%94%A8%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.15.2.</span> <span class="toc-text">练习 2：不使用图像增广</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.16.</span> <span class="toc-text">15. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#16-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.17.</span> <span class="toc-text">16. 小结</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

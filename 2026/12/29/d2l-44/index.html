@@ -1,0 +1,1117 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>语义分割 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.9 语义分割和数据集原文摘录 在 13.3—13.8 节讨论的目标检测中，一直使用方形边界框标注和预测图像中的目标。本节探讨语义分割（semantic segmentation），重点是如何将图像分割成属于不同语义类别的区域。与目标检测不同，语义分割可以识别并理解图像中每一个像素的内容：语义区域的标注和预测是像素级的。 13.9.1 图像分割和实例分割 计算机视觉领域还有两个与语义分割相似的">
+<meta property="og:type" content="article">
+<meta property="og:title" content="语义分割">
+<meta property="og:url" content="http://example.com/2026/12/29/d2l-44/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.9 语义分割和数据集原文摘录 在 13.3—13.8 节讨论的目标检测中，一直使用方形边界框标注和预测图像中的目标。本节探讨语义分割（semantic segmentation），重点是如何将图像分割成属于不同语义类别的区域。与目标检测不同，语义分割可以识别并理解图像中每一个像素的内容：语义区域的标注和预测是像素级的。 13.9.1 图像分割和实例分割 计算机视觉领域还有两个与语义分割相似的">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-44/Snipaste_2026-12-29_20-29-33.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-44/Snipaste_2026-12-29_20-31-36.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-44/Snipaste_2026-12-29_20-33-04.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-44/Snipaste_2026-12-29_20-33-04.png">
+<meta property="article:published_time" content="2026-12-29T12:20:54.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:49:01.522Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/29/d2l-44/Snipaste_2026-12-29_20-29-33.png"><link rel="canonical" href="http://example.com/2026/12/29/d2l-44/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>语义分割</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-29T12:20:54.000Z" id="date"> 2026-12-29</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:49:01.522Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">12.1k</div></span><br><span>预计阅读时间: <div class="control">46 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-9-语义分割和数据集"><a href="#13-9-语义分割和数据集" class="headerlink" title="13.9 语义分割和数据集"></a>13.9 语义分割和数据集</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>在 13.3—13.8 节讨论的目标检测中，一直使用方形边界框标注和预测图像中的目标。本节探讨语义分割（semantic segmentation），重点是如何将图像分割成属于不同语义类别的区域。与目标检测不同，语义分割可以识别并理解图像中每一个像素的内容：语义区域的标注和预测是像素级的。</p>
+<p><strong>13.9.1 图像分割和实例分割</strong></p>
+<p>计算机视觉领域还有两个与语义分割相似的问题：图像分割（image segmentation）和实例分割（instance segmentation）。</p>
+<ul>
+<li>图像分割将图像划分为若干组成区域，通常利用像素之间的相关性；训练时不需要像素标签，预测时也无法保证区域具有语义。例如可能把狗分成两个区域：一个覆盖嘴和眼睛，另一个覆盖其余身体。</li>
+<li>实例分割也叫同时检测并分割，研究如何识别图像中各个目标实例的像素级区域。与语义分割不同，实例分割不仅区分语义，还要区分不同目标实例。如果有两条狗，实例分割要区分像素属于哪一条狗。</li>
+</ul>
+<p><strong>13.9.2 Pascal VOC2012 语义分割数据集</strong></p>
+<p>最重要的语义分割数据集之一是 Pascal VOC2012。tar 文件约 2GB；解压后位于 <code>../data/VOCdevkit/VOC2012</code>。</p>
+<p><code>ImageSets/Segmentation</code> 包含训练和测试样本的文本文件；<code>JPEGImages</code> 和 <code>SegmentationClass</code> 分别存储输入图像和标签。标签也采用图像格式，尺寸与输入图像相同；标签中颜色相同的像素属于同一个语义类别。</p>
+<p>标签图像中，白色和黑色分别表示边框和背景，其他颜色对应不同类别。</p>
+<p>在语义分割中，如果像分类那样缩放图像，需要把预测的像素类别重新映射回原始尺寸，映射可能不够精确，尤其是不同语义的分割区域。为避免这个问题，书中将图像裁剪为固定尺寸，而不是缩放；随机裁剪输入图像和标签的相同区域。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>语义分割将图像划分为属于不同语义类别的区域，识别并理解像素级内容。</li>
+<li>重要数据集之一：Pascal VOC2012。</li>
+<li>输入图像和标签像素一一对应，因此图像被随机裁剪为固定尺寸，而不是缩放。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-语义分割、图像分割、实例分割"><a href="#1-语义分割、图像分割、实例分割" class="headerlink" title="1. 语义分割、图像分割、实例分割"></a>1. 语义分割、图像分割、实例分割</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>每个像素输出</th>
+<th>是否区分类别</th>
+<th>是否区分实例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>图像分割</td>
+<td>区域/分组</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>语义分割</td>
+<td>语义类别</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>实例分割</td>
+<td>语义类别 + 实例 id</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>全景分割</td>
+<td>语义 + 实例</td>
+<td>是</td>
+<td>是（thing）；stuff 不区分</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>例子：图中有两条狗。</p>
+<ul>
+<li><p>图像分割：按颜色/纹理/边界分组，可能把一条狗分成几个区域；</p>
+</li>
+<li><p>语义分割：所有狗像素都标成“狗”，两条狗不区分；</p>
+</li>
+<li><p>实例分割：狗 1、狗 2 分开；</p>
+</li>
+<li><p>全景分割：背景/天空等 stuff + 每条狗 thing。</p>
+</li>
+</ul>
+<p>语义分割是<strong>密集预测</strong>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像： (B, 3, H, W)<br>输出：     (B, C, H, W)  # 每个像素 C 类 logits<br>标签：     (B, H, W)     # 每个像素一个类别 id<br></code></pre></td></tr></table></figure>
+<p>目标检测输出的是框，语义分割输出的是逐像素类别图。</p>
+<p>应用：</p>
+<ul>
+<li><p>自动驾驶：可行驶区域、道路、车道、车辆、行人、天空；</p>
+</li>
+<li><p>医学影像：器官、病灶、肿瘤、血管；</p>
+</li>
+<li><p>遥感：土地利用、建筑、水体、植被；</p>
+</li>
+<li><p>农业：作物、杂草、病斑；</p>
+</li>
+<li><p>机器人：可通行区域、物体抓取区域；</p>
+</li>
+<li><p>工业：表面缺陷、装配区域；</p>
+</li>
+<li><p>增强现实：背景替换、虚化。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-Pascal-VOC2012-数据集"><a href="#2-Pascal-VOC2012-数据集" class="headerlink" title="2. Pascal VOC2012 数据集"></a>2. Pascal VOC2012 数据集</h2><h3 id="2-1-下载"><a href="#2-1-下载" class="headerlink" title="2.1 下载"></a>2.1 下载</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> os<br><span class="hljs-comment"># 路径操作</span><br><br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># 张量</span><br><br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-comment"># 图像读取</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>d2l.DATA_HUB[<span class="hljs-string">&#x27;voc2012&#x27;</span>] = (<br>    d2l.DATA_URL + <span class="hljs-string">&#x27;VOCtrainval_11-May-2012.tar&#x27;</span>,<br>    <span class="hljs-string">&#x27;4e443f8a2eca6b1dac8a6c57641b67dd40621a49&#x27;</span><br>)<br><span class="hljs-comment"># 数据 URL + 校验哈希</span><br><br>voc_dir = d2l.download_extract(<br>    <span class="hljs-string">&#x27;voc2012&#x27;</span>, <span class="hljs-string">&#x27;VOCdevkit/VOC2012&#x27;</span><br>)<br><span class="hljs-comment"># 下载并解压；返回 VOC2012 根目录</span><br><span class="hljs-comment"># 约 2GB，首次下载较慢</span><br></code></pre></td></tr></table></figure>
+<h3 id="2-2-目录"><a href="#2-2-目录" class="headerlink" title="2.2 目录"></a>2.2 目录</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">VOCdevkit/VOC2012/<br>  ImageSets/Segmentation/<br>    train.txt<br>    val.txt<br>  JPEGImages/<br>    xxx.jpg<br>  SegmentationClass/<br>    xxx.png<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>ImageSets/Segmentation/train.txt</code>：训练样本文件名列表；</p>
+</li>
+<li><p><code>ImageSets/Segmentation/val.txt</code>：验证样本文件名列表；</p>
+</li>
+<li><p><code>JPEGImages</code>：RGB 图像；</p>
+</li>
+<li><p><code>SegmentationClass</code>：语义分割 PNG 标签；</p>
+</li>
+<li><p>标签尺寸与图像相同；</p>
+</li>
+<li><p>标签的 RGB 颜色编码类别；</p>
+</li>
+<li><p>VOC2012 共 20 个目标类 + 背景 = 21 类。</p>
+</li>
+</ul>
+<p>注意：VOC2012 的 segmentation test 标签不公开；书中 <code>is_train=False</code> 用的是 <code>val.txt</code>，常把验证集当测试/评估集。</p>
+<hr>
+<h2 id="3-read-voc-images"><a href="#3-read-voc-images" class="headerlink" title="3. read_voc_images"></a>3. <code>read_voc_images</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">read_voc_images</span>(<span class="hljs-params">voc_dir, is_train=<span class="hljs-literal">True</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;读取所有VOC图像并标注&quot;&quot;&quot;</span><br>    txt_fname = os.path.join(<br>        voc_dir, <span class="hljs-string">&#x27;ImageSets&#x27;</span>, <span class="hljs-string">&#x27;Segmentation&#x27;</span>,<br>        <span class="hljs-string">&#x27;train.txt&#x27;</span> <span class="hljs-keyword">if</span> is_train <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;val.txt&#x27;</span><br>    )<br>    <span class="hljs-comment"># 训练用 train.txt；否则 val.txt</span><br><br>    mode = torchvision.io.image.ImageReadMode.RGB<br>    <span class="hljs-comment"># 标签 PNG 按 RGB 读取，保留颜色编码</span><br>    <span class="hljs-comment"># 图像默认也按 RGB 读取</span><br><br>    <span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(txt_fname, <span class="hljs-string">&#x27;r&#x27;</span>) <span class="hljs-keyword">as</span> f:<br>        images = f.read().split()<br>    <span class="hljs-comment"># 每行一个文件名；split() 去掉换行并拆成列表</span><br><br>    features, labels = [], []<br>    <span class="hljs-comment"># 存储图像和标签</span><br><br>    <span class="hljs-keyword">for</span> i, fname <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(images):<br>        features.append(<br>            torchvision.io.read_image(<br>                os.path.join(voc_dir, <span class="hljs-string">&#x27;JPEGImages&#x27;</span>, <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;fname&#125;</span>.jpg&#x27;</span>)<br>            )<br>        )<br>        <span class="hljs-comment"># 读取输入图像 JPEG</span><br><br>        labels.append(<br>            torchvision.io.read_image(<br>                os.path.join(<br>                    voc_dir, <span class="hljs-string">&#x27;SegmentationClass&#x27;</span>, <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;fname&#125;</span>.png&#x27;</span><br>                ),<br>                mode<br>            )<br>        )<br>        <span class="hljs-comment"># 读取标签 PNG，按 RGB 读取</span><br>        <span class="hljs-comment"># 返回 uint8 (C,H,W)</span><br><br>    <span class="hljs-keyword">return</span> features, labels<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>f.read().split()</code>：按空白字符拆文件名；</p>
+</li>
+<li><p><code>fname</code> 不带扩展名；</p>
+</li>
+<li><p>图像是 <code>.jpg</code>，标签是 <code>.png</code>；</p>
+</li>
+<li><p>图像和标签 <code>(3,H,W)</code>，标签像素是颜色；</p>
+</li>
+<li><p><code>ImageReadMode.RGB</code> 防止 PNG 调色板被读成索引图；</p>
+</li>
+<li><p>返回列表，不是 Dataset/DataLoader；</p>
+</li>
+<li><p>一次性读入内存；VOC 约 2GB，图像解压后更大；小规模可以。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">train_features, train_labels = read_voc_images(voc_dir, <span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">n = <span class="hljs-number">5</span><br>imgs = train_features[<span class="hljs-number">0</span>:n] + train_labels[<span class="hljs-number">0</span>:n]<br><span class="hljs-comment"># 前 5 张图 + 前 5 个标签</span><br><br>imgs = [img.permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>) <span class="hljs-keyword">for</span> img <span class="hljs-keyword">in</span> imgs]<br><span class="hljs-comment"># (C,H,W) → (H,W,C)，用于 matplotlib 显示</span><br><br>d2l.show_images(imgs, <span class="hljs-number">2</span>, n)<br><span class="hljs-comment"># 2 行 5 列：第一行图像，第二行标签</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>permute</code> 只用于显示；</p>
+</li>
+<li><p>模型输入仍然是 <code>(C,H,W)</code>；</p>
+</li>
+<li><p>标签展示为颜色图，不是类别 id；</p>
+</li>
+<li><p><code>d2l.show_images</code> 接受 HWC 张量。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-颜色表与类别名"><a href="#4-颜色表与类别名" class="headerlink" title="4. 颜色表与类别名"></a>4. 颜色表与类别名</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>VOC_COLORMAP = [<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">0</span>, <span class="hljs-number">128</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">128</span>, <span class="hljs-number">0</span>],<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">0</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">0</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>],<br>    [<span class="hljs-number">64</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">192</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">192</span>, <span class="hljs-number">128</span>, <span class="hljs-number">0</span>],<br>    [<span class="hljs-number">64</span>, <span class="hljs-number">0</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">192</span>, <span class="hljs-number">0</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>], [<span class="hljs-number">192</span>, <span class="hljs-number">128</span>, <span class="hljs-number">128</span>],<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">64</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">64</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">0</span>, <span class="hljs-number">192</span>, <span class="hljs-number">0</span>], [<span class="hljs-number">128</span>, <span class="hljs-number">192</span>, <span class="hljs-number">0</span>],<br>    [<span class="hljs-number">0</span>, <span class="hljs-number">64</span>, <span class="hljs-number">128</span>]<br>]<br><span class="hljs-comment"># 21 个类别的 RGB 颜色</span><br><span class="hljs-comment"># 第 0 个是背景黑色</span><br><br><span class="hljs-comment">#@save</span><br>VOC_CLASSES = [<br>    <span class="hljs-string">&#x27;background&#x27;</span>, <span class="hljs-string">&#x27;aeroplane&#x27;</span>, <span class="hljs-string">&#x27;bicycle&#x27;</span>, <span class="hljs-string">&#x27;bird&#x27;</span>, <span class="hljs-string">&#x27;boat&#x27;</span>,<br>    <span class="hljs-string">&#x27;bottle&#x27;</span>, <span class="hljs-string">&#x27;bus&#x27;</span>, <span class="hljs-string">&#x27;car&#x27;</span>, <span class="hljs-string">&#x27;cat&#x27;</span>, <span class="hljs-string">&#x27;chair&#x27;</span>, <span class="hljs-string">&#x27;cow&#x27;</span>,<br>    <span class="hljs-string">&#x27;diningtable&#x27;</span>, <span class="hljs-string">&#x27;dog&#x27;</span>, <span class="hljs-string">&#x27;horse&#x27;</span>, <span class="hljs-string">&#x27;motorbike&#x27;</span>, <span class="hljs-string">&#x27;person&#x27;</span>,<br>    <span class="hljs-string">&#x27;potted plant &#x27;</span>, <span class="hljs-string">&#x27;sheep&#x27;</span>, <span class="hljs-string">&#x27;sofa&#x27;</span>, <span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;tv/monitor&#x27;</span><br>]<br><span class="hljs-comment"># 21 个类别名；索引与颜色表一一对应</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>颜色和类别索引的对应关系是固定的；</p>
+</li>
+<li><p><code>VOC_COLORMAP[0]</code> 黑色 → 背景；</p>
+</li>
+<li><p><code>VOC_CLASSES[1]</code> 是 <code>aeroplane</code>；</p>
+</li>
+<li><p>类别名称末尾多余空格（如 <code>&#39;potted plant &#39;</code>）不影响 id，但打印/匹配要注意；</p>
+</li>
+<li><p>标签 PNG 是 RGB 颜色编码，不是灰度 id 图。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-颜色映射到类别索引"><a href="#5-颜色映射到类别索引" class="headerlink" title="5. 颜色映射到类别索引"></a>5. 颜色映射到类别索引</h2><h3 id="5-1-建立查表"><a href="#5-1-建立查表" class="headerlink" title="5.1 建立查表"></a>5.1 建立查表</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">voc_colormap2label</span>():<br>    <span class="hljs-string">&quot;&quot;&quot;构建从RGB到VOC类别索引的映射&quot;&quot;&quot;</span><br>    colormap2label = torch.zeros(<br>        <span class="hljs-number">256</span> ** <span class="hljs-number">3</span>, dtype=torch.long<br>    )<br>    <span class="hljs-comment"># 256×256×256 种 RGB 值 → 类别索引</span><br>    <span class="hljs-comment"># 张量长度 16,777,216；long 类型</span><br><br>    <span class="hljs-keyword">for</span> i, colormap <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(VOC_COLORMAP):<br>        colormap2label[<br>            (colormap[<span class="hljs-number">0</span>] * <span class="hljs-number">256</span> + colormap[<span class="hljs-number">1</span>]) * <span class="hljs-number">256</span> + colormap[<span class="hljs-number">2</span>]<br>        ] = i<br>        <span class="hljs-comment"># 把 RGB 编码成一个整数：</span><br>        <span class="hljs-comment"># index = R*256^2 + G*256 + B</span><br>        <span class="hljs-comment"># 该位置写入类别索引 i</span><br><br>    <span class="hljs-keyword">return</span> colormap2label<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>RGB 每个通道 0~255；</p>
+</li>
+<li><p>组合数 <script type="math/tex">256^3=16{,}777{,}216</script>；</p>
+</li>
+<li><p>类似于256进制</p>
+</li>
+<li><p>也像哈希函数</p>
+</li>
+<li><p>用一维数组直接查表，比字典快；</p>
+</li>
+<li><p>数组初始化全 0，只有 21 个颜色被赋值；</p>
+</li>
+<li><p>其他颜色默认 0（背景），这是一个值得注意的行为；</p>
+</li>
+<li><p>16M 个 long 约 128MB，内存开销不小；</p>
+</li>
+<li><p>现代可用 <code>dict</code> 或预训练模型自己的颜色映射。</p>
+</li>
+</ul>
+<h3 id="5-2-标签映射"><a href="#5-2-标签映射" class="headerlink" title="5.2 标签映射"></a>5.2 标签映射</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">voc_label_indices</span>(<span class="hljs-params">colormap, colormap2label</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;将VOC标签中的RGB值映射到它们的类别索引&quot;&quot;&quot;</span><br>    colormap = colormap.permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>).numpy().astype(<span class="hljs-string">&#x27;int32&#x27;</span>)<br>    <span class="hljs-comment"># (C,H,W) → (H,W,C)</span><br>    <span class="hljs-comment"># 转 numpy 为 int32，方便按通道计算</span><br>    <span class="hljs-comment"># 注意：这里没有 detach；colormap 是 CPU uint8</span><br><br>    idx = (<br>        (colormap[:, :, <span class="hljs-number">0</span>] * <span class="hljs-number">256</span> + colormap[:, :, <span class="hljs-number">1</span>]) * <span class="hljs-number">256</span><br>        + colormap[:, :, <span class="hljs-number">2</span>]<br>    )<br>    <span class="hljs-comment"># 每个像素的 RGB 编码成一个整数</span><br><br>    <span class="hljs-keyword">return</span> colormap2label[idx]<br>    <span class="hljs-comment"># 查表，返回 (H,W) 的类别索引（long）</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>输入标签是 <code>(3,H,W)</code>；</p>
+</li>
+<li><p><code>permute</code> 到 <code>(H,W,3)</code>；</p>
+</li>
+<li><p>逐像素计算 <code>R*256^2+G*256+B</code>；</p>
+</li>
+<li><p>用编码去查 <code>colormap2label</code>；</p>
+</li>
+<li><p>输出 shape <code>(H,W)</code>，每个像素一个类别 id；</p>
+</li>
+<li><p>这个 id 直接用于 CrossEntropy；</p>
+</li>
+<li><p>没有 one-hot 编码；</p>
+</li>
+<li><p>未知颜色会映射到 0；如果标签有白色/void 边框，也会变成背景；</p>
+</li>
+<li><p>现代分割代码常用 <code>ignore_index=255</code> 标记无效区域，而不是把未知颜色转成背景。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">y = voc_label_indices(train_labels[<span class="hljs-number">0</span>], voc_colormap2label())<br><span class="hljs-comment"># 第一张标签图转类别索引</span><br><br>y[<span class="hljs-number">105</span>:<span class="hljs-number">115</span>, <span class="hljs-number">130</span>:<span class="hljs-number">140</span>], VOC_CLASSES[<span class="hljs-number">1</span>]<br><span class="hljs-comment"># 某块区域：0 是背景，1 是 aeroplane</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>y</code> 是 <code>(H,W)</code>；</p>
+</li>
+<li><p>可以用切片检查某个区域；</p>
+</li>
+<li><p>类别 1 对应 <code>VOC_CLASSES[1] = &#39;aeroplane&#39;</code>；</p>
+</li>
+<li><p>这也说明标签不是灰度图，而是 RGB 颜色图。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-随机裁剪"><a href="#6-随机裁剪" class="headerlink" title="6. 随机裁剪"></a>6. 随机裁剪</h2><h3 id="6-1-为什么要裁剪而不是缩放"><a href="#6-1-为什么要裁剪而不是缩放" class="headerlink" title="6.1 为什么要裁剪而不是缩放"></a>6.1 为什么要裁剪而不是缩放</h3><p>语义分割输入和标签必须像素对齐：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像 (H,W)<br>标签     (H,W)<br></code></pre></td></tr></table></figure>
+<p>如果采用分类中的做法“把图像缩放到固定尺寸”：</p>
+<ul>
+<li><p>图像被缩放；</p>
+</li>
+<li><p>标签也要缩放；</p>
+</li>
+<li><p>预测结果还要映射回原图；</p>
+</li>
+<li><p>插值会改变边界；</p>
+</li>
+<li><p>小目标/边界像素容易错位；</p>
+</li>
+<li><p>语义类别不能用双线性插值平均。</p>
+</li>
+</ul>
+<p>因此书中选择<strong>裁剪</strong>：</p>
+<ul>
+<li><p>输入图和标签裁剪同一块区域；</p>
+</li>
+<li><p>尺寸直接变成固定大小；</p>
+</li>
+<li><p>不改变像素的一一对应关系；</p>
+</li>
+<li><p>也不用把预测再映射回原图。</p>
+</li>
+</ul>
+<h3 id="6-2-voc-rand-crop"><a href="#6-2-voc-rand-crop" class="headerlink" title="6.2 voc_rand_crop"></a>6.2 <code>voc_rand_crop</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">voc_rand_crop</span>(<span class="hljs-params">feature, label, height, width</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;随机裁剪特征和标签图像&quot;&quot;&quot;</span><br>    rect = torchvision.transforms.RandomCrop.get_params(<br>        feature, (height, width)<br>    )<br>    <span class="hljs-comment"># 随机得到一个裁剪框 (top, left, height, width)</span><br>    <span class="hljs-comment"># 注意使用 feature 的尺寸计算参数</span><br><br>    feature = torchvision.transforms.functional.crop(<br>        feature, *rect<br>    )<br>    label = torchvision.transforms.functional.crop(<br>        label, *rect<br>    )<br>    <span class="hljs-comment"># 同一个 rect 裁图像和标签</span><br>    <span class="hljs-comment"># 这样像素对应关系保持不变</span><br><br>    <span class="hljs-keyword">return</span> feature, label<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>get_params</code> 返回 <code>rect</code>；</p>
+</li>
+<li><p><code>functional.crop(feature, *rect)</code> 用 <code>*</code> 展开参数；</p>
+</li>
+<li><p>图像和标签必须用<strong>同一个 rect</strong>；</p>
+</li>
+<li><p>如果只裁图像不裁标签，标签错位；</p>
+</li>
+<li><p>裁剪不是缩放，不引入插值误差；</p>
+</li>
+<li><p>但裁剪可能丢掉部分目标，甚至完全丢掉目标；分割训练中允许部分可见/空区域，但过多裁剪会伤害小目标。</p>
+</li>
+<li><p>分类随机裁剪后标签通常不变；分割必须同时裁 mask。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">imgs = []<br><span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n):<br>    imgs += voc_rand_crop(<br>        train_features[<span class="hljs-number">0</span>], train_labels[<span class="hljs-number">0</span>], <span class="hljs-number">200</span>, <span class="hljs-number">300</span><br>    )<br><span class="hljs-comment"># 对同一张图重复裁剪 5 次</span><br><span class="hljs-comment"># 每次返回 (feature, label)，+= 把两个都加入列表</span><br><br>imgs = [img.permute(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>) <span class="hljs-keyword">for</span> img <span class="hljs-keyword">in</span> imgs]<br><span class="hljs-comment"># CHW → HWC 显示</span><br><br>d2l.show_images(imgs[::<span class="hljs-number">2</span>] + imgs[<span class="hljs-number">1</span>::<span class="hljs-number">2</span>], <span class="hljs-number">2</span>, n)<br><span class="hljs-comment"># 第一行特征，第二行标签</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>imgs[::2]</code> 取偶数项（feature）；</p>
+</li>
+<li><p><code>imgs[1::2]</code> 取奇数项（label）；</p>
+</li>
+<li><p>拼成 2 行 n 列；</p>
+</li>
+<li><p>同一裁剪区域，图像和标签一致；</p>
+</li>
+<li><p><code>imgs</code> 是张量列表，不是单个 batch。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-自定义-VOCSegDataset"><a href="#7-自定义-VOCSegDataset" class="headerlink" title="7. 自定义 VOCSegDataset"></a>7. 自定义 <code>VOCSegDataset</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">VOCSegDataset</span>(torch.utils.data.Dataset):<br>    <span class="hljs-string">&quot;&quot;&quot;一个用于加载VOC数据集的自定义数据集&quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, is_train, crop_size, voc_dir</span>):<br>        <span class="hljs-variable language_">self</span>.transform = torchvision.transforms.Normalize(<br>            mean=[<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>],<br>            std=[<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>]<br>        )<br>        <span class="hljs-comment"># ImageNet RGB 均值/标准差</span><br>        <span class="hljs-comment"># 后面只对图像做归一化，不对标签做</span><br><br>        <span class="hljs-variable language_">self</span>.crop_size = crop_size<br>        <span class="hljs-comment"># 裁剪输出 (height, width)</span><br><br>        features, labels = read_voc_images(<br>            voc_dir, is_train=is_train<br>        )<br>        <span class="hljs-comment"># 读取 train/val 所有图像和标签</span><br><br>        <span class="hljs-variable language_">self</span>.features = [<br>            <span class="hljs-variable language_">self</span>.normalize_image(feature)<br>            <span class="hljs-keyword">for</span> feature <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.<span class="hljs-built_in">filter</span>(features)<br>        ]<br>        <span class="hljs-comment"># 先过滤掉小于 crop_size 的图像</span><br>        <span class="hljs-comment"># 再对图像做归一化</span><br><br>        <span class="hljs-variable language_">self</span>.labels = <span class="hljs-variable language_">self</span>.<span class="hljs-built_in">filter</span>(labels)<br>        <span class="hljs-comment"># 标签也过滤；假设图像/标签尺寸相同</span><br><br>        <span class="hljs-variable language_">self</span>.colormap2label = voc_colormap2label()<br>        <span class="hljs-comment"># RGB → 类别索引查表</span><br><br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;read &#x27;</span> + <span class="hljs-built_in">str</span>(<span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.features)) + <span class="hljs-string">&#x27; examples&#x27;</span>)<br>        <span class="hljs-comment"># 打印保留下来的样本数</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">normalize_image</span>(<span class="hljs-params">self, img</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.transform(img.<span class="hljs-built_in">float</span>() / <span class="hljs-number">255</span>)<br>        <span class="hljs-comment"># uint8 → float，缩放到 [0,1]</span><br>        <span class="hljs-comment"># 再用 ImageNet 均值/标准差归一化</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">filter</span>(<span class="hljs-params">self, imgs</span>):<br>        <span class="hljs-keyword">return</span> [<br>            img <span class="hljs-keyword">for</span> img <span class="hljs-keyword">in</span> imgs <span class="hljs-keyword">if</span> (<br>                img.shape[<span class="hljs-number">1</span>] &gt;= <span class="hljs-variable language_">self</span>.crop_size[<span class="hljs-number">0</span>] <span class="hljs-keyword">and</span><br>                img.shape[<span class="hljs-number">2</span>] &gt;= <span class="hljs-variable language_">self</span>.crop_size[<span class="hljs-number">1</span>]<br>            )<br>        ]<br>        <span class="hljs-comment"># H &gt;= crop_h 且 W &gt;= crop_w</span><br>        <span class="hljs-comment"># 否则无法裁剪出目标尺寸</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__getitem__</span>(<span class="hljs-params">self, idx</span>):<br>        feature, label = voc_rand_crop(<br>            <span class="hljs-variable language_">self</span>.features[idx], <span class="hljs-variable language_">self</span>.labels[idx],<br>            *<span class="hljs-variable language_">self</span>.crop_size<br>        )<br>        <span class="hljs-comment"># 随机裁剪图像和标签同一区域</span><br><br>        <span class="hljs-keyword">return</span> (<br>            feature,<br>            voc_label_indices(label, <span class="hljs-variable language_">self</span>.colormap2label)<br>        )<br>        <span class="hljs-comment"># 返回 normalized image (3,H,W)</span><br>        <span class="hljs-comment"># 和类别索引 label (H,W)</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.features)<br>        <span class="hljs-comment"># 样本数</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>继承 <code>torch.utils.data.Dataset</code>；</p>
+</li>
+<li><p><code>__init__</code> 读数据；</p>
+</li>
+<li><p><code>self.features</code> 是归一化后的图像列表；</p>
+</li>
+<li><p><code>self.labels</code> 是原始颜色标签列表；</p>
+</li>
+<li><p><code>filter</code> 过滤小图；</p>
+</li>
+<li><p><code>__getitem__</code> 每次随机裁剪；</p>
+</li>
+<li><p>返回标签已转为类别 id；</p>
+</li>
+<li><p><code>Normalize</code> 只作用于图像；</p>
+</li>
+<li><p>标签不归一化、不转 one-hot；</p>
+</li>
+<li><p><code>*self.crop_size</code> 展开 <code>(H,W)</code>；</p>
+</li>
+<li><p>这是数据管道，不是模型。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>代码对 <code>features</code> 和 <code>labels</code> 分别 <code>filter</code>；因为图像和标签尺寸一致，顺序能对应；更稳妥的写法是把 <code>(feature,label)</code> 成对过滤；</p>
+</li>
+<li><p><code>normalize_image</code> 在裁剪前执行；裁剪不影响归一化；</p>
+</li>
+<li><p>裁剪是随机操作；训练时每次 <code>__getitem__</code> 都变；验证/测试也应考虑固定裁剪或中心裁剪，避免评估方差；</p>
+</li>
+<li><p><code>colormap2label</code> 每个 Dataset 都会新建一个 16M 数组；train 和 test 各一份，内存翻倍；现代可共享/缓存；</p>
+</li>
+<li><p>图像和标签加载到内存；VOC 规模尚可，大数据集应 lazy loading；</p>
+</li>
+<li><p>代码没有随机翻转；可加同步翻转（标签用 nearest）。</p>
+</li>
+</ul>
+<h3 id="为什么要size"><a href="#为什么要size" class="headerlink" title="为什么要size?"></a>为什么要size?</h3><p>图片塞进 batch 必须要 resize 然而 在图片分类中适用的 resize 在这里并不适用，因为拉伸的本质是插值，但是 label 怎么插值，要很特殊的方法</p>
+<hr>
+<h2 id="8-读取数据集"><a href="#8-读取数据集" class="headerlink" title="8. 读取数据集"></a>8. 读取数据集</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">crop_size = (<span class="hljs-number">320</span>, <span class="hljs-number">480</span>)<br><span class="hljs-comment"># 裁剪高度 320，宽度 480</span><br><br>voc_train = VOCSegDataset(<span class="hljs-literal">True</span>, crop_size, voc_dir)<br>voc_test = VOCSegDataset(<span class="hljs-literal">False</span>, crop_size, voc_dir)<br><span class="hljs-comment"># 训练集、验证集</span><br><span class="hljs-comment"># 打印 read 1114 examples / read 1078 examples</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>VOCSegDataset(True, ...)</code> 用 <code>train.txt</code>；</p>
+</li>
+<li><p><code>False</code> 用 <code>val.txt</code>；</p>
+</li>
+<li><p>过滤后训练 1114、验证 1078；</p>
+</li>
+<li><p>过滤掉的图像太小，无法裁 320×480；</p>
+</li>
+<li><p>不是 resize，是直接丢弃小图；</p>
+</li>
+<li><p>对语义分割，保留高分辨率比例；</p>
+</li>
+<li><p>但会损失小图样本。</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">64</span><br><br>train_iter = torch.utils.data.DataLoader(<br>    voc_train,<br>    batch_size,<br>    shuffle=<span class="hljs-literal">True</span>,<br>    drop_last=<span class="hljs-literal">True</span>,<br>    num_workers=d2l.get_dataloader_workers()<br>)<br><span class="hljs-comment"># 训练集打乱；丢最后不足一批</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> X, Y <span class="hljs-keyword">in</span> train_iter:<br>    <span class="hljs-built_in">print</span>(X.shape)<br>    <span class="hljs-built_in">print</span>(Y.shape)<br>    <span class="hljs-keyword">break</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">torch.Size([64, 3, 320, 480])<br>torch.Size([64, 320, 480])<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>X</code>：<code>(B,3,H,W)</code>；</p>
+</li>
+<li><p><code>Y</code>：<code>(B,H,W)</code>，每个像素一个类别 id；</p>
+</li>
+<li><p>与分类标签 <code>(B,)</code>、检测标签 <code>(B,m,5)</code> 不同；</p>
+</li>
+<li><p>语义分割标签是 3 维；</p>
+</li>
+<li><p><code>Y</code> 用 <code>torch.long</code>，适合 CrossEntropy；</p>
+</li>
+<li><p>模型输出应为 <code>(B,21,H,W)</code>；</p>
+</li>
+<li><p>损失为逐像素交叉熵。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-load-data-voc"><a href="#9-load-data-voc" class="headerlink" title="9. load_data_voc"></a>9. <code>load_data_voc</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">load_data_voc</span>(<span class="hljs-params">batch_size, crop_size</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;加载VOC语义分割数据集&quot;&quot;&quot;</span><br>    voc_dir = d2l.download_extract(<br>        <span class="hljs-string">&#x27;voc2012&#x27;</span>, os.path.join(<span class="hljs-string">&#x27;VOCdevkit&#x27;</span>, <span class="hljs-string">&#x27;VOC2012&#x27;</span>)<br>    )<br>    <span class="hljs-comment"># 下载并解压</span><br><br>    num_workers = d2l.get_dataloader_workers()<br>    <span class="hljs-comment"># 数据加载进程数</span><br><br>    train_iter = torch.utils.data.DataLoader(<br>        VOCSegDataset(<span class="hljs-literal">True</span>, crop_size, voc_dir),<br>        batch_size,<br>        shuffle=<span class="hljs-literal">True</span>,<br>        drop_last=<span class="hljs-literal">True</span>,<br>        num_workers=num_workers<br>    )<br>    <span class="hljs-comment"># 训练集</span><br><br>    test_iter = torch.utils.data.DataLoader(<br>        VOCSegDataset(<span class="hljs-literal">False</span>, crop_size, voc_dir),<br>        batch_size,<br>        drop_last=<span class="hljs-literal">True</span>,<br>        num_workers=num_workers<br>    )<br>    <span class="hljs-comment"># 验证/测试集；不打乱</span><br><br>    <span class="hljs-keyword">return</span> train_iter, test_iter<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>load_data_voc</code> 把下载、Dataset、DataLoader 整合；</p>
+</li>
+<li><p>训练集 shuffle；</p>
+</li>
+<li><p>测试集不 shuffle；</p>
+</li>
+<li><p>两者都 <code>drop_last=True</code>；</p>
+</li>
+<li><p>返回两个迭代器；</p>
+</li>
+<li><p>后续 FCN 模型从这读取数据。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-注意"><a href="#10-注意" class="headerlink" title="10. 注意"></a>10. 注意</h2><ol>
+<li><p><strong>语义分割标签是颜色图。</strong> <code>SegmentationClass</code> 的 PNG 是 RGB 颜色编码，不是灰度类别 id；必须通过 <code>VOC_COLORMAP</code> 映射。</p>
+</li>
+<li><p><strong>背景是 0。</strong> <code>VOC_COLORMAP[0]</code> 是黑色，类别 <code>background</code>；VOC 共 21 类（20 个目标 + 背景）。</p>
+</li>
+<li><p><strong>图像和标签必须同步裁剪。</strong> <code>voc_rand_crop</code> 用同一个 <code>rect</code>；只裁一个会错位。</p>
+</li>
+<li><p><strong>语义分割不能随意缩放。</strong> 缩放图像和标签会改变边界、需要插值、还要把预测映射回原图；书中用裁剪固定尺寸。</p>
+</li>
+<li><p><strong>标签不做 Normalize。</strong> 只对图像做 ImageNet 归一化；标签是类别 id，不能标准化。</p>
+</li>
+<li><p><strong>标签形状 <code>(B,H,W)</code>。</strong> 分类是 <code>(B,)</code>，检测是 <code>(B,m,5)</code>；语义分割是逐像素三维标签。</p>
+</li>
+<li><p><strong>模型输出应是 <code>(B,C,H,W)</code>。</strong> 常用 <code>C=21</code>，<code>CrossEntropyLoss</code> 接受 <code>(B,C,H,W)</code> 和 <code>(B,H,W)</code>。</p>
+</li>
+<li><p><strong>未知颜色默认映射到 0。</strong> <code>colormap2label</code> 初始化为 0，只有 21 个颜色被登记；白色边框/void 若不在表内，会被当作背景，而不是“忽略”。现代常用 <code>ignore_index=255</code>。</p>
+</li>
+<li><p><strong><code>voc_colormap2label</code> 占用约 128MB。</strong> 16,777,216 个 long；train/test 各建一份会占更多；现代可共享或用字典。</p>
+</li>
+<li><p><strong><code>read_voc_images</code> 一次性读入内存。</strong> VOC 图像多、分辨率高，内存开销大；现代应 lazy loading。</p>
+</li>
+<li><p><strong><code>filter</code> 过滤小图。</strong> 图像 H 或 W 小于 crop_size 会被删；会损失样本；不是 resize。</p>
+</li>
+<li><p><strong>代码分别过滤 features 和 labels。</strong> 依赖二者尺寸一致；更稳妥是成对过滤。</p>
+</li>
+<li><p><strong><code>is_train=False</code> 用的是 <code>val.txt</code>。</strong> 书中叫 test，但 VOC2012 segmentation test 标签不公开；实际用验证集评估。</p>
+</li>
+<li><p><strong>代码没有随机翻转。</strong> 可加水平/垂直翻转，图像和标签同步翻转；标签用最近邻，不能双线性。</p>
+</li>
+<li><p><strong>代码没有随机缩放。</strong> 如果加缩放，标签必须用 <code>nearest</code>；否则类别 id 会被插值成不存在的数。</p>
+</li>
+<li><p><strong>裁剪可能丢掉目标。</strong> 随机裁剪可能只保留物体一部分；训练时可接受，但小目标数据要小心；现代用 RandomResizedCrop + mask 同步。</p>
+</li>
+<li><p><strong><code>Normalize</code> 在裁剪前执行。</strong> 不影响结果；但若做随机颜色增广，注意顺序。</p>
+</li>
+<li><p><strong><code>toTensor</code> 不需要。</strong> <code>read_image</code> 已经返回张量；<code>normalize_image</code> 直接 <code>/255</code>。</p>
+</li>
+<li><p><strong>标签 dtype 是 long。</strong> 由 <code>colormap2label</code> 的 <code>torch.long</code> 决定；适合 CrossEntropy。</p>
+</li>
+<li><p><strong>代码没有 ignore index。</strong> 边界/void 处理不完善；现代语义分割要把无效像素设为 <code>ignore_index</code>，损失忽略。</p>
+</li>
+<li><p><strong>类别不平衡。</strong> 背景像素远多于目标；只用像素准确率会偏高，应该用 mIoU 和每类 IoU。</p>
+</li>
+<li><p><strong>标签颜色与语义名称不能混。</strong> <code>VOC_CLASSES</code> 是名字；模型训练用的是 0..20 的 id；颜色只是标注编码。</p>
+</li>
+<li><p><strong><code>VOC_CLASSES</code> 中 <code>&#39;potted plant &#39;</code> 有尾部空格。</strong> 不影响 id；显示/匹配时注意。</p>
+</li>
+<li><p><strong><code>mode=RGB</code> 重要。</strong> 标签 PNG 若是调色板图，按 RGB 读才能得到颜色；否则可能得到索引。</p>
+</li>
+<li><p><strong>训练/验证分开。</strong> 不要用训练图做验证；VOC val 用于调参；测试集标签不公开。</p>
+</li>
+<li><p><strong>数据增强要成对。</strong> 翻转、裁剪、缩放、旋转都要同时作用于图像和标签；分类的“只改图像不改标签”在这里不成立。</p>
+</li>
+<li><p><strong>分类中的 RandomResizedCrop 用于分割更麻烦。</strong> 必须同步裁剪+缩放 mask，插值用 nearest，还要考虑边界误差。</p>
+</li>
+<li><p><strong>颜色抖动只改图像。</strong> 标签不变；可以做；Cutout/随机擦除如果遮住目标但标签仍保留，会产生错误监督，需谨慎。</p>
+</li>
+<li><p><strong><code>VOC2012</code> 是 2012 年的数据集。</strong> 现代常用 Cityscapes、ADE20K、COCO-Stuff、Mapillary；VOC 适合入门。</p>
+</li>
+<li><p><strong>语义分割不是实例分割。</strong> 两条狗在语义分割里都是“狗”；实例分割要区分狗 1、狗 2。</p>
+</li>
+</ol>
+<hr>
+<h2 id="11-练习解答"><a href="#11-练习解答" class="headerlink" title="11. 练习解答"></a>11. 练习解答</h2><h3 id="练习-1：语义分割在自动驾驶、医疗和其他领域的应用"><a href="#练习-1：语义分割在自动驾驶、医疗和其他领域的应用" class="headerlink" title="练习 1：语义分割在自动驾驶、医疗和其他领域的应用"></a>练习 1：语义分割在自动驾驶、医疗和其他领域的应用</h3><p>自动驾驶：</p>
+<ul>
+<li><p>可行驶区域；</p>
+</li>
+<li><p>道路/车道线；</p>
+</li>
+<li><p>车辆、行人、交通标志；</p>
+</li>
+<li><p>天空、建筑、植被；</p>
+</li>
+<li><p>障碍物；</p>
+</li>
+<li><p>泊车区域。</p>
+</li>
+</ul>
+<p>医疗：</p>
+<ul>
+<li><p>器官分割；</p>
+</li>
+<li><p>肿瘤/病灶分割；</p>
+</li>
+<li><p>血管分割；</p>
+</li>
+<li><p>细胞/组织分割；</p>
+</li>
+<li><p>手术导航；</p>
+</li>
+<li><p>放疗靶区。</p>
+</li>
+</ul>
+<p>其他：</p>
+<ul>
+<li><p>遥感：土地覆盖、建筑、水体、道路；</p>
+</li>
+<li><p>农业：作物、杂草、病斑；</p>
+</li>
+<li><p>机器人：可通行区域、抓取区域；</p>
+</li>
+<li><p>工业：缺陷、装配件；</p>
+</li>
+<li><p>增强现实：背景替换/虚化；</p>
+</li>
+<li><p>视频会议：人像分割；</p>
+</li>
+<li><p>零售：货架/商品区域；</p>
+</li>
+<li><p>娱乐：电影抠像。</p>
+</li>
+</ul>
+<p>语义分割的共同点：需要像素级标注，输出与输入对齐的类别图。</p>
+<h3 id="练习-2：哪种图像分类增广难以用于语义分割？"><a href="#练习-2：哪种图像分类增广难以用于语义分割？" class="headerlink" title="练习 2：哪种图像分类增广难以用于语义分割？"></a>练习 2：哪种图像分类增广难以用于语义分割？</h3><p>13.1 的方法：</p>
+<ul>
+<li><p><code>RandomHorizontalFlip</code>：可以用于分割，标签同步水平翻转；</p>
+</li>
+<li><p><code>RandomVerticalFlip</code>：可以，标签同步垂直翻转；</p>
+</li>
+<li><p><code>ColorJitter</code>：可以，只改图像，标签不变；</p>
+</li>
+<li><p><code>RandomResizedCrop</code>：<strong>较难</strong>，需要同时裁剪和缩放标签，且 mask 必须最近邻插值；分类中标签不变，分割中像素级标签必须同步几何变换。</p>
+</li>
+</ul>
+<p>所以主要困难是 <strong>RandomResizedCrop / 随机裁剪+缩放</strong>：</p>
+<ul>
+<li><p>分类：裁剪/缩放后，标签类别通常不变；</p>
+</li>
+<li><p>分割：必须裁剪/缩放 mask；</p>
+</li>
+<li><p>缩放 mask 不能用双线性插值，否则类别 id 会变成不存在的值；</p>
+</li>
+<li><p>必须用最近邻/显式重映射；</p>
+</li>
+<li><p>边界可能产生误差；</p>
+</li>
+<li><p>裁剪可能丢掉目标部分，小目标受影响；</p>
+</li>
+<li><p>旋转/错切也一样，需要同步变换 mask。</p>
+</li>
+</ul>
+<p>另外，若是 <code>Cutout</code>/<code>RandomErasing</code> 这类遮挡式增广：如果遮挡了目标但标签仍保留，会产生错误监督；分类里通常还能保留类别，分割里被遮挡像素的标签会矛盾，因此要谨慎或同步改标签。</p>
+<p>结论：几何变换本身可以用，但必须同步作用于像素级标签，且保持类别 id；真正难的是“只改图像、不改标签”的增广方式。</p>
+<hr>
+<h2 id="12-现代视角"><a href="#12-现代视角" class="headerlink" title="12. 现代视角"></a>12. 现代视角</h2><h3 id="12-1-数据集"><a href="#12-1-数据集" class="headerlink" title="12.1 数据集"></a>12.1 数据集</h3><ul>
+<li><p>Pascal VOC2012：21 类（20 object + background），入门；</p>
+</li>
+<li><p>Cityscapes：街区语义分割；</p>
+</li>
+<li><p>ADE20K：150 类场景；</p>
+</li>
+<li><p>COCO-Stuff：stuff + thing；</p>
+</li>
+<li><p>Mapillary Vistas；</p>
+</li>
+<li><p>医学：BraTS、LiTS、ISIC（按任务定义）；</p>
+</li>
+<li><p>遥感：LoveDA、DOTA（检测/分割）。</p>
+</li>
+</ul>
+<p>现代标签格式：</p>
+<ul>
+<li><p>PNG 掩码：每像素类别 id；</p>
+</li>
+<li><p>COCO polygon/RLE；</p>
+</li>
+<li><p>类别 id + void/ignore 255；</p>
+</li>
+<li><p>多通道/实例 id；</p>
+</li>
+<li><p>点/线/多边形。</p>
+</li>
+</ul>
+<h3 id="12-2-模型"><a href="#12-2-模型" class="headerlink" title="12.2 模型"></a>12.2 模型</h3><ul>
+<li><p>FCN：全卷积 + 转置卷积；</p>
+</li>
+<li><p>U-Net：编码器-解码器 + skip，医学常用；</p>
+</li>
+<li><p>DeepLabv3+：空洞卷积、ASPP、解码器；</p>
+</li>
+<li><p>PSPNet：金字塔池化；</p>
+</li>
+<li><p>HRNet：高分辨率保持；</p>
+</li>
+<li><p>SegFormer：Transformer；</p>
+</li>
+<li><p>Mask2Former：通用分割；</p>
+</li>
+<li><p>SAM：提示式分割；</p>
+</li>
+<li><p>Mask R-CNN：实例分割（检测 + mask）；</p>
+</li>
+<li><p>Panoptic：全景分割。</p>
+</li>
+</ul>
+<h3 id="12-3-损失与指标"><a href="#12-3-损失与指标" class="headerlink" title="12.3 损失与指标"></a>12.3 损失与指标</h3><ul>
+<li><p>CrossEntropy，按像素；</p>
+</li>
+<li><p><code>ignore_index=255</code> 忽略 void/边界；</p>
+</li>
+<li><p>Dice loss、focal loss；</p>
+</li>
+<li><p>class weight；</p>
+</li>
+<li><p>评价：mIoU、每类 IoU、pixel accuracy、frequency weighted IoU；</p>
+</li>
+<li><p>背景/类别不平衡；</p>
+</li>
+<li><p>边界质量；</p>
+</li>
+<li><p>类别不可用双线性插值；</p>
+</li>
+<li><p>上采样/下采样对齐。</p>
+</li>
+</ul>
+<h3 id="12-4-现代数据增强"><a href="#12-4-现代数据增强" class="headerlink" title="12.4 现代数据增强"></a>12.4 现代数据增强</h3><ul>
+<li><p>随机裁剪、翻转、旋转、缩放；</p>
+</li>
+<li><p>图像和 mask 同步；</p>
+</li>
+<li><p>mask 用 nearest；</p>
+</li>
+<li><p>color jitter 只图像；</p>
+</li>
+<li><p>CutMix/MixUp 需 redesign；</p>
+</li>
+<li><p>Copy-Paste；</p>
+</li>
+<li><p>小目标/类别不平衡；</p>
+</li>
+<li><p>伪标签；</p>
+</li>
+<li><p>半监督/自监督；</p>
+</li>
+<li><p>SAM 预标注。</p>
+</li>
+</ul>
+<h3 id="12-5-开源工具"><a href="#12-5-开源工具" class="headerlink" title="12.5 开源工具"></a>12.5 开源工具</h3><ul>
+<li><p>torchvision segmentation models；</p>
+</li>
+<li><p><code>segmentation_models_pytorch</code>；</p>
+</li>
+<li><p>MMsegmentation；</p>
+</li>
+<li><p>Detectron2；</p>
+</li>
+<li><p>albumentations；</p>
+</li>
+<li><p><code>torchvision.transforms.v2</code> 的 <code>tv_tensors.Mask</code>；</p>
+</li>
+<li><p><code>nn.CrossEntropyLoss(ignore_index=255)</code>。</p>
+</li>
+</ul>
+<h3 id="12-6-本书代码的定位"><a href="#12-6-本书代码的定位" class="headerlink" title="12.6 本书代码的定位"></a>12.6 本书代码的定位</h3><ul>
+<li><p>教学用 VOC2012 数据管道；</p>
+</li>
+<li><p>颜色图 → 类别索引；</p>
+</li>
+<li><p>随机裁剪保持像素对齐；</p>
+</li>
+<li><p>自定义 Dataset；</p>
+</li>
+<li><p>后续 13.11 FCN；</p>
+</li>
+<li><p>没有 ignore/void；</p>
+</li>
+<li><p>没有现代增强；</p>
+</li>
+<li><p>没有预训练；</p>
+</li>
+<li><p>适合理解“密集预测”的数据形态。</p>
+</li>
+</ul>
+<hr>
+<h2 id="13-小结"><a href="#13-小结" class="headerlink" title="13. 小结"></a>13. 小结</h2><ul>
+<li><p>语义分割是像素级分类：输入 <code>(B,3,H,W)</code>，标签 <code>(B,H,W)</code>，模型输出 <code>(B,C,H,W)</code>；与检测的框不同。</p>
+</li>
+<li><p>图像分割、语义分割、实例分割不同：图像分割分组不分语义；语义分割分语义不分实例；实例分割既分语义又分实例。</p>
+</li>
+<li><p>Pascal VOC2012 有 21 类（背景 + 20 类）；图像在 <code>JPEGImages</code>，标签在 <code>SegmentationClass</code>；标签是 RGB 颜色图。</p>
+</li>
+<li><p><code>read_voc_images</code> 按 train/val 列表读 JPG/PNG；<code>VOC_COLORMAP</code>/<code>VOC_CLASSES</code> 提供颜色与类别映射。</p>
+</li>
+<li><p><code>voc_colormap2label</code> 建立 256³ 的 RGB→类别索引查表；<code>voc_label_indices</code> 把 RGB 标签转成 <code>(H,W)</code> 类别 id。</p>
+</li>
+<li><p>语义分割不能随意缩放图像，因为标签需要像素对齐；书中随机裁剪图像和标签同一区域，输出固定 320×480。</p>
+</li>
+<li><p><code>VOCSegDataset</code> 归一化图像、过滤小图、随机裁剪、标签转 id；DataLoader 返回 <code>X:(B,3,H,W)</code>、<code>Y:(B,H,W)</code>。</p>
+</li>
+<li><p>注意：<code>colormap2label</code> 未登记的颜色默认 0（背景），白色 void 边框会被当背景；现代用 <code>ignore_index=255</code>。</p>
+</li>
+<li><p>现代语义分割用 FCN/U-Net/DeepLab/SegFormer/Mask2Former/SAM 等，损失用 CrossEntropy/Dice/Focal，指标用 mIoU；数据增强必须同步变换图像和 mask。</p>
+</li>
+</ul>
+<h1 id="课件-——-语义分割"><a href="#课件-——-语义分割" class="headerlink" title="课件 —— 语义分割"></a>课件 —— 语义分割</h1 class='item-img' data-src='/2026/12/29/d2l-44/Snipaste_2026-12-29_20-29-33.png'><img src="/2026/12/29/d2l-44/Snipaste_2026-12-29_20-29-33.png" class="" title="语义分割">
+<blockquote>
+<p>有监督学习，每一个像素有一个标签</p>
+</blockquote class='item-img' data-src='/2026/12/29/d2l-44/Snipaste_2026-12-29_20-31-36.png'><img src="/2026/12/29/d2l-44/Snipaste_2026-12-29_20-31-36.png" class="" title="背景虚化">
+<img src="/2026/12/29/d2l-44/Snipaste_2026-12-29_20-33-04.png" class="" title="路面分割" class='item-img' data-src='/2026/12/29/d2l-44/Snipaste_2026-12-29_20-33-04.png'><img src="/2026/12/29/d2l-44/Snipaste_2026-12-29_20-33-04.png" class="" title="路面分割">
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-1：能否做更细的语义分割，例如把狗的头、身体、腿分别分割出来？"><a href="#问题-1：能否做更细的语义分割，例如把狗的头、身体、腿分别分割出来？" class="headerlink" title="问题 1：能否做更细的语义分割，例如把狗的头、身体、腿分别分割出来？"></a>问题 1：能否做更细的语义分割，例如把狗的头、身体、腿分别分割出来？</h2><p>可以，这属于<strong>部件分割（Part Segmentation）</strong>，本质是语义分割在类别定义上的细化。模型结构不需要改，只要训练标签把类别从“狗”细分为“狗头、狗躯干、狗腿、狗尾”等，并据此设置输出通道数即可。</p>
+<h3 id="核心机制与关键点"><a href="#核心机制与关键点" class="headerlink" title="核心机制与关键点"></a>核心机制与关键点</h3><ul>
+<li><strong>输出层只改类别数</strong>：普通语义分割最后一层卷积输出通道数为 <script type="math/tex">C</script>（含背景类），每个像素在这 <script type="math/tex">C</script> 个通道上的 logits 经过 <code>softmax</code> 后取最大值，就得到该像素的类别编号。做部件分割时，把 <code>num_classes</code> 改成部件类别数即可，骨干网络和分割头都不用换。</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 假设类别为：0=背景, 1=狗头, 2=狗躯干, 3=狗腿, 4=狗尾</span><br>num_classes = <span class="hljs-number">5</span><br><span class="hljs-comment"># 以 SegFormer 为例，ignore_mismatched_sizes=True 允许替换预训练模型的原分类头</span><br>model = SegformerForSemanticSegmentation.from_pretrained(<br>    <span class="hljs-string">&quot;nvidia/segformer-b2-finetuned-ade-512-512&quot;</span>,<br>    num_labels=num_classes,<br>    ignore_mismatched_sizes=<span class="hljs-literal">True</span>,<br>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><strong>标签必须像素级互斥</strong>：普通语义分割默认每个像素只属于一个类别。不能同时存在“狗”和“狗头”两个并列标签，否则狗头区域的像素到底是 1 还是 2 会产生监督冲突。</p>
+<ul>
+<li><p>应该把类别设计成互斥的部件集合（背景、狗头、躯干、腿……）。</p>
+</li>
+<li><p>如果还需要整只狗的掩码，推理后把 1、2、3、4 的预测区域取并集即可；也可以在多任务训练时额外加一个二值通道专门监督“整只狗”。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>区分个体的问题</strong>：语义分割不区分个体。图中有两只狗时，两只狗的头都会被标成“1（狗头）”，连成一片。如果业务要求区分“哪条腿属于哪只狗”，就需要做<strong>实例级部件分割</strong>（在实例分割结果内部再做部件分类），复杂度和标注成本都会上升。</p>
+</li>
+<li><p><strong>小部件与细长结构的难点</strong>：腿、尾巴、耳朵面积占比小、形状细长，经过多次下采样后特征容易消失。</p>
+<ul>
+<li><p>模型上优先选带浅层高分辨率跳跃连接的编码器-解码器结构（如 U-Net 系、SegFormer 高分辨率特征融合），避免过深下采样。</p>
+</li>
+<li><p>损失函数上，仅靠交叉熵容易被背景和大部件主导，可叠加 <code>Dice Loss</code> 或对边界加权，缓解小部件类别不平衡。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>数据与标注成本</strong>：部件边界靠人工精细勾画，标注成本远高于整只狗标一个框或一个粗掩码。狗部件分割可参考公开数据集 <code>StanfordExtra</code>，通用物体部件可参考 <code>PartImageNet</code>、<code>PACO</code>；若对象是人，这类任务有专门名称叫<strong>人体解析（Human Parsing）</strong>，公开数据集有 <code>LIP</code>、<code>ATR</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="问题-2"><a href="#问题-2" class="headerlink" title="问题 2"></a>问题 2</h2><p>沐神是对的</p>
+<h2 id="问题-3：目标检测做旋转、倾斜增广后，目标框不再是矩形怎么办？"><a href="#问题-3：目标检测做旋转、倾斜增广后，目标框不再是矩形怎么办？" class="headerlink" title="问题 3：目标检测做旋转、倾斜增广后，目标框不再是矩形怎么办？"></a>问题 3：目标检测做旋转、倾斜增广后，目标框不再是矩形怎么办？</h2><p>取决于你的检测模型使用哪种框表示。</p>
+<h3 id="一，保持水平矩形框（HBB-Horizontal-Bounding-Box）"><a href="#一，保持水平矩形框（HBB-Horizontal-Bounding-Box）" class="headerlink" title="一，保持水平矩形框（HBB, Horizontal Bounding Box）"></a>一，保持水平矩形框（HBB, Horizontal Bounding Box）</h3><p>绝大多数经典检测模型（标准版 YOLO、Faster R-CNN 等）只接受水平矩形框 <code>(xmin, ymin, xmax, ymax)</code>。图像旋转后，新框取<strong>原框四个角点变换后的外接水平矩形</strong>。</p>
+<p>设原框四个顶点为 <script type="math/tex">(x_i, y_i)</script>，<script type="math/tex">i=1,2,3,4</script>，先按图像中心或指定中心做旋转和平移变换得到 <script type="math/tex">(x'_i, y'_i)</script>，再取：</p>
+<script type="math/tex; mode=display">x_{\min} = \min_{i} x'_i,\quad x_{\max} = \max_{i} x'_i,\quad y_{\min} = \min_{i} y'_i,\quad y_{\max} = \max_{i} y'_i</script><ul>
+<li><p>变换顺序：点坐标先做齐次变换（把旋转、缩放、平移合并成一个 <script type="math/tex">3 \times 3</script> 矩阵一次性乘到 4 个顶点上），然后再取 min/max。<strong>顺序不能反过来</strong>，先算外接框再旋转与先旋转再算外接框结果不同，后者才是正确做法。</p>
+</li>
+<li><p><strong>注意（适用边界）</strong>：小角度旋转（如 <script type="math/tex">\pm 5^\circ \sim 10^\circ</script>）外接框变形小，可以正常使用；若旋转 <script type="math/tex">30^\circ \sim 45^\circ</script>，外接矩形会包进大量背景，密集排列的目标（如停车场车辆、密集文字）的框会大面积重叠，导致正负样本分配混乱。此时不应再用大角度旋转增广，或改用二。</p>
+</li>
+</ul>
+<h3 id="二，改用旋转框（OBB-Oriented-Bounding-Box）"><a href="#二，改用旋转框（OBB-Oriented-Bounding-Box）" class="headerlink" title="二，改用旋转框（OBB, Oriented Bounding Box）"></a>二，改用旋转框（OBB, Oriented Bounding Box）</h3><p>如果业务本身就要求框贴合任意朝向的物体（遥感、场景文字、工业零件），直接用支持旋转框的检测器（如 YOLO 的 OBB 版本、<code>MMRotate</code> 等）。</p>
+<ul>
+<li><p><strong>框的表示</strong>：</p>
+<ul>
+<li><p>五参数表示 <script type="math/tex">(c_x, c_y, w, h, \theta)</script>：中心点、宽、高、旋转角。</p>
+</li>
+<li><p>八参数表示 <script type="math/tex">(x_1, y_1, x_2, y_2, x_3, y_3, x_4, y_4)</script>：直接存旋转矩形的四个顶点。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>角度与 IoU 的坑</strong>：五参数里的 <script type="math/tex">\theta</script> 有周期性和交换 <script type="math/tex">w,h</script> 的等价性，角度跨过周期边界时数值突变会导致回归损失突然增大；旋转框的 IoU 是两个多边形交集的面积比，计算方式也与水平框完全不同。这些细节现代 OBB 检测库内部已经处理好（常用高斯分布距离损失如 KLD 来规避角度不连续），不需要自己推导，只需知道<strong>不能拿普通水平框 IoU 去评估旋转框</strong>。</p>
+</li>
+</ul>
+<h3 id="实现：让现成库同步变换图像和框"><a href="#实现：让现成库同步变换图像和框" class="headerlink" title="实现：让现成库同步变换图像和框"></a>实现：让现成库同步变换图像和框</h3><p>不要手动分别变换图像像素和坐标数组，坐标格式（XYXY、XYWH 还是归一化的 YOLO 格式）、边界裁剪很容易出错。使用成熟增强库让它们自动同步：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torchvision.transforms <span class="hljs-keyword">import</span> v2<br><br><span class="hljs-comment"># torchvision &gt;= 0.16 支持 BoundingBoxes 类型：包装后随图像自动做几何变换</span><br>boxes = v2.BoundingBoxes(<br>    torch.tensor([[<span class="hljs-number">50</span>, <span class="hljs-number">60</span>, <span class="hljs-number">150</span>, <span class="hljs-number">180</span>]], dtype=torch.float32),  <span class="hljs-comment"># (xmin, ymin, xmax, ymax)</span><br>    <span class="hljs-built_in">format</span>=<span class="hljs-string">&quot;XYXY&quot;</span>,<br>    canvas_size=(<span class="hljs-number">320</span>, <span class="hljs-number">320</span>),  <span class="hljs-comment"># 必须告诉库图像高度和宽度 (H, W)，否则变换后裁剪尺寸不对</span><br>)<br><br>transform = v2.Compose([<br>    v2.RandomRotation(degrees=(-<span class="hljs-number">10</span>, <span class="hljs-number">10</span>)),  <span class="hljs-comment"># 小幅旋转，自动同步外接矩形框</span><br>    v2.RandomHorizontalFlip(p=<span class="hljs-number">0.5</span>),<br>])<br><br><span class="hljs-comment"># image 为 torch.Tensor 或 PIL.Image，boxes 一起传入</span><br>image_out, boxes_out = transform(image, boxes)<br></code></pre></td></tr></table></figure>
+<p><strong>注意</strong>：</p>
+<ol>
+<li><p><code>BoundingBoxes</code> 的 <code>canvas_size</code> 顺序是 <code>(高 H, 宽 W)</code>，不是 <code>(宽, 高)</code>。</p>
+</li>
+<li><p>旋转后部分目标框会超出图像边界或大部分面积被裁掉。若用 <code>albumentations</code> 库，通过 <code>BboxParams(min_visibility=0.3)</code> 可以自动剔除可见面积不足 30% 的残缺框，避免留下标签噪声；另外归一化坐标在裁剪后要重新检查是否仍在 <script type="math/tex">[0, 1]</script> 内。</p>
+</li>
+</ol>
+<hr>
+<h2 id="问题-4：人像语义分割如何做到很好的边缘效果，大概需要多少训练集？"><a href="#问题-4：人像语义分割如何做到很好的边缘效果，大概需要多少训练集？" class="headerlink" title="问题 4：人像语义分割如何做到很好的边缘效果，大概需要多少训练集？"></a>问题 4：人像语义分割如何做到很好的边缘效果，大概需要多少训练集？</h2><blockquote>
+<p>many<br>但是好做<br>难点在光照</p>
+</blockquote>
+<h3 id="1-硬分割-和-抠图（Matting）"><a href="#1-硬分割-和-抠图（Matting）" class="headerlink" title="1. 硬分割 和 抠图（Matting）"></a>1. 硬分割 和 抠图（Matting）</h3><ul>
+<li><p><strong>人像硬分割（Portrait Segmentation）</strong>：每个像素非黑即白（人像为 1，背景为 0）。如果演示效果要求不高、只要把人抠出来贴到别的背景上，硬分割就够用，但边缘容易有锯齿、发丝糊成块。</p>
+</li>
+<li><p><strong>人像抠图（Image Matting / Portrait Matting）</strong>：输出每个像素属于前景的<strong>透明度 alpha 值</strong>（0 到 1 的小数），发丝、半透明衣纱过渡自然。课堂演示里发丝边缘非常柔和的效果，通常做的是 Matting 或经过边缘软化的分割。</p>
+</li>
+</ul>
+<h3 id="2-为什么不建议从零训练"><a href="#2-为什么不建议从零训练" class="headerlink" title="2. 为什么不建议从零训练"></a>2. 为什么不建议从零训练</h3><p>人像分割属于典型的二分类问题（人像 vs 背景），类别语义单一，比多类别街景分割容易收敛得多。直接使用开源预训练模型推理就能获得很好的效果：</p>
+<ul>
+<li><p><strong>MODNet</strong>：轻量级人像抠图模型，不需要额外输入粗略掩码（trimap），直接输入照片就能输出发丝级 alpha 蒙版。</p>
+</li>
+<li><p><strong>RVM（Robust Video Matting）</strong>：专门做视频人像抠图，内部利用循环结构记忆前后帧信息，解决逐帧独立处理导致的边缘闪烁问题——<strong>视频演示效果好、不闪，时序一致性尤为关键</strong>。</p>
+</li>
+<li><p><strong>PP-HumanSeg</strong>：面向实时人像分割的工程化方案，在手机和 CPU 上也能流畅运行，提供不同大小的预训练权重。</p>
+</li>
+<li><p>若坚持用标准分割框架，可用 <code>Segmentation Models PyTorch</code>（<code>smp</code>）加载预训练编码器的 U-Net，把类别数设为 2 做微调；或者用 <code>SegFormer</code> 微调。损失函数用 <code>BCEWithLogitsLoss + DiceLoss</code> 组合，比单用交叉熵更稳。</p>
+</li>
+</ul>
+<h3 id="3-训练集数量参考（基于预训练微调的前提下）"><a href="#3-训练集数量参考（基于预训练微调的前提下）" class="headerlink" title="3. 训练集数量参考（基于预训练微调的前提下）"></a>3. 训练集数量参考（基于预训练微调的前提下）</h3><p>数据量取决于<strong>目标场景的多样性</strong>，而不是固定数字：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>数据量参考</th>
+<th>预期效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接用开源预训练模型推理</td>
+<td>0 张标注数据</td>
+<td>普通室内/室外人像通常已经有很好效果，直接可用于演示</td>
+</tr>
+<tr>
+<td>特定场景微调（固定背景风格、固定人群或服装、特定光照）</td>
+<td>300 ~ 1000 张精细标注</td>
+<td>在该特定场景内边缘和稳定性明显改善</td>
+</tr>
+<tr>
+<td>通用场景微调（复杂户外背景、多样姿势、逆光、遮挡）</td>
+<td>3000 ~ 10000 张</td>
+<td>接近实用级精度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>可用的公开人像数据集：<code>EG1800</code>（1800 张精细人像分割图）、<code>Supervisely Person Dataset</code>（约 5700 张带人像掩码的图片）、<code>MODNet</code> 官方训练所用的数据集等。</p>
+<p><strong>注意</strong>：</p>
+<ol>
+<li><p>从零随机初始化训练，几千张图很难做出演示级效果；加载 ImageNet 预训练的骨干权重微调，几百张图就能收敛得不错。冻结骨干前几层只训解码器，数据少时更不容易过拟合。</p>
+</li>
+<li><p>标注质量比数量更敏感：如果标注图本身边缘就是粗糙多边形框出来的，模型学到的人物边缘也一定是锯齿状的。追求发丝效果必须用精细 alpha 标注图训练 Matting 模型。</p>
+</li>
+<li><p>简单的边缘后处理能锦上添花：对掩码做形态学开运算去孤立噪点、轻微腐蚀去背景色边，再对边缘做 1~2 像素的高斯模糊，观感会干净很多。</p>
+</li>
+</ol>
+<hr>
+<h2 id="问题-5：三维语义分割标注该怎样做，和二维差别大吗？"><a href="#问题-5：三维语义分割标注该怎样做，和二维差别大吗？" class="headerlink" title="问题 5：三维语义分割标注该怎样做，和二维差别大吗？"></a>问题 5：三维语义分割标注该怎样做，和二维差别大吗？</h2><p>概念目标完全一致——给每个基本数据单元分配一个类别标签；但数据形态、标注工具、交互方式和成本与二维差别很大，<strong>几乎不做纯手工逐点标注，而是“算法预分割 + 人工修正”</strong>。</p>
+<h3 id="1-三维数据的两种形态"><a href="#1-三维数据的两种形态" class="headerlink" title="1. 三维数据的两种形态"></a>1. 三维数据的两种形态</h3><ul>
+<li><p><strong>点云（Point Cloud）</strong>：激光雷达（LiDAR，自动驾驶、测绘）或深度相机采集，数据是一堆离散点的集合，每个点包含 <script type="math/tex">(x, y, z)</script> 坐标，常附带颜色 RGB 和反射强度。点云<strong>稀疏、无序、密度不均匀</strong>（近处密远处稀），标注结果就是与点数 <script type="math/tex">N</script> 等长的一个整数标签数组 <script type="math/tex">(y_1, \dots, y_N)</script>。</p>
+</li>
+<li><p><strong>体数据（Voxel Volume）</strong>：规则的三维网格，最常见于医学 CT / MRI。每个小立方体单元称为<strong>体素（Voxel）</strong>，可理解成二维像素在三维的扩展，形状为 <script type="math/tex">(D, H, W)</script> 的三维数组。标注就是在三维体数据里给每个体素一个类别（如肝脏、肿瘤）。</p>
+</li>
+</ul>
+<h3 id="2-标注工具与流程"><a href="#2-标注工具与流程" class="headerlink" title="2. 标注工具与流程"></a>2. 标注工具与流程</h3><p><strong>常用工具</strong>：</p>
+<ul>
+<li><p>点云通用：<strong>CloudCompare</strong>（免费开源，支持三维视图旋转查看、鼠标框选点簇并赋予类别标签，适合入门和小规模项目）；商业项目多用支持点云语义分割的专业标注平台（支持 2D 辅助投影、预标注）。</p>
+</li>
+<li><p>医学体数据：<strong>3D Slicer</strong>、<strong>ITK-SNAP</strong>（均免费开源，支持逐切片标注、3D 区域生长、插值补全），配合 <strong>MONAI Label</strong> 可以在软件内直接接入 AI 模型做交互式自动分割，人工只需点几下修正。</p>
+</li>
+</ul>
+<p><strong>典型半自动标注流程（以自动驾驶点云为例）</strong>：</p>
+<ol>
+<li><p><strong>算法预分割（把点先聚成团）</strong>：用 RANSAC 平面拟合自动分离地面点；用欧氏聚类把剩余空间上相互靠近的点分成一个个簇（一辆车、一棵树通常各成一簇）。这一步把“标几十万个点”简化成“给几百个簇指定类别”。</p>
+</li>
+<li><p><strong>2D 图像辅助（最核心的降本技巧）</strong>：激光雷达采集车通常同步配有相机，且相机与雷达的内外参（空间位置对应关系）已标定。可以把三维点投影到二维照片上，或直接利用二维分割模型（甚至 SAM 2 在图像上的掩码）分出“车、人、路牌”，再把这些二维标签映射回三维点云。人看着直观的二维图片确认标签，比盯着三维点团判断准确得多。</p>
+</li>
+<li><p><strong>人工修正与质检</strong>：标注员在三维视图中旋转视角检查漏标、错分的点簇，补全遮挡区域；质检人员抽检类别一致性。</p>
+</li>
+<li><p><strong>保存格式</strong>：标签存为与点顺序严格一一对应的整数序列（如 <code>.label</code>、<code>.npy</code> 文件），读取后形状为 <code>(N,)</code>，元素是类别编号。</p>
+</li>
+</ol>
+<p><strong>注意</strong>：</p>
+<ul>
+<li><p>三维点云的存储顺序在旋转、重采样或下采样后<strong>可能改变或丢失对应关系</strong>。标注文件和原始点云文件必须严格配套保存，不能打乱点顺序，否则标签全部错位。</p>
+</li>
+<li><p>三维标注成本是二维的数倍甚至十几倍（人工时耗费在找点、切视角、处理遮挡上），因此工业界常配合<strong>弱监督分割</strong>（只给极小一部分点或每个簇标一个标签，训练模型推断其余点）和<strong>主动学习</strong>（让模型挑出最没把握的帧优先送人工标注）。</p>
+</li>
+</ul>
+<h3 id="3-对应的三维模型现状（简要的拓展）"><a href="#3-对应的三维模型现状（简要的拓展）" class="headerlink" title="3. 对应的三维模型现状（简要的拓展）"></a>3. 对应的三维模型现状（简要的拓展）</h3><ul>
+<li><p><strong>点云分割模型演进</strong>：早期 <code>PointNet</code> / <code>PointNet++</code> 提出了直接处理无序点集的基本思想，适合理解原理；现在做项目更常用基于稀疏卷积的 <code>MinkowskiNet</code> / <code>SPVCNN</code>，或基于高效序列注意力的 <code>Point Transformer V3</code>（PTv3，速度和精度都很强）。PyTorch 生态可用 <code>torch-points3d</code> 或官方开源实现。</p>
+</li>
+<li><p><strong>医学三维体数据分割</strong>：事实上的标准基线是 <strong>nnU-Net</strong>。它会根据数据集特点自动配置预处理、网络深度、训练和推理参数，不需要手动设计网络结构，首次做三维分割项目直接用 nnU-Net 跑基线即可。</p>
+</li>
+</ul>
+<h2 id="gt-labelme"><a href="#gt-labelme" class="headerlink" title="&gt; labelme"></a>&gt; labelme</h2><h2 id="问题-6：自动驾驶用语义分割、实例分割还是目标检测更合适？"><a href="#问题-6：自动驾驶用语义分割、实例分割还是目标检测更合适？" class="headerlink" title="问题 6：自动驾驶用语义分割、实例分割还是目标检测更合适？"></a>问题 6：自动驾驶用语义分割、实例分割还是目标检测更合适？</h2><p>往往组合使用，各管一类对象。。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>输出内容</th>
+<th>适合的对象</th>
+<th>在自动驾驶中的作用与局限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目标检测</td>
+<td>矩形框 + 类别 + 置信度（可扩展到 3D 框）</td>
+<td>车、行人、骑行者等独立动态目标（things）</td>
+<td>输出紧凑，方便接多目标跟踪（分配 ID、预测运动轨迹）和避障规划，推理速度快；但框内包含背景，不知道目标精确轮廓</td>
+</tr>
+<tr>
+<td>语义分割</td>
+<td>每个像素的类别，不区分个体</td>
+<td>可行驶路面、车道区域、路缘、人行道、天空、植被等静态物质（stuff）</td>
+<td>直接回答“地面哪里能开、哪里是马路牙子”；但图中有 10 辆车时无法区分哪块像素属于哪辆车</td>
+</tr>
+<tr>
+<td>实例分割</td>
+<td>每个像素的类别 + 个体编号（掩码 + ID）</td>
+<td>需要同时区分个体和精确轮廓的目标</td>
+<td>车辆紧挨着或严重重叠时仍能把每辆车的像素分开；但计算和标注成本高于画框，普通车辆感知用它性价比一般</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="选型"><a href="#选型" class="headerlink" title="选型"></a>选型</h3><ul>
+<li><p><strong>常规组合</strong>：动态交通参与者用<strong>目标检测</strong>（方便接跟踪和轨迹预测），静态道路结构用<strong>语义分割</strong>（输出可行驶区域 Freespace）。</p>
+</li>
+<li><p><strong>理解</strong>：用<strong>全景分割（Panoptic Segmentation）</strong>。它把两者合并在一个框架里：对 things 输出实例分割（带个体 ID），对 stuff 输出语义分割（不带 ID），每个像素恰好归属一个标签。</p>
+</li>
+<li><p><strong>现代自动驾驶</strong>：纯二维图像上的分割结果只是中间产物，下游规控真正需要的是<strong>三维空间信息</strong>。当前高阶智驾主流是 <strong>BEV（鸟瞰图）感知</strong>——把多个摄像头的图像特征通过 Transformer 变换融合到车顶俯视的二维/三维网格上，在 BEV 空间里统一做 3D 目标检测和车道拓扑识别。更前沿的方向是 <strong>Occupancy Network（占用网络）</strong>：直接预测三维体素网格是否被物体占据，不局限于预先定义的“车、人”类别，对侧翻货车、掉落的货物等<strong>异形未知障碍物</strong>更鲁棒。</p>
+</li>
+</ul>
+<hr>
+<h2 id="问题-7：计算机视觉和机器视觉的区别是什么？"><a href="#问题-7：计算机视觉和机器视觉的区别是什么？" class="headerlink" title="问题 7：计算机视觉和机器视觉的区别是什么？"></a>问题 7：计算机视觉和机器视觉的区别是什么？</h2><ul>
+<li><p><strong>计算机视觉（Computer Vision, CV）</strong>：偏向让机器在<strong>开放、非受控环境</strong>下理解图像语义（识别万物、分割场景、视频理解、图像生成）。光照、角度、背景都在变化，追求通用性和对复杂语义的泛化能力。</p>
+</li>
+<li><p><strong>机器视觉（Machine Vision, MV）</strong>：偏向在<strong>受控的工业现场</strong>用视觉替代人眼做检测、测量和引导。相机、镜头、光源位置固定，光照经过专门设计（环形光、条形光、背光等），追求<strong>极高精度、极低误差率、毫秒级稳定节拍</strong>。</p>
+</li>
+</ul>
+<p><strong>现代交叉点</strong>：工业视觉有一个很特殊的地方——<strong>良品图片几万张，不良品样本极少且缺陷形态千变万化</strong>。因此工业界近年大量采用<strong>无监督异常检测（Anomaly Detection）</strong>：只用良品图训练模型学习“正常长什么样”，推理时偏离正常分布的区域就判为缺陷（主流开源方案如 <code>PatchCore</code>、<code>EfficientAD</code>）。这类方法正在取代部分传统模板匹配，是机器视觉与深度学习结合的典型方向。</p>
+<hr>
+<h2 id="问题-8：语义分割标注工具有什么？"><a href="#问题-8：语义分割标注工具有什么？" class="headerlink" title="问题 8：语义分割标注工具有什么？"></a>问题 8：语义分割标注工具有什么？</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>类型与部署</th>
+<th>特点</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CVAT</strong></td>
+<td>开源，网页端（可本地 Docker 部署）</td>
+<td>功能最全：多边形、笔刷、视频插帧跟踪、团队协作；支持接入 SAM 做交互式自动分割；导出格式丰富（COCO、VOC、Cityscapes 等）</td>
+<td>团队项目、正式生产标注首选</td>
+</tr>
+<tr>
+<td><strong>X-AnyLabeling</strong></td>
+<td>开源，本地桌面软件（支持中文界面）</td>
+<td>内置 SAM / SAM 2 等模型，点一下目标就自动生成精细掩码，人工只需修边角；兼容 LabelMe 格式，可直接导出掩码图</td>
+<td>个人标注、小团队快速出数据（效率远高于纯手画多边形）</td>
+</tr>
+<tr>
+<td><strong>LabelMe</strong></td>
+<td>开源，本地 Python 桌面软件</td>
+<td>老牌轻量工具，纯多边形描点，保存为包含坐标和原图的 JSON；无原生 AI 辅助</td>
+<td>学习入门、小几百张简单形状标注</td>
+</tr>
+<tr>
+<td><strong>Label Studio</strong></td>
+<td>开源，网页端</td>
+<td>通用型平台，除图像分割外还能标文本、音频；支持自定义界面和机器学习预标注后端</td>
+<td>同时需要标注多种数据类型的项目</td>
+</tr>
+<tr>
+<td>Roboflow / Labelbox</td>
+<td>商业云端平台</td>
+<td>自动预标注、数据清洗、版本管理、团队协作一体化；免费额度有限</td>
+<td>预算充足的商业团队</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="从工具输出到模型输入：多边形转掩码"><a href="#从工具输出到模型输入：多边形转掩码" class="headerlink" title="从工具输出到模型输入：多边形转掩码"></a>从工具输出到模型输入：多边形转掩码</h3><p>工具导出的 JSON 里存的通常只是<strong>多边形顶点坐标列表</strong>（如 <code>[[x1,y1],[x2,y2],[x3,y3]]</code>），不能直接喂给网络，需要“光栅化”成一张与图像同尺寸的二维类别数组（PNG 掩码）。核心转换代码如下：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> cv2<br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br><span class="hljs-comment"># 假设 H, W 为原图高宽，polygons 为 [(类别编号, 顶点数组), ...]</span><br>H, W = <span class="hljs-number">512</span>, <span class="hljs-number">512</span><br>mask = np.zeros((H, W), dtype=np.uint8)  <span class="hljs-comment"># 0 默认表示背景</span><br><br><span class="hljs-comment"># 按面积从大到小排序，保证小部件（如车窗）后画，覆盖在所属大物体（如车身）上面</span><br><span class="hljs-keyword">for</span> cls_id, pts <span class="hljs-keyword">in</span> <span class="hljs-built_in">sorted</span>(polygons, key=<span class="hljs-keyword">lambda</span> item: -cv2.contourArea(np.array(item[<span class="hljs-number">1</span>], np.int32))):<br>    cv2.fillPoly(mask, [np.array(pts, dtype=np.int32)], color=cls_id)<br></code></pre></td></tr></table></figure>
+<p><strong>注意</strong>：</p>
+<ol>
+<li><p><strong>类别重叠覆盖问题</strong>：先画“车身”再画“车窗”才不会把车窗盖住；如果两个不同物体在标注中重叠了，简单二维掩码只能保留一个类别，必须制定明确的标注优先级规则。</p>
+</li>
+<li><p><strong>忽略区域 <code>ignore_index</code></strong>：图中有些模糊区域没标或不该参与训练，可赋特殊值 <code>255</code>。PyTorch 的 <code>nn.CrossEntropyLoss(ignore_index=255)</code> 会自动跳过这些像素的损失计算（注意检查自定义 mIoU 函数也要排除 255，否则分母算错）。</p>
+</li>
+<li><p><strong>复杂孔洞与多连通区域</strong>：如果一个物体内部有洞（如门框中间的背景），简单的单多边形 <code>fillPoly</code> 会把洞填满。专业数据集常用 <strong>COCO RLE（游程编码）</strong> 或直接存像素掩码 PNG 来表示复杂形状，避免多边形表达力不足的问题。</p>
+</li>
+</ol>
+<hr>
+<h2 id="问题-9：摄像头怕过曝、逆光，训练时加入这类数据或增广模拟逆光，推理时就能正确分割吗？"><a href="#问题-9：摄像头怕过曝、逆光，训练时加入这类数据或增广模拟逆光，推理时就能正确分割吗？" class="headerlink" title="问题 9：摄像头怕过曝、逆光，训练时加入这类数据或增广模拟逆光，推理时就能正确分割吗？"></a>问题 9：摄像头怕过曝、逆光，训练时加入这类数据或增广模拟逆光，推理时就能正确分割吗？</h2><p>取决于过曝是否已经把物理信息彻底毁掉，以及你的增广有没有模拟到逆光的真实特征。</p>
+<h3 id="1-过曝的物理上限：削顶截断（Clipping）不可逆"><a href="#1-过曝的物理上限：削顶截断（Clipping）不可逆" class="headerlink" title="1. 过曝的物理上限：削顶截断（Clipping）不可逆"></a>1. 过曝的物理上限：削顶截断（Clipping）不可逆</h3><p>普通 CMOS 摄像头用 8bit 记录亮度（0~255）。当强光照射使传感器电荷饱和时，像素值直接被截断在 255：</p>
+<ul>
+<li><p><strong>轻微局部过曝</strong>（如车灯、水面一小块反光）：高光区虽然白了，但周围轮廓和上下文还在，模型可以靠上下文“脑补”正确分割。</p>
+</li>
+<li><p><strong>大面积纯白过曝</strong>（如正对太阳方向一大片区域变成纯 <code>(255, 255, 255)</code>）：该区域的纹理、边缘、颜色信息<strong>在传感器硬件层面就已经丢失了</strong>。模型再强也只能根据上下文猜，不可能凭空还原出白茫茫一片里的物体。这是信息论层面的上限，不是模型能力问题。</p>
+</li>
+</ul>
+<h3 id="2-数据增广怎么模拟逆光才有效"><a href="#2-数据增广怎么模拟逆光才有效" class="headerlink" title="2. 数据增广怎么模拟逆光才有效"></a>2. 数据增广怎么模拟逆光才有效</h3><p>很多默认的亮度增广只是给整张图加/减一个常数（整体变亮或变暗），这和真实逆光差别很大。真实逆光通常同时包含三个特征：</p>
+<ol>
+<li><p><strong>局部强光源与高亮光晕</strong>：画面一侧（如前方太阳位置）极亮，并向周围径向扩散。</p>
+</li>
+<li><p><strong>前景欠曝成剪影</strong>：逆光下相机按整体或高光测光，会压低曝光，导致近处的行人、车辆反而<strong>变成发黑、细节丢失的暗色剪影</strong>。如果只把图像整体调亮，就练不出模型识别“黑乎乎的行人”的能力。</p>
+</li>
+<li><p><strong>眩光雾霭与局部对比度下降</strong>：强光在镜头内部反射，让光源周围区域发灰发雾、边缘对比度降低。</p>
+</li>
+</ol>
+<p>可以使用 <code>albumentations</code> 中现成的光斑模拟配合亮度对比度调整，比手写亮度常数更贴近物理效果：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> albumentations <span class="hljs-keyword">as</span> A<br><br><span class="hljs-comment"># 仅对图像做光学干扰模拟（掩码 mask 保持不动，光照变化不改变真实标签）</span><br>aug = A.Compose([<br>    A.RandomSunFlare(<br>        flare_roi=(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0.4</span>),  <span class="hljs-comment"># 光源只出现在画面上方区域：(x_min, y_min, x_max, y_max)，坐标比例</span><br>        src_radius=<span class="hljs-number">250</span>,            <span class="hljs-comment"># 光源半径，越大光晕范围越大</span><br>        angle_lower=<span class="hljs-number">0.0</span>, angle_upper=<span class="hljs-number">1.0</span>,  <span class="hljs-comment"># 光源角度范围（0~1 映射到 0~2π）</span><br>        p=<span class="hljs-number">0.5</span>,<br>    ),<br>    <span class="hljs-comment"># 随机亮度对比度：模拟相机测光下前景压暗或整体亮度波动</span><br>    A.RandomBrightnessContrast(brightness_limit=(-<span class="hljs-number">0.35</span>, <span class="hljs-number">0.2</span>), contrast_limit=(-<span class="hljs-number">0.3</span>, <span class="hljs-number">0.2</span>), p=<span class="hljs-number">0.5</span>),<br>])<br><span class="hljs-comment"># 用法：augmented = aug(image=image)[&#x27;image&#x27;]（分割任务中 mask 不应做光照变化，原样保留即可）</span><br></code></pre></td></tr></table></figure>
+<h3 id="3-牛逼的硬件增广"><a href="#3-牛逼的硬件增广" class="headerlink" title="3. 牛逼的硬件增广"></a>3. 牛逼的硬件增广</h3><ul>
+<li><p><strong>先开相机硬件的宽动态模式（WDR / HDR）</strong>：车载和工业相机大多自带 WDR（宽动态范围），通过多曝光合成保留亮部和暗部细节。在源头让传感器拍清楚，远比把拍坏了的白图交给模型猜有效。</p>
+</li>
+<li><p><strong>训练集包含真实逆光样本 &gt; 合成增广</strong>：增广是对真实分布的近似，永远代替不了真实数据。采集时应专门覆盖日出日落、隧道出入口（强光比剧烈变化）、进出地库等典型逆光场景。</p>
+</li>
+<li><p><strong>分场景切片评估（Slice Evaluation）</strong>：不要只看全验证集的平均 mIoU。单独建一个“逆光/强光测试子集”算 mIoU。整体 mIoU 85% 可能掩盖了逆光子集只有 40% 的问题，分开测才能判断增广到底有没有真正起效。</p>
+</li>
+</ul>
+<h2 id="问题-10-请问，自动驾驶用纯视觉方案能不能做到很可靠-存疑"><a href="#问题-10-请问，自动驾驶用纯视觉方案能不能做到很可靠-存疑" class="headerlink" title="问题 10:请问，自动驾驶用纯视觉方案能不能做到很可靠? 存疑"></a>问题 10:请问，自动驾驶用纯视觉方案能不能做到很可靠? 存疑</h2><blockquote>
+<p>特斯拉<br>便宜 人才 算力</p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/29/d2l-45/">← 下一篇 转置卷积</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/26/3Blue1Brown-5/">3Blue1Brown_5 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-9-%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E5%92%8C%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.</span> <span class="toc-text">13.9 语义分割和数据集</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E3%80%81%E5%9B%BE%E5%83%8F%E5%88%86%E5%89%B2%E3%80%81%E5%AE%9E%E4%BE%8B%E5%88%86%E5%89%B2"><span class="toc-number">1.2.</span> <span class="toc-text">1. 语义分割、图像分割、实例分割</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-Pascal-VOC2012-%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.3.</span> <span class="toc-text">2. Pascal VOC2012 数据集</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E4%B8%8B%E8%BD%BD"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 下载</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E7%9B%AE%E5%BD%95"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 目录</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-read-voc-images"><span class="toc-number">1.4.</span> <span class="toc-text">3. read_voc_images</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E9%A2%9C%E8%89%B2%E8%A1%A8%E4%B8%8E%E7%B1%BB%E5%88%AB%E5%90%8D"><span class="toc-number">1.5.</span> <span class="toc-text">4. 颜色表与类别名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E9%A2%9C%E8%89%B2%E6%98%A0%E5%B0%84%E5%88%B0%E7%B1%BB%E5%88%AB%E7%B4%A2%E5%BC%95"><span class="toc-number">1.6.</span> <span class="toc-text">5. 颜色映射到类别索引</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E5%BB%BA%E7%AB%8B%E6%9F%A5%E8%A1%A8"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 建立查表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E6%A0%87%E7%AD%BE%E6%98%A0%E5%B0%84"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 标签映射</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%9A%8F%E6%9C%BA%E8%A3%81%E5%89%AA"><span class="toc-number">1.7.</span> <span class="toc-text">6. 随机裁剪</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E8%A3%81%E5%89%AA%E8%80%8C%E4%B8%8D%E6%98%AF%E7%BC%A9%E6%94%BE"><span class="toc-number">1.7.1.</span> <span class="toc-text">6.1 为什么要裁剪而不是缩放</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-voc-rand-crop"><span class="toc-number">1.7.2.</span> <span class="toc-text">6.2 voc_rand_crop</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E8%87%AA%E5%AE%9A%E4%B9%89-VOCSegDataset"><span class="toc-number">1.8.</span> <span class="toc-text">7. 自定义 VOCSegDataset</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81size"><span class="toc-number">1.8.1.</span> <span class="toc-text">为什么要size?</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.9.</span> <span class="toc-text">8. 读取数据集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-load-data-voc"><span class="toc-number">1.10.</span> <span class="toc-text">9. load_data_voc</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.11.</span> <span class="toc-text">10. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.12.</span> <span class="toc-text">11. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E5%9C%A8%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6%E3%80%81%E5%8C%BB%E7%96%97%E5%92%8C%E5%85%B6%E4%BB%96%E9%A2%86%E5%9F%9F%E7%9A%84%E5%BA%94%E7%94%A8"><span class="toc-number">1.12.1.</span> <span class="toc-text">练习 1：语义分割在自动驾驶、医疗和其他领域的应用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E5%93%AA%E7%A7%8D%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB%E5%A2%9E%E5%B9%BF%E9%9A%BE%E4%BB%A5%E7%94%A8%E4%BA%8E%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%EF%BC%9F"><span class="toc-number">1.12.2.</span> <span class="toc-text">练习 2：哪种图像分类增广难以用于语义分割？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.13.</span> <span class="toc-text">12. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#12-1-%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.13.1.</span> <span class="toc-text">12.1 数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-2-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.13.2.</span> <span class="toc-text">12.2 模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-3-%E6%8D%9F%E5%A4%B1%E4%B8%8E%E6%8C%87%E6%A0%87"><span class="toc-number">1.13.3.</span> <span class="toc-text">12.3 损失与指标</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-4-%E7%8E%B0%E4%BB%A3%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%BC%BA"><span class="toc-number">1.13.4.</span> <span class="toc-text">12.4 现代数据增强</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-5-%E5%BC%80%E6%BA%90%E5%B7%A5%E5%85%B7"><span class="toc-number">1.13.5.</span> <span class="toc-text">12.5 开源工具</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-6-%E6%9C%AC%E4%B9%A6%E4%BB%A3%E7%A0%81%E7%9A%84%E5%AE%9A%E4%BD%8D"><span class="toc-number">1.13.6.</span> <span class="toc-text">12.6 本书代码的定位</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.14.</span> <span class="toc-text">13. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 语义分割</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">3.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E8%83%BD%E5%90%A6%E5%81%9A%E6%9B%B4%E7%BB%86%E7%9A%84%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%EF%BC%8C%E4%BE%8B%E5%A6%82%E6%8A%8A%E7%8B%97%E7%9A%84%E5%A4%B4%E3%80%81%E8%BA%AB%E4%BD%93%E3%80%81%E8%85%BF%E5%88%86%E5%88%AB%E5%88%86%E5%89%B2%E5%87%BA%E6%9D%A5%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：能否做更细的语义分割，例如把狗的头、身体、腿分别分割出来？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%9C%BA%E5%88%B6%E4%B8%8E%E5%85%B3%E9%94%AE%E7%82%B9"><span class="toc-number">3.1.1.</span> <span class="toc-text">核心机制与关键点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E5%81%9A%E6%97%8B%E8%BD%AC%E3%80%81%E5%80%BE%E6%96%9C%E5%A2%9E%E5%B9%BF%E5%90%8E%EF%BC%8C%E7%9B%AE%E6%A0%87%E6%A1%86%E4%B8%8D%E5%86%8D%E6%98%AF%E7%9F%A9%E5%BD%A2%E6%80%8E%E4%B9%88%E5%8A%9E%EF%BC%9F"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：目标检测做旋转、倾斜增广后，目标框不再是矩形怎么办？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%EF%BC%8C%E4%BF%9D%E6%8C%81%E6%B0%B4%E5%B9%B3%E7%9F%A9%E5%BD%A2%E6%A1%86%EF%BC%88HBB-Horizontal-Bounding-Box%EF%BC%89"><span class="toc-number">3.3.1.</span> <span class="toc-text">一，保持水平矩形框（HBB, Horizontal Bounding Box）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%EF%BC%8C%E6%94%B9%E7%94%A8%E6%97%8B%E8%BD%AC%E6%A1%86%EF%BC%88OBB-Oriented-Bounding-Box%EF%BC%89"><span class="toc-number">3.3.2.</span> <span class="toc-text">二，改用旋转框（OBB, Oriented Bounding Box）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E7%8E%B0%EF%BC%9A%E8%AE%A9%E7%8E%B0%E6%88%90%E5%BA%93%E5%90%8C%E6%AD%A5%E5%8F%98%E6%8D%A2%E5%9B%BE%E5%83%8F%E5%92%8C%E6%A1%86"><span class="toc-number">3.3.3.</span> <span class="toc-text">实现：让现成库同步变换图像和框</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E4%BA%BA%E5%83%8F%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E5%A6%82%E4%BD%95%E5%81%9A%E5%88%B0%E5%BE%88%E5%A5%BD%E7%9A%84%E8%BE%B9%E7%BC%98%E6%95%88%E6%9E%9C%EF%BC%8C%E5%A4%A7%E6%A6%82%E9%9C%80%E8%A6%81%E5%A4%9A%E5%B0%91%E8%AE%AD%E7%BB%83%E9%9B%86%EF%BC%9F"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：人像语义分割如何做到很好的边缘效果，大概需要多少训练集？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E7%A1%AC%E5%88%86%E5%89%B2-%E5%92%8C-%E6%8A%A0%E5%9B%BE%EF%BC%88Matting%EF%BC%89"><span class="toc-number">3.4.1.</span> <span class="toc-text">1. 硬分割 和 抠图（Matting）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E5%BB%BA%E8%AE%AE%E4%BB%8E%E9%9B%B6%E8%AE%AD%E7%BB%83"><span class="toc-number">3.4.2.</span> <span class="toc-text">2. 为什么不建议从零训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E8%AE%AD%E7%BB%83%E9%9B%86%E6%95%B0%E9%87%8F%E5%8F%82%E8%80%83%EF%BC%88%E5%9F%BA%E4%BA%8E%E9%A2%84%E8%AE%AD%E7%BB%83%E5%BE%AE%E8%B0%83%E7%9A%84%E5%89%8D%E6%8F%90%E4%B8%8B%EF%BC%89"><span class="toc-number">3.4.3.</span> <span class="toc-text">3. 训练集数量参考（基于预训练微调的前提下）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E4%B8%89%E7%BB%B4%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E6%A0%87%E6%B3%A8%E8%AF%A5%E6%80%8E%E6%A0%B7%E5%81%9A%EF%BC%8C%E5%92%8C%E4%BA%8C%E7%BB%B4%E5%B7%AE%E5%88%AB%E5%A4%A7%E5%90%97%EF%BC%9F"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：三维语义分割标注该怎样做，和二维差别大吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%B8%89%E7%BB%B4%E6%95%B0%E6%8D%AE%E7%9A%84%E4%B8%A4%E7%A7%8D%E5%BD%A2%E6%80%81"><span class="toc-number">3.5.1.</span> <span class="toc-text">1. 三维数据的两种形态</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%A0%87%E6%B3%A8%E5%B7%A5%E5%85%B7%E4%B8%8E%E6%B5%81%E7%A8%8B"><span class="toc-number">3.5.2.</span> <span class="toc-text">2. 标注工具与流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%AF%B9%E5%BA%94%E7%9A%84%E4%B8%89%E7%BB%B4%E6%A8%A1%E5%9E%8B%E7%8E%B0%E7%8A%B6%EF%BC%88%E7%AE%80%E8%A6%81%E7%9A%84%E6%8B%93%E5%B1%95%EF%BC%89"><span class="toc-number">3.5.3.</span> <span class="toc-text">3. 对应的三维模型现状（简要的拓展）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#gt-labelme"><span class="toc-number">3.6.</span> <span class="toc-text">&gt; labelme</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6%E7%94%A8%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E3%80%81%E5%AE%9E%E4%BE%8B%E5%88%86%E5%89%B2%E8%BF%98%E6%98%AF%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E6%9B%B4%E5%90%88%E9%80%82%EF%BC%9F"><span class="toc-number">3.7.</span> <span class="toc-text">问题 6：自动驾驶用语义分割、实例分割还是目标检测更合适？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%89%E5%9E%8B"><span class="toc-number">3.7.1.</span> <span class="toc-text">选型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E5%92%8C%E6%9C%BA%E5%99%A8%E8%A7%86%E8%A7%89%E7%9A%84%E5%8C%BA%E5%88%AB%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">问题 7：计算机视觉和机器视觉的区别是什么？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E6%A0%87%E6%B3%A8%E5%B7%A5%E5%85%B7%E6%9C%89%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.9.</span> <span class="toc-text">问题 8：语义分割标注工具有什么？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E%E5%B7%A5%E5%85%B7%E8%BE%93%E5%87%BA%E5%88%B0%E6%A8%A1%E5%9E%8B%E8%BE%93%E5%85%A5%EF%BC%9A%E5%A4%9A%E8%BE%B9%E5%BD%A2%E8%BD%AC%E6%8E%A9%E7%A0%81"><span class="toc-number">3.9.1.</span> <span class="toc-text">从工具输出到模型输入：多边形转掩码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E6%91%84%E5%83%8F%E5%A4%B4%E6%80%95%E8%BF%87%E6%9B%9D%E3%80%81%E9%80%86%E5%85%89%EF%BC%8C%E8%AE%AD%E7%BB%83%E6%97%B6%E5%8A%A0%E5%85%A5%E8%BF%99%E7%B1%BB%E6%95%B0%E6%8D%AE%E6%88%96%E5%A2%9E%E5%B9%BF%E6%A8%A1%E6%8B%9F%E9%80%86%E5%85%89%EF%BC%8C%E6%8E%A8%E7%90%86%E6%97%B6%E5%B0%B1%E8%83%BD%E6%AD%A3%E7%A1%AE%E5%88%86%E5%89%B2%E5%90%97%EF%BC%9F"><span class="toc-number">3.10.</span> <span class="toc-text">问题 9：摄像头怕过曝、逆光，训练时加入这类数据或增广模拟逆光，推理时就能正确分割吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E8%BF%87%E6%9B%9D%E7%9A%84%E7%89%A9%E7%90%86%E4%B8%8A%E9%99%90%EF%BC%9A%E5%89%8A%E9%A1%B6%E6%88%AA%E6%96%AD%EF%BC%88Clipping%EF%BC%89%E4%B8%8D%E5%8F%AF%E9%80%86"><span class="toc-number">3.10.1.</span> <span class="toc-text">1. 过曝的物理上限：削顶截断（Clipping）不可逆</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%B9%BF%E6%80%8E%E4%B9%88%E6%A8%A1%E6%8B%9F%E9%80%86%E5%85%89%E6%89%8D%E6%9C%89%E6%95%88"><span class="toc-number">3.10.2.</span> <span class="toc-text">2. 数据增广怎么模拟逆光才有效</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E7%89%9B%E9%80%BC%E7%9A%84%E7%A1%AC%E4%BB%B6%E5%A2%9E%E5%B9%BF"><span class="toc-number">3.10.3.</span> <span class="toc-text">3. 牛逼的硬件增广</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10-%E8%AF%B7%E9%97%AE%EF%BC%8C%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6%E7%94%A8%E7%BA%AF%E8%A7%86%E8%A7%89%E6%96%B9%E6%A1%88%E8%83%BD%E4%B8%8D%E8%83%BD%E5%81%9A%E5%88%B0%E5%BE%88%E5%8F%AF%E9%9D%A0-%E5%AD%98%E7%96%91"><span class="toc-number">3.11.</span> <span class="toc-text">问题 10:请问，自动驾驶用纯视觉方案能不能做到很可靠? 存疑</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

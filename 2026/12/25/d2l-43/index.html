@@ -1,0 +1,570 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>多尺度目标检测 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.5 多尺度目标检测原文摘录 在 13.4 节中，我们以输入图像的每个像素为中心生成多个锚框。这些锚框代表了图像不同区域的样本。然而，如果为每个像素都生成锚框，最终可能得到太多需要计算的锚框。例如一个 561\times728 的输入图像，如果以每个像素为中心生成 5 个形状不同的锚框，就需要标记和预测超过 200 万个锚框（561\times728\times5）。 13.5.1 多尺度锚框">
+<meta property="og:type" content="article">
+<meta property="og:title" content="多尺度目标检测">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-43/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.5 多尺度目标检测原文摘录 在 13.4 节中，我们以输入图像的每个像素为中心生成多个锚框。这些锚框代表了图像不同区域的样本。然而，如果为每个像素都生成锚框，最终可能得到太多需要计算的锚框。例如一个 561\times728 的输入图像，如果以每个像素为中心生成 5 个形状不同的锚框，就需要标记和预测超过 200 万个锚框（561\times728\times5）。 13.5.1 多尺度锚框">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-25T11:01:14.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:59.099Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/25/d2l-43/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>多尺度目标检测</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T11:01:14.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:59.099Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">4.6k</div></span><br><span>预计阅读时间: <div class="control">17 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-5-多尺度目标检测"><a href="#13-5-多尺度目标检测" class="headerlink" title="13.5 多尺度目标检测"></a>13.5 多尺度目标检测</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>在 13.4 节中，我们以输入图像的每个像素为中心生成多个锚框。这些锚框代表了图像不同区域的样本。然而，如果为每个像素都生成锚框，最终可能得到太多需要计算的锚框。例如一个 <script type="math/tex">561\times728</script> 的输入图像，如果以每个像素为中心生成 5 个形状不同的锚框，就需要标记和预测超过 200 万个锚框（<script type="math/tex">561\times728\times5</script>）。</p>
+<p><strong>13.5.1 多尺度锚框</strong></p>
+<p>减少图像上的锚框数量并不困难。我们可以在输入图像中均匀采样一小部分像素，并以它们为中心生成锚框。此外，在不同尺度下，我们可以生成不同数量和不同大小的锚框。直观地说，比起较大的目标，较小的目标在图像上出现的可能性更多样。例如 <script type="math/tex">1\times1</script>、<script type="math/tex">1\times2</script> 和 <script type="math/tex">2\times2</script> 的目标可以分别以 4、2 和 1 种可能的方式出现在 <script type="math/tex">2\times2</script> 图像上。因此，当使用较小的锚框检测较小的物体时，可以采样更多的区域；对于较大的物体，可以采样较少的区域。</p>
+<p>在特征图（fmap）上生成锚框，每个单位作为锚框中心。由于锚框的 <script type="math/tex">(x,y)</script> 坐标已经被除以特征图的宽高，因此这些值介于 0 和 1 之间，表示特征图中锚框的相对位置。</p>
+<p>给定特征图的宽高 <code>fmap_w</code>、<code>fmap_h</code>，函数会均匀地对任何输入图像中 <code>fmap_h</code> 行和 <code>fmap_w</code> 列的像素进行采样。以这些像素为中心，生成大小为 <code>s</code>（列表长度为 1）且宽高比不同的锚框。</p>
+<p><strong>13.5.2 多尺度检测</strong></p>
+<p>在某个尺度下，假设有 <script type="math/tex">c</script> 张形状为 <script type="math/tex">h\times w</script> 的特征图。使用 13.5.1 节的方法生成 <script type="math/tex">hw</script> 组锚框，每组有 <script type="math/tex">a</script> 个中心相同的锚框。接下来每个锚框根据真实边界框标记类别和偏移量。模型需要预测这 <script type="math/tex">hw</script> 组锚框的类别和偏移量。</p>
+<p>这些特征图是 CNN 前向传播的中间输出。特征图相同空间位置的 <script type="math/tex">c</script> 个单元在输入图像上的感受野相同。因此，可以把同一空间位置的 <script type="math/tex">c</script> 个单元变换为该位置生成的 <script type="math/tex">a</script> 个锚框的类别和偏移量。本质上，我们用输入图像在某个感受野区域内的信息，预测与该区域位置相近的锚框类别和偏移量。</p>
+<p>当不同层特征图在输入图像上拥有不同大小的感受野时，它们可以检测不同大小的目标。靠近输出层的特征图单元感受野更宽，可以检测较大的目标。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>在多个尺度下生成不同尺寸的锚框，检测不同尺寸目标。</li>
+<li>通过定义特征图形状，决定任何图像上均匀采样的锚框中心。</li>
+<li>用输入图像在某个感受野区域内的信息，预测该区域位置附近锚框的类别和偏移量。</li>
+<li>利用深度神经网络在多个层次上的图像分层表示，实现多尺度目标检测。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-为什么不能每个像素都生成锚框"><a href="#1-为什么不能每个像素都生成锚框" class="headerlink" title="1. 为什么不能每个像素都生成锚框"></a>1. 为什么不能每个像素都生成锚框</h2><p>13.4 中的锚框以输入图像的<strong>每个像素</strong>为中心：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像 561×728<br>每个像素 5 个锚框<br>总锚框数 = 561 × 728 × 5 = 2,042,040<br></code></pre></td></tr></table></figure>
+<p>这还只是锚框坐标，后续还要：</p>
+<ul>
+<li><p>对每个锚框预测类别；</p>
+</li>
+<li><p>对每个锚框预测偏移量；</p>
+</li>
+<li><p>对每个锚框匹配真实框；</p>
+</li>
+<li><p>计算分类损失和回归损失；</p>
+</li>
+<li><p>做 NMS。</p>
+</li>
+</ul>
+<p>200 万个锚框的训练和推理成本太高。</p>
+<p>解决方向：</p>
+<ol>
+<li><p><strong>不在每个输入像素生成</strong>，而是在特征图的每个位置生成；</p>
+</li>
+<li><p><strong>不同尺度用不同数量的中心</strong>；</p>
+</li>
+<li><p><strong>小目标用更多中心、小锚框</strong>；</p>
+</li>
+<li><p><strong>大目标用更少中心、大锚框</strong>。</p>
+</li>
+</ol>
+<hr>
+<h2 id="2-特征图决定采样中心"><a href="#2-特征图决定采样中心" class="headerlink" title="2. 特征图决定采样中心"></a>2. 特征图决定采样中心</h2><p>CNN 输出的特征图尺寸通常小于输入图像。例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像：561×728<br>特征图：  4×4<br></code></pre></td></tr></table></figure>
+<p>特征图的 4×4 个位置对应输入图像上均匀采样的 4 行 4 列中心：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">中心坐标（归一化）：<br>x = 0.125, 0.375, 0.625, 0.875<br>y = 0.125, 0.375, 0.625, 0.875<br></code></pre></td></tr></table></figure>
+<p>每个中心生成若干锚框。4×4 个中心，每个中心 3 个锚框，共：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">4 × 4 × 3 = 48 个锚框<br></code></pre></td></tr></table></figure>
+<p>而不是 400 万个。</p>
+<p>特征图尺寸越小，中心越少：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">4×4：16 个中心，每个中心 3 个锚框 → 48 个<br>2×2：4 个中心 → 12 个<br>1×1：1 个中心 → 3 个<br></code></pre></td></tr></table></figure>
+<p>特征图尺寸越大，采样越密集，适合小目标；特征图越小，采样越稀疏、感受野越大，适合大目标。</p>
+<hr>
+<h2 id="3-display-anchors-代码"><a href="#3-display-anchors-代码" class="headerlink" title="3. display_anchors 代码"></a>3. <code>display_anchors</code> 代码</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># PyTorch 张量</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具</span><br><br>img = d2l.plt.imread(<span class="hljs-string">&#x27;../img/catdog.jpg&#x27;</span>)<br><span class="hljs-comment"># 读取示例图像，得到 H×W×C 的数组</span><br><br>h, w = img.shape[:<span class="hljs-number">2</span>]<br><span class="hljs-comment"># 图像高、宽</span><br><br>h, w<br><span class="hljs-comment"># (561, 728)</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">display_anchors</span>(<span class="hljs-params">fmap_w, fmap_h, s</span>):<br>    d2l.set_figsize()<br>    <span class="hljs-comment"># 设置画图尺寸</span><br><br>    <span class="hljs-comment"># 前两个维度上的值不影响输出</span><br>    fmap = torch.zeros((<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, fmap_h, fmap_w))<br>    <span class="hljs-comment"># 造一个假的“特征图”：</span><br>    <span class="hljs-comment"># batch=1，通道=10，高=fmap_h，宽=fmap_w</span><br><br>    anchors = d2l.multibox_prior(<br>        fmap,<br>        sizes=s,<br>        ratios=[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0.5</span>]<br>    )<br>    <span class="hljs-comment"># 以 fmap 每个位置为中心生成锚框</span><br>    <span class="hljs-comment"># 返回 (1, fmap_h*fmap_w*3, 4)</span><br><br>    bbox_scale = torch.tensor((w, h, w, h))<br>    <span class="hljs-comment"># 反归一化：</span><br>    <span class="hljs-comment"># x1、x2 乘图像宽 w；y1、y2 乘图像高 h</span><br>    <span class="hljs-comment"># 注意 torch.tensor((w,h,w,h)) 不是直接乘图像？见下</span><br><br>   <br>    d2l.show_bboxes(<br>        d2l.plt.imshow(img).axes,<br>        anchors[<span class="hljs-number">0</span>] * bbox_scale         <span class="hljs-comment"># 取出一张图片 * </span><br>    )<br>    <span class="hljs-comment"># 显示图像，并在其坐标轴上画锚框</span><br></code></pre></td></tr></table></figure>
+<h3 id="3-1-这段代码逻辑"><a href="#3-1-这段代码逻辑" class="headerlink" title="3.1 这段代码逻辑"></a>3.1 这段代码逻辑</h3><ul>
+<li><code>fmap_w</code>、<code>fmap_h</code>：<strong>特征图的宽和高</strong>，不是输入图像尺寸；</li>
+</ul>
+<blockquote>
+<p>fmap就是feature map 的缩写</p>
+</blockquote>
+<ul>
+<li><p><code>fmap</code>：只是提供形状，通道数 10 没有实际意义；</p>
+</li>
+<li><p><code>multibox_prior</code> 只使用 <code>fmap.shape[-2:]</code>，所以通道数不会影响锚框结果；</p>
+</li>
+<li><p><code>s</code>：锚框尺度列表；</p>
+</li>
+<li><p><code>ratios=[1,2,0.5]</code>：三种宽高比；</p>
+</li>
+<li><p>每个特征图位置生成 3 个锚框；</p>
+</li>
+<li><p><code>anchors[0]</code>：去掉 batch 维，形状 <code>(fmap_h*fmap_w*3,4)</code>；</p>
+</li>
+<li><p>锚框坐标是归一化坐标，需要乘图像宽高才能画。</p>
+</li>
+</ul>
+<h3 id="3-2-为什么-torch-zeros-1-10"><a href="#3-2-为什么-torch-zeros-1-10" class="headerlink" title="3.2 为什么 torch.zeros((1,10,...))"></a>3.2 为什么 <code>torch.zeros((1,10,...))</code></h3><p><code>multibox_prior</code> 的代码只需要特征图的高宽：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">in_height, in_width = data.shape[-<span class="hljs-number">2</span>:]<br></code></pre></td></tr></table></figure>
+<p>它不使用通道数，也不使用张量中的数值。因此：</p>
+<ul>
+<li><p>通道数可以随便写 10；</p>
+</li>
+<li><p>用 <code>torch.zeros</code> 只是构造形状；</p>
+</li>
+<li><p>不是真的让 CNN 输出特征图；</p>
+</li>
+<li><p>真实检测器中，这里的 <code>fmap</code> 应该是 CNN 中间特征。</p>
+</li>
+</ul>
+<h3 id="3-3-s-和-ratios-生成几个锚框"><a href="#3-3-s-和-ratios-生成几个锚框" class="headerlink" title="3.3 s 和 ratios 生成几个锚框"></a>3.3 <code>s</code> 和 <code>ratios</code> 生成几个锚框</h3><p><code>multibox_prior</code> 每个位置锚框数：</p>
+<script type="math/tex; mode=display">
+a = n + m - 1</script><p>这里：</p>
+<ul>
+<li><p><code>s</code> 列表长度 <script type="math/tex">n=1</script>；</p>
+</li>
+<li><p><code>ratios</code> 长度 <script type="math/tex">m=3</script>；</p>
+</li>
+<li><p>每位置 <script type="math/tex">a = 1+3-1=3</script> 个锚框。</p>
+</li>
+</ul>
+<p>如果 <code>s</code> 有两个尺度，则每位置 4 个锚框；这就是 13.7 的 TinySSD 每位置 4 个锚框的原因。</p>
+<h3 id="3-4-bbox-scale"><a href="#3-4-bbox-scale" class="headerlink" title="3.4 bbox_scale"></a>3.4 <code>bbox_scale</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">bbox_scale = torch.tensor((w, h, w, h))<br></code></pre></td></tr></table></figure>
+<p>因为锚框格式是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>归一化坐标分别按图像宽或高缩放：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">x1 * w<br>y1 * h<br>x2 * w<br>y2 * h<br></code></pre></td></tr></table></figure>
+<p>所以乘 <code>(w,h,w,h)</code>。</p>
+<p>注意：</p>
+<ul>
+<li><p>不是乘 <code>(w,h,w,h)</code> 中的 w 同时给 y；顺序必须与 <code>[x1,y1,x2,y2]</code> 对应；</p>
+</li>
+<li><p>如果锚框坐标是 <code>[cx,cy,w,h]</code>，缩放顺序会是 <code>(w,h,w,h)</code> 也同样形式，但解释不同；</p>
+</li>
+<li><p>这里用的是角点坐标。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-三个尺度"><a href="#4-三个尺度" class="headerlink" title="4. 三个尺度"></a>4. 三个尺度</h2><h3 id="4-1-小目标：4×4，s-0-15"><a href="#4-1-小目标：4×4，s-0-15" class="headerlink" title="4.1 小目标：4×4，s=0.15"></a>4.1 小目标：4×4，s=0.15</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">4</span>, fmap_h=<span class="hljs-number">4</span>, s=[<span class="hljs-number">0.15</span>])<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<ul>
+<li><p>4×4 个中心；</p>
+</li>
+<li><p>每个中心 3 个锚框；</p>
+</li>
+<li><p>共 48 个锚框；</p>
+</li>
+<li><p><code>s=0.15</code> 锚框较小；</p>
+</li>
+<li><p>中心均匀分布；</p>
+</li>
+<li><p>不同中心的锚框基本不重叠。</p>
+</li>
+</ul>
+<h3 id="4-2-中目标：2×2，s-0-4"><a href="#4-2-中目标：2×2，s-0-4" class="headerlink" title="4.2 中目标：2×2，s=0.4"></a>4.2 中目标：2×2，s=0.4</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">2</span>, fmap_h=<span class="hljs-number">2</span>, s=[<span class="hljs-number">0.4</span>])<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<ul>
+<li><p>2×2 个中心；</p>
+</li>
+<li><p>4 个中心；</p>
+</li>
+<li><p>12 个锚框；</p>
+</li>
+<li><p><code>s=0.4</code> 锚框变大；</p>
+</li>
+<li><p>相邻中心距离变远，但锚框变大，开始互相重叠。</p>
+</li>
+</ul>
+<h3 id="4-3-大目标：1×1，s-0-8"><a href="#4-3-大目标：1×1，s-0-8" class="headerlink" title="4.3 大目标：1×1，s=0.8"></a>4.3 大目标：1×1，s=0.8</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">1</span>, fmap_h=<span class="hljs-number">1</span>, s=[<span class="hljs-number">0.8</span>])<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<ul>
+<li><p>1×1 中心，即图像中心；</p>
+</li>
+<li><p>3 个锚框；</p>
+</li>
+<li><p><code>s=0.8</code> 锚框很大；</p>
+</li>
+<li><p>覆盖整图大部分区域。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-多尺度检测"><a href="#5-多尺度检测" class="headerlink" title="5. 多尺度检测"></a>5. 多尺度检测</h2><h3 id="5-1-特征图的含义"><a href="#5-1-特征图的含义" class="headerlink" title="5.1 特征图的含义"></a>5.1 特征图的含义</h3><p>设某个尺度有 <script type="math/tex">c</script> 张特征图，每张高宽为 <script type="math/tex">h\times w</script>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">特征图组：c × h × w<br></code></pre></td></tr></table></figure>
+<p>该尺度生成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">h × w 组锚框<br>每组 a 个中心相同的锚框<br></code></pre></td></tr></table></figure>
+<p>总共：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">h × w × a 个锚框<br></code></pre></td></tr></table></figure>
+<p>例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">c=10，4×4 特征图，a=3<br>中心：16 组<br>锚框：16 × 3 = 48<br></code></pre></td></tr></table></figure>
+<h3 id="5-2-同一个空间位置的-c-个单元"><a href="#5-2-同一个空间位置的-c-个单元" class="headerlink" title="5.2 同一个空间位置的 c 个单元"></a>5.2 同一个空间位置的 c 个单元</h3><p>在特征图的某个位置 <script type="math/tex">(x,y)</script>，有 <script type="math/tex">c</script> 个通道的值：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">fmap[0, :, y, x]   # c 维向量<br></code></pre></td></tr></table></figure>
+<p>这 <script type="math/tex">c</script> 个单元：</p>
+<ul>
+<li><p>对应输入图像上相同的感受野；</p>
+</li>
+<li><p>代表同一块区域的特征；</p>
+</li>
+<li><p>可用来预测该位置生成的 <script type="math/tex">a</script> 个锚框的类别和偏移量。</p>
+</li>
+</ul>
+<p>所以检测头要做的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">c 维特征 → a(q+1) 个类别预测<br>         → 4a 个偏移量预测<br></code></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li><p><script type="math/tex">q</script>：目标类别数；</p>
+</li>
+<li><p><script type="math/tex">q+1</script>：含背景；</p>
+</li>
+<li><p>4：每个锚框 4 个偏移量。</p>
+</li>
+</ul>
+<h3 id="5-3-为什么深层检测大目标"><a href="#5-3-为什么深层检测大目标" class="headerlink" title="5.3 为什么深层检测大目标"></a>5.3 为什么深层检测大目标</h3><p>不同层特征图：</p>
+<ul>
+<li><p>浅层：高宽大，感受野小，适合小目标；</p>
+</li>
+<li><p>深层：高宽小，感受野大，适合大目标。</p>
+</li>
+</ul>
+<p>例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">32×32 特征图 → 小目标<br>16×16 → 中小目标<br>8×8 → 中目标<br>4×4 → 大目标<br>1×1 → 最大目标/全局<br></code></pre></td></tr></table></figure>
+<p>13.7 的 TinySSD 正是使用：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">32×32、16×16、8×8、4×4、1×1<br></code></pre></td></tr></table></figure>
+<p>五个尺度，每个位置 4 个锚框，共 5444 个锚框。</p>
+<h3 id="5-4-多尺度预测的输出形状"><a href="#5-4-多尺度预测的输出形状" class="headerlink" title="5.4 多尺度预测的输出形状"></a>5.4 多尺度预测的输出形状</h3><p>给定特征图 <code>(1,c,h,w)</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">类别预测： (1, a(q+1), h, w)<br>    或 reshape 成 (1, h*w*a, q+1)<br><br>偏移预测： (1, 4a, h, w)<br>    或 reshape 成 (1, h*w*a, 4)<br>    或展平成 (1, h*w*a*4)<br></code></pre></td></tr></table></figure>
+<p>如果使用 3×3 卷积且 padding=1，高宽保持不变。13.7 中：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">cls_preds = cls_predictor(Y)<br>bbox_preds = bbox_predictor(Y)<br></code></pre></td></tr></table></figure>
+<p>就是这种形式。</p>
+<hr>
+<h2 id="6-注意"><a href="#6-注意" class="headerlink" title="6. 注意"></a>6. 注意</h2><ol>
+<li><p><strong>采样中心不是输入像素，而是特征图位置。</strong> 4×4 特征图对应 4×4 个中心，不是 4×4 像素锚框。</p>
+</li>
+<li><p><strong>特征图尺寸不是输入图像尺寸。</strong> <code>fmap_w</code>、<code>fmap_h</code> 是特征图宽高；<code>img.shape[:2]</code> 是输入宽高。</p>
+</li>
+<li><p><strong>通道数 10 没有意义。</strong> <code>multibox_prior</code> 只用高宽；假特征图只是演示。</p>
+</li>
+<li><p><strong>每位置锚框数是 <script type="math/tex">n+m-1</script>。</strong> 这里 <code>s</code> 长度 1、<code>ratios</code> 长度 3，所以是 3 个；不是 1×3=3？这里恰好也是 3，但公式仍要注意：<script type="math/tex">1+3-1=3</script>。</p>
+</li>
+<li><p><strong>锚框坐标归一化。</strong> 绘制时乘 <code>(w,h,w,h)</code>；不要忘记 y 对应 h，x 对应 w。</p>
+</li>
+<li><p><strong>锚框可能超出图像。</strong> 代码不裁剪；边缘中心加锚框后会出界；现代检测器会 clip 或过滤。</p>
+</li>
+<li><p><strong>特征图越小，中心越少。</strong> 2×2 只有 4 个中心，1×1 只有 1 个中心；大目标用少量大锚框。</p>
+</li>
+<li><p><strong>重叠是正常现象。</strong> 大尺度锚框互相重叠；NMS 和标签分配会处理。</p>
+</li>
+<li><p><strong>深层感受野大，但“深层=大目标”不是绝对的。</strong> 特征图尺度、感受野、语义层次相关但不完全等价；小目标也可能需要浅层高分辨率特征。</p>
+</li>
+<li><p><strong>小目标需要更多采样。</strong> 4×4 比 1×1 更适合小目标；但计算量增加。</p>
+</li>
+<li><p><strong>多尺度检测不是把所有尺度简单相加。</strong> 每个尺度有自己的锚框、预测头、标签分配；最后拼接/NMS。</p>
+</li>
+<li><p><strong>现代检测器用 FPN/PAN。</strong> 多尺度特征融合比单纯“不同层各自预测”更强；SSD、YOLO、RetinaNet 都用类似思想。</p>
+</li>
+<li><p><strong>Anchor-free 方法不再显式生成锚框。</strong> FCOS、CenterNet、YOLOv8 等用中心点/距离回归；但“多尺度特征图 + 不同层检测不同大小目标”仍然成立。</p>
+</li>
+<li><p><strong><code>display_anchors</code> 不是模型。</strong> 它只画锚框；没有 CNN、分类头、回归头、损失、NMS。</p>
+</li>
+<li><p><strong>不要用 4×4 的中心去覆盖所有小目标。</strong> 实际数据集要根据目标大小设置 feature map stride、anchor scales、ratios；小目标数据集可能需要 P2 高分辨率层。</p>
+</li>
+<li><p><strong>现代 YOLO 的多尺度特征图通常是 P3/P4/P5</strong>；小目标可用 P2；大目标可用 P6。YOLO26 也提供 P2/P6 的 YAML 架构。</p>
+</li>
+<li><p><strong>多尺度特征图的高宽与输入分辨率、stride 有关。</strong> 4×4 表示 stride 较大；1×1 表示全局池化；不是任意指定都合理。</p>
+</li>
+<li><p><strong>13.7 的 TinySSD 使用 32×32 到 1×1 五个尺度。</strong> 每个位置 4 个锚框，共 5444 个；与 13.5 的演示对应。</p>
+</li>
+<li><p><strong>感受野不是越大越好。</strong> 太大可能包含背景/多个目标；太小可能看不到整个目标；要匹配目标尺度。</p>
+</li>
+<li><p><strong>绘制时 <code>bbox_scale</code> 顺序。</strong> <code>(w,h,w,h)</code> 用于 <code>[x1,y1,x2,y2]</code>；不要写成 <code>(h,w,h,w)</code>。</p>
+</li>
+<li><p><strong><code>torch.tensor((w,h,w,h))</code> 是 CPU 张量。</strong> 若 anchors 在 GPU，需放到同设备；书中演示是 CPU，无问题。</p>
+</li>
+<li><p><strong><code>d2l.plt.imshow(img).axes</code></strong> 取图像坐标轴；每次 <code>imshow</code> 新图；<code>show_bboxes</code> 添加 patch。</p>
+</li>
+</ol>
+<hr>
+<h2 id="7-练习解答"><a href="#7-练习解答" class="headerlink" title="7. 练习解答"></a>7. 练习解答</h2><h3 id="练习-1：不同尺度特征映射是否对应不同抽象层次？为什么？"><a href="#练习-1：不同尺度特征映射是否对应不同抽象层次？为什么？" class="headerlink" title="练习 1：不同尺度特征映射是否对应不同抽象层次？为什么？"></a>练习 1：不同尺度特征映射是否对应不同抽象层次？为什么？</h3><p>一般规律：</p>
+<ul>
+<li><p>浅层：边缘、颜色、纹理；空间分辨率高，感受野小；</p>
+</li>
+<li><p>中层：形状、部件、局部模式；</p>
+</li>
+<li><p>深层：物体/语义；空间分辨率低，感受野大。</p>
+</li>
+</ul>
+<p>因此多尺度特征通常与抽象层次相关：</p>
+<ul>
+<li><p>高分辨率浅层特征适合小目标、细节；</p>
+</li>
+<li><p>低分辨率深层特征适合大目标、语义。</p>
+</li>
+</ul>
+<p>但要注意：</p>
+<ul>
+<li><p>“尺度”指空间分辨率/感受野；“抽象层次”指语义；</p>
+</li>
+<li><p>二者相关但不是一回事；</p>
+</li>
+<li><p>一个深层特征图可能分辨率很低，但感受野覆盖大目标；</p>
+</li>
+<li><p>FPN 会把深层语义上采样与浅层细节融合，不能简单按层切分；</p>
+</li>
+<li><p>现代检测器在不同层检测不同尺度，但也会做特征融合；</p>
+</li>
+<li><p>对小目标，浅层高分辨率很重要；对大目标，深层语义/大感受野很重要。</p>
+</li>
+</ul>
+<h3 id="练习-2：在-fmap-w-4-fmap-h-4-下生成重叠的均匀锚框"><a href="#练习-2：在-fmap-w-4-fmap-h-4-下生成重叠的均匀锚框" class="headerlink" title="练习 2：在 fmap_w=4, fmap_h=4 下生成重叠的均匀锚框"></a>练习 2：在 <code>fmap_w=4, fmap_h=4</code> 下生成重叠的均匀锚框</h3><p>原有代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">4</span>, fmap_h=<span class="hljs-number">4</span>, s=[<span class="hljs-number">0.15</span>])<br></code></pre></td></tr></table></figure>
+<p>锚框太小、中心间距大，基本不重叠。</p>
+<p>要重叠，可以：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">4</span>, fmap_h=<span class="hljs-number">4</span>, s=[<span class="hljs-number">0.35</span>])<br></code></pre></td></tr></table></figure>
+<p>或：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">display_anchors(fmap_w=<span class="hljs-number">4</span>, fmap_h=<span class="hljs-number">4</span>, s=[<span class="hljs-number">0.15</span>, <span class="hljs-number">0.35</span>])<br></code></pre></td></tr></table></figure>
+<p>或加入更多 ratios：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 需要改函数或直接调用 multibox_prior</span><br>anchors = d2l.multibox_prior(<br>    fmap,<br>    sizes=[<span class="hljs-number">0.35</span>],<br>    ratios=[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0.5</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>/<span class="hljs-number">3</span>]<br>)<br></code></pre></td></tr></table></figure>
+<p>分析：</p>
+<ul>
+<li><p><code>s</code> 增大，锚框变大，重叠增加；</p>
+</li>
+<li><p>中心仍是 4×4 均匀分布；</p>
+</li>
+<li><p>增加尺度/比例会增加每中心锚框数；</p>
+</li>
+<li><p>重叠不是错误，检测器用 NMS/标签分配处理；</p>
+</li>
+<li><p>但重叠过多会增加冗余、训练/推理成本；</p>
+</li>
+<li><p>小目标用 4×4 小锚框；大目标用更少中心、大锚框。</p>
+</li>
+</ul>
+<h3 id="练习-3：1×c×h×w-特征图转锚框类别和偏移量"><a href="#练习-3：1×c×h×w-特征图转锚框类别和偏移量" class="headerlink" title="练习 3：1×c×h×w 特征图转锚框类别和偏移量"></a>练习 3：<code>1×c×h×w</code> 特征图转锚框类别和偏移量</h3><p>给定：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">特征图：1×c×h×w<br>每位置：a 个锚框<br>类别：q 类，加背景 q+1<br></code></pre></td></tr></table></figure>
+<p>方法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 类别预测</span><br>cls_pred = nn.Conv2d(c, a * (q + <span class="hljs-number">1</span>), kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br><span class="hljs-comment"># 输出 (1, a(q+1), h, w)</span><br><br><span class="hljs-comment"># 偏移预测</span><br>bbox_pred = nn.Conv2d(c, a * <span class="hljs-number">4</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br><span class="hljs-comment"># 输出 (1, 4a, h, w)</span><br></code></pre></td></tr></table></figure>
+<p>然后 reshape：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 类别：每个位置 a 个锚框，每个 q+1 类</span><br>cls_preds = cls_pred.reshape(<span class="hljs-number">1</span>, h * w * a, q + <span class="hljs-number">1</span>)<br><br><span class="hljs-comment"># 偏移：每个锚框 4 个值</span><br>bbox_preds = bbox_pred.reshape(<span class="hljs-number">1</span>, h * w * a, <span class="hljs-number">4</span>)<br><span class="hljs-comment"># 或保持 (1, h*w*a*4)</span><br></code></pre></td></tr></table></figure>
+<p>最终：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">类别预测： (1, h*w*a, q+1)<br>偏移预测： (1, h*w*a, 4)<br>         或 (1, h*w*a*4)<br></code></pre></td></tr></table></figure>
+<p>如果使用 13.7 的实现：</p>
+<ul>
+<li><p><code>cls_predictor</code> 输出 <code>(B, a(q+1), h, w)</code>；</p>
+</li>
+<li><p><code>bbox_predictor</code> 输出 <code>(B, 4a, h, w)</code>；</p>
+</li>
+<li><p>展平、拼接后：</p>
+<ul>
+<li><p>类别 <code>(B, h*w*a, q+1)</code>；</p>
+</li>
+<li><p>偏移 <code>(B, h*w*a*4)</code>。</p>
+</li>
+</ul>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>3×3 卷积 padding=1 不改变 h、w；</p>
+</li>
+<li><p>输出通道顺序是“每锚框一组类别/一组 4 偏移”；</p>
+</li>
+<li><p>需要和锚框顺序对齐；</p>
+</li>
+<li><p>真实检测器还要求标签分配、损失、NMS；</p>
+</li>
+<li><p>仅靠这一层不能完成检测。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-现代视角"><a href="#8-现代视角" class="headerlink" title="8. 现代视角"></a>8. 现代视角</h2><h3 id="8-1-多尺度特征"><a href="#8-1-多尺度特征" class="headerlink" title="8.1 多尺度特征"></a>8.1 多尺度特征</h3><ul>
+<li><p><strong>SSD</strong>：多尺度特征图直接预测；浅层小目标，深层大目标。</p>
+</li>
+<li><p><strong>FPN</strong>：自顶向下 + 横向连接，深层语义上采样到浅层，提升小目标。</p>
+</li>
+<li><p><strong>PAN/FPN</strong>：YOLOv5/v8/v11 常用。</p>
+</li>
+<li><p><strong>BiFPN</strong>：EfficientDet，更灵活加权融合。</p>
+</li>
+<li><p><strong>YOLO26</strong>：支持 P2/P6 架构变体；P2 检测小目标，P6 检测大目标。</p>
+</li>
+<li><p><strong>DETR/Deformable DETR</strong>：多尺度特征 + Transformer query。</p>
+</li>
+</ul>
+<h3 id="8-2-Anchor-free"><a href="#8-2-Anchor-free" class="headerlink" title="8.2 Anchor-free"></a>8.2 Anchor-free</h3><ul>
+<li><p>FCOS：每个位置回归到边界框的距离；</p>
+</li>
+<li><p>CenterNet：中心点热力图 + 宽高回归；</p>
+</li>
+<li><p>YOLOv8/YOLO11：anchor-free split head；</p>
+</li>
+<li><p>YOLO26：anchor-free + NMS-free；</p>
+</li>
+<li><p>YOLO12：attention-centric；</p>
+</li>
+<li><p>YOLO27：N/M/L/S 改变检测范式。</p>
+</li>
+</ul>
+<p>虽然不再显式生成锚框，但“多尺度特征、不同层负责不同大小目标”的思想仍然存在。</p>
+<h3 id="8-3-现代训练"><a href="#8-3-现代训练" class="headerlink" title="8.3 现代训练"></a>8.3 现代训练</h3><ul>
+<li><p>多尺度训练：随机输入尺寸；</p>
+</li>
+<li><p>FPN/PAN；</p>
+</li>
+<li><p>标签分配：TAL、SimOTA、STAL；</p>
+</li>
+<li><p>小目标：P2 高分辨率、放大输入、复制小目标；</p>
+</li>
+<li><p>数据增广：Mosaic、MixUp、Copy-Paste；</p>
+</li>
+<li><p>输入分辨率与显存/延迟权衡；</p>
+</li>
+<li><p>不要只增加 anchor 数量，还要考虑匹配和 NMS。</p>
+</li>
+</ul>
+<h3 id="8-4-小目标"><a href="#8-4-小目标" class="headerlink" title="8.4 小目标"></a>8.4 小目标</h3><ul>
+<li><p>提高输入分辨率；</p>
+</li>
+<li><p>使用更高分辨率特征图（P2）；</p>
+</li>
+<li><p>增加小 anchor/小尺度；</p>
+</li>
+<li><p>数据增广；</p>
+</li>
+<li><p>使用 FPN；</p>
+</li>
+<li><p>注意计算量；</p>
+</li>
+<li><p>小目标标注质量很重要。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-小结"><a href="#9-小结" class="headerlink" title="9. 小结"></a>9. 小结</h2><ul>
+<li><p>13.4 的每个输入像素都生成锚框，数量巨大；13.5 改为在特征图上每个位置生成锚框，用特征图尺寸控制采样密度。</p>
+</li>
+<li><p>特征图 4×4、2×2、1×1 分别对应 16、4、1 个中心；每个中心根据尺度和宽高比生成锚框；本演示每个中心 3 个锚框。</p>
+</li>
+<li><p><code>display_anchors</code> 用 <code>torch.zeros((1,10,fmap_h,fmap_w))</code> 伪造特征图，调用 <code>multibox_prior</code> 生成归一化锚框，再用 <code>(w,h,w,h)</code> 反归一化并画图。</p>
+</li>
+<li><p>每个尺度有 <script type="math/tex">c</script> 通道、<script type="math/tex">h\times w</script> 空间位置；每个位置 <script type="math/tex">c</script> 个单元对应一个感受野，用来预测该位置 <script type="math/tex">a</script> 个锚框的类别和偏移。</p>
+</li>
+<li><p>浅层高分辨率、感受野小，适合小目标；深层低分辨率、感受野大，适合大目标；这就是多尺度检测。</p>
+</li>
+<li><p>现代检测器用 FPN/PAN、多尺度训练、anchor-free、NMS-free、标签分配等；13.7 的 TinySSD 是这一思想的具体实现。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/26/3Blue1Brown-1/">← 下一篇 3Blue1Brown 第 2 集笔记</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-42/">YOLO 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-5-%E5%A4%9A%E5%B0%BA%E5%BA%A6%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B"><span class="toc-number">1.</span> <span class="toc-text">13.5 多尺度目标检测</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E9%83%BD%E7%94%9F%E6%88%90%E9%94%9A%E6%A1%86"><span class="toc-number">1.2.</span> <span class="toc-text">1. 为什么不能每个像素都生成锚框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%89%B9%E5%BE%81%E5%9B%BE%E5%86%B3%E5%AE%9A%E9%87%87%E6%A0%B7%E4%B8%AD%E5%BF%83"><span class="toc-number">1.3.</span> <span class="toc-text">2. 特征图决定采样中心</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-display-anchors-%E4%BB%A3%E7%A0%81"><span class="toc-number">1.4.</span> <span class="toc-text">3. display_anchors 代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81%E9%80%BB%E8%BE%91"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 这段代码逻辑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E4%B8%BA%E4%BB%80%E4%B9%88-torch-zeros-1-10"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 为什么 torch.zeros((1,10,...))</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-s-%E5%92%8C-ratios-%E7%94%9F%E6%88%90%E5%87%A0%E4%B8%AA%E9%94%9A%E6%A1%86"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 s 和 ratios 生成几个锚框</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-bbox-scale"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 bbox_scale</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%89%E4%B8%AA%E5%B0%BA%E5%BA%A6"><span class="toc-number">1.5.</span> <span class="toc-text">4. 三个尺度</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%B0%8F%E7%9B%AE%E6%A0%87%EF%BC%9A4%C3%974%EF%BC%8Cs-0-15"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 小目标：4×4，s&#x3D;0.15</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E4%B8%AD%E7%9B%AE%E6%A0%87%EF%BC%9A2%C3%972%EF%BC%8Cs-0-4"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 中目标：2×2，s&#x3D;0.4</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E5%A4%A7%E7%9B%AE%E6%A0%87%EF%BC%9A1%C3%971%EF%BC%8Cs-0-8"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 大目标：1×1，s&#x3D;0.8</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A4%9A%E5%B0%BA%E5%BA%A6%E6%A3%80%E6%B5%8B"><span class="toc-number">1.6.</span> <span class="toc-text">5. 多尺度检测</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E7%89%B9%E5%BE%81%E5%9B%BE%E7%9A%84%E5%90%AB%E4%B9%89"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 特征图的含义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E5%90%8C%E4%B8%80%E4%B8%AA%E7%A9%BA%E9%97%B4%E4%BD%8D%E7%BD%AE%E7%9A%84-c-%E4%B8%AA%E5%8D%95%E5%85%83"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 同一个空间位置的 c 个单元</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%B7%B1%E5%B1%82%E6%A3%80%E6%B5%8B%E5%A4%A7%E7%9B%AE%E6%A0%87"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 为什么深层检测大目标</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E5%A4%9A%E5%B0%BA%E5%BA%A6%E9%A2%84%E6%B5%8B%E7%9A%84%E8%BE%93%E5%87%BA%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.6.4.</span> <span class="toc-text">5.4 多尺度预测的输出形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">7. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E4%B8%8D%E5%90%8C%E5%B0%BA%E5%BA%A6%E7%89%B9%E5%BE%81%E6%98%A0%E5%B0%84%E6%98%AF%E5%90%A6%E5%AF%B9%E5%BA%94%E4%B8%8D%E5%90%8C%E6%8A%BD%E8%B1%A1%E5%B1%82%E6%AC%A1%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：不同尺度特征映射是否对应不同抽象层次？为什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E5%9C%A8-fmap-w-4-fmap-h-4-%E4%B8%8B%E7%94%9F%E6%88%90%E9%87%8D%E5%8F%A0%E7%9A%84%E5%9D%87%E5%8C%80%E9%94%9A%E6%A1%86"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：在 fmap_w&#x3D;4, fmap_h&#x3D;4 下生成重叠的均匀锚框</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A1%C3%97c%C3%97h%C3%97w-%E7%89%B9%E5%BE%81%E5%9B%BE%E8%BD%AC%E9%94%9A%E6%A1%86%E7%B1%BB%E5%88%AB%E5%92%8C%E5%81%8F%E7%A7%BB%E9%87%8F"><span class="toc-number">1.8.3.</span> <span class="toc-text">练习 3：1×c×h×w 特征图转锚框类别和偏移量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.9.</span> <span class="toc-text">8. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E5%A4%9A%E5%B0%BA%E5%BA%A6%E7%89%B9%E5%BE%81"><span class="toc-number">1.9.1.</span> <span class="toc-text">8.1 多尺度特征</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-Anchor-free"><span class="toc-number">1.9.2.</span> <span class="toc-text">8.2 Anchor-free</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E7%8E%B0%E4%BB%A3%E8%AE%AD%E7%BB%83"><span class="toc-number">1.9.3.</span> <span class="toc-text">8.3 现代训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E5%B0%8F%E7%9B%AE%E6%A0%87"><span class="toc-number">1.9.4.</span> <span class="toc-text">8.4 小目标</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">9. 小结</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

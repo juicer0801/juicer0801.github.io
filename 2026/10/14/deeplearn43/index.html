@@ -1,15 +1,20 @@
-<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>注意力机制 | juicer的工坊</title><meta name="keywords" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts"><meta name="description" content="以下是基于上述对话内容整理的严谨版学习笔记：  一、 注意力机制的核心计算流程注意力机制的核心本质是加权求和（Weighted Sum），分为以下三个步骤：  相似度打分（Score Calculation）： 将解码器当前时间步的状态（Query）与编码器的所有隐藏状态（Keys）进行相似度计算（通常通过点积或全连接层）。 例：图中解码器状态与两个编码器状态计算，得出分数 -0.55 和 -0.">
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>注意力机制 | juicer的工坊</title><meta name="keywords" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts"><meta name="description" content="token → 词元、embedding → 嵌入向量、query&#x2F;key&#x2F;value → 查询&#x2F;键&#x2F;值、attention pattern → 注意力模式。  注意力机制到底是什么，并用可视化的方式呈现它如何处理数据。这里假设词元永远就是一个词。Transformer 的第一步，是给每个词元关联一个高维向量，也就是它的嵌入（embedding）。接下来最重要的观念是：在这个由所有可能嵌入组成的高">
 <meta property="og:type" content="article">
 <meta property="og:title" content="注意力机制">
 <meta property="og:url" content="http://example.com/2026/10/14/deeplearn43/index.html">
 <meta property="og:site_name" content="juicer的工坊">
-<meta property="og:description" content="以下是基于上述对话内容整理的严谨版学习笔记：  一、 注意力机制的核心计算流程注意力机制的核心本质是加权求和（Weighted Sum），分为以下三个步骤：  相似度打分（Score Calculation）： 将解码器当前时间步的状态（Query）与编码器的所有隐藏状态（Keys）进行相似度计算（通常通过点积或全连接层）。 例：图中解码器状态与两个编码器状态计算，得出分数 -0.55 和 -0.">
+<meta property="og:description" content="token → 词元、embedding → 嵌入向量、query&#x2F;key&#x2F;value → 查询&#x2F;键&#x2F;值、attention pattern → 注意力模式。  注意力机制到底是什么，并用可视化的方式呈现它如何处理数据。这里假设词元永远就是一个词。Transformer 的第一步，是给每个词元关联一个高维向量，也就是它的嵌入（embedding）。接下来最重要的观念是：在这个由所有可能嵌入组成的高">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-35-19.png">
+<meta property="og:image" content="http://example.com/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-38-47.png">
+<meta property="og:image" content="http://example.com/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-39-32.png">
+<meta property="og:image" content="http://example.com/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-42-32.png">
 <meta property="article:published_time" content="2026-10-14T13:27:44.000Z">
-<meta property="article:modified_time" content="2026-10-29T16:19:17.173Z">
+<meta property="article:modified_time" content="2026-12-25T14:53:05.285Z">
 <meta property="article:author" content="Juicer">
 <meta property="article:tag" content="前端, JavaScript, python, 全栈, Hexo, 博客, 深度学习, 机器学习, 人工智能, 计算机视觉, 图像处理, 图像识别, 图像生成, 图像分割, 图像增强, 图像修复, 图像超分辨率，图像去噪，图像风格迁移, 图像生成对抗网络, GAN, 深度学习框架, TensorFlow, PyTorch, Keras, OpenCV, scikit-learn, NumPy, Pandas, Matplotlib, Seaborn, Plotly, Bokeh, Dash, Streamlit, Flask, Django, FastAPI, RESTful API, GraphQL, WebSocket, WebRTC, WebGL, Three.js, D3.js, ECharts">
-<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/10/14/deeplearn43/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-35-19.png"><link rel="canonical" href="http://example.com/2026/10/14/deeplearn43/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
   font-family: Bender;
   src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
 }
@@ -21,7 +26,7 @@
   font-family: 'JetBrains Mono';
   src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
 }
-</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
 var page_config = {
   code_fold: null
 };
@@ -62,7 +67,7 @@ if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(
 }</style><style>:root {
  --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
  --light-background: url('/img/bk.jpg');
- --theme-encrypt-confirm: 'confirm'
+ --theme-encrypt-confirm: '确认'
 }</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
 window.mermaid = mermaid;
 code.paintMermaid();
@@ -136,69 +141,160 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
  const script = document.createElement('script');
  script.src = 'https://vercount.one/js';
  document.head.appendChild(script);
-});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>注意力机制</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-10-14T13:27:44.000Z" id="date"> 2026-10-14</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-10-29T16:19:17.173Z" id="updated"> 2026-10-30</time></div></span><br><span>Word Count: <div class="control">2k</div></span><br><span>Read Time: <div class="control">7 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><p>以下是基于上述对话内容整理的严谨版学习笔记：</p>
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>注意力机制</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-10-14T13:27:44.000Z" id="date"> 2026-10-14</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-25T14:53:05.285Z" id="updated"> 2026-12-25</time></div></span><br><span>文章总字数: <div class="control">9k</div></span><br><span>预计阅读时间: <div class="control">31 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><p>token → 词元、embedding → 嵌入向量、query/key/value → 查询/键/值、attention pattern → 注意力模式。</p>
 <hr>
+<p>注意力机制到底是什么，并用可视化的方式呈现它如何处理数据。这里假设词元永远就是一个词。Transformer 的第一步，是给每个词元关联一个高维向量，也就是它的嵌入（embedding）。接下来最重要的观念是：在这个由所有可能嵌入组成的高维空间里，<strong>方向可以对应语义</strong>。</p>
+<p>举个例子：某个方向可以对应”性别”，那么就能实现：在这个空间里朝某个方向迈出一步，就能从阳性名词的嵌入走到对应阴性名词的嵌入。</p>
+<p>这只是一个例子。可以想象，这个高维空间里还有多少其他方向，对应着一个词含义的无数其他侧面。Transformer 的目的，就是逐步调整这些嵌入，使它们不再只编码单个词，而是融入丰富得多的上下文含义。简而言之：调整向量方向解决一词多义</p>
+<p>某个词在这各种语境里含义各不相同。但在 Transformer 的第一步之后——也就是把文本切开、给每个词元配一个向量的那一步——该词对应的向量在所有语境里是完全一样的，因为这个初始词嵌入本质上就是一张查找表，跟上下文毫无关系。</p>
+<p>只有在 Transformer 的下一步，周围的嵌入才有机会把信息传进这个向量里。你脑中可以这样想象：这个嵌入空间里存在多个彼此不同的方向，分别编码 一个词 的多种不同含义；而一个训练良好的注意力模块，会根据上下文，算出需要往这个通用嵌入上”加什么”，才能把它移动到某个更具体的方向上。</p>
+<p>再举一个例子，考虑 tower（塔/高楼）这个词的嵌入。它大概对应空间里某个非常笼统、不具体的方向，和其他许多”高大物体”的名词相关联。如果这个词前面紧跟着 Eiffel，你可以想象，我们希望这套机制去更新这个向量，让它指向一个更能具体编码”埃菲尔铁塔”的方向——也许与巴黎、法国、钢铁制品相关的向量有相关性。</p>
+<p>如果前面还多了个 miniature（微缩的），那这个向量就应该被进一步更新，使它不再和”高大物体”相关。更一般地说，注意力模块不只是细化一个词的含义，它让模型能够把编码在一个嵌入里的信息转移到另一个嵌入上——这些嵌入可能相距很远，承载的信息也可能远比单个词丰富。</p>
+<p>没有注意力机制，那么序列中最后那个向量——它最初只是简单地嵌入了”是”这个词——想要包含上下文信息，就必须被所有注意力模块更新过，从而代表比任何单个词多得多的东西，以某种方式编码整个上下文窗口里与预测下一个词相关的全部信息。</p>
+<p>不过为了逐步讲解计算过程，换一个简单得多的例子。假设输入里包含这句话：一只毛茸茸的蓝色生物漫步在翠绿的森林中（a fluffy blue creature roamed the verdant forest）。</p>
+<p>暂时假设我们唯一关心的更新类型，是让形容词去调整对应名词的含义。我接下来要描述的，就是一个单独的注意力头（head）；之后我们会看到，一个注意力模块由许多个并行运行的注意力头组成。再强调一次，每个词的初始嵌入是某个高维向量，只编码那个词本身的意思，不含上下文。其实不完全准确——它们同时编码了词的位置。关于位置具体怎么编码，后面还有很多可讲的，</p>
+<p>但现在你只需要知道：这个向量的各项数值，足以同时告诉你”这是什么词”以及”它处在上下文的什么位置”。我们用字母 E 来表示这些嵌入。目标是让一系列计算产出一套新的、更精炼的嵌入——比如让名词对应的嵌入”吸收”相应形容词的意思。</p>
+<p>而且按深度学习的惯例，我们希望其中大部分计算都形如矩阵乘向量（性能友好），而矩阵里填满可调权重（w），也就是模型会从数据中学习的东西。需要明确的是，”形容词更新名词”仅仅是例子，帮助你想象注意力头在做的那类事。</p>
+<p>和深度学习中很多情形一样，它真实的运作要难解析得多（大部分架构都莫名其妙），因为它依赖于对海量参数进行微调，以最小化某个代价函数（损失函数）。只是当我们逐个走过这一过程中涉及的、填满参数的各个矩阵时，有一个想象中的例子来说明它可能在干什么，</p>
+<p>会让一切更具体一些。作为这个过程的第一步，你可以想象每个名词（比如 creature）在发问：”嘿，我前面有形容词吗？”而 fluffy 和 blue 这两个词则各自能回答：”有，我是形容词，而且我就处在那个位置。”</p>
+<p>这个提问以某种方式被编码成又一个向量——又一组数字——我们称之为这个词的查询（query）。不过这个查询向量的维度比嵌入向量小得多，比如 128 维。计算这个查询，看起来就是拿一个某个矩阵（我把它标作 W_Q），乘上嵌入。稍微压缩一下写法，把这个查询向量记作 q；之后凡是你看到我在箭头上放一个矩阵，意思就是”用这个矩阵乘上箭头起点的向量，得到箭头终点的向量”。</p>
+<p>在这个例子里，你把这个矩阵乘上上下文里的所有嵌入，为每个词元产出一个查询向量。这个矩阵的各个元素都是模型的参数，也就是说它真实的行为是从数据中学出来的；在实践中，某个具体注意力头里这个矩阵到底在干什么，是很难解析的。</p>
+<p>但对我们来说，不妨想象一个我们希望它会学到的例子：假设这个查询矩阵把名词的嵌入映射到这个更小的查询空间里的某些方向，而这些方向以某种方式编码了”在前面的位置寻找形容词”这个意图。至于它对其他嵌入做了什么，谁知道呢？也许它同时还在为其他目标服务。现在我们先聚焦在名词上。</p>
+<p>与此同时，还有一个配套的第二个矩阵，叫做键（key）矩阵，你同样用它乘上每一个嵌入。这产出第二组向量，我们称之为键。概念上，你要把键理解为”可能回应查询”的一方。这个键矩阵同样填满可训练参数，<strong>并且和查询矩阵一样，它把嵌入向量映射到同一个更小维度的空间。</strong>你想象键与查询彼此靠近时就”配对成功”。在我们的例子里，你会想象键矩阵把形容词（比如 fluffy 和 blue）映射到与 creature 所产生的查询高度对齐的那些向量上。</p>
+<p>要衡量每个键和每个查询匹配得有多好（计算注意力分数）或者说计算相似度，你就对每一对可能的”键—查询”计算点积。我喜欢把它可视化成一张布满点的网格，点越大表示点积越大，也就是键和查询对齐得越好的地方。</p>
+<p>在我们的形容词—名词例子里，它看起来大致是这样：<strong>如果 fluffy 和 blue 产出的键确实与 creature 产出的查询紧密对齐，那么这两个位置上的点积就会是很大的正数。</strong>用机器学习圈内的话说，这意味着 fluffy 和 blue 的嵌入”关注”（attend to）creature 的嵌入。</p>
+<p>相比之下，像 the 这样的词的键与 creature 的查询之间的点积（这两本身不相干），会是一个很小或负的值，反映出它们彼此无关。</p>
+<p>于是我们就得到了一张网格，取值可以是负无穷到正无穷之间的任意实数，它给出了每个词在更新其他任何词的含义这件事上有多相关的一个分数。</p>
+<p>接下来我们要做的，是沿每一列做一个加权求和，权重就是这些相关度。我们不希望数值范围是负无穷到正无穷，而是希望每一列里的数都落在 0 到 1 之间，并且每一列加起来等于 1，就像是一个概率分布。即沿每一列计算 softmax 来做归一化。</p>
+<p>在这张图里，对每一列应用 softmax 之后，我们就把网格填上这些归一化后的值。到这一步，你可以放心地把每一列理解为：按”左边那个词对上方那个值的相关程度”给出的权重。我们称这张网格为注意力模式（attention pattern）。</p>
+<p>如果你去看原始的 Transformer 论文，他们有一套非常紧凑的写法来记录这一切。这里变量 q 和 k 分别代表查询向量和键向量的整个数组，也就是用查询矩阵和键矩阵乘嵌入后得到的那些小向量。分子上这个表达式，是对”所有键—查询配对点积组成的网格”的一个非常紧凑的表示。</p>
+<p>有一个小技术细节：为了数值稳定性，把这些值全都除以键—查询空间维度的平方根，会很有帮助。然后包在整个表达式外面的那个 softmax，要理解为是逐<strong>列</strong>应用的。</p>
+<p>至于那个 v 项，我们过一会儿再讲。在那之前，还有一个我迄今跳过的技术细节。在训练过程中，当你在某个文本样本上运行这个模型，所有 w权重 都会根据它给文本中”真正的下一个词”分配了多大概率来被微调——要么奖励它，要么惩罚它。结果发现，如果你让它同时预测这段话里每一个初始子序列之后所有可能的下一词元，整个训练过程的效率会高得多。例如，对于我们一直在讨论的这个句子，它也可能在预测 creature 后面跟什么词、the 后面跟什么词。这非常好，因为它意味着原本的一个训练样本，实际上起到了许多个样本的作用。对我们的注意力模式而言，这意味着：你绝不能允许后面的词去影响前面的词，否则它们就会泄露”接下来是什么”的答案。也就是说，我们希望这些位置——也就是”后面的词元影响前面词元”的那些格子——被强制变成零。你最先想到的最简单做法，是把它们直接设为零，但那样一来，列就不再相加等于 1 了，也就是不再归一化了。所以常见做法是：在应用 softmax 之前，把这些位置全部设为负无穷。这样做了之后，经过 softmax 它们都会变成零，而列仍然保持归一化。这个过程叫做掩码（masking）。</p>
+<p>有些注意力变体不做这个处理，但在我们这个 GPT 例子里，尽管这在训练阶段比在比如把它当作聊天机器人运行时更相关，你确实总是会施加这个掩码，以防后面的词元影响前面的词元。</p>
+<p>关于注意力模式还有一点值得琢磨：它的大小等于<strong>上下文长度的平方</strong>。这正是为什么上下文长度会成为大语言模型一个极其严重的瓶颈，而要把它扩大绝非易事。如你所料，出于对更大上下文窗口的追求，近年来出现了各种对注意力机制的变体，目标是让上下文更好扩展；不过在这里，我们仍然专注于基础内容。</p>
+<p>好了，计算出这个模式，模型就能推断出哪些词与哪些词相关。现在，你需要真正去更新嵌入，让词把信息传递给相关的其他词。（让现在的词影响待预测的方向）举例来说，你希望 fluffy 的嵌入以某种方式引起 creature 的改变，把它挪到这个 12000 维嵌入空间的另一个区域，那个区域更能具体编码”毛茸茸的生物”。</p>
+<p>我接下来要做的，是先给你展示实现这件事最直接的方式，不过在多头注意力的语境下，它会稍作改动。最直接的方式是用第三个矩阵，我们称之为值（value）矩阵，用它乘上第一个词的嵌入，比如 fluffy 的嵌入。结果就是一个所谓的值向量，而这就是你要加到第二个词的嵌入上的东西</p>
+<blockquote>
+<p>也就是说你拿V矩阵@第一个词的词嵌入，结果就是能使得待预测产生偏移的<strong>值向量</strong></p>
+</blockquote class='item-img' data-src='/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-35-19.png'><img src="/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-35-19.png" class="" title="V向量对待预测词的作用">
+<p>在这个例子里，是加到 creature 的嵌入上。所以，这个值向量与嵌入处在同一个非常高维的空间里。当你用这个值矩阵乘上某个词的嵌入时，可以把它理解为在说：”如果这个词对调整某个别的词的含义是相关的，那么为了体现这一点，究竟应该往那个别的词的嵌入里加什么？”</p>
+<p>回到我们的图：现在把所有的键和查询都放到一边，因为一旦算完注意力模式，它们就没用了。接着你拿这个值矩阵乘上每一个嵌入，产出一串值向量。</p>
+<p>你可以把这些值向量看作是与相应的键相关联的。对于这张图中的每一列，你把每个值向量乘上该列中对应的权重。举例来说，在 creature 的嵌入这一列下面，你会在其中加入很大比例的 fluffy 和 blue 的值向量，而所有其他的值向量都被乘成零——或者至少接近零。最后，要真正更新这一列所对应的嵌入（它原先编码的是 creature 一个不含上下文的含义），你就把这一列里所有被重新加权后的值加在一起，得到一个你想加上的改变量，我把它记作 ΔE，然后把它加到原始嵌入上。希望得到的结果是一个更精炼的向量，编码了更丰富的上下文含义，比如”一只毛茸茸的蓝色生物”。</p class='item-img' data-src='/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-38-47.png'><img src="/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-38-47.png" class="" title="V向量对待预测词的作用">
+<p>当然，你不只对一个嵌入这么做。你把这同一套加权求和应用到图中所有的列上，产出一串改变量。把这些改变量分别加到对应的嵌入上，就得到一整套更精炼的嵌入，从注意力模块中输出。</p class='item-img' data-src='/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-39-32.png'><img src="/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-39-32.png" class="" title="所有V向量对其待预测词的作用">
+<p>往大处看，整个过程描述的就是一个单独的注意力头。按我目前的描述，这个过程由三个不同的矩阵来参数化，它们都填满可训练参数：键、查询和值。我想花点时间，继续上一章开始做的”记分”——用 GPT-3 的数字来统计模型参数总量。键矩阵和查询矩阵各有 12288 列（对应嵌入维度）和 128 行（对应那个更小的键—查询空间维度）。这就各自额外贡献了大约 150 万个参数。相比之下看值矩阵：按我目前的说法，它应该是个方阵，有 12288 列和 12288 行，因为它的输入和输出都住在这个非常高维的嵌入空间里。如果真是这样，那意味着要多出大约 1.5 亿个参数。说清楚一点：你确实可以这么做，你完全可以在值映射上投入比键和查询多几个数量级的参数。</p>
+<p>但在实践中，如果让<strong>值映射占用的参数量与键、查询相同</strong>，效率会高得多。这在并行运行多个注意力头的情形下尤其重要。具体做法是：把值映射分解成两个更小矩阵的乘积。概念上，我依然建议你把它看成一个整体的线性映射——输入和输出都在这个大嵌入空间里，比如把 blue 的嵌入映射到那个”蓝色的性质”方向，再把它加到名词上——只不过它被拆成了两个步骤。右</p class='item-img' data-src='/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-42-32.png'><img src="/2026/10/14/deeplearn43/Snipaste_2026-12-25_22-42-32.png" class="" title="例子">
+<p>侧第一个矩阵的行数更少，通常与键—查询空间同样大小。这意味着你可以把它理解为：把大的嵌入向量映射到一个小得多的空间。这个命名并不常规，但我把它叫做”值降维矩阵”（value down matrix）。第二个矩阵则从这个更小的空间映射回嵌入空间，产出你用来做实际更新的那些向量。我把它叫做”值升维矩阵”（value up matrix）——同样不是常规叫法。你在大多数论文里看到的写法会稍有不同，我稍后会说。在我看来，那种写法会让概念上更容易混淆。用点线性代数的行话说：我们本质上是在把整个值映射约束为一个<strong>低秩变换</strong>。</p>
+<p>回到参数统计：这四个矩阵大小都一样，全部加起来，一个注意力头大约有 630 万个参数。顺带说一句，更准确一点讲，到目前为止所描述的一切，人们称之为自注意力头（self-attention head），以区别于其他模型中会出现的另一种变体——交叉注意力（cross-attention）。这和我们的 GPT 例子无关，但如果你好奇：交叉注意力出现在处理两种不同数据的模型里，比如一种语言的文本和另一种语言的文本（作为翻译的持续生成过程的一部分），或者是语音的音频输入与正在生成的文字转写。</p>
+<p>交叉注意力头看起来几乎一模一样，唯一的区别是键映射和查询映射作用在不同的数据集上。比如在翻译模型里，键可能来自一种语言，查询来自另一种语言，而注意力模式可以描述一种语言中的哪些词对应另一种语言中的哪些词。在这种设定下通常不做掩码，因为并不存在”后面的词元影响前面的词元”这种概念。</p>
+<p>不过我们还是专注在自注意力上。如果你把到目前为止的内容都理解了，哪怕就此停住，你也已经抓住了注意力真正的精髓。剩下的，只是把它”重复很多很多次”这件事讲清楚。在我们的核心例子里，我们关注的是形容词更新名词，但当然，上下文影响一个词含义的方式有很多很多。如果”他们撞毁了那辆”（they crashed the）出现在 car 前面，它就会影响这辆车的形状与结构。</p>
+<p>而很多关联可能并不那么符合语法。如果 wizard（巫师）这个词出现在与 Harry 同一段文字里的任何地方，就暗示这里可能指的是哈利·波特。但如果那段文字里出现的是 Queen、Sussex 和 William，那么 Harry 的嵌入也许就该被更新为指”那位王子”。对于你能想到的每一种不同类型的上下文更新，<strong>键矩阵和查询矩阵的参数都会不同</strong>，（需要多种参数不同的矩阵）以捕捉不同的注意力模式；值映射的参数也会不同，取决于该往嵌入里加什么。同样，实践中这些映射的真实行为要难解释得多——权重是被设定成去做模型为了最好地完成”预测下一个词”这一目标所需要它做的事。如前所说，我们描述的一切都是一个单独的注意力头；</p>
+<p>而 Transformer 内部一个完整的注意力模块，由所谓的多头注意力（multi-headed attention）构成——你并行运行很多这样的操作，每一个都有自己独立的键、查询和值映射。举例来说，GPT-3 在每个模块里使用 96 个注意力头。考虑到每一个头本身就有点费解，要全部装进脑子里确实是挺多的。我把话说得再明确一些：这意味着你有 96 个<strong>不同</strong>的键矩阵和查询矩阵，产出 96 张<strong>不同</strong>的注意力模式。然后每个头有自己<strong>独立的值矩阵</strong>，用来产生 96 组值向量序列。这些都以相应的注意力模式作为权重，全部加在一起。这意味着，对于上下文里的每一个位置（每个词元），这 96 个头每一个都会提出一个”要加到该位置嵌入上的改变”。所以你要做的，是把所有这些提出的改变<strong>加总起来</strong>，再把结果加到该位置的原始嵌入上。整个这个求和，就是多头注意力模块输出的一个切片——也就是从它另一端输出的那些精炼嵌入中的一个。再说一次，这里要装的东西确实很多，所以它需要时间消化，完全不用着急。</p>
+<p>总体想法是：通过并行运行许多不同的头，你赋予了模型去学习”上下文如何改变含义”的许多不同方式的能力。把我们一直在做的参数统计拉出来看：96 个头，每个都含它自己那一套四个矩阵，于是每个多头注意力模块最终约有 6 亿个参数。还有一件有点烦人、但我觉得真该提一下的事，给那些会去读更多 Transformer 资料的人。你还记得我说过，值映射被分解成两个不同的矩阵，我标作”值降维”和”值升维”吗？按我的讲法，你会以为这一对矩阵是出现在每个注意力头内部的，你完全可以那样实现——那会是种有效的设计。</p>
+<p>但论文里的写法、以及实践中的实现，看起来稍有不同。所有头各自的”值升维矩阵”会被拼在一起，放进一个巨大的矩阵里，我们把它叫做<strong>输出矩阵</strong>（output matrix），它属于整个多头注意力模块。而当人们提到某个注意力头的”值矩阵”时，通常<strong>只指第一步</strong>，也就是我称为”值降维”的那个向更小空间的投影。这是那种有可能会分散对主要概念注意力的细节，但我还是想点出来，好让你在其他资料里读到它时心里有数。抛开所有技术细节不谈：流经 Transformer 的数据并不只经过一个注意力模块。一方面，它还要经过另外一些操作，叫做多层感知机（multilayer perceptron）。然后它会反复经过这两类操作的许多许多副本。这意味着，一个词吸收了一些上下文之后，还会有很多次机会，让这个更细致的嵌入被它更细致的周围环境所影响。</p>
+<p>你往网络更深处走，每个嵌入从所有其他嵌入那里吸收越来越多的含义，而那些嵌入自己也变得越来越细致；人们期望的是，这样一来就有能力编码关于某个输入的更高层次、更抽象的观念，而不只是修饰词和语法结构。比如情感和语气、它是不是一首诗、有哪些相关的科学真相，诸如此类。再回到我们的记分：GPT-3 包含 96 个不同的层，于是键、查询、值的参数总量还要再乘一次 96，把总数带到了略低于 580 亿个专门用于所有注意力头的参数。这确实很多，但它只占整个网络 1750 亿参数的约三分之一。所以，尽管注意力抢走了所有注意力，大多数参数其实来自这些步骤之间的那些模块。</p>
+<p>下一章我们会多聊聊那些其他模块，也会多聊训练过程。注意力机制成功故事的一大重点，与其说是它实现了某种特定行为，不如说是它极度可并行——也就是你能用 GPU 在很短时间内跑完海量计算。鉴于过去一二十年深度学习的一大教训是”仅凭规模本身似乎就能带来巨大的质变式提升”，那么能让你做到这一点的可并行架构就有巨大优势。</p>
+<h1 id="一些数理的理解"><a href="#一些数理的理解" class="headerlink" title="一些数理的理解"></a>一些数理的理解</h1><p>意力机制的核心是将无上下文的词嵌入转化为富含语境语义的向量：例如“mole”在“American true mole”（指代动物鼹鼠）和“one mole of carbonide”（指代化学单位摩尔）中，其初始嵌入完全相同，但注意力会根据上下文将其修正为对应具体含义的向量。</p>
+<p>注意力的核心逻辑是“查询-键-值（QKV）”三元组：查询（Query）是token提出的“问题”（如名词“creature”问“前面有形容词吗？”），键（Key）是token的“答案”（如形容词“fluffy”回应“我是形容词且在你前面”），二者通过点积计算相关性并经softmax归一化得到权重；值（Value）则是token要传递的“信息”，用权重加权求和后更新目标token的嵌入（如“fluffy”的Value会被加到“creature”的嵌入中，体现“毛茸茸的生物”）。</p>
+<p>掩码（Masking）机制确保因果性：训练时为避免未来token“泄露答案”（比如用“roamed”影响“creature”的预测），会在softmax前将未来位置的关联值设为负无穷，这样softmax后这些位置的权重为0，既保证了权重归一化，又阻止了未来信息的反向影响。</p>
+<p>多头注意力（Multi-Head）让模型具备多维度上下文理解能力：每个头有独立的QKV矩阵，可学习不同类型的语义关联（如形容词修饰名词、“Harry”与“wizard”的指代关系、“Eiffel”与“Tower”的组合）；GPT-3每个注意力块用96个头，并行处理多种上下文模式，总参数约6亿。</p>
+<p>自注意力（Self-Attention）与交叉注意力（Cross-Attention）的本质区别：自注意力的QKV均来自同一输入序列（用于处理序列内的上下文，如文本生成）；交叉注意力的QKV来自不同输入（如翻译任务中，源语言为键、目标语言为查询，用于连接两种序列的语义）。</p>
+<p>价值映射的低秩分解提升参数效率：将价值矩阵拆分为“下投影”（压缩嵌入维度至小空间）和“上投影”（恢复维度至嵌入空间），避免了直接使用巨型矩阵的高参数开销，同时保持信息传递的有效性（例如GPT-3每个头的参数约630万，远低于全连接的1.5亿）。</p>
 <h4 id="一、-注意力机制的核心计算流程"><a href="#一、-注意力机制的核心计算流程" class="headerlink" title="一、 注意力机制的核心计算流程"></a>一、 注意力机制的核心计算流程</h4><p>注意力机制的核心本质是<strong>加权求和（Weighted Sum）</strong>，分为以下三个步骤：</p>
 <ol>
-<li><strong>相似度打分（Score Calculation）</strong>：<ul>
-<li>将解码器当前时间步的状态（Query）与编码器的所有隐藏状态（Keys）进行相似度计算（通常通过点积或全连接层）。</li>
-<li><em>例：图中解码器状态与两个编码器状态计算，得出分数 -0.55 和 -0.52。</em></li>
+<li><p><strong>相似度打分（Score Calculation）</strong>：</p>
+<ul>
+<li><p>将解码器当前时间步的状态（Query）与编码器的所有隐藏状态（Keys）进行相似度计算（通常通过点积或全连接层）。</p>
+</li>
+<li><p><em>例：图中解码器状态与两个编码器状态计算，得出分数 -0.55 和 -0.52。</em></p>
+</li>
 </ul>
 </li>
-<li><strong>权重分配（Attention Weights）</strong>：<ul>
-<li>将得到的分数输入第一个 Softmax 层进行归一化，使所有分数之和为 1，得到注意力权重。</li>
-<li><em>例：Softmax 后得到权重 0.49 和 0.51。</em></li>
+<li><p><strong>权重分配（Attention Weights）</strong>：</p>
+<ul>
+<li><p>将得到的分数输入第一个 Softmax 层进行归一化，使所有分数之和为 1，得到注意力权重。</p>
+</li>
+<li><p><em>例：Softmax 后得到权重 0.49 和 0.51。</em></p>
+</li>
 </ul>
 </li>
-<li><strong>加权求和生成上下文向量（Context Vector）</strong>：<ul>
-<li>将注意力权重与对应的编码器状态（Values）逐项相乘，并将所有乘积相加。</li>
-<li><em>数学公式：<script type="math/tex">Context Vector = \sum (Attention\_Weight_i \times Encoder\_State_i)</script></em></li>
+<li><p><strong>加权求和生成上下文向量（Context Vector）</strong>：</p>
+<ul>
+<li><p>将注意力权重与对应的编码器状态（Values）逐项相乘，并将所有乘积相加。</p>
+</li>
+<li><p><em>数学公式：<script type="math/tex">Context Vector = \sum (Attention\_Weight_i \times Encoder\_State_i)</script></em></p>
+</li>
 </ul>
 </li>
 </ol>
 <h4 id="二、-解码器输出与自回归生成"><a href="#二、-解码器输出与自回归生成" class="headerlink" title="二、 解码器输出与自回归生成"></a>二、 解码器输出与自回归生成</h4><ol>
-<li><strong>融合与预测</strong>：<ul>
-<li>计算出的<strong>上下文向量</strong>与<strong>解码器当前状态</strong>进行拼接（Concatenate）或相加。</li>
-<li>融合后的向量经过全连接层（Fully Connected Layer），输出 Logits（未归一化得分）。</li>
-<li>经过第二个 Softmax 层，计算出词表（Vocabulary）中每个词的概率分布。</li>
+<li><p><strong>融合与预测</strong>：</p>
+<ul>
+<li><p>计算出的<strong>上下文向量</strong>与<strong>解码器当前状态</strong>进行拼接（Concatenate）或相加。</p>
+</li>
+<li><p>融合后的向量经过全连接层（Fully Connected Layer），输出 Logits（未归一化得分）。</p>
+</li>
+<li><p>经过第二个 Softmax 层，计算出词表（Vocabulary）中每个词的概率分布。</p>
+</li>
 </ul>
 </li>
-<li><strong>自回归循环（Autoregressive Loop）</strong>：<ul>
-<li>当前时间步选出的概率最大的词，将在下一个时间步作为输入（Input）喂回解码器。</li>
-<li>解码器状态更新后，重新计算 Query，重复上述注意力及预测步骤，直到生成结束符 <code>&lt;EOS&gt;</code> 或达到最大长度。</li>
+<li><p><strong>自回归循环（Autoregressive Loop）</strong>：</p>
+<ul>
+<li><p>当前时间步选出的概率最大的词，将在下一个时间步作为输入（Input）喂回解码器。</p>
+</li>
+<li><p>解码器状态更新后，重新计算 Query，重复上述注意力及预测步骤，直到生成结束符 <code>&lt;EOS&gt;</code> 或达到最大长度。</p>
+</li>
 </ul>
 </li>
-<li><strong>训练与推理的差异</strong>：<ul>
-<li><strong>训练阶段（Teacher Forcing）</strong>：下一步的输入强制使用真实标签（Ground Truth）中的词，而非模型预测出的词，以加速收敛。</li>
-<li><strong>推理阶段（Free Running）</strong>：下一步的输入使用模型上一步自己预测出的词。</li>
+<li><p><strong>训练与推理的差异</strong>：</p>
+<ul>
+<li><p><strong>训练阶段（Teacher Forcing）</strong>：下一步的输入强制使用真实标签（Ground Truth）中的词，而非模型预测出的词，以加速收敛。</p>
+</li>
+<li><p><strong>推理阶段（Free Running）</strong>：下一步的输入使用模型上一步自己预测出的词。</p>
+</li>
 </ul>
 </li>
 </ol>
 <h4 id="三、-关键概念与细节辨析"><a href="#三、-关键概念与细节辨析" class="headerlink" title="三、 关键概念与细节辨析"></a>三、 关键概念与细节辨析</h4><ol>
 <li><p><strong>两种 Softmax 的本质区别</strong>：</p>
 <ul>
-<li><strong>注意力 Softmax（打分用）</strong>：输入为相似度分数，输出为注意力权重。数值为连续的小数，表示对各编码状态的“关注度”百分比。</li>
-<li><strong>预测 Softmax（输出用）</strong>：输入为全连接层得分，输出为词表概率。数值向两端极化（接近 1 或 0）。</li>
-<li><strong>图解中的 0 和 1</strong>：书上的 <code>[0, 1, 0, 0]</code> 并非 Softmax 的真实概率输出，而是经过 Argmax 筛选后转化为的 <strong>One-Hot 编码</strong>，代表最终选中的词。</li>
+<li><p><strong>注意力 Softmax（打分用）</strong>：输入为相似度分数，输出为注意力权重。数值为连续的小数，表示对各编码状态的“关注度”百分比。</p>
+</li>
+<li><p><strong>预测 Softmax（输出用）</strong>：输入为全连接层得分，输出为词表概率。数值向两端极化（接近 1 或 0）。</p>
+</li>
+<li><p><strong>图解中的 0 和 1</strong>：书上的 <code>[0, 1, 0, 0]</code> 并非 Softmax 的真实概率输出，而是经过 Argmax 筛选后转化为的 <strong>One-Hot 编码</strong>，代表最终选中的词。</p>
+</li>
 </ul>
 </li>
+</ol>
+<ol>
 <li><p><strong>矩阵在框架中的意义（并行计算）</strong>：</p>
 <ul>
-<li>在网络底层（如 PyTorch）实现时，不会用 for 循环逐个计算。编码器的所有输出状态会被“收纳”为一个矩阵（Tensor）。</li>
-<li>通过 <code>torch.matmul</code> 进行矩阵乘法，可以<strong>并行、一次性</strong>计算出 Query 与所有 Keys 的相似度，以及一次性完成加权求和操作，极大提升 GPU 计算效率。</li>
+<li><p>在网络底层（如 PyTorch）实现时，不会用 for 循环逐个计算。编码器的所有输出状态会被“收纳”为一个矩阵（Tensor）。</p>
+</li>
+<li><p>通过 <code>torch.matmul</code> 进行矩阵乘法，可以<strong>并行、一次性</strong>计算出 Query 与所有 Keys 的相似度，以及一次性完成加权求和操作，极大提升 GPU 计算效率。</p>
+</li>
 </ul>
 </li>
+</ol>
+<ol>
 <li><p><strong>多层 LSTM（Stacked LSTM）的处理</strong>：</p>
 <ul>
-<li>注意力机制通常只与编码器<strong>最顶层（最后一层）</strong>的 LSTM 输出发生交互。</li>
-<li>底层 LSTM 提取词法、句法特征，顶层 LSTM 包含完整的高阶语义信息。通常取顶层输出构成 <code>[序列长度, 隐藏层维度]</code> 的矩阵作为 Keys 和 Values。</li>
-<li>若解码器也是多层，Query 同样取解码器最顶层的状态。</li>
+<li><p>注意力机制通常只与编码器<strong>最顶层（最后一层）</strong>的 LSTM 输出发生交互。</p>
+</li>
+<li><p>底层 LSTM 提取词法、句法特征，顶层 LSTM 包含完整的高阶语义信息。通常取顶层输出构成 <code>[序列长度, 隐藏层维度]</code> 的矩阵作为 Keys 和 Values。</p>
+</li>
+<li><p>若解码器也是多层，Query 同样取解码器最顶层的状态。</p>
+</li>
 </ul>
 </li>
+</ol>
+<ol>
 <li><p><strong>多次注意力计算的独立性</strong>：</p>
 <ul>
-<li>在整个解码过程中，编码器输出的键值矩阵（Keys/Values）保持不变。</li>
-<li>解码器每生成一个词，内部状态都会更新（生成新的 Query），因此需要<strong>重新计算</strong>注意力权重，生成<strong>全新的上下文向量</strong>。</li>
+<li><p>在整个解码过程中，编码器输出的键值矩阵（Keys/Values）保持不变。</p>
+</li>
+<li><p>解码器每生成一个词，内部状态都会更新（生成新的 Query），因此需要<strong>重新计算</strong>注意力权重，生成<strong>全新的上下文向量</strong>。</p>
+</li>
 </ul>
 <p>以下是根据你的手写草稿与书本架构，结合严谨的术语整理的完整流程图。</p>
 </li>
@@ -207,24 +303,37 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <hr>
 <h3 id="核心流程图：基于注意力机制的-Seq2Seq-模型"><a href="#核心流程图：基于注意力机制的-Seq2Seq-模型" class="headerlink" title="核心流程图：基于注意力机制的 Seq2Seq 模型"></a>核心流程图：基于注意力机制的 Seq2Seq 模型</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br></pre></td><td class="code"><pre><code class="hljs mermaid">graph TD<br>    %% 编码阶段<br>    subgraph Encoder [编码器阶段 (Encoder)]<br>        A[输入序列&lt;br&gt;词向量序列] --&gt; B[多层 LSTM 网络]<br>        B --&gt;|提取高阶语义信息| C(编码器隐藏状态矩阵 H &lt;br&gt; 维度: 序列长度 × 隐藏层维度)<br>        C --&gt;|作为 Keys 和 Values| Attention[注意力模块]<br>    end<br><br>    %% 注意力模块 (对应你的草稿本核心)<br>    subgraph AttentionModule [注意力模块 (Attention)]<br>        Q[解码器当前隐藏状态&lt;br&gt;(Query)] --&gt; D&#123;矩阵乘法&lt;br&gt;计算相似度&#125;<br>        C --&gt;|传入 Keys| D<br>        D --&gt;|得出所有位置的&lt;br&gt;相似度得分 (Logits)| E[注意力 SoftMax]<br>        E --&gt;|归一化| F[注意力权重矩阵]<br>        C --&gt;|传入 Values| G&#123;加权求和&lt;br&gt;(矩阵乘法并行计算)&#125;<br>        F --&gt;|传入权重| G<br>        G --&gt;|得出| H[上下文向量 (Context Vector)]<br>    end<br><br>    %% 解码与预测模块 (对应草稿本右侧)<br>    subgraph Decoder [解码与预测阶段 (Decoder)]<br>        Q --&gt;|同时作为解码输入| I[拼接层 (Concatenate)]<br>        H --&gt;|融合上下文| I<br>        I --&gt; J[全连接层 (FC Layer)]<br>        J --&gt;|输出未归一化得分| K[预测 SoftMax]<br>        K --&gt;|输出词表概率分布| L&#123;Argmax 选取&lt;br&gt;概率最大的词&#125;<br>    end<br><br>    %% 循环反馈机制<br>    subgraph Loop [自回归循环 (Autoregressive)]<br>        L --&gt; M&#123;是否为 &lt;EOS&gt; ?&#125;<br>        M --&gt;|否| N(将预测出的词作为下一步输入&lt;br&gt;更新解码器隐藏状态)<br>        N --&gt;|生成新的 Query| Q<br>        M --&gt;|是| O[输出最终序列&lt;br&gt;结束解码]<br>    end<br>    <br>    %% 样式调整<br>    classDef default fill:#f9f9f9,stroke:#333,stroke-width:1px;<br>    classDef encoder fill:#e1f5fe,stroke:#03a9f4;<br>    classDef attention fill:#f3e5f5,stroke:#9c27b0;<br>    classDef decoder fill:#fff3e0,stroke:#ff9800;<br>    classDef loop fill:#e8f5e9,stroke:#4caf50;<br>    <br>    class Encoder encoder;<br>    class AttentionModule attention;<br>    class Decoder decoder;<br>    class Loop loop;<br></code></pre></td></tr></table></figure>
 <h4 id="一、-编码器阶段-Encoder"><a href="#一、-编码器阶段-Encoder" class="headerlink" title="一、 编码器阶段 (Encoder)"></a>一、 编码器阶段 (Encoder)</h4><ul>
-<li><strong>过程</strong>：输入序列经过多层 LSTM，注意力机制仅提取<strong>最顶层（最后一层）</strong>的隐藏状态。</li>
-<li><strong>结果</strong>：将所有时间步的输出拼接为<strong>编码器隐藏状态矩阵 (H)</strong>。该矩阵同时充当注意力机制中的 <strong>Keys（用于求相似度）</strong> 和 <strong>Values（用于加权求和）</strong>。</li>
+<li><p><strong>过程</strong>：输入序列经过多层 LSTM，注意力机制仅提取<strong>最顶层（最后一层）</strong>的隐藏状态。</p>
+</li>
+<li><p><strong>结果</strong>：将所有时间步的输出拼接为<strong>编码器隐藏状态矩阵 (H)</strong>。该矩阵同时充当注意力机制中的 <strong>Keys（用于求相似度）</strong> 和 <strong>Values（用于加权求和）</strong>。</p>
+</li>
 </ul>
 <h4 id="二、-注意力模块-Attention-——-对应草稿本左侧"><a href="#二、-注意力模块-Attention-——-对应草稿本左侧" class="headerlink" title="二、 注意力模块 (Attention) —— 对应草稿本左侧"></a>二、 注意力模块 (Attention) —— <em>对应草稿本左侧</em></h4><ul>
-<li><strong>计算相似度</strong>：解码器的当前状态（Query）与矩阵 (H)（Keys）进行<strong>矩阵乘法</strong>。这一步用并行运算替代了草稿本中的“某个编码值 × 解码值”。</li>
-<li><strong>第一个 SoftMax</strong>：将相似度得分输入 Softmax，得出<strong>注意力权重</strong>。<em>(注：此处输出连续小数，非 0/1)</em>。</li>
-<li><strong>加权求和</strong>：将注意力权重与矩阵 (H)（Values）再次进行矩阵乘法。</li>
-<li><strong>结果</strong>：得出 <strong>上下文向量 (Context Vector)</strong>，代表当前解码步对整句输入信息的凝练。<em>(注：草稿本中的“重复并求和”在此由矩阵乘法一次性完成)</em>。</li>
+<li><p><strong>计算相似度</strong>：解码器的当前状态（Query）与矩阵 (H)（Keys）进行<strong>矩阵乘法</strong>。这一步用并行运算替代了草稿本中的“某个编码值 × 解码值”。</p>
+</li>
+<li><p><strong>第一个 SoftMax</strong>：将相似度得分输入 Softmax，得出<strong>注意力权重</strong>。<em>(注：此处输出连续小数，非 0/1)</em>。</p>
+</li>
+<li><p><strong>加权求和</strong>：将注意力权重与矩阵 (H)（Values）再次进行矩阵乘法。</p>
+</li>
+<li><p><strong>结果</strong>：得出 <strong>上下文向量 (Context Vector)</strong>，代表当前解码步对整句输入信息的凝练。<em>(注：草稿本中的“重复并求和”在此由矩阵乘法一次性完成)</em>。</p>
+</li>
 </ul>
 <h4 id="三、-解码与预测阶段-Decoder-——-对应草稿本右侧"><a href="#三、-解码与预测阶段-Decoder-——-对应草稿本右侧" class="headerlink" title="三、 解码与预测阶段 (Decoder) —— 对应草稿本右侧"></a>三、 解码与预测阶段 (Decoder) —— <em>对应草稿本右侧</em></h4><ul>
-<li><strong>信息融合</strong>：上下文向量 与 解码器当前状态（Query）进行<strong>拼接 (Concatenate)</strong>。<em>(对应草稿本中的大括号汇合)</em>。</li>
-<li><strong>全连接</strong>：融合后的向量进入<strong>全连接层 (Linear)</strong>，映射到词表维度。</li>
-<li><strong>第二个 SoftMax</strong>：全连接输出输入 Softmax，得到<strong>词表概率分布</strong>。<em>(注：概率最高者经 Argmax 变为 1，其余变为 0，图示中的 [0,1,0,0] 即为该 One-Hot 结果)</em>。</li>
+<li><p><strong>信息融合</strong>：上下文向量 与 解码器当前状态（Query）进行<strong>拼接 (Concatenate)</strong>。<em>(对应草稿本中的大括号汇合)</em>。</p>
+</li>
+<li><p><strong>全连接</strong>：融合后的向量进入<strong>全连接层 (Linear)</strong>，映射到词表维度。</p>
+</li>
+<li><p><strong>第二个 SoftMax</strong>：全连接输出输入 Softmax，得到<strong>词表概率分布</strong>。<em>(注：概率最高者经 Argmax 变为 1，其余变为 0，图示中的 [0,1,0,0] 即为该 One-Hot 结果)</em>。</p>
+</li>
 </ul>
 <h4 id="四、-自回归循环-Autoregressive-Loop"><a href="#四、-自回归循环-Autoregressive-Loop" class="headerlink" title="四、 自回归循环 (Autoregressive Loop)"></a>四、 自回归循环 (Autoregressive Loop)</h4><ul>
-<li><strong>判断终止</strong>：若预测出的词为 <code>&lt;EOS&gt;</code>（结束符），则停止解码。</li>
-<li><strong>状态更新</strong>：若未结束，将预测出的词作为下一时刻的输入，更新解码器的隐藏状态（生成<strong>新的 Query</strong>）。</li>
-<li><strong>重新计算</strong>：携带新的 Query 返回注意力模块，重新计算权重，生成<strong>全新的上下文向量</strong>。</li>
-<li><em>训练阶段补充（Teacher Forcing）</em>：模型训练时，此处的输入强制使用真实标签词（Ground Truth），而非模型预测词，以防误差累积。</li>
+<li><p><strong>判断终止</strong>：若预测出的词为 <code>&lt;EOS&gt;</code>（结束符），则停止解码。</p>
+</li>
+<li><p><strong>状态更新</strong>：若未结束，将预测出的词作为下一时刻的输入，更新解码器的隐藏状态（生成<strong>新的 Query</strong>）。</p>
+</li>
+<li><p><strong>重新计算</strong>：携带新的 Query 返回注意力模块，重新计算权重，生成<strong>全新的上下文向量</strong>。</p>
+</li>
+<li><p><em>训练阶段补充（Teacher Forcing）</em>：模型训练时，此处的输入强制使用真实标签词（Ground Truth），而非模型预测词，以防误差累积。</p>
+</li>
 </ul>
-<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/10/14/deeplearn44/">← Next 综合电力预测项目总结</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/10/14/deeplearn42/">数据预处理——拼接与加工 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%80%E3%80%81-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E7%9A%84%E6%A0%B8%E5%BF%83%E8%AE%A1%E7%AE%97%E6%B5%81%E7%A8%8B"><span class="toc-number">1.</span> <span class="toc-text">一、 注意力机制的核心计算流程</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%8C%E3%80%81-%E8%A7%A3%E7%A0%81%E5%99%A8%E8%BE%93%E5%87%BA%E4%B8%8E%E8%87%AA%E5%9B%9E%E5%BD%92%E7%94%9F%E6%88%90"><span class="toc-number">2.</span> <span class="toc-text">二、 解码器输出与自回归生成</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E3%80%81-%E5%85%B3%E9%94%AE%E6%A6%82%E5%BF%B5%E4%B8%8E%E7%BB%86%E8%8A%82%E8%BE%A8%E6%9E%90"><span class="toc-number">3.</span> <span class="toc-text">三、 关键概念与细节辨析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%B5%81%E7%A8%8B%E5%9B%BE%EF%BC%9A%E5%9F%BA%E4%BA%8E%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E7%9A%84-Seq2Seq-%E6%A8%A1%E5%9E%8B"><span class="toc-number">4.</span> <span class="toc-text">核心流程图：基于注意力机制的 Seq2Seq 模型</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%80%E3%80%81-%E7%BC%96%E7%A0%81%E5%99%A8%E9%98%B6%E6%AE%B5-Encoder"><span class="toc-number">4.1.</span> <span class="toc-text">一、 编码器阶段 (Encoder)</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%8C%E3%80%81-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%A8%A1%E5%9D%97-Attention-%E2%80%94%E2%80%94-%E5%AF%B9%E5%BA%94%E8%8D%89%E7%A8%BF%E6%9C%AC%E5%B7%A6%E4%BE%A7"><span class="toc-number">4.2.</span> <span class="toc-text">二、 注意力模块 (Attention) —— 对应草稿本左侧</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E3%80%81-%E8%A7%A3%E7%A0%81%E4%B8%8E%E9%A2%84%E6%B5%8B%E9%98%B6%E6%AE%B5-Decoder-%E2%80%94%E2%80%94-%E5%AF%B9%E5%BA%94%E8%8D%89%E7%A8%BF%E6%9C%AC%E5%8F%B3%E4%BE%A7"><span class="toc-number">4.3.</span> <span class="toc-text">三、 解码与预测阶段 (Decoder) —— 对应草稿本右侧</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%9B%9B%E3%80%81-%E8%87%AA%E5%9B%9E%E5%BD%92%E5%BE%AA%E7%8E%AF-Autoregressive-Loop"><span class="toc-number">4.4.</span> <span class="toc-text">四、 自回归循环 (Autoregressive Loop)</span></a></li></ol></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/10/14/deeplearn44/">← 下一篇 综合电力预测项目总结</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/10/14/deeplearn42/">数据预处理——拼接与加工 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E4%BA%9B%E6%95%B0%E7%90%86%E7%9A%84%E7%90%86%E8%A7%A3"><span class="toc-number">1.</span> <span class="toc-text">一些数理的理解</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%80%E3%80%81-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E7%9A%84%E6%A0%B8%E5%BF%83%E8%AE%A1%E7%AE%97%E6%B5%81%E7%A8%8B"><span class="toc-number">1.1.</span> <span class="toc-text">一、 注意力机制的核心计算流程</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%8C%E3%80%81-%E8%A7%A3%E7%A0%81%E5%99%A8%E8%BE%93%E5%87%BA%E4%B8%8E%E8%87%AA%E5%9B%9E%E5%BD%92%E7%94%9F%E6%88%90"><span class="toc-number">1.2.</span> <span class="toc-text">二、 解码器输出与自回归生成</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E3%80%81-%E5%85%B3%E9%94%AE%E6%A6%82%E5%BF%B5%E4%B8%8E%E7%BB%86%E8%8A%82%E8%BE%A8%E6%9E%90"><span class="toc-number">1.3.</span> <span class="toc-text">三、 关键概念与细节辨析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%B5%81%E7%A8%8B%E5%9B%BE%EF%BC%9A%E5%9F%BA%E4%BA%8E%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E7%9A%84-Seq2Seq-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.4.</span> <span class="toc-text">核心流程图：基于注意力机制的 Seq2Seq 模型</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%80%E3%80%81-%E7%BC%96%E7%A0%81%E5%99%A8%E9%98%B6%E6%AE%B5-Encoder"><span class="toc-number">1.4.1.</span> <span class="toc-text">一、 编码器阶段 (Encoder)</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%8C%E3%80%81-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%A8%A1%E5%9D%97-Attention-%E2%80%94%E2%80%94-%E5%AF%B9%E5%BA%94%E8%8D%89%E7%A8%BF%E6%9C%AC%E5%B7%A6%E4%BE%A7"><span class="toc-number">1.4.2.</span> <span class="toc-text">二、 注意力模块 (Attention) —— 对应草稿本左侧</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E3%80%81-%E8%A7%A3%E7%A0%81%E4%B8%8E%E9%A2%84%E6%B5%8B%E9%98%B6%E6%AE%B5-Decoder-%E2%80%94%E2%80%94-%E5%AF%B9%E5%BA%94%E8%8D%89%E7%A8%BF%E6%9C%AC%E5%8F%B3%E4%BE%A7"><span class="toc-number">1.4.3.</span> <span class="toc-text">三、 解码与预测阶段 (Decoder) —— 对应草稿本右侧</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%9B%9B%E3%80%81-%E8%87%AA%E5%9B%9E%E5%BD%92%E5%BE%AA%E7%8E%AF-Autoregressive-Loop"><span class="toc-number">1.4.4.</span> <span class="toc-text">四、 自回归循环 (Autoregressive Loop)</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

@@ -1,0 +1,1020 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>目标检测 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.3 目标检测和边界框1. 目标检测要解决什么图像分类假设图像中只有一个主要物体，只输出类别。目标检测则要同时回答：  图中有哪些物体；  每个物体的类别；  每个物体的位置；  通常还需要置信度；  目标数量可变，可能有遮挡、截断、小目标、背景。   检测的输出通常是： 123[类别, 置信度, x1, y1, x2, y2][类别, 置信度, x1, y1, x2, y2]... 其中边界">
+<meta property="og:type" content="article">
+<meta property="og:title" content="目标检测">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-38/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.3 目标检测和边界框1. 目标检测要解决什么图像分类假设图像中只有一个主要物体，只输出类别。目标检测则要同时回答：  图中有哪些物体；  每个物体的类别；  每个物体的位置；  通常还需要置信度；  目标数量可变，可能有遮挡、截断、小目标、背景。   检测的输出通常是： 123[类别, 置信度, x1, y1, x2, y2][类别, 置信度, x1, y1, x2, y2]... 其中边界">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-38/Snipaste_2026-12-27_21-24-23.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-38/Snipaste_2026-12-27_21-25-36.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-38/Snipaste_2026-12-27_21-25-36.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-38/Snipaste_2026-12-27_21-38-35.png">
+<meta property="article:published_time" content="2026-12-25T10:28:07.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:44.753Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-38/Snipaste_2026-12-27_21-24-23.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-38/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>目标检测</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:07.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:44.753Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">12k</div></span><br><span>预计阅读时间: <div class="control">46 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-3-目标检测和边界框"><a href="#13-3-目标检测和边界框" class="headerlink" title="13.3 目标检测和边界框"></a>13.3 目标检测和边界框</h1><h2 id="1-目标检测要解决什么"><a href="#1-目标检测要解决什么" class="headerlink" title="1. 目标检测要解决什么"></a>1. 目标检测要解决什么</h2><p>图像分类假设图像中只有一个主要物体，只输出类别。目标检测则要同时回答：</p>
+<ul>
+<li><p>图中有哪些物体；</p>
+</li>
+<li><p>每个物体的类别；</p>
+</li>
+<li><p>每个物体的位置；</p>
+</li>
+<li><p>通常还需要置信度；</p>
+</li>
+<li><p>目标数量可变，可能有遮挡、截断、小目标、背景。</p>
+</li>
+</ul>
+<p>检测的输出通常是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">[类别, 置信度, x1, y1, x2, y2]<br>[类别, 置信度, x1, y1, x2, y2]<br>...<br></code></pre></td></tr></table></figure>
+<p>其中边界框（bounding box，bbox）描述目标的空间位置。</p>
+<p>目标检测的应用：</p>
+<ul>
+<li><p>自动驾驶：检测车辆、行人、道路、障碍物；</p>
+</li>
+<li><p>机器人：检测可操作物体；</p>
+</li>
+<li><p>安防：检测异常目标；</p>
+</li>
+<li><p>医学影像：检测病灶；</p>
+</li>
+<li><p>工业质检：检测缺陷。</p>
+</li>
+</ul>
+<p>检测比分类难的地方：</p>
+<ul>
+<li><p>多目标；</p>
+</li>
+<li><p>位置回归；</p>
+</li>
+<li><p>尺度变化；</p>
+</li>
+<li><p>遮挡；</p>
+</li>
+<li><p>类别不平衡（背景远多于目标）；</p>
+</li>
+<li><p>输出数量不固定；</p>
+</li>
+<li><p>评价指标不是简单准确率，而是 IoU、AP、mAP 等。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-边界框的两种表示"><a href="#2-边界框的两种表示" class="headerlink" title="2. 边界框的两种表示"></a>2. 边界框的两种表示</h2><h3 id="2-1-左上、右下坐标"><a href="#2-1-左上、右下坐标" class="headerlink" title="2.1 左上、右下坐标"></a>2.1 左上、右下坐标</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">(x1, y1) = 左上角<br>(x2, y2) = 右下角<br>box = [x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>其中：</p>
+<script type="math/tex; mode=display">
+x_1 < x_2,\qquad y_1 < y_2</script><p>宽度：</p>
+<script type="math/tex; mode=display">
+w=x_2-x_1</script><p>高度：</p>
+<script type="math/tex; mode=display">
+h=y_2-y_1</script><p>中心：</p>
+<script type="math/tex; mode=display">
+c_x=\frac{x_1+x_2}{2},\qquad
+c_y=\frac{y_1+y_2}{2}</script><h3 id="2-2-中心、宽高"><a href="#2-2-中心、宽高" class="headerlink" title="2.2 中心、宽高"></a>2.2 中心、宽高</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">(cx, cy) = 中心坐标<br>w = 宽度<br>h = 高度<br>box = [cx, cy, w, h]<br></code></pre></td></tr></table></figure>
+<p>反算左上、右下：</p>
+<script type="math/tex; mode=display">
+x_1=c_x-\frac{w}{2},\qquad
+y_1=c_y-\frac{h}{2}</script><script type="math/tex; mode=display">
+x_2=c_x+\frac{w}{2},\qquad
+y_2=c_y+\frac{h}{2}</script><p>不同数据集的标注格式不同：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>格式</th>
+<th>表示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pascal VOC</td>
+<td><code>[xmin, ymin, xmax, ymax]</code></td>
+</tr>
+<tr>
+<td>COCO</td>
+<td><code>[x, y, width, height]</code>，左上角 + 宽高</td>
+</tr>
+<tr>
+<td>YOLO</td>
+<td>归一化的 <code>[cx, cy, w, h]</code></td>
+</tr>
+<tr>
+<td>书中</td>
+<td>像素坐标的 <code>[x1, y1, x2, y2]</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>坐标原点在图像左上角；x 轴向右为正，y 轴向下为正。</p>
+<hr>
+<h2 id="3-转换函数"><a href="#3-转换函数" class="headerlink" title="3. 转换函数"></a>3. 转换函数</h2><blockquote>
+<p>它们是目标检测中两种边界框（bounding box）表示法之间的互相转换工具。同一个矩形框，在代码里常有两种等价的描述方式，不同场合用不同表示会更方便。</p>
+</blockquote>
+<h3 id="这两个函数的意义"><a href="#这两个函数的意义" class="headerlink" title="这两个函数的意义"></a>这两个函数的意义</h3><p>它们是<strong>目标检测</strong>中两种边界框（bounding box）表示法之间的互相转换工具。同一个矩形框，在代码里常有两种等价的描述方式，不同场合用不同表示会更方便。</p>
+<hr>
+<h3 id="1-两种表示法"><a href="#1-两种表示法" class="headerlink" title="1. 两种表示法"></a>1. 两种表示法</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>表示法</th>
+<th>格式</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>角点式 (corner)</strong></td>
+<td><code>(x1, y1, x2, y2)</code></td>
+<td>左上角坐标 + 右下角坐标</td>
+</tr>
+<tr>
+<td><strong>中心式 (center)</strong></td>
+<td><code>(cx, cy, w, h)</code></td>
+<td>中心点坐标 + 宽 + 高</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这两种描述的是<strong>同一个矩形</strong>，只是信息组织方式不同，可以无损互转。</p>
+<hr>
+<h3 id="2-为什么需要两种表示？"><a href="#2-为什么需要两种表示？" class="headerlink" title="2. 为什么需要两种表示？"></a>2. 为什么需要两种表示？</h3><h4 id="中心式-cx-cy-w-h-的用途"><a href="#中心式-cx-cy-w-h-的用途" class="headerlink" title="中心式 (cx, cy, w, h) 的用途"></a>中心式 <code>(cx, cy, w, h)</code> 的用途</h4><ul>
+<li><p><strong>模型预测输出</strong>：主流检测器（YOLO、SSD、Faster R-CNN 的回归头）通常直接回归 <code>(cx, cy, w, h)</code> 或它们的偏移量，因为中心点 + 尺寸在数值上更稳定、更解耦（位置和大小分开）。</p>
+</li>
+<li><p><strong>锚框 (anchor box) 生成</strong>：先给定中心点和宽高，方便在特征图每个格子上铺设不同尺度的先验框。</p>
+</li>
+<li><p><strong>数据增强</strong>：随机裁剪、缩放时，按中心+尺寸计算更直观。</p>
+</li>
+<li><p><strong>IoU / NMS 计算前的规范化</strong>：很多库内部统一用中心式。</p>
+</li>
+</ul>
+<h4 id="角点式-x1-y1-x2-y2-的用途"><a href="#角点式-x1-y1-x2-y2-的用途" class="headerlink" title="角点式 (x1, y1, x2, y2) 的用途"></a>角点式 <code>(x1, y1, x2, y2)</code> 的用途</h4><ul>
+<li><p><strong>可视化绘图</strong>：<code>matplotlib</code> 的 <code>Rectangle((x1, y1), w, h)</code> 或直接画两点矩形，角点式最直观。</p>
+</li>
+<li><p><strong>裁剪图像</strong>：<code>img[y1:y2, x1:x2]</code> 直接就是切片索引，角点式天然匹配。</p>
+</li>
+<li><p><strong>IoU 计算</strong>：求交集时 <code>max(x1), min(x2)</code> 这种运算在角点式下最简洁。</p>
+</li>
+<li><p><strong>与标注文件对接</strong>：很多数据集（VOC 的 xml、COCO 的部分字段）以角点或左上+宽高存储。</p>
+</li>
+</ul>
+<h4 id="box-corner-to-center-boxes"><a href="#box-corner-to-center-boxes" class="headerlink" title="box_corner_to_center(boxes)"></a><code>box_corner_to_center(boxes)</code></h4><p>输入 <code>(n, 4)</code> 的角点式框，输出 <code>(n, 4)</code> 的中心式框。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">cx = (x1 + x2)/2    cy = (y1 + y2)/2<br>w  = x2 - x1        h  = y2 - y1<br></code></pre></td></tr></table></figure>
+<p>同样用 <code>stack</code> 拼成 <code>(n, 4)</code>。</p>
+<p><strong>典型调用场景</strong>：从标注文件读出角点式坐标后，要喂给模型做回归目标或生成锚框时，先转成中心式。</p>
+<ol>
+<li><p><strong>两者完全等价</strong>，来回转换不损失信息（前提是 <code>x2 &gt; x1, y2 &gt; y1</code>，即框是规范的）。</p>
+</li>
+<li><p><strong>输入形状必须是 <code>(n, 4)</code></strong>，函数靠 <code>boxes[:, k]</code> 取列，所以不支持单个框的 <code>(4,)</code> 输入——单个框要先 <code>unsqueeze(0)</code>。</p>
+</li>
+<li><p><strong><code>axis=-1</code> 等价于 <code>dim=-1</code></strong>，是 PyTorch <code>stack</code> 的参数写法；<code>axis</code> 是 numpy 风格别名，PyTorch 也接受。</p>
+</li>
+<li><p>这两个函数是<strong>纯工具函数</strong>，本身不参与训练；它们只是把数据在”模型友好的表示”和”人/绘图友好的表示”之间切换。</p>
+</li>
+</ol>
+<h4 id="3-1-左上、右下-→-中心、宽高"><a href="#3-1-左上、右下-→-中心、宽高" class="headerlink" title="3.1 左上、右下 → 中心、宽高"></a>3.1 左上、右下 → 中心、宽高</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">box_corner_to_center</span>(<span class="hljs-params">boxes</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;从（左上，右下）转换到（中间，宽度，高度）&quot;&quot;&quot;</span><br>    x1, y1, x2, y2 = (<br>        boxes[:, <span class="hljs-number">0</span>], boxes[:, <span class="hljs-number">1</span>], boxes[:, <span class="hljs-number">2</span>], boxes[:, <span class="hljs-number">3</span>]<br>    )<br>    <span class="hljs-comment"># boxes 形状 (n,4)；每一项取第 0/1/2/3 列，得到形状 (n,)</span><br>    <span class="hljs-comment"># x1 是所有框的左上 x，y1 是所有框的左上 y</span><br><br>    cx = (x1 + x2) / <span class="hljs-number">2</span><br>    <span class="hljs-comment"># 中心 x = (x1 + x2) / 2</span><br><br>    cy = (y1 + y2) / <span class="hljs-number">2</span><br>    <span class="hljs-comment"># 中心 y = (y1 + y2) / 2</span><br><br>    w = x2 - x1<br>    <span class="hljs-comment"># 宽度</span><br><br>    h = y2 - y1<br>    <span class="hljs-comment"># 高度</span><br><br>    boxes = torch.stack((cx, cy, w, h), axis=-<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 四个 (n,) 张量在新维度 -1 上堆叠，得到 (n,4)</span><br><br>    <span class="hljs-keyword">return</span> boxes<br></code></pre></td></tr></table></figure>
+<p><code>torch.stack</code> 和 <code>torch.cat</code> 的区别：</p>
+<ul>
+<li><p><code>stack</code> 新建一个维度：四个 <code>(n,)</code> → <code>(n,4)</code>；</p>
+</li>
+<li><p><code>cat</code> 在已有维度拼接：四个 <code>(n,)</code> → <code>(4n,)</code>。</p>
+</li>
+</ul>
+<p>这里需要每个框一行，所以用 <code>stack(..., axis=-1)</code>。</p>
+<h3 id="3-2-中心、宽高-→-左上、右下"><a href="#3-2-中心、宽高-→-左上、右下" class="headerlink" title="3.2 中心、宽高 → 左上、右下"></a>3.2 中心、宽高 → 左上、右下</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">box_center_to_corner</span>(<span class="hljs-params">boxes</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;从（中间，宽度，高度）转换到（左上，右下）&quot;&quot;&quot;</span><br>    cx, cy, w, h = (<br>        boxes[:, <span class="hljs-number">0</span>], boxes[:, <span class="hljs-number">1</span>], boxes[:, <span class="hljs-number">2</span>], boxes[:, <span class="hljs-number">3</span>]<br>    )<br>    <span class="hljs-comment"># 取出中心 x、中心 y、宽、高，形状都是 (n,)</span><br><br>    x1 = cx - <span class="hljs-number">0.5</span> * w<br>    <span class="hljs-comment"># 左上 x = cx - w/2</span><br><br>    y1 = cy - <span class="hljs-number">0.5</span> * h<br>    <span class="hljs-comment"># 左上 y = cy - h/2</span><br><br>    x2 = cx + <span class="hljs-number">0.5</span> * w<br>    <span class="hljs-comment"># 右下 x = cx + w/2</span><br><br>    y2 = cy + <span class="hljs-number">0.5</span> * h<br>    <span class="hljs-comment"># 右下 y = cy + h/2</span><br><br>    boxes = torch.stack((x1, y1, x2, y2), axis=-<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 堆叠成 (n,4)</span><br><br>    <span class="hljs-keyword">return</span> boxes<br></code></pre></td></tr></table></figure>
+<h3 id="3-3-输入维度的注意事项"><a href="#3-3-输入维度的注意事项" class="headerlink" title="3.3 输入维度的注意事项"></a>3.3 输入维度的注意事项</h3><p>书中的文字说“输入可以是长度为 4 的张量，也可以是 <code>(n,4)</code> 的二维张量”。但代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">boxes[:, <span class="hljs-number">0</span>]<br></code></pre></td></tr></table></figure>
+<p>在输入为一维长度 4 的张量时会报错：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">IndexError: too many indices for tensor of dimension 1<br></code></pre></td></tr></table></figure>
+<p>代码实际只支持二维 <code>(n,4)</code>。要支持单个框，可先 reshape：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">box_corner_to_center</span>(<span class="hljs-params">boxes</span>):<br>    boxes = boxes.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">4</span>)   <span class="hljs-comment"># (4,) → (1,4)</span><br>    ...<br></code></pre></td></tr></table></figure>
+<p>如果希望保持输入形状，最后再 reshape 回去。现代也可以直接用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision.ops <span class="hljs-keyword">import</span> box_convert<br><br><span class="hljs-comment"># xyxy → cxcywh</span><br>boxes_center = box_convert(boxes, in_fmt=<span class="hljs-string">&quot;xyxy&quot;</span>, out_fmt=<span class="hljs-string">&quot;cxcywh&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p><code>box_convert</code> 支持 <code>xyxy</code>、<code>xywh</code>、<code>cxcywh</code>；它默认使用相同单位，不会自动把像素坐标归一化到 0～1。</p>
+<h3 id="3-4-往返验证"><a href="#3-4-往返验证" class="headerlink" title="3.4 往返验证"></a>3.4 往返验证</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">dog_bbox, cat_bbox = (<br>    [<span class="hljs-number">60.0</span>, <span class="hljs-number">45.0</span>, <span class="hljs-number">378.0</span>, <span class="hljs-number">516.0</span>],<br>    [<span class="hljs-number">400.0</span>, <span class="hljs-number">112.0</span>, <span class="hljs-number">655.0</span>, <span class="hljs-number">493.0</span>]<br>)<br><span class="hljs-comment"># 狗的框 [x1,y1,x2,y2]</span><br><span class="hljs-comment"># 猫的框 [x1,y1,x2,y2]</span><br><br>boxes = torch.tensor((dog_bbox, cat_bbox))<br><span class="hljs-comment"># 形状 (2,4)，类型 float32</span><br><br>box_center_to_corner(box_corner_to_center(boxes)) == boxes<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[True, True, True, True],<br>        [True, True, True, True]])<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>浮点运算往返后可能有极小误差，严格 <code>==</code> 不一定总是 True；</p>
+</li>
+<li><p>这组坐标的中间值是 .0 或 .5，恰好可以精确表示，所以结果全 True；</p>
+</li>
+<li><p>一般情况下应使用 <code>torch.allclose(a, b)</code> 或 <code>torch.isclose</code>，并设定 <code>atol</code>、<code>rtol</code>；</p>
+</li>
+<li><p>坐标建议用 float，避免整数除法造成截断。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-在图像上画边界框"><a href="#4-在图像上画边界框" class="headerlink" title="4. 在图像上画边界框"></a>4. 在图像上画边界框</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">bbox_to_rect</span>(<span class="hljs-params">bbox, color</span>):<br>    <span class="hljs-comment"># 将边界框 (x1,y1,x2,y2) 转成 matplotlib 的 (xy,width,height)</span><br>    <span class="hljs-keyword">return</span> d2l.plt.Rectangle(<br>        xy=(bbox[<span class="hljs-number">0</span>], bbox[<span class="hljs-number">1</span>]),       <span class="hljs-comment"># 左上角</span><br>        width=bbox[<span class="hljs-number">2</span>] - bbox[<span class="hljs-number">0</span>],     <span class="hljs-comment"># 宽</span><br>        height=bbox[<span class="hljs-number">3</span>] - bbox[<span class="hljs-number">1</span>],    <span class="hljs-comment"># 高</span><br>        fill=<span class="hljs-literal">False</span>,                  <span class="hljs-comment"># 不填充内部</span><br>        edgecolor=color,             <span class="hljs-comment"># 边框颜色</span><br>        linewidth=<span class="hljs-number">2</span>                  <span class="hljs-comment"># 线宽</span><br>    )<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">fig = d2l.plt.imshow(img)<br><span class="hljs-comment"># 显示图像，返回 AxesImage</span><br><br>fig.axes.add_patch(bbox_to_rect(dog_bbox, <span class="hljs-string">&#x27;blue&#x27;</span>))<br><span class="hljs-comment"># 在坐标轴上添加狗的矩形框</span><br><br>fig.axes.add_patch(bbox_to_rect(cat_bbox, <span class="hljs-string">&#x27;red&#x27;</span>))<br><span class="hljs-comment"># 在坐标轴上添加猫的矩形框</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p><code>matplotlib.patches.Rectangle</code> 在普通笛卡尔坐标系中的 <code>xy</code> 是左下角；但 <code>plt.imshow</code> 使用图像坐标，y 轴向下，原点在左上角。<code>xy=(x1,y1)</code> 加上正的宽高，由于 y 轴反转，矩形会向下延伸，正好对应左上、右下坐标。</p>
+</li>
+<li><p>如果图像被缩放/裁剪，框也要做同样的变换，否则会错位。</p>
+</li>
+<li><p>数据增广时，翻转、裁剪、旋转、缩放都要同步变换边界框；现代用 <code>torchvision.transforms.v2</code> 的 <code>BoundingBoxes</code> 或 <code>torchvision.ops</code> 的工具。</p>
+</li>
+<li><p>使用 <code>fig.axes.add_patch</code> 是书中的写法；现代也可以 <code>ax = plt.gca(); ax.add_patch(...)</code>，或 <code>plt.Rectangle</code>/<code>matplotlib.patches.Rectangle</code>。</p>
+</li>
+<li><p>框的坐标是像素坐标，不是归一化坐标；如果换分辨率，需要缩放。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-目标检测中的边界框"><a href="#5-目标检测中的边界框" class="headerlink" title="5. 目标检测中的边界框"></a>5. 目标检测中的边界框</h2><p>边界框只是位置表示，检测模型还要解决：</p>
+<ol>
+<li><p><strong>分类</strong>：框内是什么类别；</p>
+</li>
+<li><p><strong>定位</strong>：框的四个坐标；</p>
+</li>
+<li><p><strong>多目标</strong>：一个图中有多个框；</p>
+</li>
+<li><p><strong>置信度</strong>：这个框里真的有目标的概率；</p>
+</li>
+<li><p><strong>背景</strong>：很多候选区域没有目标；</p>
+</li>
+<li><p><strong>去除重复框</strong>：NMS；</p>
+</li>
+<li><p><strong>评价</strong>：IoU、AP、mAP。</p>
+</li>
+</ol>
+<p>常见检测框架：</p>
+<ul>
+<li><p>两阶段：R-CNN、Fast R-CNN、Faster R-CNN、Mask R-CNN；</p>
+</li>
+<li><p>一阶段：YOLO、SSD、RetinaNet、FCOS、CenterNet；</p>
+</li>
+<li><p>Transformer：DETR、Deformable DETR；</p>
+</li>
+<li><p>现代：YOLO 系列、DINO、RT-DETR 等。</p>
+</li>
+</ul>
+<p>边界框的局限：</p>
+<ul>
+<li><p>轴对齐矩形不能很好地表示旋转物体；</p>
+</li>
+<li><p>细长、不规则、遮挡物体；</p>
+</li>
+<li><p>不能提供像素级轮廓；</p>
+</li>
+<li><p>需要实例分割、关键点、旋转框、3D 框等。</p>
+</li>
+</ul>
+<h3 id="5-1-检测的评价"><a href="#5-1-检测的评价" class="headerlink" title="5.1 检测的评价"></a>5.1 检测的评价</h3><p>IoU（Intersection over Union）：</p>
+<script type="math/tex; mode=display">
+\mathrm{IoU}=\frac{|A\cap B|}{|A\cup B|}</script><ul>
+<li><p>预测框和真实框的重叠程度；</p>
+</li>
+<li><p>用于判断检测是否正确；</p>
+</li>
+<li><p>用于 NMS、anchor 分配、loss。</p>
+</li>
+</ul>
+<p>AP / mAP：</p>
+<ul>
+<li><p>按置信度排序，计算 precision-recall 曲线；</p>
+</li>
+<li><p>不同 IoU 阈值下的 AP；</p>
+</li>
+<li><p>COCO 用 AP@[0.5:0.95]；</p>
+</li>
+<li><p>不能只用分类准确率评价检测。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-现代数据格式与工具"><a href="#6-现代数据格式与工具" class="headerlink" title="6. 现代数据格式与工具"></a>6. 现代数据格式与工具</h2><h3 id="6-1-标注格式"><a href="#6-1-标注格式" class="headerlink" title="6.1 标注格式"></a>6.1 标注格式</h3><ul>
+<li><p><strong>Pascal VOC</strong>：XML，<code>xmin,ymin,xmax,ymax</code>；</p>
+</li>
+<li><p><strong>COCO</strong>：JSON，<code>bbox=[x,y,width,height]</code>，左上角 + 宽高；</p>
+</li>
+<li><p><strong>YOLO</strong>：txt，每行 <code>class cx cy w h</code>，归一化到 0～1；</p>
+</li>
+<li><p><strong>自定义</strong>：CSV/JSON，字段名要明确。</p>
+</li>
+</ul>
+<p>转换时要注意：</p>
+<ul>
+<li><p>像素坐标 vs 归一化坐标；</p>
+</li>
+<li><p>左上、右下 vs 中心、宽高 vs 左上、宽高；</p>
+</li>
+<li><p>图像原始尺寸；</p>
+</li>
+<li><p>是否包含边界；</p>
+</li>
+<li><p>类别 id 与 class name 的映射；</p>
+</li>
+<li><p>旋转框/多边形。</p>
+</li>
+</ul>
+<h3 id="6-2-现代工具"><a href="#6-2-现代工具" class="headerlink" title="6.2 现代工具"></a>6.2 现代工具</h3><ul>
+<li><p><code>torchvision.ops.box_convert</code>：格式转换；</p>
+</li>
+<li><p><code>torchvision.ops.box_iou</code>：IoU；</p>
+</li>
+<li><p><code>torchvision.ops.nms</code>：非极大值抑制；</p>
+</li>
+<li><p><code>torchvision.ops.roi_align</code>：ROI 特征；</p>
+</li>
+<li><p><code>torchvision.utils.draw_bounding_boxes</code>：画框；</p>
+</li>
+<li><p><code>torchvision.transforms.v2</code>：带 bbox 的增广；</p>
+</li>
+<li><p><code>Albumentations</code>：检测/分割增广；</p>
+</li>
+<li><p><code>pycocotools</code>：COCO 评价。</p>
+</li>
+</ul>
+<h3 id="6-3-现代检测流程"><a href="#6-3-现代检测流程" class="headerlink" title="6.3 现代检测流程"></a>6.3 现代检测流程</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → 骨干网络提取特征<br>  → 候选区域/锚框/特征点<br>  → 分类 + 框回归<br>  → 置信度阈值<br>  → NMS/去重<br>  → 输出检测框<br></code></pre></td></tr></table></figure>
+<p>边界框回归损失常用：</p>
+<ul>
+<li><p>L1/Smooth L1；</p>
+</li>
+<li><p>IoU loss；</p>
+</li>
+<li><p>GIoU、DIoU、CIoU；</p>
+</li>
+<li><p>现代 anchor-free 方法用中心点/距离/分布。</p>
+</li>
+</ul>
+<p>边界框是检测的基础表示；下一节锚框、IoU、NMS、多尺度检测都建立在这个 4 维坐标表示上。</p>
+<hr>
+<h2 id="7-注意"><a href="#7-注意" class="headerlink" title="7. 注意"></a>7. 注意</h2><ol>
+<li><p><strong>坐标原点和方向。</strong> 图像坐标原点在左上角，x 向右、y 向下；不要按数学坐标系理解为 y 向上。</p>
+</li>
+<li><p><strong><code>[x1,y1,x2,y2]</code> 与 <code>[cx,cy,w,h]</code> 不要混。</strong> 前者是两角，后者是中心 + 尺寸；转换时不要漏掉 <code>0.5</code>。</p>
+</li>
+<li><p><strong><code>boxes[:,0]</code> 只支持二维张量。</strong> 书中文字说长度 4 的一维张量也可，但代码实际不支持；需要 <code>reshape(-1,4)</code>。</p>
+</li>
+<li><p><strong><code>torch.stack(..., axis=-1)</code> 与 <code>torch.cat</code> 不同。</strong> 四个 <code>(n,)</code> 要用 <code>stack</code> 得到 <code>(n,4)</code>；<code>cat</code> 会得到 <code>(4n,)</code>。</p>
+</li>
+<li><p><strong>浮点往返不要直接用 <code>==</code>。</strong> 用 <code>allclose</code>；书中这组坐标恰好精确，所以全 True。</p>
+</li>
+<li><p><strong>坐标单位。</strong> 书中用像素；YOLO 常用归一化 <code>[0,1]</code>；COCO 用左上 + 宽高；VOC 用左上 + 右下。转换前先确认格式。</p>
+</li>
+<li><p><strong>图像缩放/裁剪/翻转时，框也要同步变换。</strong> 只变换图像不变换框，位置会错；数据增广要成对处理。</p>
+</li>
+<li><p><strong><code>Rectangle</code> 的 y 方向。</strong> <code>imshow</code> 的 y 轴反转让 <code>xy=(x1,y1)</code> + 正高度看起来正确；如果不用 <code>imshow</code> 的坐标系，要注意 Rectangle 默认的 <code>xy</code> 是左下角。</p>
+</li>
+<li><p><strong>边界框是轴对齐矩形。</strong> 对旋转物体、细长/不规则物体、遮挡目标表示能力有限；复杂任务需要旋转框、分割、关键点、3D 框。</p>
+</li>
+<li><p><strong>检测不是分类。</strong> 多目标、位置、置信度、背景、NMS、mAP；不要只报 accuracy。</p>
+</li>
+<li><p><strong>框回归和分类头要一起训练。</strong> 框的坐标、类别、置信度都有损失；负样本/背景比例、anchor 分配、NMS 都影响性能。</p>
+</li>
+<li><p><strong>标注成本高。</strong> 框标注比类别标注慢，边界有歧义；需要规范、质检、模型辅助预标注/主动学习。</p>
+</li>
+<li><p><strong>框坐标可能超出图像。</strong> 预测或增广后要 clip 到图像范围；宽高要正；<code>x1&lt;x2, y1&lt;y2</code>。</p>
+</li>
+<li><p><strong>检测框与图像尺寸绑定。</strong> 网络输入可能 resize，预测框要映射回原图尺寸；写提交/可视化前要反变换。</p>
+</li>
+<li><p><strong>现代检测器不一定显式输出 anchor。</strong> FCOS、CenterNet、DETR 等 anchor-free/transformer 方法用中心点/query；但边界框 4 维表示仍是基础。</p>
+</li>
+</ol>
+<hr>
+<h2 id="8-练习解答"><a href="#8-练习解答" class="headerlink" title="8. 练习解答"></a>8. 练习解答</h2><h3 id="练习-1：找另一张图，标边界框；比较标框和标类别的时间"><a href="#练习-1：找另一张图，标边界框；比较标框和标类别的时间" class="headerlink" title="练习 1：找另一张图，标边界框；比较标框和标类别的时间"></a>练习 1：找另一张图，标边界框；比较标框和标类别的时间</h3><p>标类别：</p>
+<ul>
+<li><p>看一张图，选一个类别；</p>
+</li>
+<li><p>通常几秒钟；</p>
+</li>
+<li><p>类别定义明确时，判断相对快；</p>
+</li>
+<li><p>类别歧义（如“椅子”类型）仍需思考。</p>
+</li>
+</ul>
+<p>标边界框：</p>
+<ul>
+<li><p>要确定对象范围；</p>
+</li>
+<li><p>框要尽量紧贴物体；</p>
+</li>
+<li><p>多对象、遮挡、截断时更慢；</p>
+</li>
+<li><p>边缘/透明/阴影部分是否算，常有歧义；</p>
+</li>
+<li><p>框的左上/右下坐标要精确；</p>
+</li>
+<li><p>需要质检/一致性；</p>
+</li>
+<li><p>通常比类别标注慢得多。</p>
+</li>
+</ul>
+<p>结论：边界框标注通常更耗时、更主观、更贵。现代可用模型预标注、主动学习、半自动标注减少人工，但仍要人工校验。</p>
+<h3 id="练习-2：为什么最内层维度总是-4"><a href="#练习-2：为什么最内层维度总是-4" class="headerlink" title="练习 2：为什么最内层维度总是 4"></a>练习 2：为什么最内层维度总是 4</h3><p>一个边界框需要 4 个数值：</p>
+<ul>
+<li><p>两角表示：<code>x1, y1, x2, y2</code>；</p>
+</li>
+<li><p>中心宽高表示：<code>cx, cy, w, h</code>。</p>
+</li>
+</ul>
+<p>外层的 <code>n</code> 是框的数量；每个框内部固定 4 个数。因此张量形状是 <code>(n,4)</code>；如果只有一个框，理论上可以是 <code>(4,)</code>，但书中函数只处理二维，需要 reshape。</p>
+<p>如果还要存类别、置信度、是否困难样本，可以再加字段，如 <code>(n,6)</code>：<code>[x1,y1,x2,y2,class,score]</code>；但“框本身”通常 4 维。</p>
+<hr>
+<h2 id="9-现代视角"><a href="#9-现代视角" class="headerlink" title="9. 现代视角"></a>9. 现代视角</h2><ul>
+<li><p>检测任务已经从 R-CNN 发展到 YOLO、DETR、RT-DETR 等；</p>
+</li>
+<li><p>边界框表示、坐标转换、IoU、NMS 仍是基础；</p>
+</li>
+<li><p>现代模型常用 anchor-free、中心点、query、分布表示；</p>
+</li>
+<li><p>旋转框（OBB）、实例分割、关键点、3D 检测处理轴对齐框的局限；</p>
+</li>
+<li><p>数据集格式：COCO、VOC、YOLO；工具：<code>pycocotools</code>、<code>torchvision.ops</code>、<code>albumentations</code>；</p>
+</li>
+<li><p>训练时数据增强要同步变换框；检测模型常用 mosaic、mixup、copy-paste；</p>
+</li>
+<li><p>评价：IoU、AP、mAP、不同 IoU 阈值；不能只看分类准确率；</p>
+</li>
+<li><p>框标注成本高，工业界常用预标注、主动学习、合成数据；</p>
+</li>
+<li><p>边界框是检测的“坐标语言”，不是检测算法本身；后面锚框、IoU、NMS、SSD、R-CNN 都建立在这个 4 维表示上。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-小结"><a href="#10-小结" class="headerlink" title="10. 小结"></a>10. 小结</h2><ul>
+<li><p>目标检测不仅识别类别，还要定位图中多个目标；边界框是矩形位置表示。</p>
+</li>
+<li><p>边界框有两种常用表示：左上、右下 <code>[x1,y1,x2,y2]</code> 和中心宽高 <code>[cx,cy,w,h]</code>；两者可以互相转换。</p>
+</li>
+<li><p>图像坐标原点在左上角，x 向右、y 向下；框坐标通常用像素或归一化坐标。</p>
+</li>
+<li><p><code>`box_corner_to_center</code> / <code>box_center_to_corner</code> 用 <code>boxes[:,0]</code> 等取出四列，再用 <code>torch.stack</code> 组成 <code>(n,4)</code>；代码只支持二维输入，单个框要先 reshape。</p>
+</li>
+<li><p><code>bbox_to_rect</code> 把 <code>[x1,y1,x2,y2]</code> 转成 matplotlib 的 <code>(x,y,width,height)</code>，用 <code>add_patch</code> 画在图上；<code>imshow</code> 的 y 轴反转使左上角表示成立。</p>
+</li>
+<li><p>边界框是检测的基础，检测还要分类、置信度、NMS、IoU/mAP、锚框/回归、数据增强中的框变换。</p>
+</li>
+<li><p>现代检测器有 YOLO、DETR、anchor-free 等，但边界框 4 维表示、坐标转换、IoU、NMS 仍是通用基础。</p>
+</li>
+</ul>
+<h1 id="13-6-目标检测数据集"><a href="#13-6-目标检测数据集" class="headerlink" title="13.6 目标检测数据集"></a>13.6 目标检测数据集</h1><h2 id="1-香蕉检测数据集的设计"><a href="#1-香蕉检测数据集的设计" class="headerlink" title="1. 香蕉检测数据集的设计"></a>1. 香蕉检测数据集的设计</h2><p>目标检测缺少 MNIST、Fashion-MNIST 那样的小型基准数据集。为了快速测试检测模型，书中自己构造了一个合成数据集：</p>
+<ol>
+<li><p>拍摄一组香蕉照片；</p>
+</li>
+<li><p>生成 1000 张不同角度、不同大小的香蕉图像；</p>
+</li>
+<li><p>把香蕉图像放到背景图片的随机位置；</p>
+</li>
+<li><p>为每张图中的香蕉标注边界框。</p>
+</li>
+</ol>
+<p>代码实际读出的数据：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">read 1000 training examples<br>read 100 validation examples<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>训练集 1000 张，验证集 100 张；</p>
+</li>
+<li><p>图像 $256\times256$；</p>
+</li>
+<li><p>每张图只有一个香蕉；</p>
+</li>
+<li><p>只有一个类别：香蕉，类别索引 0；</p>
+</li>
+<li><p>每张图只有一个边界框；</p>
+</li>
+<li><p>香蕉的角度、大小、位置随机；</p>
+</li>
+<li><p>背景随机；</p>
+</li>
+<li><p>不是真实场景：没有多目标、遮挡、复杂背景、类别不平衡。</p>
+</li>
+</ul>
+<p>它适合验证检测流程，不适合评估真实检测能力。</p>
+<p>检测与分类数据集的标签差别：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">分类标签： class<br>检测标签： [m, 5]<br></code></pre></td></tr></table></figure>
+<p>其中 <code>m</code> 是数据集中一张图最多可能出现的边界框数；每个框 5 个数：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[类别, x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>坐标归一化到 $[0,1]$。</p>
+<p>如果某张图的框数少于 <code>m</code>，用非法框填充：类别设为 <code>-1</code>，坐标补 0。这样同一 batch 的标签形状一致。</p>
+<p>香蕉数据集每张图只有一个框，所以 <code>m=1</code>，标签形状为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(B, 1, 5)<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="2-下载数据集"><a href="#2-下载数据集" class="headerlink" title="2. 下载数据集"></a>2. 下载数据集</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> os<br><span class="hljs-keyword">import</span> pandas <span class="hljs-keyword">as</span> pd<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>d2l.DATA_HUB[<span class="hljs-string">&#x27;banana-detection&#x27;</span>] = (<br>    d2l.DATA_URL + <span class="hljs-string">&#x27;banana-detection.zip&#x27;</span>,<br>    <span class="hljs-string">&#x27;5de26c8fce5ccdea9f91267273464dc968d20d72&#x27;</span><br>)<br></code></pre></td></tr></table></figure>
+<p>第二项是校验哈希。<code>d2l.download_extract</code> 会下载并解压；压缩包内目录结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">banana-detection/<br>  bananas_train/<br>    images/<br>    label.csv<br>  bananas_val/<br>    images/<br>    label.csv<br></code></pre></td></tr></table></figure>
+<p><code>label.csv</code> 的每行是一个框；<code>img_name</code> 是图像文件名。</p>
+<hr>
+<h2 id="3-read-data-bananas"><a href="#3-read-data-bananas" class="headerlink" title="3. read_data_bananas"></a>3. <code>read_data_bananas</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">read_data_bananas</span>(<span class="hljs-params">is_train=<span class="hljs-literal">True</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;读取香蕉检测数据集中的图像和标签&quot;&quot;&quot;</span><br>    data_dir = d2l.download_extract(<span class="hljs-string">&#x27;banana-detection&#x27;</span>)<br>    <span class="hljs-comment"># 下载并解压数据集，返回根目录</span><br><br>    csv_fname = os.path.join(<br>        data_dir,<br>        <span class="hljs-string">&#x27;bananas_train&#x27;</span> <span class="hljs-keyword">if</span> is_train <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;bananas_val&#x27;</span>,<br>        <span class="hljs-string">&#x27;label.csv&#x27;</span><br>    )<br>    <span class="hljs-comment"># 训练集/验证集的 label.csv 路径</span><br><br>    csv_data = pd.read_csv(csv_fname)<br>    <span class="hljs-comment"># 读取 CSV 为 DataFrame</span><br><br>    csv_data = csv_data.set_index(<span class="hljs-string">&#x27;img_name&#x27;</span>)<br>    <span class="hljs-comment"># 把 img_name 设为索引；迭代时可直接拿到文件名</span><br><br>    images, targets = [], []<br>    <span class="hljs-comment"># 存储图像和标签</span><br><br>    <span class="hljs-keyword">for</span> img_name, target <span class="hljs-keyword">in</span> csv_data.iterrows():<br>        <span class="hljs-comment"># 每行一个样本；img_name 是文件名，target 是剩余列</span><br><br>        images.append(<br>            torchvision.io.read_image(<br>                os.path.join(<br>                    data_dir,<br>                    <span class="hljs-string">&#x27;bananas_train&#x27;</span> <span class="hljs-keyword">if</span> is_train <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27;bananas_val&#x27;</span>,<br>                    <span class="hljs-string">&#x27;images&#x27;</span>,<br>                    <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;img_name&#125;</span>&#x27;</span><br>                )<br>            )<br>        )<br>        <span class="hljs-comment"># 读取图像；返回 uint8 的 (C,H,W) 张量</span><br>        <span class="hljs-comment"># img_name 包含扩展名</span><br><br>        <span class="hljs-comment"># target 包含（类别，左上角x，左上角y，右下角x，右下角y）</span><br>        <span class="hljs-comment"># 所有图像都是香蕉类，类别索引为 0</span><br>        targets.append(<span class="hljs-built_in">list</span>(target))<br>        <span class="hljs-comment"># 转成 Python 列表，保持顺序</span><br><br>    <span class="hljs-keyword">return</span> (<br>        images,<br>        torch.tensor(targets).unsqueeze(<span class="hljs-number">1</span>) / <span class="hljs-number">256</span><br>    )<br>    <span class="hljs-comment"># images：N 个 (C,H,W) 张量</span><br>    <span class="hljs-comment"># targets 形状 (N,5)</span><br>    <span class="hljs-comment"># unsqueeze(1) → (N,1,5)：每张图 1 个框</span><br>    <span class="hljs-comment"># /256：坐标归一化到 [0,1]</span><br></code></pre></td></tr></table></figure>
+<h3 id="3-1-CSV-与标签顺序"><a href="#3-1-CSV-与标签顺序" class="headerlink" title="3.1 CSV 与标签顺序"></a>3.1 CSV 与标签顺序</h3><p><code>target</code> 的内容：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[类别, x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>类别 0；</p>
+</li>
+<li><p>x1、y1 是左上角；</p>
+</li>
+<li><p>x2、y2 是右下角；</p>
+</li>
+<li><p>坐标单位是像素，范围约 $0\sim256$；</p>
+</li>
+<li><p>除以 256 归一化。</p>
+</li>
+</ul>
+<p><code>torch.tensor(targets)</code> 形状：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(N, 5)<br></code></pre></td></tr></table></figure>
+<p><code>unsqueeze(1)</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(N, 1, 5)<br></code></pre></td></tr></table></figure>
+<p>1 表示每张图 1 个框，5 表示类别 + 四个坐标。</p>
+<h3 id="3-2-注意：类别也被除以了-256"><a href="#3-2-注意：类别也被除以了-256" class="headerlink" title="3.2 注意：类别也被除以了 256"></a>3.2 注意：类别也被除以了 256</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.tensor(targets).unsqueeze(<span class="hljs-number">1</span>) / <span class="hljs-number">256</span><br></code></pre></td></tr></table></figure>
+<p>这里把<strong>类别列也除以 256</strong>。香蕉数据集所有类别都是 0，所以：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">0 / 256 = 0<br></code></pre></td></tr></table></figure>
+<p>不影响结果。如果类别是 1、2、…，会被变成 0.0039、0.0078 等，后续 <code>.long()</code> 取整会变成 0，标签就错了。</p>
+<p>更通用的写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">labels = torch.tensor(targets)<br>labels[..., <span class="hljs-number">1</span>:] = labels[..., <span class="hljs-number">1</span>:] / <span class="hljs-number">256</span><br><span class="hljs-comment"># 只归一化坐标，类别保持整数</span><br></code></pre></td></tr></table></figure>
+<p>书中因为只有一类 0，所以没有暴露这个问题。</p>
+<h3 id="3-3-注意：图像没有除以-255"><a href="#3-3-注意：图像没有除以-255" class="headerlink" title="3.3 注意：图像没有除以 255"></a>3.3 注意：图像没有除以 255</h3><p><code>torchvision.io.read_image</code> 返回 <code>uint8</code>，取值 0~255。后面 <code>BananasDataset.__getitem__</code> 只做了：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-variable language_">self</span>.features[idx].<span class="hljs-built_in">float</span>()<br></code></pre></td></tr></table></figure>
+<p>所以图像是 0~255 的浮点数，<strong>没有归一化到 0~1</strong>。标签坐标是 0~1，二者尺度不同。</p>
+<p>13.7 节 SSD 训练直接把 <code>features</code> 输入网络，没有除以 255；演示时为了显示才做：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">(batch[<span class="hljs-number">0</span>][<span class="hljs-number">0</span>:<span class="hljs-number">10</span>].permute(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>)) / <span class="hljs-number">255</span><br></code></pre></td></tr></table></figure>
+<p>如果换成预训练卷积网络，通常需要：</p>
+<ul>
+<li><p>除以 255 到 [0,1]；</p>
+</li>
+<li><p>再按 ImageNet 均值/标准差归一化；</p>
+</li>
+<li><p>或使用 <code>torchvision.transforms.v2</code> 的 <code>ToDtype(scale=True)</code>、<code>Normalize</code>。</p>
+</li>
+</ul>
+<p>从零训练的 SSD 可以接受 0~255，但归一化通常更利于优化。</p>
+<h3 id="3-4-注意：没有裁剪-尺寸转换"><a href="#3-4-注意：没有裁剪-尺寸转换" class="headerlink" title="3.4 注意：没有裁剪/尺寸转换"></a>3.4 注意：没有裁剪/尺寸转换</h3><p>数据集图像已经是 256×256，代码没有 resize、crop、flip、颜色增广。<code>edge_size = 256</code> 用于把归一化坐标乘回像素。若图像尺寸不是 256，标签的 <code>/256</code> 和 <code>edge_size</code> 都要改。</p>
+<hr>
+<h2 id="4-BananasDataset"><a href="#4-BananasDataset" class="headerlink" title="4. BananasDataset"></a>4. <code>BananasDataset</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">BananasDataset</span>(torch.utils.data.Dataset):<br>    <span class="hljs-string">&quot;&quot;&quot;一个用于加载香蕉检测数据集的自定义数据集&quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, is_train</span>):<br>        <span class="hljs-variable language_">self</span>.features, <span class="hljs-variable language_">self</span>.labels = read_data_bananas(is_train)<br>        <span class="hljs-comment"># 一次性读取所有图像张量和标签</span><br>        <span class="hljs-built_in">print</span>(<br>            <span class="hljs-string">&#x27;read &#x27;</span> + <span class="hljs-built_in">str</span>(<span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.features)) +<br>            (<span class="hljs-string">&#x27; training examples &#x27;</span> <span class="hljs-keyword">if</span> is_train<br>             <span class="hljs-keyword">else</span> <span class="hljs-string">&#x27; validation examples &#x27;</span>)<br>        )<br>        <span class="hljs-comment"># 打印样本数</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__getitem__</span>(<span class="hljs-params">self, idx</span>):<br>        <span class="hljs-keyword">return</span> (<br>            <span class="hljs-variable language_">self</span>.features[idx].<span class="hljs-built_in">float</span>(),<br>            <span class="hljs-variable language_">self</span>.labels[idx]<br>        )<br>        <span class="hljs-comment"># 返回图像 float 张量、标签</span><br>        <span class="hljs-comment"># 注意：图像仍是 0~255</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__len__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.features)<br>        <span class="hljs-comment"># 样本数</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>继承 <code>torch.utils.data.Dataset</code>；</p>
+</li>
+<li><p>必须实现 <code>__getitem__</code>、<code>__len__</code>；</p>
+</li>
+<li><p><code>read_data_bananas</code> 一次性把 1000/100 张图读入内存；</p>
+</li>
+<li><p><code>features</code> 是张量列表，<code>labels</code> 是 <code>(N,1,5)</code> 张量；</p>
+</li>
+<li><p><code>__getitem__</code> 返回 <code>(C,H,W)</code> 图像和 <code>(1,5)</code> 标签；</p>
+</li>
+<li><p>没有 <code>transform</code> 参数，所以没有数据增广；</p>
+</li>
+<li><p>没有 <code>ToTensor</code>，因为 <code>read_image</code> 已经返回张量；</p>
+</li>
+<li><p>没有归一化；</p>
+</li>
+<li><p>图像列表而不是堆叠张量，DataLoader 默认 collate 会堆成 <code>(B,3,256,256)</code>。</p>
+</li>
+</ul>
+<p>注意：对真实检测数据集，一张图可能有不同数量的框，默认 collate 无法直接 stack 不同 <code>m</code> 的标签；需要自定义 <code>collate_fn</code>、padding、mask。香蕉数据集恰好每图 1 个框，所以默认 collate 可用。</p>
+<hr>
+<h2 id="5-load-data-bananas"><a href="#5-load-data-bananas" class="headerlink" title="5. load_data_bananas"></a>5. <code>load_data_bananas</code></h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">load_data_bananas</span>(<span class="hljs-params">batch_size</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;加载香蕉检测数据集&quot;&quot;&quot;</span><br>    train_iter = torch.utils.data.DataLoader(<br>        BananasDataset(is_train=<span class="hljs-literal">True</span>),<br>        batch_size,<br>        shuffle=<span class="hljs-literal">True</span><br>    )<br>    <span class="hljs-comment"># 训练集打乱</span><br><br>    val_iter = torch.utils.data.DataLoader(<br>        BananasDataset(is_train=<span class="hljs-literal">False</span>),<br>        batch_size<br>    )<br>    <span class="hljs-comment"># 验证集默认 shuffle=False</span><br><br>    <span class="hljs-keyword">return</span> train_iter, val_iter<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>没有 <code>drop_last</code>，最后不足一个 batch 也保留；</p>
+</li>
+<li><p>没有 <code>num_workers</code>；</p>
+</li>
+<li><p>训练集 <code>shuffle=True</code>；验证集未设置，默认 <code>False</code>；</p>
+</li>
+<li><p>每次调用都重新 <code>download_extract</code>、读取所有图像；小数据集可以；</p>
+</li>
+<li><p>验证集没有随机性；</p>
+</li>
+<li><p>返回两个迭代器。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-读取一个-batch"><a href="#6-读取一个-batch" class="headerlink" title="6. 读取一个 batch"></a>6. 读取一个 batch</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size, edge_size = <span class="hljs-number">32</span>, <span class="hljs-number">256</span><br><span class="hljs-comment"># batch 大小 32；图像边长为 256</span><br><br>train_iter, _ = load_data_bananas(batch_size)<br><span class="hljs-comment"># 只取训练迭代器；验证迭代器丢弃</span><br><br>batch = <span class="hljs-built_in">next</span>(<span class="hljs-built_in">iter</span>(train_iter))<br><span class="hljs-comment"># 取一个 batch</span><br><br>batch[<span class="hljs-number">0</span>].shape, batch[<span class="hljs-number">1</span>].shape<br><span class="hljs-comment"># (torch.Size([32, 3, 256, 256]),</span><br><span class="hljs-comment">#  torch.Size([32, 1, 5]))</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>batch[0]</code>：图像 <code>(B,C,H,W)=(32,3,256,256)</code>；</p>
+</li>
+<li><p><code>batch[1]</code>：标签 <code>(B,m,5)=(32,1,5)</code>；</p>
+</li>
+<li><p><code>edge_size=256</code> 用于反归一化；</p>
+</li>
+<li><p>图像 values 0~255；</p>
+</li>
+<li><p>标签坐标 0~1；</p>
+</li>
+<li><p>每图 1 个框。</p>
+</li>
+</ul>
+<p>一般检测数据集的标签 <code>(B,m,5)</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">m = 该数据集中一张图最多有多少个框<br>5 = [类别, x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>如果某图只有 2 个框，而 <code>m=4</code>，用两个非法框填充：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">[类别, x1, y1, x2, y2]<br>...<br>[-1, 0, 0, 0, 0]  # 非法/填充<br>[-1, 0, 0, 0, 0]<br></code></pre></td></tr></table></figure>
+<p>类别 -1 表示无效，计算损失/采样时要忽略。香蕉数据集 <code>m=1</code>，没有填充。</p>
+<hr>
+<h2 id="7-可视化"><a href="#7-可视化" class="headerlink" title="7. 可视化"></a>7. 可视化</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python">imgs = (batch[<span class="hljs-number">0</span>][<span class="hljs-number">0</span>:<span class="hljs-number">10</span>].permute(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>)) / <span class="hljs-number">255</span><br><span class="hljs-comment"># 取前 10 张；B,C,H,W → B,H,W,C</span><br><span class="hljs-comment"># 除以 255 变成 0~1 供显示</span><br><br>axes = d2l.show_images(imgs, <span class="hljs-number">2</span>, <span class="hljs-number">5</span>, scale=<span class="hljs-number">2</span>)<br><span class="hljs-comment"># 显示为 2 行 5 列；返回 axes</span><br><br><span class="hljs-keyword">for</span> ax, label <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(axes, batch[<span class="hljs-number">1</span>][<span class="hljs-number">0</span>:<span class="hljs-number">10</span>]):<br>    <span class="hljs-comment"># 遍历坐标轴和对应标签</span><br><br>    d2l.show_bboxes(<br>        ax,<br>        [label[<span class="hljs-number">0</span>][<span class="hljs-number">1</span>:<span class="hljs-number">5</span>] * edge_size],<br>        colors=[<span class="hljs-string">&#x27;w&#x27;</span>]<br>    )<br>    <span class="hljs-comment"># label[0] 形状 (5,)：[类别, x1, y1, x2, y2]</span><br>    <span class="hljs-comment"># label[0][1:5]：四个坐标</span><br>    <span class="hljs-comment"># 乘 edge_size=256：恢复像素坐标</span><br>    <span class="hljs-comment"># 白色边框</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>标签类别 0 未显示；</p>
+</li>
+<li><p>框坐标乘 256；</p>
+</li>
+<li><p>图像除 255 只用于可视化；</p>
+</li>
+<li><p>香蕉的角度、大小、位置不同，框随之变化；</p>
+</li>
+<li><p>边界框是轴对齐矩形，旋转后的香蕉用外接矩形表示。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-注意"><a href="#8-注意" class="headerlink" title="8. 注意"></a>8. 注意</h2><ol>
+<li><p><strong>类别被除以 256。</strong> 代码 <code>torch.tensor(targets).unsqueeze(1) / 256</code> 同时除了类别和坐标；香蕉类别是 0，所以没影响。多类别时要只除坐标。</p>
+</li>
+<li><p><strong>图像没有除以 255。</strong> <code>read_image</code> 返回 uint8，<code>float()</code> 后是 0~255；标签坐标是 0~1。演示里 <code>/255</code> 只是显示；模型训练会接收 0~255。</p>
+</li>
+<li><p><strong>没有归一化。</strong> 没有 ImageNet mean/std、没有 <code>ToTensor</code>、没有 <code>Normalize</code>；如果换预训练模型，必须补上。</p>
+</li>
+<li><p><strong>没有数据增广。</strong> 没有随机裁剪、翻转、颜色抖动；练习 2 专门问检测增广。</p>
+</li>
+<li><p><strong>图像尺寸固定 256×256。</strong> <code>edge_size=256</code>、标签 <code>/256</code> 都依赖这个尺寸；换数据集要按实际 H/W。</p>
+</li>
+<li><p><strong>每图只有一个框。</strong> 因此 <code>m=1</code>；没有 padding/invalid box；一般检测数据集必须处理变长框。</p>
+</li>
+<li><p><strong>没有 <code>ImageFolder</code>。</strong> 检测标签在 CSV 中，且是多框；自定义 Dataset 更合适。</p>
+</li>
+<li><p><strong>一次性读入内存。</strong> 1000+100 张小图可以；大规模数据集应 lazy loading。</p>
+</li>
+<li><p><strong>DataLoader 默认 collate。</strong> 只在所有样本标签形状相同（都是 <code>(1,5)</code>）时能 stack；变长检测框要自定义 <code>collate_fn</code>。</p>
+</li>
+<li><p><strong>没有 <code>drop_last</code>。</strong> 最后不足 batch 也保留；检测数据量小无所谓；训练时若 BN 依赖 batch，需注意。</p>
+</li>
+<li><p><strong>没有 <code>num_workers</code>。</strong> 单进程加载；小数据可以；大数据用 <code>num_workers</code>、<code>pin_memory</code>、<code>persistent_workers</code>。</p>
+</li>
+<li><p><strong>验证集没有 shuffle。</strong> 正确；评估结果稳定。</p>
+</li>
+<li><p><strong>没有测试集。</strong> 只有 train/val；验证集用于选模型；真实竞赛还要 test。</p>
+</li>
+<li><p><strong>数据集是合成的。</strong> 单目标、单类别、无遮挡、固定尺寸；只能验证管线，不代表真实检测难度。</p>
+</li>
+<li><p><strong>框是轴对齐的。</strong> 香蕉旋转后仍用外接矩形；旋转框/分割是另一类表示。</p>
+</li>
+<li><p><strong>标签顺序是 <code>[类别, x1, y1, x2, y2]</code>。</strong> 不是 <code>[x, y, w, h]</code>；不要和 COCO/VOC 格式混。</p>
+</li>
+<li><p><strong><code>img_name</code> 包含扩展名。</strong> <code>read_image</code> 的路径直接拼 <code>img_name</code>；CSV 索引名必须和文件名一致。</p>
+</li>
+<li><p><strong><code>torchvision.io.read_image</code> 返回 uint8。</strong> 现代可用 <code>decode_image</code>、<code>PIL</code>、<code>cv2</code>；注意通道顺序 RGB/BGR。</p>
+</li>
+<li><p><strong>图像和标签尺度不一致。</strong> 这是书中的实现；现代训练通常先把图像归一化。</p>
+</li>
+<li><p><strong>检测标签不能直接套分类损失。</strong> 需要 <code>multibox_target</code> 生成 anchor 类别/偏移/mask；背景多、正样本少；13.7 才处理。</p>
+</li>
+</ol>
+<hr>
+<h2 id="9-练习解答"><a href="#9-练习解答" class="headerlink" title="9. 练习解答"></a>9. 练习解答</h2><h3 id="练习-1：展示其他图像，边界框和目标有什么不同？"><a href="#练习-1：展示其他图像，边界框和目标有什么不同？" class="headerlink" title="练习 1：展示其他图像，边界框和目标有什么不同？"></a>练习 1：展示其他图像，边界框和目标有什么不同？</h3><p>用同样代码取更多样本：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">imgs = (batch[<span class="hljs-number">0</span>][<span class="hljs-number">0</span>:<span class="hljs-number">10</span>].permute(<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>)) / <span class="hljs-number">255</span><br>axes = d2l.show_images(imgs, <span class="hljs-number">2</span>, <span class="hljs-number">5</span>, scale=<span class="hljs-number">2</span>)<br><span class="hljs-keyword">for</span> ax, label <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(axes, batch[<span class="hljs-number">1</span>][<span class="hljs-number">0</span>:<span class="hljs-number">10</span>]):<br>    d2l.show_bboxes(ax, [label[<span class="hljs-number">0</span>][<span class="hljs-number">1</span>:<span class="hljs-number">5</span>] * edge_size], colors=[<span class="hljs-string">&#x27;w&#x27;</span>])<br></code></pre></td></tr></table></figure>
+<p>可以看到：</p>
+<ul>
+<li><p>香蕉的旋转角度不同；</p>
+</li>
+<li><p>香蕉大小不同；</p>
+</li>
+<li><p>香蕉在图像中的位置不同；</p>
+</li>
+<li><p>背景不同；</p>
+</li>
+<li><p>边界框的位置、宽高、长宽比随之不同；</p>
+</li>
+<li><p>类别始终是 0；</p>
+</li>
+<li><p>每图始终只有一个框；</p>
+</li>
+<li><p>框是轴对齐外接矩形，不是旋转框；</p>
+</li>
+<li><p>有的香蕉可能更靠近边缘，框更贴边；</p>
+</li>
+<li><p>有的香蕉更大，框更大；</p>
+</li>
+<li><p>颜色/亮度/背景复杂度不同。</p>
+</li>
+</ul>
+<p>结论：目标类别不变，但目标尺度和位置变化，导致框的坐标变化；这正是检测需要回归位置、且需要数据增广的原因。</p>
+<h3 id="练习-2：检测中的随机裁剪与分类中的区别"><a href="#练习-2：检测中的随机裁剪与分类中的区别" class="headerlink" title="练习 2：检测中的随机裁剪与分类中的区别"></a>练习 2：检测中的随机裁剪与分类中的区别</h3><p>分类：</p>
+<ul>
+<li><p>裁剪图像；</p>
+</li>
+<li><p>标签通常不变；</p>
+</li>
+<li><p>如果裁剪后目标完全丢失，标签就错了，需要丢弃/重标；</p>
+</li>
+<li><p>没有框坐标要调整。</p>
+</li>
+</ul>
+<p>检测：</p>
+<ul>
+<li><p>裁剪图像的同时必须裁剪/变换所有边界框；</p>
+</li>
+<li><p>框坐标要按裁剪偏移平移、按缩放比例缩放；</p>
+</li>
+<li><p>超出裁剪区域的框要裁剪；</p>
+</li>
+<li><p>如果香蕉只有一小部分留在裁剪图中，框会很小/被截断，目标不完整；</p>
+</li>
+<li><p>完全被裁掉的香蕉，对应框要删除；</p>
+</li>
+<li><p>如果图中所有框都被删掉，得到空标注图像（负样本/背景图），训练时要处理；</p>
+</li>
+<li><p>若框只剩下很小一部分，通常按最小可见面积/框面积过滤，避免监督噪声；</p>
+</li>
+<li><p>裁剪后还要保证坐标仍在 [0,1] 或图像范围内；</p>
+</li>
+<li><p>数据增广必须使用能同时变换图像和框的工具。</p>
+</li>
+</ul>
+<p>现代做法：</p>
+<ul>
+<li><p><code>torchvision.transforms.v2</code> + <code>tv_tensors.BoundingBoxes</code>；</p>
+</li>
+<li><p><code>albumentations</code>；</p>
+</li>
+<li><p>随机裁剪时记录 crop 参数，对框做相同变换；</p>
+</li>
+<li><p><code>SanitizeBoundingBoxes</code> 过滤出界/退化框；</p>
+</li>
+<li><p>对检测，裁剪太狠会破坏目标；可用较小裁剪比例、Mosaic、Copy-Paste 等。</p>
+</li>
+</ul>
+<p>检测增广比分类多了“几何变换要同步作用于框”的约束；裁剪只包含香蕉一小部分时，检测标签要么裁剪/缩小，要么丢弃，否则会把不完整物体当正样本。</p>
+<hr>
+<h2 id="10-现代视角"><a href="#10-现代视角" class="headerlink" title="10. 现代视角"></a>10. 现代视角</h2><h3 id="10-1-数据集与格式"><a href="#10-1-数据集与格式" class="headerlink" title="10.1 数据集与格式"></a>10.1 数据集与格式</h3><p>现代检测数据集：</p>
+<ul>
+<li><p>Pascal VOC：20 类；XML；<code>xmin,ymin,xmax,ymax</code>；</p>
+</li>
+<li><p>COCO：80 类；JSON；<code>bbox=[x,y,w,h]</code>；</p>
+</li>
+<li><p>YOLO：txt；归一化 <code>class cx cy w h</code>；</p>
+</li>
+<li><p>Open Images 等大规模数据。</p>
+</li>
+</ul>
+<p>对应工具：</p>
+<ul>
+<li><p><code>torchvision.datasets.CocoDetection</code>；</p>
+</li>
+<li><p><code>torchvision.datasets.VOCDetection</code>；</p>
+</li>
+<li><p><code>pycocotools</code>；</p>
+</li>
+<li><p><code>albumentations</code>；</p>
+</li>
+<li><p><code>torchvision.transforms.v2</code>。</p>
+</li>
+</ul>
+<p>香蕉数据集只有 1 类、1 框、固定 256×256，适合做最小可运行示例；真实检测要处理：</p>
+<ul>
+<li><p>变长框；</p>
+</li>
+<li><p>多类别；</p>
+</li>
+<li><p>类别不平衡；</p>
+</li>
+<li><p>小目标；</p>
+</li>
+<li><p>遮挡；</p>
+</li>
+<li><p>图像尺寸不一；</p>
+</li>
+<li><p>标注质量。</p>
+</li>
+</ul>
+<h3 id="10-2-现代数据加载"><a href="#10-2-现代数据加载" class="headerlink" title="10.2 现代数据加载"></a>10.2 现代数据加载</h3><ul>
+<li><p><code>Dataset</code> lazy 读取图像，避免全部进内存；</p>
+</li>
+<li><p><code>collate_fn</code> 把 batch 内变长框 pad 到最大 <code>m</code>，类别 -1 表示无效；</p>
+</li>
+<li><p>或使用 <code>torchvision</code> 的 detection <code>collate_fn</code>；</p>
+</li>
+<li><p>图像 decode 后转为 float、归一化；</p>
+</li>
+<li><p>数据增广同步变换框；</p>
+</li>
+<li><p>分布式训练用 <code>DistributedSampler</code>；</p>
+</li>
+<li><p>多进程 <code>num_workers</code>。</p>
+</li>
+</ul>
+<h3 id="10-3-现代模型"><a href="#10-3-现代模型" class="headerlink" title="10.3 现代模型"></a>10.3 现代模型</h3><ul>
+<li><p>SSD、RetinaNet、Faster R-CNN、FCOS；</p>
+</li>
+<li><p>YOLO 系列；</p>
+</li>
+<li><p>DETR/Deformable DETR；<br>a</p>
+</li>
+<li><p><code>torchvision.models.detection</code> 直接提供模型；</p>
+</li>
+<li><p>评价用 mAP，不是分类准确率。</p>
+</li>
+</ul>
+<h3 id="10-4-本书代码的定位"><a href="#10-4-本书代码的定位" class="headerlink" title="10.4 本书代码的定位"></a>10.4 本书代码的定位</h3><ul>
+<li><p>教学用的小数据集；</p>
+</li>
+<li><p>从 CSV 读图、自定义 Dataset、DataLoader；</p>
+</li>
+<li><p>标签 <code>(B,m,5)</code>、类别 + 框；</p>
+</li>
+<li><p>没有归一化、没有增广；</p>
+</li>
+<li><p>单类单框；</p>
+</li>
+<li><p>后续 13.7 SSD 用它验证锚框/多尺度检测；</p>
+</li>
+<li><p>直接照搬到真实数据会不够，需要标准化、增广、变长 batch、mAP 评估。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-小结"><a href="#11-小结" class="headerlink" title="11. 小结"></a>11. 小结</h2><ul>
+<li><p>香蕉检测数据集是合成的小型检测数据集：1000 训练、100 验证、256×256、单类香蕉、每图一个框。</p>
+</li>
+<li><p>检测标签形状是 <code>(B,m,5)</code>：类别 + 左上、右下坐标；坐标归一化到 [0,1]；<code>m</code> 是最大框数；无效框用类别 -1 填充。香蕉数据集 <code>m=1</code>。</p>
+</li>
+<li><p><code>read_data_bananas</code> 用 pandas 读 CSV，<code>torchvision.io.read_image</code> 读图像，返回图像列表和张量标签；标签除以 256 做归一化。</p>
+</li>
+<li><p><code>BananasDataset</code> 实现 <code>__getitem__</code>/<code>__len__</code>，图像转 float 但仍是 0~255；没有增广、没有归一化。</p>
+</li>
+<li><p><code>load_data_bananas</code> 创建训练/验证 DataLoader；训练打乱，验证不打乱；默认 collate 只在所有标签形状一致时可用。</p>
+</li>
+<li><p>一个 batch：图像 <code>(32,3,256,256)</code>，标签 <code>(32,1,5)</code>；图像可视化时除以 255，框坐标乘 <code>edge_size=256</code> 还原像素。</p>
+</li>
+<li><p>检测数据增广必须同步变换框；裁剪、翻转、缩放都可能改变/截断/删除框；分类只需改图像和标签。</p>
+</li>
+<li><p>现代检测数据集用 COCO/VOC/YOLO 格式和变长框 padding；真实任务需要归一化、数据增广、mAP、复杂检测模型；香蕉数据集只用于演示流程。</p>
+</li>
+</ul>
+<h1 id="课件-——-目标检测"><a href="#课件-——-目标检测" class="headerlink" title="课件 —— 目标检测"></a>课件 —— 目标检测</h1 class='item-img' data-src='/2026/12/25/d2l-38/Snipaste_2026-12-27_21-24-23.png'><img src="/2026/12/25/d2l-38/Snipaste_2026-12-27_21-24-23.png" class="" title="分类与检测">
+<img src="/2026/12/25/d2l-38/Snipaste_2026-12-27_21-25-36.png" class="" title="边缘框" class='item-img' data-src='/2026/12/25/d2l-38/Snipaste_2026-12-27_21-25-36.png'><img src="/2026/12/25/d2l-38/Snipaste_2026-12-27_21-25-36.png" class="" title="边缘框">
+<blockquote>
+<p>由于一张图片里可能有多个目标，故而可能有一些图片其他行重复重现，毕竟一行也就一个目标</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-38/Snipaste_2026-12-27_21-38-35.png'><img src="/2026/12/25/d2l-38/Snipaste_2026-12-27_21-38-35.png" class="" title="总结">
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-1：想从事工业计算机视觉方向，除了深度学习、C-Python-代码能力、传统视觉方法外，还需要掌握哪些知识"><a href="#问题-1：想从事工业计算机视觉方向，除了深度学习、C-Python-代码能力、传统视觉方法外，还需要掌握哪些知识" class="headerlink" title="问题 1：想从事工业计算机视觉方向，除了深度学习、C++/Python 代码能力、传统视觉方法外，还需要掌握哪些知识"></a>问题 1：想从事工业计算机视觉方向，除了深度学习、C++/Python 代码能力、传统视觉方法外，还需要掌握哪些知识</h2><blockquote>
+<p>opencv</p>
+</blockquote>
+<p>Linux 常用操作和 shell 脚本（工业环境几乎都在 Linux 上）；Git 协作；Docker（模型交付和跨环境部署的事实标准，不会 Docker 在工业团队寸步难行）；基本的 CUDA 概念（知道显存瓶颈、算子慢在哪，不必会写 kernel）。</p>
+<p>部署与性能层：ONNX/TensorRT 模型转换与优化；量化（INT8）和模型压缩的基本流程；推理框架的选型（服务器端 TensorRT/Triton，端侧 NCNN/MNN/OpenVINO）。工业视觉和互联网 CV 的最大差异在这里——大量场景是嵌入式设备、工控机上的实时推理，帧率和延迟是硬指标。</p>
+<p>领域与数据层：数据工程能力（标注管理、清洗、类别不平衡处理），工业项目里 70% 的时间花在数据上；相机与光学基础（曝光、帧率、镜头畸变、标定）——工业检测项目离不开和硬件打交道，相机标定（内参外参、手眼标定）是传统视觉和深度学习的交界必会项；产业知识（产线节拍、良率逻辑、客户验收标准），这决定你能不能把“精度 95%”翻译成“业务上能用”。</p>
+<h2 id="问题-2：yolo-的-anchor-box-具体是怎么发挥作用的"><a href="#问题-2：yolo-的-anchor-box-具体是怎么发挥作用的" class="headerlink" title="问题 2：yolo 的 anchor box 具体是怎么发挥作用的"></a>问题 2：yolo 的 anchor box 具体是怎么发挥作用的</h2><p>anchor 的作用是把“自由的目标检测问题”转化成“大量易学的分类+回归子问题”。</p>
+<p>预设阶段。在特征图的每个空间位置上放 k 个预设框（不同大小、不同长宽比，例如 3 种 scale × 3 种 ratio = 9 个 anchor）。一个 7×7 的特征图就有 7×7×9 = 441 个 anchor，每个 anchor 覆盖图中一块特定位置、特定形状的假设区域。</p>
+<p>匹配阶段。训练时把真实框和 anchor 做匹配：与某个真实框 IoU 最大（或超过阈值如 0.5）的 anchor 被指定为“负责”该目标的正样本，其余是负样本。这样每个真实目标都有了一个明确的“代理人”。</p>
+<p>预测阶段。网络实际学的不是直接输出框的坐标，而是相对 anchor 的偏移量：tx, ty, tw, th，最终框 = anchor 中心 + sigmoid(t) 偏移，宽高 = anchor 宽高 × exp(t_w)。分类头在正样本 anchor 上判类别。</p>
+<p>为什么这样设计：直接回归任意位置任意大小的框，输出空间是无约束的，网络很难学；有了 anchor，问题变成“这个预设框里有没有物体、物体和预设框差多少”——回归目标的数值范围小且稳定（偏移通常在 ±1 附近），网络容易学得多。anchor 本质上给检测提供了先验和匹配机制。</p>
+<p>anchor 是手工设计的先验，2019 年后开始被去掉——YOLO 系从 v3 用 anchor 到 YOLOX/FYCO 转.anchor-free（直接在每个位置预测到框四条边的距离，用 TAL/SimOTA 做样本匹配），DETR 系用可学习的 object query 替代 anchor。anchor-free 成了现在的主流，理由是去掉了“anchor 尺寸要聚类调参”这个包袱，训练更简洁、小目标上表现不差。理解 anchor 仍是必要的：anchor 的“预设先验 + 正负样本分配”这两个思想在 anchor-free 方法里换了形式继续存在。课程章节后面讲到目标检测时会展开。</p>
+<h2 id="问题-3：目标检测会是自动驾驶采用的主流方案吗，现在业界的精度最高达到多少了"><a href="#问题-3：目标检测会是自动驾驶采用的主流方案吗，现在业界的精度最高达到多少了" class="headerlink" title="问题 3：目标检测会是自动驾驶采用的主流方案吗，现在业界的精度最高达到多少了"></a>问题 3：目标检测会是自动驾驶采用的主流方案吗，现在业界的精度最高达到多少了</h2><p>感知技术路线的现状：纯视觉路线（特斯拉为代表，8 个环视相机 + BEV/占用网络 Transformer 架构）和多传感器融合路线（激光雷达 + 相机 + 毫米波，国内绝大多数车企和 Waymo 的主流）两条路线并行，没有定论。共同趋势是“鸟瞰图（BEV）+ Transformer 时序融合 + 占用栅格网络”取代传统的“单帧透视图检测”，检测、跟踪、分割、深度估计在同一骨干上多任务完成——也就是说，自动驾驶感知正在“超越目标检测”而非“采用目标检测”，检测是它的输出之一。</p>
+<p>“最高精度”取决于数据集和指标：学术基准上，COCO 检测榜（box AP）最先进的模型（大骨干 + 重改进 + 额外数据训练，如 Co-DETR、DINO 系）已到 66+ AP，而实用基线 ResNet50+FPN 大约 47 AP；激光雷达 3D 检测在 Waymo/nuScenes 榜单上领先的方案 mAP/mAPH 也逐年逼近饱和。但关键点是：这些榜单数字不能直接翻译成自动驾驶能力——自动驾驶的瓶颈不在封闭场景的检测精度，而在长尾场景（异形障碍物、恶劣天气、传感器退化）、 corner case 覆盖、预测与规划的联动，以及功能安全认证（ISO 26262）。业界没有公开的“最高精度达到 X 就能自动驾驶”的说法，头部玩家比拼的是数据闭环规模和可靠性工程，不是榜单数字。</p>
+<h2 id="问题-4：有哪些批量标注软件-平台值得推荐"><a href="#问题-4：有哪些批量标注软件-平台值得推荐" class="headerlink" title="问题 4：有哪些批量标注软件/平台值得推荐"></a>问题 4：有哪些批量标注软件/平台值得推荐</h2><p>本地桌面工具（数据敏感、免费、单机）：Label Studio（开源、支持图像检测/分割/文本/音频全模态，Web 界面本地跑，团队协作也可自建服务，当前综合首选）；CVAT（Intel 开源，计算机视觉专精，多边形/掩码/跟踪标注都强，适合检测分割类任务，支持在线自托管）；X-AnyLabeling / ISAT（国产开源，内置 SAM 辅助标注，点一下出掩码，分割标注效率高）；LabelImg（仅矩形框，老牌但已基本停止维护）。</p>
+<p>半自动标注（当前效率提升最大的方向）：以 SAM/SAM2 系列模型驱动的交互式标注是行业标准做法——标注员点一个点或拉一个框，模型给出整个目标的掩码，人工只需修正。上面提到的 X-AnyLabeling、CVAT（内置 SAM 服务）都支持，分割类任务的标注速度能提 3-10 倍。批量思路还有“模型预标 + 人工修正”：用已有模型对全量数据跑一遍预测，人工只做审核修正（Label Studio 和 CVAT 都支持导入预测结果），这是工业界做大规模数据集的标准流水线。</p>
+<p>云平台/商业方案：Scale AI、Appen（外包众包 + 管理平台，大厂级数据生产）；国内有数据堂、龙猫数据等提供标注人力服务；Labelbox（海外主流商业平台）。自用学习和小团队，Label Studio 或 CVAT 自托管 + SAM 辅助就够了，不必付费。</p>
+<p>选择建议按任务类型：矩形框检测任务任何工具都行，选 Label Studio；实例分割选带 SAM 辅助的（X-AnyLabeling 上手最快）；视频目标跟踪标注选 CVAT（插值功能省大量逐帧工作）。</p>
+<h2 id="问题-5：show-bboxes-…-color-‘w’-中最后一个参数-color-‘w’-讲解"><a href="#问题-5：show-bboxes-…-color-‘w’-中最后一个参数-color-‘w’-讲解" class="headerlink" title="问题 5：show_bboxes(…, color=[‘w’]) 中最后一个参数 color=[‘w’] 讲解"></a>问题 5：show_bboxes(…, color=[‘w’]) 中最后一个参数 color=[‘w’] 讲解</h2><p>color 参数控制画出的边界框的颜色，接收一个颜色列表，列表里的颜色依次分配给各个框（多类检测时可以给不同类不同颜色）。</p>
+<p>‘w’ 是颜色缩写，代表白色（white）。Matplotlib 认可的缩写单字符有：’b’ 蓝、’g’ 绿、’r’ 红、’c’ 青、’m’ 品红、’y’ 黄、’k’ 黑、’w’ 白。所以 color=[‘w’] 就是“所有框画成白色”。</p>
+<p>为什么课程代码里选白色：这些 demo 画的框画在 imshow 显示的原图上，物体颜色多样，黑色框在深色背景里看不清，白色在自然图像上对比度通常最稳。列表里只有一个元素时，d2l 的实现会让所有框共用这个颜色；要逐框不同色可以写 color=[‘r’, ‘g’, ‘b’, …]，也可以直接用十六进制色值如 [‘#FF0000’, ‘#00FF00’]，或用 (R, G, B) 元组，取值 0 到 1。注意线宽是另一个参数 linewidth，和颜色无关。</p>
+<h2 id="问题-6：工业检测数据集非常小（近百张），除了数据增强还有什么更好的方法"><a href="#问题-6：工业检测数据集非常小（近百张），除了数据增强还有什么更好的方法" class="headerlink" title="问题 6：工业检测数据集非常小（近百张），除了数据增强还有什么更好的方法"></a>问题 6：工业检测数据集非常小（近百张），除了数据增强还有什么更好的方法</h2><p>预训练 + 迁移学习是第一优先（如果还没用足）。检测骨干用 COCO 预训练权重初始化，近百张图从头训没有希望，微调预训练模型才有希望。更进一步：如果目标外观特殊（工业零件），可以先用无标注的产线图片做自监督/无监督预训练，或找相似产品的公开数据集先训一轮再迁过来。</p>
+<p>半监督/伪标签。产线上无标注图片几乎无限（相机一直在拍），用已训模型对无标注图预测，把高置信度预测当伪标签加入训练，迭代几轮。小数据场景这是最实在的扩数据手段，工业检测恰好满足条件——无标注数据管够。</p>
+<p>主动学习。不标注全部无标注图，让模型挑“最不确定”的样本（预测置信度低的）优先送人工标注，同样标注预算下模型提升更快。近百张的存量标注搭配主动学习扩到两三百张高质量标注，通常就够了。</p>
+<p>合成数据/数据生成。工业检测的独特优势：场景是受控的——零件可以摆拍，光照背景可控，甚至可以用 CAD 模型渲染生成训练图、把缺陷图像贴到无缺陷图上（copy-paste 增强，缺陷检测的常用招）。如果缺陷样本极度稀缺（这正是工业检测的常态，良率 99% 意味着缺陷图极少），缺陷生成（传统图像处理造划痕、GAN/diffusion 生成缺陷）是专门的研究方向且有成熟应用。</p>
+<p>问题设置层面的手段：任务简化——如果能用传统视觉把“定位/对齐/裁剪 ROI”做掉，深度模型只判一小块，需要的训练数据大幅减少；异常检测范式——如果没有足够缺陷样本，改做无监督异常检测（PaDiM、PatchCore 这类，只用正常样本训练，偏离正常即判异常），完全绕开缺陷样本稀缺问题，MVTec AD 数据集就是为这个范式建的，工业缺陷检测现在这是主流路线之一。</p>
+<p>近百张的量级下，先确认是否该用检测框架：只有“有/无缺陷”或少数几类的判别，分类或异常检测比目标检测更省数据。</p>
+<h2 id="问题-7：现在用深度学习做三维视觉前景怎么样？SLAM-之类大都是-C-做的"><a href="#问题-7：现在用深度学习做三维视觉前景怎么样？SLAM-之类大都是-C-做的" class="headerlink" title="问题 7：现在用深度学习做三维视觉前景怎么样？SLAM 之类大都是 C++ 做的"></a>问题 7：现在用深度学习做三维视觉前景怎么样？SLAM 之类大都是 C++ 做的</h2><blockquote>
+<p>扫地机器人之类的</p>
+</blockquote>
+<p>前景分方向看，C++ 这个观察是对的但要修正理解。</p>
+<p>3D 视觉近五年是 CV 里最活跃的板块之一。热点：神经渲染与三维重建（NeRF 开启、3D Gaussian Splatting 接棒，2023 年后是顶会最热的方向之一，重建质量和实时性都到了可用水平）；单目/多目深度估计（深度学习已成为主流方法）；3D 检测与占据预测（自动驾驶驱动，BEV/occupancy 网络）；三维生成（文生 3D，跟随 AIGC 热潮）。SLAM 本身也在深度学习化——特征提取、深度估计、光流等模块被网络替换的“半深度 SLAM”是趋势，纯几何后端仍是非学习方法的地盘。</p>
+<p>C++ 的理解：SLAM 用 C++ 是实时性要求决定的（机器人上跑，逐帧毫秒级预算），不是“深度学习用不上”。实际工程形态是混合的：性能关键的里程计/后端/点云处理用 C++（g2o、Ceres、PCL 都是 C++ 库），研究原型和感知模块用 Python + PyTorch，两者通过 ROS 接起来。所以做 3D 视觉的合理技能配置是“Python 做模型 + C++ 能读懂能改”，C++ 不需要写到写业务系统的水平，需要的是理解内存、指针、模板到能维护算法库的程度。</p>
+<p>3D 视觉的落地场景比 2D 更集中——自动驾驶（最大雇主）、机器人/具身智能（当前风口，人形机器人带动 3D 感知需求暴涨）、AR/VR（Apple Vision Pro 一类设备的空间感知）、测绘与工业测量。机器人方向当前供需比 2D 视觉好，因为合格的人更少（要同时懂几何、优化和深度学习，门槛高）。学习路径建议：先打多视图几何基础（Hartley &amp; Zisserman《Multiple View Geometry》，配套深蓝学院的课程），再进 SLAM（高翔《视觉 SLAM 十四讲》是中文标准入门），深度学习部分接 NeRF/3DGS 的论文线。这个方向的门槛比纯 2D 高，但门槛本身就是护城河。</p>
+<h2 id="问题-8：batch0-permute-0-2-3-1-255-怎么理解"><a href="#问题-8：batch0-permute-0-2-3-1-255-怎么理解" class="headerlink" title="问题 8：batch0.permute(0, 2, 3, 1) / 255 怎么理解"></a>问题 8：batch0.permute(0, 2, 3, 1) / 255 怎么理解</h2><p>batch 是 DataLoader 吐出的一个批量，形状 (批量大小, 通道, 高, 宽)，即 PyTorch 的 NCHW 布局——这是网络计算用的标准布局，通道维在最前。</p>
+<p>batch[0] 取出这个批量的第 0 个样本？注意结合后面的 [0:10]，这句更可能整体意思是取 batch 里的前 10 张图（写法上是 batch0 的话，batch[0] 取的是第一个元素，常见于 batch 是 (images, labels) 元组时——batch[0] 就是图像张量），[0:10] 再切出前 10 张，得到 (10, C, H, W)。</p>
+<p>permute(0, 2, 3, 1) 是维度重排：把 (N, C, H, W) 换成 (N, H, W, C)——NHWC。原因在 matplotlib 的 imshow：它要求图像数组是 (高, 宽, 通道) 的排布（HWC，色彩通道在最后），直接喂 NCHW 会把通道维当成高、高当成宽，显示成乱码般的图。permute 不搬数据、只改维度的解读顺序（返回的是视图）。</p>
+<p>/255 是把像素值从 0-255 的整数范围缩放到 0-1 的浮点范围，imshow 对浮点数组默认按 0-1 解释，超过 1 的值会被裁剪成白色，整图发白失真。</p>
+<p>one变体：如果训练时做过 Normalize（减均值除标准差），显示前还要反归一化，img * std + mean，否则颜色会怪。完整还原流程就是：取张量 → permute 成 HWC → 搬 CPU 转 numpy → 反归一化（如有）→ imshow。</p>
+<h2 id="问题-9：能不能录个视频简单宏观介绍下无人车用到的技术和现状"><a href="#问题-9：能不能录个视频简单宏观介绍下无人车用到的技术和现状" class="headerlink" title="问题 9：能不能录个视频简单宏观介绍下无人车用到的技术和现状"></a>问题 9：能不能录个视频简单宏观介绍下无人车用到的技术和现状</h2><p>感知层（车知道周围有什么）：相机（语义识别强、测距弱）、激光雷达（精准 3D 点云、贵）、毫米波雷达（测速稳、全天候、分辨率低）、超声波（近场泊车）。多传感器融合是主流方案，纯视觉（特斯拉）是少数派。感知网络的当代形态：BEV（鸟瞰图）+ Transformer 把多相机图像统一投影到俯视坐标系，再接时序融合和占用栅格（occupancy）网络判断每个空间格是否被占据——目标检测只是它的输出之一。</p>
+<p>定位与建图层（车知道自己在哪）：GNSS/RTK 卫星定位（开阔路面厘米级，隧道城市峡谷失效）、高精地图（先验车道级地图 + 图匹配定位）、激光 SLAM/视觉 SLAM（无图环境自定位）、轮式/惯性里程计（高频递推）。高精地图路线（Waymo、国内多数玩家）和无图路线（特斯拉）是路线分歧之一。</p>
+<p>预测与规划层（车决定怎么走）：轨迹预测（对周围交通参与者未来几秒的行为建模，深度学习主战场）；规划分模块式（预测 → 路径规划 → 轨迹优化，规则+优化为主，可解释易验证）和端到端式（传感器输入直接到控制输出，特斯拉 FSD v12 起转向、国内华为小鹏跟进，当前行业热词）；决策需要处理长尾场景和责任伦理（法规在跟进 L3 责任划分）。</p>
+<p>控制层（车执行）：横向转向与纵向加减速的闭环控制，MPC/LQR 是经典工具，这部分是成熟的老控制理论。</p>
+<p>车规级硬件与安全标准（ISO 26262 功能安全、SOTIF 预期功能安全）、数据闭环（影子模式采集 corner case → 标注 → 训练 → OTA 推送，特斯拉率先工业化的飞轮，现在是所有玩家的核心竞争力）、仿真测试（CARLA 等仿真器，corner case 回放）。</p>
+<p>L2/L2+ 辅助驾驶已大规模商用（高速 NOA 已普及、城市 NOA 2023 起在国内快速铺开），L4 无人驾驶在限定区域运营（Waymo 无人出租车、萝卜快跑等），但全场景无人驾驶（任何天气任何道路）仍无时间表——瓶颈在长尾场景的安全验证而非平均精度。入门学习材料：课程后续的目标检测章节打感知基础，进阶看 Coursera 的多伦多大学 Self-Driving Cars 专项、以及开源Apollo/Autoware 的架构文档。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-39/">← 下一篇 锚框</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-37/">Kaggle实战——狗的品种分类 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-3-%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E5%92%8C%E8%BE%B9%E7%95%8C%E6%A1%86"><span class="toc-number">1.</span> <span class="toc-text">13.3 目标检测和边界框</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E8%A6%81%E8%A7%A3%E5%86%B3%E4%BB%80%E4%B9%88"><span class="toc-number">1.1.</span> <span class="toc-text">1. 目标检测要解决什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E8%BE%B9%E7%95%8C%E6%A1%86%E7%9A%84%E4%B8%A4%E7%A7%8D%E8%A1%A8%E7%A4%BA"><span class="toc-number">1.2.</span> <span class="toc-text">2. 边界框的两种表示</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%B7%A6%E4%B8%8A%E3%80%81%E5%8F%B3%E4%B8%8B%E5%9D%90%E6%A0%87"><span class="toc-number">1.2.1.</span> <span class="toc-text">2.1 左上、右下坐标</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%B8%AD%E5%BF%83%E3%80%81%E5%AE%BD%E9%AB%98"><span class="toc-number">1.2.2.</span> <span class="toc-text">2.2 中心、宽高</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%BD%AC%E6%8D%A2%E5%87%BD%E6%95%B0"><span class="toc-number">1.3.</span> <span class="toc-text">3. 转换函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%99%E4%B8%A4%E4%B8%AA%E5%87%BD%E6%95%B0%E7%9A%84%E6%84%8F%E4%B9%89"><span class="toc-number">1.3.1.</span> <span class="toc-text">这两个函数的意义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%B8%A4%E7%A7%8D%E8%A1%A8%E7%A4%BA%E6%B3%95"><span class="toc-number">1.3.2.</span> <span class="toc-text">1. 两种表示法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E4%B8%A4%E7%A7%8D%E8%A1%A8%E7%A4%BA%EF%BC%9F"><span class="toc-number">1.3.3.</span> <span class="toc-text">2. 为什么需要两种表示？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%AD%E5%BF%83%E5%BC%8F-cx-cy-w-h-%E7%9A%84%E7%94%A8%E9%80%94"><span class="toc-number">1.3.3.1.</span> <span class="toc-text">中心式 (cx, cy, w, h) 的用途</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%A7%92%E7%82%B9%E5%BC%8F-x1-y1-x2-y2-%E7%9A%84%E7%94%A8%E9%80%94"><span class="toc-number">1.3.3.2.</span> <span class="toc-text">角点式 (x1, y1, x2, y2) 的用途</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#box-corner-to-center-boxes"><span class="toc-number">1.3.3.3.</span> <span class="toc-text">box_corner_to_center(boxes)</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-1-%E5%B7%A6%E4%B8%8A%E3%80%81%E5%8F%B3%E4%B8%8B-%E2%86%92-%E4%B8%AD%E5%BF%83%E3%80%81%E5%AE%BD%E9%AB%98"><span class="toc-number">1.3.3.4.</span> <span class="toc-text">3.1 左上、右下 → 中心、宽高</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E4%B8%AD%E5%BF%83%E3%80%81%E5%AE%BD%E9%AB%98-%E2%86%92-%E5%B7%A6%E4%B8%8A%E3%80%81%E5%8F%B3%E4%B8%8B"><span class="toc-number">1.3.4.</span> <span class="toc-text">3.2 中心、宽高 → 左上、右下</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E8%BE%93%E5%85%A5%E7%BB%B4%E5%BA%A6%E7%9A%84%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9"><span class="toc-number">1.3.5.</span> <span class="toc-text">3.3 输入维度的注意事项</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%BE%80%E8%BF%94%E9%AA%8C%E8%AF%81"><span class="toc-number">1.3.6.</span> <span class="toc-text">3.4 往返验证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%9C%A8%E5%9B%BE%E5%83%8F%E4%B8%8A%E7%94%BB%E8%BE%B9%E7%95%8C%E6%A1%86"><span class="toc-number">1.4.</span> <span class="toc-text">4. 在图像上画边界框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E4%B8%AD%E7%9A%84%E8%BE%B9%E7%95%8C%E6%A1%86"><span class="toc-number">1.5.</span> <span class="toc-text">5. 目标检测中的边界框</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E6%A3%80%E6%B5%8B%E7%9A%84%E8%AF%84%E4%BB%B7"><span class="toc-number">1.5.1.</span> <span class="toc-text">5.1 检测的评价</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E7%8E%B0%E4%BB%A3%E6%95%B0%E6%8D%AE%E6%A0%BC%E5%BC%8F%E4%B8%8E%E5%B7%A5%E5%85%B7"><span class="toc-number">1.6.</span> <span class="toc-text">6. 现代数据格式与工具</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E6%A0%87%E6%B3%A8%E6%A0%BC%E5%BC%8F"><span class="toc-number">1.6.1.</span> <span class="toc-text">6.1 标注格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-%E7%8E%B0%E4%BB%A3%E5%B7%A5%E5%85%B7"><span class="toc-number">1.6.2.</span> <span class="toc-text">6.2 现代工具</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-3-%E7%8E%B0%E4%BB%A3%E6%A3%80%E6%B5%8B%E6%B5%81%E7%A8%8B"><span class="toc-number">1.6.3.</span> <span class="toc-text">6.3 现代检测流程</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">7. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">8. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%89%BE%E5%8F%A6%E4%B8%80%E5%BC%A0%E5%9B%BE%EF%BC%8C%E6%A0%87%E8%BE%B9%E7%95%8C%E6%A1%86%EF%BC%9B%E6%AF%94%E8%BE%83%E6%A0%87%E6%A1%86%E5%92%8C%E6%A0%87%E7%B1%BB%E5%88%AB%E7%9A%84%E6%97%B6%E9%97%B4"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：找另一张图，标边界框；比较标框和标类别的时间</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%80%E5%86%85%E5%B1%82%E7%BB%B4%E5%BA%A6%E6%80%BB%E6%98%AF-4"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：为什么最内层维度总是 4</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.9.</span> <span class="toc-text">9. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">10. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#13-6-%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">2.</span> <span class="toc-text">13.6 目标检测数据集</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E9%A6%99%E8%95%89%E6%A3%80%E6%B5%8B%E6%95%B0%E6%8D%AE%E9%9B%86%E7%9A%84%E8%AE%BE%E8%AE%A1"><span class="toc-number">2.1.</span> <span class="toc-text">1. 香蕉检测数据集的设计</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%8B%E8%BD%BD%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">2.2.</span> <span class="toc-text">2. 下载数据集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-read-data-bananas"><span class="toc-number">2.3.</span> <span class="toc-text">3. read_data_bananas</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-CSV-%E4%B8%8E%E6%A0%87%E7%AD%BE%E9%A1%BA%E5%BA%8F"><span class="toc-number">2.3.1.</span> <span class="toc-text">3.1 CSV 与标签顺序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E6%B3%A8%E6%84%8F%EF%BC%9A%E7%B1%BB%E5%88%AB%E4%B9%9F%E8%A2%AB%E9%99%A4%E4%BB%A5%E4%BA%86-256"><span class="toc-number">2.3.2.</span> <span class="toc-text">3.2 注意：类别也被除以了 256</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E6%B3%A8%E6%84%8F%EF%BC%9A%E5%9B%BE%E5%83%8F%E6%B2%A1%E6%9C%89%E9%99%A4%E4%BB%A5-255"><span class="toc-number">2.3.3.</span> <span class="toc-text">3.3 注意：图像没有除以 255</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E6%B3%A8%E6%84%8F%EF%BC%9A%E6%B2%A1%E6%9C%89%E8%A3%81%E5%89%AA-%E5%B0%BA%E5%AF%B8%E8%BD%AC%E6%8D%A2"><span class="toc-number">2.3.4.</span> <span class="toc-text">3.4 注意：没有裁剪&#x2F;尺寸转换</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-BananasDataset"><span class="toc-number">2.4.</span> <span class="toc-text">4. BananasDataset</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-load-data-bananas"><span class="toc-number">2.5.</span> <span class="toc-text">5. load_data_bananas</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AF%BB%E5%8F%96%E4%B8%80%E4%B8%AA-batch"><span class="toc-number">2.6.</span> <span class="toc-text">6. 读取一个 batch</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%8F%AF%E8%A7%86%E5%8C%96"><span class="toc-number">2.7.</span> <span class="toc-text">7. 可视化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%B3%A8%E6%84%8F"><span class="toc-number">2.8.</span> <span class="toc-text">8. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">2.9.</span> <span class="toc-text">9. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E5%B1%95%E7%A4%BA%E5%85%B6%E4%BB%96%E5%9B%BE%E5%83%8F%EF%BC%8C%E8%BE%B9%E7%95%8C%E6%A1%86%E5%92%8C%E7%9B%AE%E6%A0%87%E6%9C%89%E4%BB%80%E4%B9%88%E4%B8%8D%E5%90%8C%EF%BC%9F"><span class="toc-number">2.9.1.</span> <span class="toc-text">练习 1：展示其他图像，边界框和目标有什么不同？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E6%A3%80%E6%B5%8B%E4%B8%AD%E7%9A%84%E9%9A%8F%E6%9C%BA%E8%A3%81%E5%89%AA%E4%B8%8E%E5%88%86%E7%B1%BB%E4%B8%AD%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">2.9.2.</span> <span class="toc-text">练习 2：检测中的随机裁剪与分类中的区别</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">2.10.</span> <span class="toc-text">10. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%8E%E6%A0%BC%E5%BC%8F"><span class="toc-number">2.10.1.</span> <span class="toc-text">10.1 数据集与格式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-2-%E7%8E%B0%E4%BB%A3%E6%95%B0%E6%8D%AE%E5%8A%A0%E8%BD%BD"><span class="toc-number">2.10.2.</span> <span class="toc-text">10.2 现代数据加载</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-3-%E7%8E%B0%E4%BB%A3%E6%A8%A1%E5%9E%8B"><span class="toc-number">2.10.3.</span> <span class="toc-text">10.3 现代模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-4-%E6%9C%AC%E4%B9%A6%E4%BB%A3%E7%A0%81%E7%9A%84%E5%AE%9A%E4%BD%8D"><span class="toc-number">2.10.4.</span> <span class="toc-text">10.4 本书代码的定位</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E5%B0%8F%E7%BB%93"><span class="toc-number">2.11.</span> <span class="toc-text">11. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B"><span class="toc-number">3.</span> <span class="toc-text">课件 —— 目标检测</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">4.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E6%83%B3%E4%BB%8E%E4%BA%8B%E5%B7%A5%E4%B8%9A%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E6%96%B9%E5%90%91%EF%BC%8C%E9%99%A4%E4%BA%86%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E3%80%81C-Python-%E4%BB%A3%E7%A0%81%E8%83%BD%E5%8A%9B%E3%80%81%E4%BC%A0%E7%BB%9F%E8%A7%86%E8%A7%89%E6%96%B9%E6%B3%95%E5%A4%96%EF%BC%8C%E8%BF%98%E9%9C%80%E8%A6%81%E6%8E%8C%E6%8F%A1%E5%93%AA%E4%BA%9B%E7%9F%A5%E8%AF%86"><span class="toc-number">4.1.</span> <span class="toc-text">问题 1：想从事工业计算机视觉方向，除了深度学习、C++&#x2F;Python 代码能力、传统视觉方法外，还需要掌握哪些知识</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9Ayolo-%E7%9A%84-anchor-box-%E5%85%B7%E4%BD%93%E6%98%AF%E6%80%8E%E4%B9%88%E5%8F%91%E6%8C%A5%E4%BD%9C%E7%94%A8%E7%9A%84"><span class="toc-number">4.2.</span> <span class="toc-text">问题 2：yolo 的 anchor box 具体是怎么发挥作用的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E4%BC%9A%E6%98%AF%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6%E9%87%87%E7%94%A8%E7%9A%84%E4%B8%BB%E6%B5%81%E6%96%B9%E6%A1%88%E5%90%97%EF%BC%8C%E7%8E%B0%E5%9C%A8%E4%B8%9A%E7%95%8C%E7%9A%84%E7%B2%BE%E5%BA%A6%E6%9C%80%E9%AB%98%E8%BE%BE%E5%88%B0%E5%A4%9A%E5%B0%91%E4%BA%86"><span class="toc-number">4.3.</span> <span class="toc-text">问题 3：目标检测会是自动驾驶采用的主流方案吗，现在业界的精度最高达到多少了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E6%9C%89%E5%93%AA%E4%BA%9B%E6%89%B9%E9%87%8F%E6%A0%87%E6%B3%A8%E8%BD%AF%E4%BB%B6-%E5%B9%B3%E5%8F%B0%E5%80%BC%E5%BE%97%E6%8E%A8%E8%8D%90"><span class="toc-number">4.4.</span> <span class="toc-text">问题 4：有哪些批量标注软件&#x2F;平台值得推荐</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9Ashow-bboxes-%E2%80%A6-color-%E2%80%98w%E2%80%99-%E4%B8%AD%E6%9C%80%E5%90%8E%E4%B8%80%E4%B8%AA%E5%8F%82%E6%95%B0-color-%E2%80%98w%E2%80%99-%E8%AE%B2%E8%A7%A3"><span class="toc-number">4.5.</span> <span class="toc-text">问题 5：show_bboxes(…, color&#x3D;[‘w’]) 中最后一个参数 color&#x3D;[‘w’] 讲解</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E5%B7%A5%E4%B8%9A%E6%A3%80%E6%B5%8B%E6%95%B0%E6%8D%AE%E9%9B%86%E9%9D%9E%E5%B8%B8%E5%B0%8F%EF%BC%88%E8%BF%91%E7%99%BE%E5%BC%A0%EF%BC%89%EF%BC%8C%E9%99%A4%E4%BA%86%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%BC%BA%E8%BF%98%E6%9C%89%E4%BB%80%E4%B9%88%E6%9B%B4%E5%A5%BD%E7%9A%84%E6%96%B9%E6%B3%95"><span class="toc-number">4.6.</span> <span class="toc-text">问题 6：工业检测数据集非常小（近百张），除了数据增强还有什么更好的方法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E7%8E%B0%E5%9C%A8%E7%94%A8%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%81%9A%E4%B8%89%E7%BB%B4%E8%A7%86%E8%A7%89%E5%89%8D%E6%99%AF%E6%80%8E%E4%B9%88%E6%A0%B7%EF%BC%9FSLAM-%E4%B9%8B%E7%B1%BB%E5%A4%A7%E9%83%BD%E6%98%AF-C-%E5%81%9A%E7%9A%84"><span class="toc-number">4.7.</span> <span class="toc-text">问题 7：现在用深度学习做三维视觉前景怎么样？SLAM 之类大都是 C++ 做的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9Abatch0-permute-0-2-3-1-255-%E6%80%8E%E4%B9%88%E7%90%86%E8%A7%A3"><span class="toc-number">4.8.</span> <span class="toc-text">问题 8：batch0.permute(0, 2, 3, 1) &#x2F; 255 怎么理解</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E8%83%BD%E4%B8%8D%E8%83%BD%E5%BD%95%E4%B8%AA%E8%A7%86%E9%A2%91%E7%AE%80%E5%8D%95%E5%AE%8F%E8%A7%82%E4%BB%8B%E7%BB%8D%E4%B8%8B%E6%97%A0%E4%BA%BA%E8%BD%A6%E7%94%A8%E5%88%B0%E7%9A%84%E6%8A%80%E6%9C%AF%E5%92%8C%E7%8E%B0%E7%8A%B6"><span class="toc-number">4.9.</span> <span class="toc-text">问题 9：能不能录个视频简单宏观介绍下无人车用到的技术和现状</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

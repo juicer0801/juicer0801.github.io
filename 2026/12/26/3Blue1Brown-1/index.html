@@ -1,0 +1,330 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3Blue1Brown 第 2 集笔记 | juicer的工坊</title><meta name="keywords" content="3Blue1Brown,note"><meta name="description" content="梯度下降：神经网络是怎么“学”的？ 底稿：B 站官方双语版 · BV1Ux411j7ri视频里有两个目标：一是讲清楚梯度下降，二是看看训练完的网络，隐藏层到底在找什么。中文按视频顺序整理，例子、数字和论证尽量保留；直译腔重的地方按原意重写。  网络：输入是 28×28 的手写数字图，784 个像素；中间两层，每层 16 个神经元；输出 10 个神经元，谁最亮就猜谁。把所有参数数一遍，一共 13,0">
+<meta property="og:type" content="article">
+<meta property="og:title" content="3Blue1Brown 第 2 集笔记">
+<meta property="og:url" content="http://example.com/2026/12/26/3Blue1Brown-1/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="梯度下降：神经网络是怎么“学”的？ 底稿：B 站官方双语版 · BV1Ux411j7ri视频里有两个目标：一是讲清楚梯度下降，二是看看训练完的网络，隐藏层到底在找什么。中文按视频顺序整理，例子、数字和论证尽量保留；直译腔重的地方按原意重写。  网络：输入是 28×28 的手写数字图，784 个像素；中间两层，每层 16 个神经元；输出 10 个神经元，谁最亮就猜谁。把所有参数数一遍，一共 13,0">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-26T10:36:44.000Z">
+<meta property="article:modified_time" content="2026-12-26T10:39:08.058Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="3Blue1Brown">
+<meta property="article:tag" content="note">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/26/3Blue1Brown-1/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>3Blue1Brown 第 2 集笔记</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-26T10:36:44.000Z" id="date"> 2026-12-26</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-26T10:39:08.058Z" id="updated"> 2026-12-26</time></div></span><br><span>文章总字数: <div class="control">7k</div></span><br><span>预计阅读时间: <div class="control">24 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="梯度下降：神经网络是怎么“学”的？"><a href="#梯度下降：神经网络是怎么“学”的？" class="headerlink" title="梯度下降：神经网络是怎么“学”的？"></a>梯度下降：神经网络是怎么“学”的？</h1><blockquote>
+<p>底稿：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1Ux411j7ri/">B 站官方双语版 · BV1Ux411j7ri</a><br>视频里有两个目标：一是讲清楚梯度下降，二是看看训练完的网络，隐藏层到底在找什么。<br>中文按视频顺序整理，例子、数字和论证尽量保留；直译腔重的地方按原意重写。</p>
+</blockquote>
+<p>网络：输入是 28×28 的手写数字图，784 个像素；中间两层，每层 16 个神经元；输出 10 个神经元，谁最亮就猜谁。把所有参数数一遍，一共 13,002 个。这一集要回答的是，这些一开始随机乱填的参数，后来是怎么变好的？</p>
+<p>先把结论放这儿：所谓“学习”，就是不断调整这 13,002 个参数，让一个叫“代价函数”的量变小。梯度告诉我们往哪个方向调，梯度下降就是照着这个方向，一小步一小步地走。视频还留了第二个问题：训练完的网络，隐藏层到底学到了什么。剧透一下，结果和最初的想象不太一样。</p>
+<h2 id="先把网络放回桌面上"><a href="#先把网络放回桌面上" class="headerlink" title="先把网络放回桌面上"></a>先把网络放回桌面上</h2><p>手写数字识别是神经网络的“Hello World”。每张图片是 28×28 的灰度网格，每个像素取 0 到 1 之间的值；这 784 个值就是输入层 784 个神经元的激活值。这是一个全连接网络：后一层的每个神经元，都和前一层的所有神经元连着。每个神经元把上一层的激活值做加权求和，再加一个偏置，最后套一个非线性函数，比如 sigmoid 或者 ReLU，得到自己的激活值。</p>
+<p>权重可以理解为连接的强度，偏置可以理解为这个神经元“天生的倾向”：偏置大一点，它更容易被激活；偏置小一点，它更不容易被激活。当然，这个说法是个直观解释，严格说偏置只是加权和里的一个可调偏移量，它本身不决定神经元“想不想活”，还得看输入和权重。</p>
+<p>我们一开始把所有权重和偏置随机初始化。很明显，这个网络在训练集上的表现会一塌糊涂，因为它只是在做随机的事情。比如你给它一张 3，输出层可能是一团乱麻。</p>
+<p>训练数据是大量“图片 + 正确标签”的组合。网络在训练集上调整参数；训练完之后，再用一批它从来没见过的图片测试，看看准确率。这里用的 MNIST 数据集有数以万计的手写数字；按今天常见的划分，一般是 6 万张训练图、1 万张测试图。我们希望网络学到的东西能泛化到没见过的图片，而不是只把训练集背下来。</p>
+<p>这里有一句话我觉得很关键：把机器说成在“学习”有点挑衅，但你看完它怎么工作，会发现它没那么像科幻小说，更像一次微积分练习。说到底，就是找一个函数的最小值。</p>
+<h2 id="代价函数：把“不满意”变成一个数"><a href="#代价函数：把“不满意”变成一个数" class="headerlink" title="代价函数：把“不满意”变成一个数"></a>代价函数：把“不满意”变成一个数</h2><p>网络现在的输出是一团乱麻，怎么告诉它“你错了”？视频里给了一个非常直白的说法：对计算机说，“不，坏计算机，这个输出层应该是大多数神经元为 0，只有第三个神经元为 1，你给我的是垃圾。”</p>
+<p>具体做法：把输出层的 10 个激活值，和目标值逐项作差，平方，再求和。目标值是一个 one-hot 向量：正确的那个数字对应 1，其他都是 0。比如输入是 3，目标就是 <code>[0, 0, 1, 0, 0, 0, 0, 0, 0, 0]</code>。一个训练样本的代价就是：</p>
+<script type="math/tex; mode=display">
+C = \sum_{j=0}^{9} (a_j - y_j)^2</script><p>其中 $a_j$ 是输出层第 $j$ 个神经元的激活值，$y_j$ 是目标值。网络越自信地把正确的数字认出来，这个和越小；网络越糊涂，或者越自信地认错，这个和越大。</p>
+<p>单个样本的代价还不够。我们要的是所有训练样本上的平均代价：</p>
+<script type="math/tex; mode=display">
+C(\theta) = \frac{1}{N} \sum_{i=1}^{N} \sum_{j=0}^{9} \left(a_j^{(i)} - y_j^{(i)}\right)^2</script><p>这里 $\theta$ 代表全部 13,002 个权重和偏置的参数。这个平均代价，就是衡量网络有多糟糕的标准。用视频里的话说，这个平均值就是“网络有多糟，计算机就应该多难受”的度量。</p>
+<p>而且这个代价函数是专门为分类设计的：把它压低，意味着网络在训练样本上的输出越来越不像随机数组，而越来越像正确的 one-hot 向量。它是对所有训练样本的平均，所以压低它，意味着在这些样本上整体表现更好。</p>
+<p>到这里，画面里其实叠了三层东西：</p>
+<ol>
+<li><p>网络本身是一个函数：输入 784 个像素值，输出 10 个数字，行为由 13,002 个参数决定。</p>
+</li>
+<li><p>代价函数是叠在网络上面的一层函数：输入是这 13,002 个参数，输出是一个数字，描述这组参数有多糟。它的定义依赖于网络在所有训练数据上的行为。</p>
+</li>
+<li><p>代价函数的梯度，是再往上一层的函数：它告诉你，这 13,002 个参数各自往哪边挪、挪多少，能让代价函数变化最快。</p>
+</li>
+</ol>
+<p>有一句话我觉得是整集的题眼：仅仅告诉计算机它做得有多糟没有多大帮助；你想告诉它，应该怎么改变这些权重和偏置，才能变得更好。</p>
+<blockquote>
+<p><strong>补一句：</strong> 2017 年之后，分类任务更常用的是交叉熵损失（cross-entropy），而不是视频里的平方误差。平方误差并非不能分类，但它和 sigmoid/softmax 搭配时，网络越自信地认错，梯度反而可能越小，学得慢。交叉熵对“自信地错”惩罚更直接。这个例子里用平方误差是为了把“代价”这个概念讲清楚，不是说它是今天的最优选择。</p>
+</blockquote>
+<h2 id="一维：先学会下山"><a href="#一维：先学会下山" class="headerlink" title="一维：先学会下山"></a>一维：先学会下山</h2><p>不要一上来就想 13,002 维。视频让你先想象一个只有一个输入、一个输出的函数 $f(x)$。怎么找让 $f(x)$ 最小的 $x$？</p>
+<p>学微积分的人会想到：求导，令导数为零，解出来。但很多函数根本解不出来，更别说我们的代价函数了——它有 13,002 个输入，后面还挂着一整套训练数据。</p>
+<p>更灵活的办法是：随便选一个起点，看看自己脚下的斜率。如果斜率是正的，说明往右走函数会变大，那就往左走；如果斜率是负的，说明往右走函数会变小，那就往右走。重复这个过程：每到一个新点，重新看斜率，再走一步。最后你会滚到某个局部极小值里，就像一个小球从山坡上滚下来，最后停在山谷里。</p>
+<p>这里有两个细节：</p>
+<ul>
+<li><p>你最后停在哪个山谷，取决于你从哪里出发。函数可能有多个局部极小值，不保证你找到的是全局最小值。神经网络里也是一样，后面会看到这个“局部最优”的问题。</p>
+</li>
+<li><p>如果步长和斜率成正比，那么快到谷底时，斜率变小，步子也会自动变小，不容易一脚迈过头。这一点很关键。用今天的说法，这个比例系数就是学习率 $\eta$：步子太大，会在谷底附近来回震荡；步子太小，又走得慢。</p>
+</li>
+</ul>
+<p>把更新写成公式，就是：</p>
+<script type="math/tex; mode=display">
+\theta \leftarrow \theta - \eta \nabla_\theta C</script><p>一维的画面很直观，但还不够。因为真实的神经网络不是沿着一条线走，而是在 13,002 个方向上同时调整。</p>
+<h2 id="从坡度到梯度"><a href="#从坡度到梯度" class="headerlink" title="从坡度到梯度"></a>从坡度到梯度</h2><p>把输入从 1 个变成 2 个，函数就变成了一个曲面：输入空间是 $xy$ 平面，函数值在平面上面。这时候不能再问“斜率是多少”了，因为每个方向都有自己的斜率。你要问的是：往哪个方向走，函数值下降得最快？</p>
+<p>多变量微积分里，这个方向由梯度给出。梯度 $\nabla f$ 指向函数上升最快的方向；取负号，$-\nabla f$，就是下降最快的方向。梯度的长度（模长）表示这个最陡的坡有多陡。你不需要会算偏导数，只需要知道：原则上存在这么一个向量，它同时告诉你“往哪边走”和“有多陡”。</p>
+<p>于是算法就出来了：</p>
+<ol>
+<li><p>算出当前位置的梯度；</p>
+</li>
+<li><p>往负梯度方向走一小步；</p>
+</li>
+<li><p>重复。</p>
+</li>
+</ol>
+<p>这就是梯度下降。一维时我们讨论“斜率”，二维时讨论“方向”，到了 13,002 维，基本思想完全一样。</p>
+<p>如果你对多变量微积分不熟，Grant 在 Khan Academy 上有专门的多变量微积分课程；不过他也说了，不知道细节也没关系，知道“有个向量能告诉我们下坡方向和陡度”就够了。</p>
+<h3 id="13-002-维：梯度在说什么"><a href="#13-002-维：梯度在说什么" class="headerlink" title="13,002 维：梯度在说什么"></a>13,002 维：梯度在说什么</h3><p>把所有的权重和偏置排成一个巨大的列向量 $\theta$。代价函数 $C(\theta)$ 的负梯度，也是一个同样长的向量。它指向这个巨大参数空间里的某个方向：沿着它走，代价函数下降最快。每个分量有两层含义：</p>
+<ul>
+<li><p>符号：这个参数应该往上调还是往下调；</p>
+</li>
+<li><p>大小：这个参数相对其他参数有多重要。调整它对代价的影响有多大。</p>
+</li>
+</ul>
+<p>举个二维的例子：如果某个点的梯度是 $(3, 1)$，那么这个向量指向函数上升最快的方向；取负号就是下降最快的方向。同时，它也在说：在这个点附近，对第一个变量的调整，其影响大概是对第二个变量的 3 倍。所谓“哪个参数更值得动”，看的就是这些分量的相对大小。这里还幽默了一句，说这叫“bang for your buck”，字幕翻译成了“巴克”，其实是“同样的力气，哪个更划算”的意思。</p>
+<p>现在把三层复杂度叠起来看：</p>
+<ul>
+<li><p>网络函数：784 个输入 -&gt; 10 个输出；</p>
+</li>
+<li><p>代价函数：13,002 个参数 -&gt; 1 个数字；</p>
+</li>
+<li><p>代价函数的梯度：13,002 个参数 -&gt; 13,002 个“该怎么挪”的数字。</p>
+</li>
+</ul>
+<p>反向传播（backpropagation）是神经网络学习的核心，也是下一集的主题；它负责高效计算这个梯度。下一集会尽量给出每个权重和偏置到底发生了什么，而不只是一堆公式。今天你用 PyTorch、JAX 或者 TensorFlow，反向传播基本都被自动微分包掉了，但“它在算什么”这件事，还是值得知道。</p>
+<p>这一集还有一个容易被忽略的点：为了让“走一小步找局部最小值”这件事成立，代价函数最好是比较平滑的。这就是为什么人工神经元的激活值是连续变化的，而不是像生物神经元那样只有“激活/不激活”两种状态。严格说，ReLU 在 0 点不可导，但它是连续的，实际训练里用次梯度或者约定一个导数就行；大方向不影响。</p>
+<h2 id="训练完的网络，真的学到了边缘吗？"><a href="#训练完的网络，真的学到了边缘吗？" class="headerlink" title="训练完的网络，真的学到了边缘吗？"></a>训练完的网络，真的学到了边缘吗？</h2><p>视频一开始给了我们一个美好的想象：第二层可能学会识别小边缘，第三层把这些边缘拼成圈和线，最后一层再拼成数字。听上去很合理，像是一种层次化的特征提取。</p>
+<p>这个网络是两层隐藏层、每层 16 个神经元。这个结构的选择有点随意，主要是为了画图好看。训练完，它在没见过的图片上大约能到 96% 的准确率；稍微调调隐藏层结构，能到 98%。这不是当年最好的成绩，但考虑到我们从来没有明确告诉它“要去找什么图案”，这个结果已经相当惊人。</p>
+<p>那训练完之后，网络真的在找边缘吗？视频的答案是：至少对这个网络来说，没有。当你把第一层到第二层的权重可视化出来，会发现它们并不像干净的边缘检测器，反而有点像是随机噪声里夹着一些很松散的模式。</p>
+<p>换句话说，网络在 13,002 维的参数空间里找到了一个“还不错的局部极小值”：它在分类上很成功，但并没有按照我们想象的方式去理解图像。它找到了一个能用的解，而不是一个符合人类直觉的解。第一次看到这里，我有点失望：说好的边缘检测器呢？但仔细想想，这个“失望”本身就是视频想让你看到的东西——我们把人类的先验投射到了网络上，而网络只对训练目标负责。</p>
+<p>更能说明问题的是随机噪声。你给这个网络看一张随机生成的噪声图，它不会说“我不知道”，也不会让 10 个输出神经元都保持不确定；它会非常自信地说“这是 5”，就像它看到一张真的 5 一样。它甚至不知道该怎么画出一个数字。为什么？因为在它的世界里，宇宙就是一堆固定网格上的数字；训练时，代价函数从来没有奖励过“我不确定”这件事，只奖励“把训练样本分对”。从它的角度看，随机噪声和真实图片没有本质区别，都得给出一个答案。</p>
+<p>这说明两件事：</p>
+<ul>
+<li><p>训练数据和损失函数定义了什么，网络就学什么。它没有一个额外的、人类意义上的“常识”或“不确定性”模块。</p>
+</li>
+<li><p>一个分类准确率很高的网络，内部表示未必是人类可解释的。视频里的“边缘—图案—数字”假设，只是一个动机，不是保证。</p>
+</li>
+</ul>
+<p>这其实是 80 年代、90 年代的老技术，是理解现代变体的起点。它当然能解决一些有趣的问题，但当你深入看隐藏层到底在做什么，会觉得它并不那么“聪明”。</p>
+<blockquote>
+<p><strong>补：</strong> 这句话今天要加个限定。这里说的是这个全连接网络和这种训练方式没有长出干净的边缘检测器；但卷积网络（CNN）因为架构里写死了局部连接和权重共享，第一层确实经常学到类似边缘、纹理的滤波器。所以不是“神经网络不会学边缘”，而是“不要指望一个全连接网络在原始像素上训练时，自动长成你希望的样子”。另外，现代可解释性研究发现，单个神经元往往不是“一个概念”，特征会分布在多个神经元里，甚至叠加在一起；看单个权重或单个神经元，很容易看漏。</p>
+</blockquote>
+<h2 id="岔开一下：先暂停，再聊聊“记忆”"><a href="#岔开一下：先暂停，再聊聊“记忆”" class="headerlink" title="岔开一下：先暂停，再聊聊“记忆”"></a>岔开一下：先暂停，再聊聊“记忆”</h2><p>视频在这里停了一下，留了一个问题：如果你希望网络更好地识别边缘和图案，你会改什么？是给它更多数据？换损失函数？换网络结构？还是换优化方法？这个问题没有标准答案，但值得在继续看之前自己想一会儿。视频说，只有你主动参与，材料才会真正变成你的；所以这个暂停不是客套。</p>
+<p>视频推荐了一本书：Michael Nielsen 的《Neural Networks and Deep Learning》，免费放在网上，里面有这个例子的代码和数据，会一步步带你实现。它还推荐了 Chris Olah 的博客和 Distill 上的文章，这些资源今天看依然值得翻。</p>
+<p>接下来是一段访谈，访谈对象是 Leisha Lee，她做深度学习方向的博士研究。她提到两项近期的工作，还连带讲到更早的一篇论文。</p>
+<p>第一篇是 2017 年的工作，后来一般被引用为 Zhang 等人的 <em>Understanding Deep Learning Requires Rethinking Generalization</em>。它做了这样一件事：拿一个很擅长图像识别的大网络，不按正确标签训练，而是先把所有标签随机打乱，再训练。测试准确率当然好不了，跟随机猜差不多；但训练准确率居然还能做到和正确标签时一样高。也就是说，这个网络的数百万个权重，足以把随机标签整个背下来。于是问题来了：我们最小化这个代价函数，到底是在让网络学习图像里的结构，还是只是在让它背答案？</p>
+<p>半年后，ICML 2017 上有一篇后续工作，从内容和时间看应该是 Arpit 等人的 <em>A Closer Look at Memorization in Deep Networks</em>。它指出，网络在随机标签和正确标签上的学习过程不太一样：在随机标签上，训练准确率上升得很慢，像在爬一个平缓的坡；在正确标签上，损失下降得快，准确率很快就能到高位。也就是说，如果数据本身有结构，你会更容易找到一个好的解。这个结论并不矛盾：网络确实能背下随机数据，但它并不是只会背；数据的结构会让优化过程更容易找到有用的规律。</p>
+<p>她还提到更早的一篇论文，对网络层做了很多简化，结论是这些网络倾向于找到的局部极小值在质量上差不多。从时间线和她描述的内容看，这大概率是 Choromanska 等人的 <em>The Loss Surfaces of Multilayer Networks</em>（2015）。当然，这类结论依赖简化假设，不能直接当成“深度网络的局部极小值都一样好”的定理。它的意义在于给了一个直觉：在很大的网络里，糟糕的局部极小值可能没那么多，找到的解往往都还行。</p>
+<blockquote>
+<p><strong>补：</strong> 这段访谈是 2017 年的语境。今天我们对“记忆”和“泛化”的理解更复杂了：大模型能把训练数据背得一字不差，但这不等于它只会背；反过来，泛化好也不等于它学到了人类意义上的因果结构。随机标签实验仍然是一个很好的提醒：能拟合训练集，不等于学到了规律。现代优化里更常被讨论的也不只是局部极小值，还有鞍点、平坦/尖锐极小值、过参数化带来的大量好解，以及小批量噪声对优化的影响。前面那个“小球滚下山”是一个二维直觉，高维损失曲面比这个怪得多。</p>
+</blockquote>
+<h2 id="2017-年之后：如果今天重做这个例子"><a href="#2017-年之后：如果今天重做这个例子" class="headerlink" title="2017 年之后：如果今天重做这个例子"></a>2017 年之后：如果今天重做这个例子</h2><p>如果今天用同样的任务（MNIST）重做一遍，骨架不会变：网络是函数，损失是目标，梯度下降调参数。但具体做法会变很多。</p>
+<p><strong>损失函数。</strong> 分类任务现在基本是 softmax + 交叉熵。输出层经过 softmax，把 10 个实数变成概率；交叉熵衡量预测分布和 one-hot 目标分布的差距：</p>
+<script type="math/tex; mode=display">
+L = -\sum_{j=0}^{9} y_j \log p_j</script><p>平方误差更适合回归，不是分类的首选。现在还会用 label smoothing（把 one-hot 稍微“软化”）、focal loss（针对类别不平衡）等变体。</p>
+<p><strong>优化器。</strong> 前面讲的是“对全部训练数据求平均代价，再算梯度”的梯度下降，也就是全批量梯度下降。今天几乎都用 mini-batch SGD：每次抽一小批样本估计梯度。梯度有噪声，但每步便宜得多，而且这点噪声有时反而帮助优化逃离鞍点。再往后是动量（momentum）、AdaGrad、RMSProp，以及今天最常见的 Adam/AdamW。学习率也不再是一个固定的数，常用 warmup、余弦退火、逐步衰减等 schedule。“步长和斜率成正比”的直觉还在，但实际用的是“每个参数自适应步长 + 全局学习率调度”的组合。</p>
+<p><strong>初始化和归一化。</strong> 权重不能随便随机初始化。现在常用 Xavier/Glorot、He 初始化，考虑每层输入输出的规模；网络里还会加 BatchNorm、LayerNorm、RMSNorm 之类的归一化，让训练更稳、能用更大的学习率。前面的网络只有两层隐藏层，随机初始化还能跑；网络一深，初始化和归一化就成了关键。</p>
+<p><strong>激活函数。</strong> 视频提到 sigmoid 和 ReLU；今天隐藏层更常用 ReLU、LeakyReLU、GELU、SiLU（Swish）等。sigmoid 在深层隐藏层里容易出现梯度消失，通常放在输出层（二分类）或者门控结构里。ReLU 不是处处可导，但计算便宜、缓解梯度消失，仍然是很多网络的基础。</p>
+<p><strong>网络结构。</strong> 图像任务今天的主流是卷积网络和视觉 Transformer，而不是把 28×28 像素拉平成 784 维直接堆全连接。卷积的局部连接、权重共享、平移不变性，把“看局部图案”的先验写进了架构；ResNet 的残差连接让很深的网络更容易训练；Transformer 的注意力机制则让模型能在更大范围上建立关联。前面那个“第二层学边缘、第三层学图案”的猜想，在卷积网络里更接近现实，但仍然不是严格的保证，特征常常是分布式、叠加的。</p>
+<p>不过，全连接层并没有消失。今天 Transformer 的每个注意力块后面都有一个前馈网络（FFN），本质上就是两层全连接；CNN 的分类头、各种模型的输出头也仍然常用全连接。变的不是“要不要全连接”，而是“把全连接放在什么位置，前面用什么结构来提取特征”。</p>
+<p><strong>正则化和数据。</strong> 除了改网络，今天还会用 dropout、weight decay、数据增强、early stopping、label smoothing 等方法防止过拟合；训练集、验证集、测试集要分开，超参数在验证集上选，最后才看测试集。前面的 96%/98% 是在 MNIST 测试集上的成绩；今天一个小小的 CNN 就能轻松超过 99%，MNIST 已经接近“刷穿”了，所以它更适合用来理解概念，不适合用来比较模型强弱。</p>
+<p><strong>工具。</strong> 反向传播今天基本不用手写，PyTorch/JAX 这些框架用自动微分把梯度算出来。但自动微分不是魔法，它只是把链式法则高效地记录下来；理解梯度下降，仍然能帮你判断学习率、初始化、损失函数这些选择为什么会让训练变好或变坏。</p>
+<p><strong>参数规模。</strong> 13,002 个参数，今天连一个很小的模型都算不上；大模型有几十亿、上千亿甚至更多的参数。但优化问题的基本结构没变：定义损失，估计梯度，沿负梯度方向更新。变的是规模、架构、优化器和工程细节。也正因为规模大了，前面“局部极小值”的直觉要更谨慎：高维非凸优化里，鞍点比局部极小值更常见，过参数化又会让很多解的质量接近；这不是一句“梯度下降总能找到全局最优”能概括的。</p>
+<p><strong>还有一点：</strong> 前面把“学习”定义成“最小化代价函数”。这在监督学习里很方便，但也提醒我们，代价函数只编码了我们明确写进去的目标。网络可以在这个目标上做得很好，同时在另一个我们关心的目标上很差。今天讲对齐（alignment）、鲁棒性、分布外泛化、校准（calibration），本质上都是在追问：你优化的那个目标，和真正想要的东西，差多远？</p>
+<h2 id="几处容易看错的地方"><a href="#几处容易看错的地方" class="headerlink" title="几处容易看错的地方"></a>几处容易看错的地方</h2><p>我参考的字幕版本直译痕迹比较重，读的时候有几处容易误会，顺手列一下。这里说的“容易误会”，有些是翻译问题，有些是概念本身容易被简化成一句话：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>常见说法</th>
+<th>更准确的理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>偏差</td>
+<td>偏置（bias）。这里的 bias 是加权和里的偏移量，不是“误差”或“偏差值”。</td>
+</tr>
+<tr>
+<td>“巴克”</td>
+<td>原文是 bang for your buck，意思是“同样的投入，哪个更划算”；这里指某些权重对代价的影响更大。</td>
+</tr>
+<tr>
+<td>梯度为 3,1</td>
+<td>梯度是向量 $(3,1)$，不是一个叫“3,1”的数；它同时表示方向和相对重要程度。</td>
+</tr>
+<tr>
+<td>局部最大值</td>
+<td>视频在说准确率曲线时用了 local maxima，指的是准确率的局部最高点；如果看的是损失，通常说局部最小值（local minima）。两个说法方向相反，别混。</td>
+</tr>
+<tr>
+<td>准确率曲线缓慢下降</td>
+<td>如果看准确率，随机标签下通常是上升得很慢；如果看损失，是下降得慢。字幕这里把“下降”的对象说混了。</td>
+</tr>
+<tr>
+<td>13,000</td>
+<td>精确数是 13,002。算法是 $784\times16+16+16\times16+16+16\times10+10$。视频说“大约”没问题。</td>
+</tr>
+<tr>
+<td>局部最小值都一样好</td>
+<td>这是简化模型下的结论，不是普适定理；真实网络的损失曲面有鞍点、平坦/尖锐极小值等问题。</td>
+</tr>
+<tr>
+<td>它不知道如何绘制</td>
+<td>视频说的是这个网络没有“生成/画出数字”的训练目标；不是说它内部一定没有可解码的图像信息。它是判别模型，不是生成模型。</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>另外几个名字：Chris Olah（我参考的字幕版本里写成 Chris Ola）、Michael Nielsen；访谈对象按视频拼写是 Leisha Lee。论文标题和作者见下一节。</p>
+<h2 id="资料与延伸阅读"><a href="#资料与延伸阅读" class="headerlink" title="资料与延伸阅读"></a>资料与延伸阅读</h2><ul>
+<li><p><a target="_blank" rel="noopener" href="https://neuralnetworksanddeeplearning.com/">Michael Nielsen, Neural Networks and Deep Learning</a>：免费在线书，有 MNIST 例子和代码。</p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://colah.github.io/">Chris Olah 的博客</a>：神经网络可视化，尤其推荐他关于神经网络、循环网络和特征可视化的文章。</p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://distill.pub/">Distill</a>：可交互的机器学习文章，很多排版和图示都值得看。</p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://www.khanacademy.org/math/multivariable-calculus">Khan Academy 多变量微积分</a>：Grant 推荐给不熟悉梯度的观众。</p>
+</li>
+<li><p>原视频：<a target="_blank" rel="noopener" href="https://youtu.be/IHZwWFHWa-w">YouTube — Gradient descent, how neural networks learn</a></p>
+</li>
+<li><p>B 站官方双语版：<a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1Ux411j7ri/">BV1Ux411j7ri</a></p>
+</li>
+<li><p>官方文字版：<a target="_blank" rel="noopener" href="https://www.3blue1brown.com/lessons/gradient-descent">3Blue1Brown — Gradient descent</a></p>
+</li>
+<li><p>字幕仓库：<a target="_blank" rel="noopener" href="https://github.com/3b1b/captions/tree/main/2017/gradient-descent">3b1b/captions</a></p>
+</li>
+</ul>
+<p>论文：</p>
+<ul>
+<li><p>Zhang, Bengio, Hardt, Recht, Vinyals. <em>Understanding Deep Learning Requires Rethinking Generalization.</em> ICLR 2017. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1611.03530">arXiv:1611.03530</a></p>
+</li>
+<li><p>Arpit et al. <em>A Closer Look at Memorization in Deep Networks.</em> ICML 2017. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1706.05394">arXiv:1706.05394</a></p>
+</li>
+<li><p>Choromanska, Henaff, Mathieu, Ben Arous, LeCun. <em>The Loss Surfaces of Multilayer Networks.</em> AISTATS 2015. <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1412.0233">arXiv:1412.0233</a></p>
+</li>
+</ul>
+<p>原视频结尾感谢了 Patreon 支持者，也感谢 Amplify Partners 对系列早期视频的支持。</p>
+<h2 id="写在最后"><a href="#写在最后" class="headerlink" title="写在最后"></a>写在最后</h2><p>我个人觉得，这一集最值钱的地方，不是教你怎么算梯度，而是它把两件事放在了一起：一边是“学习就是最小化代价函数”，另一边是“最小化出来的解，可能完全不是你想的那样”。这两句话放在一起，比单独背一个梯度下降公式有意思得多。</p>
+<p>网络变大了，架构从全连接变成卷积、残差网络、Transformer，优化器从朴素 SGD 变成 AdamW，正则化、归一化、数据增强也换了一轮又一轮；但这一集里的那条线还在：定义一个目标，估计梯度，沿负梯度方向走一步，再走一步。至于走到的那个地方是不是你想要的，那就是另一个问题了。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/26/3Blue1Brown-2/">← 下一篇 3Blue1Brown_2</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-43/">多尺度目标检测 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%A2%AF%E5%BA%A6%E4%B8%8B%E9%99%8D%EF%BC%9A%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E6%98%AF%E6%80%8E%E4%B9%88%E2%80%9C%E5%AD%A6%E2%80%9D%E7%9A%84%EF%BC%9F"><span class="toc-number">1.</span> <span class="toc-text">梯度下降：神经网络是怎么“学”的？</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E7%BD%91%E7%BB%9C%E6%94%BE%E5%9B%9E%E6%A1%8C%E9%9D%A2%E4%B8%8A"><span class="toc-number">1.1.</span> <span class="toc-text">先把网络放回桌面上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%A3%E4%BB%B7%E5%87%BD%E6%95%B0%EF%BC%9A%E6%8A%8A%E2%80%9C%E4%B8%8D%E6%BB%A1%E6%84%8F%E2%80%9D%E5%8F%98%E6%88%90%E4%B8%80%E4%B8%AA%E6%95%B0"><span class="toc-number">1.2.</span> <span class="toc-text">代价函数：把“不满意”变成一个数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E7%BB%B4%EF%BC%9A%E5%85%88%E5%AD%A6%E4%BC%9A%E4%B8%8B%E5%B1%B1"><span class="toc-number">1.3.</span> <span class="toc-text">一维：先学会下山</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%8E%E5%9D%A1%E5%BA%A6%E5%88%B0%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.4.</span> <span class="toc-text">从坡度到梯度</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#13-002-%E7%BB%B4%EF%BC%9A%E6%A2%AF%E5%BA%A6%E5%9C%A8%E8%AF%B4%E4%BB%80%E4%B9%88"><span class="toc-number">1.4.1.</span> <span class="toc-text">13,002 维：梯度在说什么</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E5%AE%8C%E7%9A%84%E7%BD%91%E7%BB%9C%EF%BC%8C%E7%9C%9F%E7%9A%84%E5%AD%A6%E5%88%B0%E4%BA%86%E8%BE%B9%E7%BC%98%E5%90%97%EF%BC%9F"><span class="toc-number">1.5.</span> <span class="toc-text">训练完的网络，真的学到了边缘吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B2%94%E5%BC%80%E4%B8%80%E4%B8%8B%EF%BC%9A%E5%85%88%E6%9A%82%E5%81%9C%EF%BC%8C%E5%86%8D%E8%81%8A%E8%81%8A%E2%80%9C%E8%AE%B0%E5%BF%86%E2%80%9D"><span class="toc-number">1.6.</span> <span class="toc-text">岔开一下：先暂停，再聊聊“记忆”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2017-%E5%B9%B4%E4%B9%8B%E5%90%8E%EF%BC%9A%E5%A6%82%E6%9E%9C%E4%BB%8A%E5%A4%A9%E9%87%8D%E5%81%9A%E8%BF%99%E4%B8%AA%E4%BE%8B%E5%AD%90"><span class="toc-number">1.7.</span> <span class="toc-text">2017 年之后：如果今天重做这个例子</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%A0%E5%A4%84%E5%AE%B9%E6%98%93%E7%9C%8B%E9%94%99%E7%9A%84%E5%9C%B0%E6%96%B9"><span class="toc-number">1.8.</span> <span class="toc-text">几处容易看错的地方</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B5%84%E6%96%99%E4%B8%8E%E5%BB%B6%E4%BC%B8%E9%98%85%E8%AF%BB"><span class="toc-number">1.9.</span> <span class="toc-text">资料与延伸阅读</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E5%9C%A8%E6%9C%80%E5%90%8E"><span class="toc-number">1.10.</span> <span class="toc-text">写在最后</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

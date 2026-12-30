@@ -1,0 +1,826 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>实战Kaggle比赛：狗的品种识别（ImageNet Dogs） | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）原文摘录（节选） 本节在 Kaggle 上实战狗品种识别。比赛网址 https:&#x2F;&#x2F;www.kaggle.com&#x2F;c&#x2F;dog-breed-identification。需要 Kaggle 账户提交结果。 我们要识别 120 类不同品种的狗。这个数据集实际上是 ImageNet 的子集。与 CIFAR-10 不同，Ima">
+<meta property="og:type" content="article">
+<meta property="og:title" content="实战Kaggle比赛：狗的品种识别（ImageNet Dogs）">
+<meta property="og:url" content="http://example.com/2026/12/30/d2l-49/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）原文摘录（节选） 本节在 Kaggle 上实战狗品种识别。比赛网址 https:&#x2F;&#x2F;www.kaggle.com&#x2F;c&#x2F;dog-breed-identification。需要 Kaggle 账户提交结果。 我们要识别 120 类不同品种的狗。这个数据集实际上是 ImageNet 的子集。与 CIFAR-10 不同，Ima">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-30T08:22:54.000Z">
+<meta property="article:modified_time" content="2026-12-30T10:56:08.512Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/30/d2l-49/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>实战Kaggle比赛：狗的品种识别（ImageNet Dogs）</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-30T08:22:54.000Z" id="date"> 2026-12-30</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T10:56:08.512Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">5k</div></span><br><span>预计阅读时间: <div class="control">22 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-14-实战-Kaggle-比赛：狗的品种识别（ImageNet-Dogs）"><a href="#13-14-实战-Kaggle-比赛：狗的品种识别（ImageNet-Dogs）" class="headerlink" title="13.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）"></a>13.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）</h1><h2 id="原文摘录（节选）"><a href="#原文摘录（节选）" class="headerlink" title="原文摘录（节选）"></a>原文摘录（节选）</h2><blockquote>
+<p>本节在 Kaggle 上实战狗品种识别。比赛网址 <code>https://www.kaggle.com/c/dog-breed-identification</code>。需要 Kaggle 账户提交结果。</p>
+<p>我们要识别 120 类不同品种的狗。这个数据集实际上是 ImageNet 的子集。与 CIFAR-10 不同，ImageNet 图像更大、更宽，且尺寸不一。</p>
+<p><strong>13.14.1 获取和整理数据集</strong></p>
+<p>比赛数据分为训练集和测试集，分别包含 10,222 张、10,357 张 RGB JPEG 图像。训练集有 120 种犬类，如拉布拉多、贵宾、腊肠、萨摩耶、哈士奇、吉娃娃和约克夏等。</p>
+<p>解压后目录：</p>
+<ul>
+<li><code>labels.csv</code></li>
+<li><code>sample_submission.csv</code></li>
+<li><code>train/</code></li>
+<li><code>test/</code></li>
+</ul>
+<p>结构与 13.13 的 CIFAR-10 类似：<code>train/</code> 和 <code>test/</code> 包含训练/测试狗图像，<code>labels.csv</code> 包含训练标签。</p>
+<p>为便于入门，提供完整数据集的小规模样本 <code>train_valid_test_tiny.zip</code>。使用完整 Kaggle 数据时把 <code>demo</code> 改为 <code>False</code>。</p>
+<p><strong>13.14.4 微调预训练模型</strong></p>
+<p>数据集是 ImageNet 子集，可使用 13.2 的迁移学习方法：在完整 ImageNet 上选择预训练模型，用它提取图像特征，输入定制的小规模输出网络。这里选择预训练 ResNet-34；只重复使用此模型输出层（提取特征）的输入，再用小型自定义输出网络替换原输出层，例如堆叠两个全连接层。与 13.2 不同，以下内容不重新训练用于特征提取的预训练模型，节省梯度下降的时间和内存。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>ImageNet 图像比 CIFAR-10 大，可能需要修改图像增广操作。</li>
+<li>要对 ImageNet 子集分类，可利用完整 ImageNet 预训练模型提取特征，仅训练小型自定义输出网络，减少计算时间、节省内存。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-任务特点"><a href="#1-任务特点" class="headerlink" title="1. 任务特点"></a>1. 任务特点</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>CIFAR-10</th>
+<th>Dog Breed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>类别数</td>
+<td>10</td>
+<td>120</td>
+</tr>
+<tr>
+<td>训练集</td>
+<td>50,000</td>
+<td>10,222</td>
+</tr>
+<tr>
+<td>测试集</td>
+<td>300,000（10,000 评估）</td>
+<td>10,357</td>
+</tr>
+<tr>
+<td>图像大小</td>
+<td>32×32</td>
+<td>更大、尺寸不一</td>
+</tr>
+<tr>
+<td>任务</td>
+<td>通用物体</td>
+<td>细粒度犬种识别</td>
+</tr>
+<tr>
+<td>每类样本</td>
+<td>5,000</td>
+<td>约 85</td>
+</tr>
+<tr>
+<td>评价</td>
+<td>准确率/分类</td>
+<td>多分类 log loss</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>每类约 85 张，120 类，训练数据很少。从头训练 120 类细粒度模型不现实，因此：</p>
+<ul>
+<li><p>用 ImageNet 预训练模型；</p>
+</li>
+<li><p>冻结特征提取器；</p>
+</li>
+<li><p>只训练输出头；</p>
+</li>
+<li><p>用数据增广；</p>
+</li>
+<li><p>必要时全量微调。</p>
+</li>
+</ul>
+<p>ImageNet 本身有狗品种类别，目标任务是它的子集，迁移特别合适。</p>
+<hr>
+<h2 id="2-下载、整理数据"><a href="#2-下载、整理数据" class="headerlink" title="2. 下载、整理数据"></a>2. 下载、整理数据</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> os<br><span class="hljs-comment"># 路径/目录</span><br><br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment">#@save</span><br>d2l.DATA_HUB[<span class="hljs-string">&#x27;dog_tiny&#x27;</span>] = (<br>    d2l.DATA_URL + <span class="hljs-string">&#x27;kaggle_dog_tiny.zip&#x27;</span>,<br>    <span class="hljs-string">&#x27;0cb91d09b814ecdc07b50f31f8dcad3e81d6a86d&#x27;</span><br>)<br><span class="hljs-comment"># 小样本 URL + 哈希</span><br><br>demo = <span class="hljs-literal">True</span><br><span class="hljs-comment"># True：小样本；False：完整 Kaggle 数据</span><br><br><span class="hljs-keyword">if</span> demo:<br>    data_dir = d2l.download_extract(<span class="hljs-string">&#x27;dog_tiny&#x27;</span>)<br><span class="hljs-keyword">else</span>:<br>    data_dir = os.path.join(<br>        <span class="hljs-string">&#x27;..&#x27;</span>, <span class="hljs-string">&#x27;data&#x27;</span>, <span class="hljs-string">&#x27;dog-breed-identification&#x27;</span><br>    )<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">reorg_dog_data</span>(<span class="hljs-params">data_dir, valid_ratio</span>):<br>    labels = d2l.read_csv_labels(<br>        os.path.join(data_dir, <span class="hljs-string">&#x27;labels.csv&#x27;</span>)<br>    )<br>    <span class="hljs-comment"># 读取 labels.csv → &#123;文件名: 类别&#125;</span><br><br>    d2l.reorg_train_valid(<br>        data_dir, labels, valid_ratio<br>    )<br>    <span class="hljs-comment"># 拆分 train / valid / train_valid</span><br><br>    d2l.reorg_test(data_dir)<br>    <span class="hljs-comment"># 测试集放入 test/unknown</span><br><br>batch_size = <span class="hljs-number">32</span> <span class="hljs-keyword">if</span> demo <span class="hljs-keyword">else</span> <span class="hljs-number">128</span><br>valid_ratio = <span class="hljs-number">0.1</span><br>reorg_dog_data(data_dir, valid_ratio)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>复用 13.13 的 <code>read_csv_labels</code>、<code>reorg_train_valid</code>、<code>reorg_test</code>；</p>
+</li>
+<li><p><code>labels.csv</code> 类似：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">id,breed<br>000bec180eb18c7604dcecc8fe0dba07,boston_bull<br>00f5a0a0...<br>...<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>目录结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">train_valid_test/<br>  train/&lt;breed&gt;/...<br>  valid/&lt;breed&gt;/...<br>  train_valid/&lt;breed&gt;/...<br>  test/unknown/...<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>训练集/验证集按类别分层；</p>
+</li>
+<li><p>测试集没有标签，用 <code>unknown</code> 占位；</p>
+</li>
+<li><p><code>batch_size</code> demo 32、完整 128；</p>
+</li>
+<li><p><code>valid_ratio=0.1</code>；</p>
+</li>
+<li><p><code>ImageFolder</code> 类别名来自文件夹名；</p>
+</li>
+<li><p>120 类；</p>
+</li>
+<li><p>最终类别映射使用 <code>train_valid_ds.classes</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-图像增广"><a href="#3-图像增广" class="headerlink" title="3. 图像增广"></a>3. 图像增广</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_train = torchvision.transforms.Compose([<br>    <span class="hljs-comment"># 随机裁剪面积 0.08~1，宽高比 3/4~4/3</span><br>    <span class="hljs-comment"># 再缩放到 224×224</span><br>    torchvision.transforms.RandomResizedCrop(<br>        <span class="hljs-number">224</span>,<br>        scale=(<span class="hljs-number">0.08</span>, <span class="hljs-number">1.0</span>),<br>        ratio=(<span class="hljs-number">3.0</span> / <span class="hljs-number">4.0</span>, <span class="hljs-number">4.0</span> / <span class="hljs-number">3.0</span>)<br>    ),<br><br>    torchvision.transforms.RandomHorizontalFlip(),<br>    <span class="hljs-comment"># 随机水平翻转</span><br><br>    torchvision.transforms.ColorJitter(<br>        brightness=<span class="hljs-number">0.4</span>,<br>        contrast=<span class="hljs-number">0.4</span>,<br>        saturation=<span class="hljs-number">0.4</span><br>    ),<br>    <span class="hljs-comment"># 随机改亮度、对比度、饱和度</span><br>    <span class="hljs-comment"># hue 默认 0，不改色相</span><br><br>    torchvision.transforms.ToTensor(),<br>    <span class="hljs-comment"># PIL → Tensor (C,H,W)，值 0~1</span><br><br>    torchvision.transforms.Normalize(<br>        [<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>],<br>        [<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>]<br>    )<br>    <span class="hljs-comment"># ImageNet RGB 均值/标准差</span><br>])<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python">transform_test = torchvision.transforms.Compose([<br>    torchvision.transforms.Resize(<span class="hljs-number">256</span>),<br>    <span class="hljs-comment"># 把短边缩放到 256；具体行为看 torchvision 版本</span><br><br>    torchvision.transforms.CenterCrop(<span class="hljs-number">224</span>),<br>    <span class="hljs-comment"># 中心裁 224×224</span><br><br>    torchvision.transforms.ToTensor(),<br><br>    torchvision.transforms.Normalize(<br>        [<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>],<br>        [<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>]<br>    )<br>])<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>训练随机裁剪到 224，随机翻转、颜色抖动；</p>
+</li>
+<li><p>测试确定性：Resize 256、CenterCrop 224；</p>
+</li>
+<li><p>图像大、尺寸不一，随机裁剪提供尺度/位置增强；</p>
+</li>
+<li><p>书中注释“添加随机噪声”并不准确；<code>ColorJitter</code> 是颜色抖动，不是显式高斯噪声；</p>
+</li>
+<li><p>预训练模型使用 ImageNet 统计量；</p>
+</li>
+<li><p>训练增广、测试不增广；</p>
+</li>
+<li><p>现代可加 RandAugment、Cutout/RandAugment、Mixup；</p>
+</li>
+<li><p>检测/分割要同步框/mask；这里是分类，无需。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-数据集与-DataLoader"><a href="#4-数据集与-DataLoader" class="headerlink" title="4. 数据集与 DataLoader"></a>4. 数据集与 DataLoader</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">train_ds, train_valid_ds = [<br>    torchvision.datasets.ImageFolder(<br>        os.path.join(<br>            data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>, folder<br>        ),<br>        transform=transform_train<br>    )<br>    <span class="hljs-keyword">for</span> folder <span class="hljs-keyword">in</span> [<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;train_valid&#x27;</span>]<br>]<br><span class="hljs-comment"># train 和 train_valid 使用训练增广</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">valid_ds, test_ds = [<br>    torchvision.datasets.ImageFolder(<br>        os.path.join(<br>            data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>, folder<br>        ),<br>        transform=transform_test<br>    )<br>    <span class="hljs-keyword">for</span> folder <span class="hljs-keyword">in</span> [<span class="hljs-string">&#x27;valid&#x27;</span>, <span class="hljs-string">&#x27;test&#x27;</span>]<br>]<br><span class="hljs-comment"># valid 和 test 用确定性预处理</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python">train_iter, train_valid_iter = [<br>    torch.utils.data.DataLoader(<br>        dataset, batch_size,<br>        shuffle=<span class="hljs-literal">True</span>,<br>        drop_last=<span class="hljs-literal">True</span><br>    )<br>    <span class="hljs-keyword">for</span> dataset <span class="hljs-keyword">in</span> (train_ds, train_valid_ds)<br>]<br><br>valid_iter = torch.utils.data.DataLoader(<br>    valid_ds, batch_size,<br>    shuffle=<span class="hljs-literal">False</span>,<br>    drop_last=<span class="hljs-literal">True</span><br>)<br><br>test_iter = torch.utils.data.DataLoader(<br>    test_ds, batch_size,<br>    shuffle=<span class="hljs-literal">False</span>,<br>    drop_last=<span class="hljs-literal">False</span><br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>训练集/训练验证集：shuffle True；</p>
+</li>
+<li><p>验证/测试：shuffle False；</p>
+</li>
+<li><p>训练/验证 <code>drop_last=True</code>；</p>
+</li>
+<li><p>测试 <code>drop_last=False</code>，保证全部预测；</p>
+</li>
+<li><p>测试 <code>test_ds</code> 只有 <code>unknown</code>；</p>
+</li>
+<li><p>训练/验证用增广；测试不增广；</p>
+</li>
+<li><p>没有 <code>num_workers</code>；</p>
+</li>
+<li><p>没有 pin_memory；</p>
+</li>
+<li><p>没有类别加权采样。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-模型：完整-ResNet-34-作为“特征”"><a href="#5-模型：完整-ResNet-34-作为“特征”" class="headerlink" title="5. 模型：完整 ResNet-34 作为“特征”"></a>5. 模型：完整 ResNet-34 作为“特征”</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_net</span>(<span class="hljs-params">devices</span>):<br>    finetune_net = nn.Sequential()<br>    <span class="hljs-comment"># 空容器；后面 setattr 两个子模块</span><br><br>    finetune_net.features = torchvision.models.resnet34(<br>        pretrained=<span class="hljs-literal">True</span><br>    )<br>    <span class="hljs-comment"># 完整 ResNet-34；ImageNet 1000 类预训练</span><br>    <span class="hljs-comment"># 注意：包含最后的 fc，输出 1000 维</span><br>    <span class="hljs-comment"># 不是 512 维倒数第二层特征</span><br><br>    finetune_net.output_new = nn.Sequential(<br>        nn.Linear(<span class="hljs-number">1000</span>, <span class="hljs-number">256</span>),<br>        nn.ReLU(),<br>        nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">120</span>)<br>    )<br>    <span class="hljs-comment"># 新输出头：1000 → 256 → 120</span><br><br>    finetune_net = finetune_net.to(devices[<span class="hljs-number">0</span>])<br>    <span class="hljs-comment"># 模型放第一块 GPU</span><br><br>    <span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> finetune_net.features.parameters():<br>        param.requires_grad = <span class="hljs-literal">False</span><br>    <span class="hljs-comment"># 冻结特征提取器的全部参数</span><br>    <span class="hljs-comment"># 包括 ResNet-34 的 fc</span><br><br>    <span class="hljs-keyword">return</span> finetune_net<br></code></pre></td></tr></table></figure>
+<h3 id="5-1-这段代码的“特征”是-1000-维-logits"><a href="#5-1-这段代码的“特征”是-1000-维-logits" class="headerlink" title="5.1 这段代码的“特征”是 1000 维 logits"></a>5.1 这段代码的“特征”是 1000 维 logits</h3><p><code>torchvision.models.resnet34(pretrained=True)</code> 返回完整 ResNet-34：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">输入 → conv/BN/残差 → 512 维全局平均池化<br>     → fc: Linear(512,1000)<br>     → 1000 类 logits<br></code></pre></td></tr></table></figure>
+<p>所以 <code>finetune_net.features</code> 的输出是 <strong>1000 维</strong>，不是 512 维。</p>
+<p><code>output_new</code> 的输入也是 1000：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">nn.Linear(<span class="hljs-number">1000</span>, <span class="hljs-number">256</span>)<br></code></pre></td></tr></table></figure>
+<p>两者一致。</p>
+<p>但书中文字说“获取预训练模型的输出层的输入，即提取的特征”。代码实际使用的是输出层的<strong>输出</strong>（1000 维 logits）。这是一个重要的代码/文字不一致。</p>
+<p>如果严格做“倒数第二层特征提取”，应该：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">backbone = torchvision.models.resnet34(<br>    weights=ResNet34_Weights.IMAGENET1K_V1<br>)<br>backbone.fc = nn.Identity()<br><span class="hljs-comment"># 输出 512 维</span><br><br>head = nn.Sequential(<br>    nn.Linear(<span class="hljs-number">512</span>, <span class="hljs-number">256</span>),<br>    nn.ReLU(),<br>    nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">120</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p>两种做法：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>做法</th>
+<th>输入</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本书代码</td>
+<td>1000 维 ImageNet logits</td>
+<td>狗品种是 ImageNet 类别子集；1000 logits 含犬种信息</td>
+</tr>
+<tr>
+<td>标准特征提取</td>
+<td>512 维倒数第二层</td>
+<td>更常见；输出语义特征</td>
+</tr>
+<tr>
+<td>全量微调</td>
+<td>512 维特征</td>
+<td>允许 backbone 更新，可能更好但易过拟合</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>1000 维 logits 也能工作，因为 120 种狗本来就是 ImageNet 1000 类的一部分；但它不是“特征层输出”，而是“类别分数”。现代 feature extraction 通常去掉 <code>fc</code>，取 512 维。</p>
+<h3 id="5-2-nn-Sequential-属性注册"><a href="#5-2-nn-Sequential-属性注册" class="headerlink" title="5.2 nn.Sequential 属性注册"></a>5.2 <code>nn.Sequential</code> 属性注册</h3><p><code>finetune_net = nn.Sequential()</code> 开始是空的；给 <code>nn.Module</code> 属性赋 <code>nn.Module</code>，会注册到 <code>_modules</code>。<code>forward</code> 按注册顺序执行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">output_new(features(x))<br></code></pre></td></tr></table></figure>
+<p>能工作，但不如显式 <code>nn.Module</code> 直观。现代写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">DogNet</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.features = torchvision.models.resnet34(weights=...)<br>        <span class="hljs-variable language_">self</span>.output_new = nn.Sequential(<br>            nn.Linear(<span class="hljs-number">1000</span>, <span class="hljs-number">256</span>),<br>            nn.ReLU(),<br>            nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">120</span>)<br>        )<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.output_new(<span class="hljs-variable language_">self</span>.features(x))<br></code></pre></td></tr></table></figure>
+<h3 id="5-3-冻结参数不等于冻结-BN"><a href="#5-3-冻结参数不等于冻结-BN" class="headerlink" title="5.3 冻结参数不等于冻结 BN"></a>5.3 冻结参数不等于冻结 BN</h3><p><code>param.requires_grad = False</code>：</p>
+<ul>
+<li><p>冻结参数梯度；</p>
+</li>
+<li><p>不更新 features 的权重；</p>
+</li>
+<li><p>但 BN 的 running mean/var 是 buffer，不是参数；</p>
+</li>
+<li><p>训练模式下，BN 仍会更新 running stats；</p>
+</li>
+<li><p>如果要做纯特征提取，通常 <code>finetune_net.features.eval()</code>，让 BN 用 running stats 且不更新；</p>
+</li>
+<li><p>代码没有 <code>features.eval()</code>；</p>
+</li>
+<li><p>这可能导致特征统计量随训练集变化；</p>
+</li>
+<li><p>现代应显式控制；</p>
+</li>
+<li><p>如果全量微调，则不需要冻结，BN 更新是合理的。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-验证损失"><a href="#6-验证损失" class="headerlink" title="6. 验证损失"></a>6. 验证损失</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br><span class="hljs-comment"># 逐样本交叉熵</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_loss</span>(<span class="hljs-params">data_iter, net, devices</span>):<br>    l_sum, n = <span class="hljs-number">0.0</span>, <span class="hljs-number">0</span><br>    <span class="hljs-comment"># 累计损失、样本数</span><br><br>    <span class="hljs-keyword">for</span> features, labels <span class="hljs-keyword">in</span> data_iter:<br>        features = features.to(devices[<span class="hljs-number">0</span>])<br>        labels = labels.to(devices[<span class="hljs-number">0</span>])<br>        <span class="hljs-comment"># 移到 GPU</span><br><br>        outputs = net(features)<br>        <span class="hljs-comment"># 前向；features 冻结，output_new 可训练</span><br><br>        l = loss(outputs, labels)<br>        <span class="hljs-comment"># (B,) 逐样本损失</span><br><br>        l_sum += l.<span class="hljs-built_in">sum</span>()<br>        <span class="hljs-comment"># 累计</span><br><br>        n += labels.numel()<br>        <span class="hljs-comment"># 样本数</span><br><br>    <span class="hljs-keyword">return</span> (l_sum / n).to(<span class="hljs-string">&#x27;cpu&#x27;</span>)<br>    <span class="hljs-comment"># 平均 loss，移到 CPU</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>狗品种竞赛指标是 log loss，不是 accuracy；</p>
+</li>
+<li><p>用 <code>CrossEntropyLoss</code>；</p>
+</li>
+<li><p>返回平均 loss；</p>
+</li>
+<li><p>没有 accuracy；</p>
+</li>
+<li><p>没有 <code>torch.no_grad()</code>；</p>
+</li>
+<li><p>没有 <code>net.eval()</code>；</p>
+</li>
+<li><p>验证时会构建计算图；</p>
+</li>
+<li><p>BN 处于训练模式，可能更新统计量；</p>
+</li>
+<li><p>每次验证可能影响 features BN；</p>
+</li>
+<li><p>现代应：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-meta">@torch.no_grad()</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_loss</span>(<span class="hljs-params">...</span>):<br>    net.<span class="hljs-built_in">eval</span>()<br>    ...<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>但 <code>net.eval()</code> 会影响 head 的 Dropout/BN；这里 head 没有它们；features BN 应该 eval；</p>
+</li>
+<li><p>训练循环应 <code>net.train()</code>，但代码没有显式 <code>net.train()</code>；默认 train；</p>
+</li>
+<li><p><code>valid_loss.detach().cpu()</code> 后用于 animator。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-训练函数"><a href="#7-训练函数" class="headerlink" title="7. 训练函数"></a>7. 训练函数</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">net, train_iter, valid_iter,</span><br><span class="hljs-params">          num_epochs, lr, wd,</span><br><span class="hljs-params">          devices, lr_period, lr_decay</span>):<br>    <span class="hljs-comment"># 只训练小型自定义输出网络</span><br>    net = nn.DataParallel(<br>        net, device_ids=devices<br>    ).to(devices[<span class="hljs-number">0</span>])<br>    <span class="hljs-comment"># DataParallel 包装；模型放第一块 GPU</span><br><br>    trainer = torch.optim.SGD(<br>        (param <span class="hljs-keyword">for</span> param <span class="hljs-keyword">in</span> net.parameters()<br>         <span class="hljs-keyword">if</span> param.requires_grad),<br>        lr=lr,<br>        momentum=<span class="hljs-number">0.9</span>,<br>        weight_decay=wd<br>    )<br>    <span class="hljs-comment"># 只把 requires_grad=True 的参数交给优化器</span><br>    <span class="hljs-comment"># features 冻结；output_new 可训练</span><br><br>    scheduler = torch.optim.lr_scheduler.StepLR(<br>        trainer, lr_period, lr_decay<br>    )<br>    <span class="hljs-comment"># 每 lr_period 轮 lr *= lr_decay</span><br><br>    num_batches, timer = <span class="hljs-built_in">len</span>(train_iter), d2l.Timer()<br>    <span class="hljs-comment"># batch 数、计时器</span><br><br>    legend = [<span class="hljs-string">&#x27;train loss&#x27;</span>]<br>    <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>        legend.append(<span class="hljs-string">&#x27;valid loss&#x27;</span>)<br>    <span class="hljs-comment"># 最终重训 valid_iter=None，不画 valid</span><br><br>    animator = d2l.Animator(<br>        xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs],<br>        legend=legend<br>    )<br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        metric = d2l.Accumulator(<span class="hljs-number">2</span>)<br>        <span class="hljs-comment"># 损失和、样本数</span><br><br>        <span class="hljs-keyword">for</span> i, (features, labels) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(train_iter):<br>            timer.start()<br><br>            features = features.to(devices[<span class="hljs-number">0</span>])<br>            labels = labels.to(devices[<span class="hljs-number">0</span>])<br><br>            trainer.zero_grad()<br>            <span class="hljs-comment"># 清空梯度</span><br><br>            output = net(features)<br>            <span class="hljs-comment"># 前向</span><br><br>            l = loss(output, labels).<span class="hljs-built_in">sum</span>()<br>            <span class="hljs-comment"># 逐样本 CE 求和</span><br>            <span class="hljs-comment"># 没有除以 batch 大小</span><br><br>            l.backward()<br>            <span class="hljs-comment"># 反向</span><br><br>            trainer.step()<br>            <span class="hljs-comment"># 更新 head</span><br><br>            metric.add(l, labels.shape[<span class="hljs-number">0</span>])<br>            <span class="hljs-comment"># 累计损失、样本数</span><br><br>            timer.stop()<br><br>            <span class="hljs-keyword">if</span> (<br>                (i + <span class="hljs-number">1</span>) % (num_batches // <span class="hljs-number">5</span>) == <span class="hljs-number">0</span><br>                <span class="hljs-keyword">or</span> i == num_batches - <span class="hljs-number">1</span><br>            ):<br>                animator.add(<br>                    epoch + (i + <span class="hljs-number">1</span>) / num_batches,<br>                    (metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>], <span class="hljs-literal">None</span>)<br>                )<br><br>        measures = (<br>            <span class="hljs-string">f&#x27;train loss <span class="hljs-subst">&#123;metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>]:<span class="hljs-number">.3</span>f&#125;</span>&#x27;</span><br>        )<br><br>        <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            valid_loss = evaluate_loss(<br>                valid_iter, net, devices<br>            )<br>            animator.add(<br>                epoch + <span class="hljs-number">1</span>,<br>                (<span class="hljs-literal">None</span>, valid_loss.detach().cpu())<br>            )<br><br>        scheduler.step()<br>        <span class="hljs-comment"># epoch 结束更新 lr</span><br><br>        <span class="hljs-keyword">if</span> valid_iter <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            measures += <span class="hljs-string">f&#x27;, valid loss <span class="hljs-subst">&#123;valid_loss:<span class="hljs-number">.3</span>f&#125;</span>&#x27;</span><br><br>        <span class="hljs-built_in">print</span>(<br>            measures + <span class="hljs-string">f&#x27;\n&#x27;</span><br>            <span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;metric[<span class="hljs-number">1</span>] * num_epochs / timer.<span class="hljs-built_in">sum</span>():<span class="hljs-number">.1</span>f&#125;</span>&#x27;</span><br>            <span class="hljs-string">f&#x27; examples/sec on <span class="hljs-subst">&#123;<span class="hljs-built_in">str</span>(devices)&#125;</span>&#x27;</span><br>        )<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>只优化 <code>requires_grad=True</code> 的 output_new；</p>
+</li>
+<li><p>features 冻结；</p>
+</li>
+<li><p><code>DataParallel</code>；</p>
+</li>
+<li><p><code>SGD</code> momentum 0.9；</p>
+</li>
+<li><p><code>StepLR</code>；</p>
+</li>
+<li><p><code>loss</code> 逐样本 CE；</p>
+</li>
+<li><p><code>.sum()</code> 后 backward，没有除以 batch；</p>
+</li>
+<li><p>同样，梯度是 batch 求和，等效学习率随 batch size 变化；</p>
+</li>
+<li><p>打印的 train loss 是平均；</p>
+</li>
+<li><p><code>metric</code> 是损失和、样本数；</p>
+</li>
+<li><p>验证 loss 是平均；</p>
+</li>
+<li><p>没有 accuracy，因为竞赛是 log loss；</p>
+</li>
+<li><p><code>valid_iter=None</code> 最终重训；</p>
+</li>
+<li><p><code>scheduler.step</code> 在 epoch 结束；</p>
+</li>
+<li><p><code>net.train()</code> 没有显式调用；默认训练模式；</p>
+</li>
+<li><p>如果 <code>evaluate_loss</code> 改成 eval，需要恢复 train；</p>
+</li>
+<li><p>没有保存 best checkpoint；</p>
+</li>
+<li><p>没有早停；</p>
+</li>
+<li><p><code>features</code> 冻结，但 BN 仍在 train 模式更新；</p>
+</li>
+<li><p>DataParallel 旧方案；</p>
+</li>
+<li><p>梯度求和/学习率：</p>
+<ul>
+<li><p><code>loss</code> 是 <code>reduction=&#39;none&#39;</code>；</p>
+</li>
+<li><p><code>.sum()</code>；</p>
+</li>
+<li><p>未除以 B；</p>
+</li>
+<li><p>与 mean 损失相比，梯度大 B 倍；</p>
+</li>
+<li><p>改 batch size 要重调 lr；</p>
+</li>
+<li><p>书中 batch 32/128，lr 1e-4。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="7-1-训练超参数"><a href="#7-1-训练超参数" class="headerlink" title="7.1 训练超参数"></a>7.1 训练超参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python">devices, num_epochs, lr, wd = (<br>    d2l.try_all_gpus(), <span class="hljs-number">10</span>, <span class="hljs-number">1e-4</span>, <span class="hljs-number">1e-4</span><br>)<br>lr_period, lr_decay, net = (<br>    <span class="hljs-number">2</span>, <span class="hljs-number">0.9</span>, get_net(devices)<br>)<br>train(<br>    net, train_iter, valid_iter,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br></code></pre></td></tr></table></figure>
+<p>结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">train loss 1.237, valid loss 1.503<br>442.6 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>10 epoch；lr 1e-4；wd 1e-4；</p>
+</li>
+<li><p>每 2 轮 lr×0.9；</p>
+</li>
+<li><p>2 GPU；</p>
+</li>
+<li><p>train loss 1.237；</p>
+</li>
+<li><p>valid loss 1.503；</p>
+</li>
+<li><p>验证 loss 高于训练，过拟合；</p>
+</li>
+<li><p>120 类、每类约 85 张；</p>
+</li>
+<li><p>只训练 head；</p>
+</li>
+<li><p>没有 accuracy；</p>
+</li>
+<li><p>没有 mAP；这里指标就是 log loss。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-最终训练与提交"><a href="#8-最终训练与提交" class="headerlink" title="8. 最终训练与提交"></a>8. 最终训练与提交</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">net = get_net(devices)<br><span class="hljs-comment"># 新模型：ResNet-34 + 新 120 类头</span><br><br>train(<br>    net, train_valid_iter, <span class="hljs-literal">None</span>,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br><span class="hljs-comment"># 用所有标记数据 train+valid 重训</span><br><span class="hljs-comment"># valid_iter=None</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python">preds = []<br><span class="hljs-comment"># 每个测试样本的 120 维概率</span><br><br><span class="hljs-keyword">for</span> data, label <span class="hljs-keyword">in</span> test_iter:<br>    <span class="hljs-comment"># label 是 unknown 的占位标签，不使用</span><br><br>    output = torch.nn.functional.softmax(<br>        net(data.to(devices[<span class="hljs-number">0</span>])), dim=<span class="hljs-number">1</span><br>    )<br>    <span class="hljs-comment"># logits → 120 类概率</span><br><br>    preds.extend(<br>        output.cpu().detach().numpy()<br>    )<br>    <span class="hljs-comment"># 转 CPU numpy，加入列表</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python">ids = <span class="hljs-built_in">sorted</span>(os.listdir(<br>    os.path.join(<br>        data_dir, <span class="hljs-string">&#x27;train_valid_test&#x27;</span>,<br>        <span class="hljs-string">&#x27;test&#x27;</span>, <span class="hljs-string">&#x27;unknown&#x27;</span><br>    )<br>))<br><span class="hljs-comment"># 测试文件名，按字符串排序</span><br><span class="hljs-comment"># ImageFolder 也按字符串排序</span><br><br><span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&#x27;submission.csv&#x27;</span>, <span class="hljs-string">&#x27;w&#x27;</span>) <span class="hljs-keyword">as</span> f:<br>    f.write(<br>        <span class="hljs-string">&#x27;id,&#x27;</span> + <span class="hljs-string">&#x27;,&#x27;</span>.join(train_valid_ds.classes) + <span class="hljs-string">&#x27;\n&#x27;</span><br>    )<br>    <span class="hljs-comment"># 表头：id + 120 个犬种名</span><br><br>    <span class="hljs-keyword">for</span> i, output <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(ids, preds):<br>        f.write(<br>            i.split(<span class="hljs-string">&#x27;.&#x27;</span>)[<span class="hljs-number">0</span>] + <span class="hljs-string">&#x27;,&#x27;</span> +<br>            <span class="hljs-string">&#x27;,&#x27;</span>.join([<span class="hljs-built_in">str</span>(num) <span class="hljs-keyword">for</span> num <span class="hljs-keyword">in</span> output]) + <span class="hljs-string">&#x27;\n&#x27;</span><br>        )<br>        <span class="hljs-comment"># 每行：文件名（去扩展名）+ 120 个概率</span><br></code></pre></td></tr></table></figure>
+<p>最终训练结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">train loss 1.273<br>710.0 examples/sec on [cuda:0, cuda:1]<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>最终重训用 train_valid；</p>
+</li>
+<li><p>没有验证；</p>
+</li>
+<li><p>测试集 10,357 张；</p>
+</li>
+<li><p>每张 120 个概率；</p>
+</li>
+<li><p>表头是 120 个类别名；</p>
+</li>
+<li><p><code>train_valid_ds.classes</code> 顺序；</p>
+</li>
+<li><p><code>ids</code> 排序要和 <code>preds</code> 顺序一致；</p>
+</li>
+<li><p><code>i.split(&#39;.&#39;)[0]</code> 去掉扩展名；</p>
+</li>
+<li><p><code>submission.csv</code> 格式；</p>
+</li>
+<li><p>训练 loss 1.273；</p>
+</li>
+<li><p>没有 test 准确率/提交分数；</p>
+</li>
+<li><p>最终模型没有 <code>net.eval()</code>，预测使用训练模式；</p>
+</li>
+<li><p>没有 <code>torch.no_grad()</code>；</p>
+</li>
+<li><p>现代应补。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-注意"><a href="#9-注意" class="headerlink" title="9. 注意"></a>9. 注意</h2><ol>
+<li><p><strong><code>features</code> 输出 1000，不是 512。</strong> 代码用完整 ResNet34（含 <code>fc</code>），<code>output_new</code> 输入 1000；文字说“输出层输入”与代码不符。</p>
+</li>
+<li><p><strong>1000 logits 也能工作。</strong> 狗品种是 ImageNet 类别子集，1000 维类别分数含犬种信息；但现代特征提取通常取 512 维倒数第二层。</p>
+</li>
+<li><p><strong><code>output_new</code> 的输入维度是 1000。</strong> 如果改成 512 维特征，<code>nn.Linear</code> 也要改 512。</p>
+</li>
+<li><p><strong><code>features</code> 冻结包括 <code>fc</code>。</strong> <code>requires_grad=False</code> 遍历完整 ResNet34；只训练 output_new。</p>
+</li>
+<li><p><strong>冻结参数不冻结 BN。</strong> BN running stats 仍会更新；纯特征提取应 <code>features.eval()</code>。</p>
+</li>
+<li><p><strong>没有 <code>net.train()</code>/<code>net.eval()</code>。</strong> 训练默认 train；验证没有 eval；预测没有 eval；现代应显式。</p>
+</li>
+<li><p><strong><code>evaluate_loss</code> 没有 <code>torch.no_grad()</code>。</strong> 验证时构建计算图、浪费显存；现代应加。</p>
+</li>
+<li><p><strong><code>evaluate_loss</code> 没有 <code>net.eval()</code>。</strong> BN 使用 batch 统计并更新；验证结果受 batch 影响。</p>
+</li>
+<li><p><strong>训练后预测没有 <code>net.eval()</code>。</strong> 最终模型处于 train 模式；BN 用 batch stats；应 eval。</p>
+</li>
+<li><p><strong>预测没有 <code>torch.no_grad</code>。</strong> 会构建图；应加。</p>
+</li>
+<li><p><strong><code>loss</code> 求和、未除 batch。</strong> <code>CrossEntropyLoss(reduction=&#39;none&#39;)</code> + <code>.sum()</code>；梯度随 batch 增大；等价 lr 与 mean loss 不同。</p>
+</li>
+<li><p><strong>类别标签是 0-based。</strong> 120 类；<code>nn.Linear(256,120)</code>；<code>CrossEntropy</code> 自动处理。</p>
+</li>
+<li><p><strong>竞赛指标是 log loss。</strong> 提交概率，不是 argmax；代码 softmax 后保存 120 个概率。</p>
+</li>
+<li><p><strong>表头是 120 个类别名。</strong> <code>train_valid_ds.classes</code>；不能使用 <code>test_ds.classes</code>（unknown）。</p>
+</li>
+<li><p><strong>测试 ID 按字符串排序。</strong> <code>ImageFolder</code> 按文件名排序；<code>ids</code> 必须同序。</p>
+</li>
+<li><p><strong>测试集 <code>unknown</code>。</strong> <code>test_ds</code> 只有一个类；预测时不使用标签。</p>
+</li>
+<li><p><strong>最终重训用 <code>train_valid</code>。</strong> 所有标记数据；<code>valid_iter=None</code>；没有验证。</p>
+</li>
+<li><p><strong>没有最佳模型保存。</strong> 只训练固定 10 epoch；没有 early stopping/checkpoint。</p>
+</li>
+<li><p><strong><code>DataParallel</code> 旧方案。</strong> 现代 DDP；有单机多卡。</p>
+</li>
+<li><p><strong><code>nn.Sequential</code> 属性写法。</strong> <code>features</code>/<code>output_new</code> 注册；forward 顺序；现代用显式子类。</p>
+</li>
+<li><p><strong><code>features</code> 名字误导。</strong> 它是完整 ResNet，不是“feature map”；输出 logits。</p>
+</li>
+<li><p><strong><code>features</code> 的大小/显存。</strong> 完整 ResNet34 约 21M 参数；冻结但前向仍占用。</p>
+</li>
+<li><p><strong>图像尺寸不一。</strong> 训练 RandomResizedCrop 224；测试 Resize 256 + CenterCrop 224。</p>
+</li>
+<li><p><strong><code>ColorJitter</code> 注释“添加随机噪声”不准确。</strong> 没有显式噪声。</p>
+</li>
+<li><p><strong>没有显式数据增强之外的正则。</strong> weight decay 1e-4；head 没有 dropout。</p>
+</li>
+<li><p><strong>数据量很小。</strong> 120 类、每类约 85；训练/验证 loss gap；容易过拟合。</p>
+</li>
+<li><p><strong>最终 loss 1.273、train 1.237/valid 1.503。</strong> 不是准确率；log loss。</p>
+</li>
+<li><p><strong><code>lr_period=2</code>、<code>lr_decay=0.9</code>。</strong> 每 2 轮乘 0.9；exercise 1 用 10/0.1。</p>
+</li>
+<li><p><strong><code>lr=1e-4</code>。</strong> 只训练 head；feature 冻结；head 学习率 1e-4。</p>
+</li>
+<li><p><strong>head 输入 1000，hidden 256，输出 120。</strong> 两层 MLP；ReLU；无 dropout。</p>
+</li>
+<li><p><strong>没有预训练 head。</strong> 新初始化；只需要学习映射。</p>
+</li>
+<li><p><strong><code>requires_grad=False</code> 后优化器过滤参数。</strong> 只优化 head；<code>net.parameters()</code> 包含冻结，但生成器过滤。</p>
+</li>
+<li><p><strong><code>train</code> 没有准确率。</strong> 竞赛是 log loss；只看 loss。</p>
+</li>
+<li><p><strong><code>train</code> 训练/验证 loss。</strong> 训练 loss 可能因增广而不同；验证不做增广。</p>
+</li>
+<li><p><strong>最终预测用 <code>softmax</code>。</strong> 输出 probabilities；<code>CrossEntropy</code> 训练用 logits。</p>
+</li>
+<li><p><strong><code>preds.extend</code> 列表长度。</strong> 最后 len(preds)=10357；ids 同长度。</p>
+</li>
+<li><p><strong>数据泄漏。</strong> 预训练 ImageNet 含狗品种；这是合法迁移；注意竞赛规则。</p>
+</li>
+<li><p><strong>demo 小样本。</strong> 不能代表完整；exercise 1 用完整。</p>
+</li>
+<li><p><strong><code>batch_size</code> 32/128。</strong> 完整数据 10,222；每类样本少；batch 128 可能 OOM。</p>
+</li>
+<li><p><strong><code>DataParallel</code> 与训练。</strong> <code>net</code> 包装后 <code>net.parameters</code>；<code>requires_grad</code> 过滤；对应。</p>
+</li>
+<li><p><strong><code>scheduler.step</code> 位置。</strong> epoch 结束；正确。</p>
+</li>
+<li><p><strong><code>valid_loss</code> 变量。</strong> 仅 valid_iter 非 None 时；最终 <code>None</code> 时打印跳过。</p>
+</li>
+<li><p><strong><code>metric[2]</code>/<code>metric[1]</code>。</strong> 2 项：损失、样本数；train loss 平均。</p>
+</li>
+<li><p><strong><code>train</code> 中 <code>l=loss(...).sum()</code>。</strong> 不是 mean；影响梯度尺度。</p>
+</li>
+<li><p><strong><code>train</code> 中 <code>trainer.zero_grad</code>。</strong> 每 batch。</p>
+</li>
+<li><p><strong><code>net.train</code> 无显式。</strong> 默认；如需 eval 后恢复。</p>
+</li>
+<li><p><strong><code>scheduler</code> 与 <code>DataParallel</code>。</strong> optimizer 接收 head 参数；StepLR。</p>
+</li>
+<li><p><strong><code>finetune_net.features</code> 输出 1000。</strong> 120 类 head；不要误改为 512 而不改 head。</p>
+</li>
+<li><p><strong><code>pretrained=True</code> 弃用。</strong> 现代 <code>weights=ResNet34_Weights.IMAGENET1K_V1</code>。</p>
+</li>
+<li><p><strong>现代特征提取应 <code>backbone.eval()</code> + <code>torch.no_grad()</code>。</strong> 只训练 head；但特征图仍需梯度给 head；backbone weights no grad。</p>
+</li>
+<li><p><strong>只训练 head 不一定最优。</strong> 可以部分解冻/全量微调；小数据易过拟合。</p>
+</li>
+<li><p><strong>评价用 log loss。</strong> 不是 mAP/accuracy；但可额外报 top-1/top-5。</p>
+</li>
+<li><p><strong>TTA/ensemble。</strong> 现代可提分。</p>
+</li>
+<li><p><strong>类别不平衡？</strong> 120 类每类约 85，比较均衡；仍要看每类 log loss。</p>
+</li>
+<li><p><strong>数据预处理 mean/std。</strong> ImageNet；与预训练一致。</p>
+</li>
+</ol>
+<hr>
+<h2 id="10-练习解答"><a href="#10-练习解答" class="headerlink" title="10. 练习解答"></a>10. 练习解答</h2><h3 id="练习-1：完整数据、batch-epoch、lr-0-01、lr-period-10、lr-decay-0-1"><a href="#练习-1：完整数据、batch-epoch、lr-0-01、lr-period-10、lr-decay-0-1" class="headerlink" title="练习 1：完整数据、batch/epoch、lr=0.01、lr_period=10、lr_decay=0.1"></a>练习 1：完整数据、batch/epoch、lr=0.01、lr_period=10、lr_decay=0.1</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python">demo = <span class="hljs-literal">False</span><br>data_dir = <span class="hljs-string">&#x27;../data/dog-breed-identification&#x27;</span><br>batch_size = <span class="hljs-number">128</span><br>valid_ratio = <span class="hljs-number">0.1</span><br>reorg_dog_data(data_dir, valid_ratio)<br><br>devices, num_epochs, lr, wd = (<br>    d2l.try_all_gpus(), <span class="hljs-number">10</span>, <span class="hljs-number">0.01</span>, <span class="hljs-number">1e-4</span><br>)<br>lr_period, lr_decay, net = (<br>    <span class="hljs-number">10</span>, <span class="hljs-number">0.1</span>, get_net(devices)<br>)<br>train(<br>    net, train_iter, valid_iter,<br>    num_epochs, lr, wd,<br>    devices, lr_period, lr_decay<br>)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>完整 10,222 张；120 类；每类约 85；</p>
+</li>
+<li><p>10 epoch 可能不够；</p>
+</li>
+<li><p>lr=0.01 比 1e-4 大 100 倍，head 可能不稳定；</p>
+</li>
+<li><p>lr_period=10, decay=0.1；</p>
+</li>
+<li><p>验证 log loss；</p>
+</li>
+<li><p>结果取决于模型/增强/超参；</p>
+</li>
+<li><p>改进：</p>
+<ul>
+<li><p>更多 epoch；</p>
+</li>
+<li><p>更小/更大 lr；</p>
+</li>
+<li><p>weight decay；</p>
+</li>
+<li><p>dropout/BN in head；</p>
+</li>
+<li><p>数据增广；</p>
+</li>
+<li><p>512 特征；</p>
+</li>
+<li><p>部分微调；</p>
+</li>
+<li><p>更强 backbone；</p>
+</li>
+<li><p>TTA/ensemble；</p>
+</li>
+<li><p>log loss calibration。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="练习-2：更深的预训练模型"><a href="#练习-2：更深的预训练模型" class="headerlink" title="练习 2：更深的预训练模型"></a>练习 2：更深的预训练模型</h3><p>可以试：</p>
+<ul>
+<li><p>ResNet-50/101；</p>
+</li>
+<li><p>EfficientNet-B0/B3；</p>
+</li>
+<li><p>ConvNeXt-T；</p>
+</li>
+<li><p>ViT-B/16；</p>
+</li>
+<li><p>Swin；</p>
+</li>
+<li><p>CLIP。</p>
+</li>
+</ul>
+<p>变化：</p>
+<ul>
+<li><p>特征更强；</p>
+</li>
+<li><p>参数/显存更大；</p>
+</li>
+<li><p>如果取 1000 logits，输出仍是 1000；</p>
+</li>
+<li><p>如果取 penultimate，输出维度 2048/等，要改 head；</p>
+</li>
+<li><p>小数据可能过拟合；</p>
+</li>
+<li><p>只训练 head 时，特征质量更关键；</p>
+</li>
+<li><p>可能提升 log loss；</p>
+</li>
+<li><p>需要调 lr/epochs/wd；</p>
+</li>
+<li><p>实际结果要实验。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-现代视角"><a href="#11-现代视角" class="headerlink" title="11. 现代视角"></a>11. 现代视角</h2><h3 id="11-1-特征提取-vs-微调"><a href="#11-1-特征提取-vs-微调" class="headerlink" title="11.1 特征提取 vs 微调"></a>11.1 特征提取 vs 微调</h3><ul>
+<li><p>书中：冻结 ResNet34，训练 1000→256→120 head；</p>
+</li>
+<li><p>现代：</p>
+<ol>
+<li><p>去掉 fc，取 512 维特征；</p>
+</li>
+<li><p>训练线性/MLP head；</p>
+</li>
+<li><p>部分解冻最后 stage；</p>
+</li>
+<li><p>全量微调；</p>
+</li>
+<li><p>判别式学习率；</p>
+</li>
+<li><p>LoRA/PEFT（大模型）。</p>
+</li>
+</ol>
+</li>
+<li><p>数据少：冻结/线性探针更稳；</p>
+</li>
+<li><p>数据多：全量微调可能更好；</p>
+</li>
+<li><p>狗品种细粒度；ImageNet 预训练非常匹配。</p>
+</li>
+</ul>
+<h3 id="11-2-现代特征提取"><a href="#11-2-现代特征提取" class="headerlink" title="11.2 现代特征提取"></a>11.2 现代特征提取</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision.models <span class="hljs-keyword">import</span> resnet34, ResNet34_Weights<br><br>backbone = resnet34(<br>    weights=ResNet34_Weights.IMAGENET1K_V1<br>)<br>backbone.fc = nn.Identity()<br><span class="hljs-comment"># 输出 512 维</span><br><br>backbone.<span class="hljs-built_in">eval</span>()<br><span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> backbone.parameters():<br>    p.requires_grad = <span class="hljs-literal">False</span><br><br>head = nn.Sequential(<br>    nn.Linear(<span class="hljs-number">512</span>, <span class="hljs-number">256</span>),<br>    nn.ReLU(),<br>    nn.Dropout(<span class="hljs-number">0.2</span>),<br>    nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">120</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p><code>backbone.eval()</code> 冻结 BN；</p>
+</li>
+<li><p>特征提取 <code>no_grad</code> 可省显存；</p>
+</li>
+<li><p>head 用 dropout；</p>
+</li>
+<li><p>head 输入 512，不是 1000；</p>
+</li>
+<li><p>预训练权重版本；</p>
+</li>
+<li><p>可加 BN；</p>
+</li>
+<li><p>用 log loss。</p>
+</li>
+</ul>
+<h3 id="11-3-现代训练"><a href="#11-3-现代训练" class="headerlink" title="11.3 现代训练"></a>11.3 现代训练</h3><ul>
+<li><p>DDP 替代 DataParallel；</p>
+</li>
+<li><p>AMP；</p>
+</li>
+<li><p>AdamW/SGD；</p>
+</li>
+<li><p>cosine/warmup；</p>
+</li>
+<li><p>label smoothing；</p>
+</li>
+<li><p>RandAugment/Cutout/Mixup；</p>
+</li>
+<li><p>TTA；</p>
+</li>
+<li><p>ensemble；</p>
+</li>
+<li><p>log loss；</p>
+</li>
+<li><p>交叉验证/分层；</p>
+</li>
+<li><p>早停/保存 best；</p>
+</li>
+<li><p><code>torch.compile</code>。</p>
+</li>
+</ul>
+<h3 id="11-4-竞赛"><a href="#11-4-竞赛" class="headerlink" title="11.4 竞赛"></a>11.4 竞赛</h3><ul>
+<li><p>120 类；每类 85；细粒度；</p>
+</li>
+<li><p>ImageNet 预训练非常合适；</p>
+</li>
+<li><p>评价 log loss；</p>
+</li>
+<li><p>输出概率要校准；</p>
+</li>
+<li><p>预训练数据含目标类别；合法迁移；</p>
+</li>
+<li><p>测试 10,357；提交 120 概率；</p>
+</li>
+<li><p>集成/ TTA；</p>
+</li>
+<li><p>不要过拟合 leaderboard。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-小结"><a href="#12-小结" class="headerlink" title="12. 小结"></a>12. 小结</h2><ul>
+<li><p>狗品种识别是 120 类细粒度分类；训练 10,222、测试 10,357；每类约 85；ImageNet 子集。</p>
+</li>
+<li><p>数据整理复用 13.13：<code>labels.csv</code> → train/valid/train_valid/test；<code>ImageFolder</code>；训练增广、验证/测试确定性。</p>
+</li>
+<li><p>模型代码用完整 ResNet-34 输出 1000 logits，冻结特征，训练 1000→256→120 head；文字说“输出层输入/特征”，但代码实际用 1000 logits，不是 512 维。</p>
+</li>
+<li><p>如果严格取 512 维倒数第二层，应去掉 <code>fc</code>，head 改 512→256→120。</p>
+</li>
+<li><p>冻结 <code>requires_grad=False</code> 不等于冻结 BN；纯特征提取应 <code>features.eval()</code>；代码没有。</p>
+</li>
+<li><p>验证/预测没有 <code>net.eval()</code>/<code>torch.no_grad()</code>；BN 统计可能变化；现代应补。</p>
+</li>
+<li><p>只优化 head；<code>DataParallel</code>；SGD momentum；StepLR；10 epoch；lr 1e-4；loss reduction none + sum；batch 梯度尺度。</p>
+</li>
+<li><p>结果：train loss 1.237、valid 1.503；最终 train_loss 1.273；验证 loss 更高，过拟合；不是准确率。</p>
+</li>
+<li><p>提交：softmax 120 概率；测试文件按字符串排序；表头 120 类名；<code>submission.csv</code>。</p>
+</li>
+<li><p>现代：512 维特征、冻结 BN、DDP/AMP、RandAugment、dropout、TTA/ensemble、更好的预训练模型；评价 log loss。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/30/d2l-50/">← 下一篇 序列模型</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/30/d2l-48/">实战 Kaggle 比赛：图像分类 (CIFAR-10) 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-14-%E5%AE%9E%E6%88%98-Kaggle-%E6%AF%94%E8%B5%9B%EF%BC%9A%E7%8B%97%E7%9A%84%E5%93%81%E7%A7%8D%E8%AF%86%E5%88%AB%EF%BC%88ImageNet-Dogs%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">13.14 实战 Kaggle 比赛：狗的品种识别（ImageNet Dogs）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95%EF%BC%88%E8%8A%82%E9%80%89%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录（节选）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%BB%BB%E5%8A%A1%E7%89%B9%E7%82%B9"><span class="toc-number">1.2.</span> <span class="toc-text">1. 任务特点</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E4%B8%8B%E8%BD%BD%E3%80%81%E6%95%B4%E7%90%86%E6%95%B0%E6%8D%AE"><span class="toc-number">1.3.</span> <span class="toc-text">2. 下载、整理数据</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%9B%BE%E5%83%8F%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.4.</span> <span class="toc-text">3. 图像增广</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E6%95%B0%E6%8D%AE%E9%9B%86%E4%B8%8E-DataLoader"><span class="toc-number">1.5.</span> <span class="toc-text">4. 数据集与 DataLoader</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%A8%A1%E5%9E%8B%EF%BC%9A%E5%AE%8C%E6%95%B4-ResNet-34-%E4%BD%9C%E4%B8%BA%E2%80%9C%E7%89%B9%E5%BE%81%E2%80%9D"><span class="toc-number">1.6.</span> <span class="toc-text">5. 模型：完整 ResNet-34 作为“特征”</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E8%BF%99%E6%AE%B5%E4%BB%A3%E7%A0%81%E7%9A%84%E2%80%9C%E7%89%B9%E5%BE%81%E2%80%9D%E6%98%AF-1000-%E7%BB%B4-logits"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 这段代码的“特征”是 1000 维 logits</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-nn-Sequential-%E5%B1%9E%E6%80%A7%E6%B3%A8%E5%86%8C"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 nn.Sequential 属性注册</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E5%86%BB%E7%BB%93%E5%8F%82%E6%95%B0%E4%B8%8D%E7%AD%89%E4%BA%8E%E5%86%BB%E7%BB%93-BN"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 冻结参数不等于冻结 BN</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%AA%8C%E8%AF%81%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.7.</span> <span class="toc-text">6. 验证损失</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E8%AE%AD%E7%BB%83%E5%87%BD%E6%95%B0"><span class="toc-number">1.8.</span> <span class="toc-text">7. 训练函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E8%AE%AD%E7%BB%83%E8%B6%85%E5%8F%82%E6%95%B0"><span class="toc-number">1.8.1.</span> <span class="toc-text">7.1 训练超参数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%9C%80%E7%BB%88%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%8F%90%E4%BA%A4"><span class="toc-number">1.9.</span> <span class="toc-text">8. 最终训练与提交</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.10.</span> <span class="toc-text">9. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.11.</span> <span class="toc-text">10. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E5%AE%8C%E6%95%B4%E6%95%B0%E6%8D%AE%E3%80%81batch-epoch%E3%80%81lr-0-01%E3%80%81lr-period-10%E3%80%81lr-decay-0-1"><span class="toc-number">1.11.1.</span> <span class="toc-text">练习 1：完整数据、batch&#x2F;epoch、lr&#x3D;0.01、lr_period&#x3D;10、lr_decay&#x3D;0.1</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E6%9B%B4%E6%B7%B1%E7%9A%84%E9%A2%84%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.11.2.</span> <span class="toc-text">练习 2：更深的预训练模型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.12.</span> <span class="toc-text">11. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#11-1-%E7%89%B9%E5%BE%81%E6%8F%90%E5%8F%96-vs-%E5%BE%AE%E8%B0%83"><span class="toc-number">1.12.1.</span> <span class="toc-text">11.1 特征提取 vs 微调</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#11-2-%E7%8E%B0%E4%BB%A3%E7%89%B9%E5%BE%81%E6%8F%90%E5%8F%96"><span class="toc-number">1.12.2.</span> <span class="toc-text">11.2 现代特征提取</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#11-3-%E7%8E%B0%E4%BB%A3%E8%AE%AD%E7%BB%83"><span class="toc-number">1.12.3.</span> <span class="toc-text">11.3 现代训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#11-4-%E7%AB%9E%E8%B5%9B"><span class="toc-number">1.12.4.</span> <span class="toc-text">11.4 竞赛</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.13.</span> <span class="toc-text">12. 小结</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

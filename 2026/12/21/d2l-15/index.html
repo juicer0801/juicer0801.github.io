@@ -1,0 +1,736 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>环境与分步偏移 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="4.9 环境和分布偏移4.9 处理模型部署中的现实问题：训练数据和实际使用环境的数据分布往往不同，模型上线后性能可能下降；模型部署本身也会改变环境，让下一次采集到的数据分布发生变化。这类问题统称为分布偏移（distribution shift）。前面几节讨论如何把训练误差降下来，这一节讨论训练数据来自哪里、模型输出如何使用，以及部署后模型是否仍然有效。 书里先看贷款违约模型：模型发现穿牛津鞋的申请">
+<meta property="og:type" content="article">
+<meta property="og:title" content="环境与分步偏移">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-15/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="4.9 环境和分布偏移4.9 处理模型部署中的现实问题：训练数据和实际使用环境的数据分布往往不同，模型上线后性能可能下降；模型部署本身也会改变环境，让下一次采集到的数据分布发生变化。这类问题统称为分布偏移（distribution shift）。前面几节讨论如何把训练误差降下来，这一节讨论训练数据来自哪里、模型输出如何使用，以及部署后模型是否仍然有效。 书里先看贷款违约模型：模型发现穿牛津鞋的申请">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-21T03:14:49.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:47:10.493Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/21/d2l-15/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>环境与分步偏移</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:49.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:47:10.493Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">10k</div></span><br><span>预计阅读时间: <div class="control">36 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="4-9-环境和分布偏移"><a href="#4-9-环境和分布偏移" class="headerlink" title="4.9 环境和分布偏移"></a>4.9 环境和分布偏移</h1><p>4.9 处理模型部署中的现实问题：训练数据和实际使用环境的数据分布往往不同，模型上线后性能可能下降；模型部署本身也会改变环境，让下一次采集到的数据分布发生变化。这类问题统称为分布偏移（distribution shift）。前面几节讨论如何把训练误差降下来，这一节讨论训练数据来自哪里、模型输出如何使用，以及部署后模型是否仍然有效。</p>
+<p>书里先看贷款违约模型：模型发现穿牛津鞋的申请人会还款、穿运动鞋的申请人会违约，于是倾向于给穿牛津鞋的人放贷、拒绝穿运动鞋的人。一旦模型开始按鞋类做决定，顾客就会改变行为——所有人都会穿牛津鞋，但信用度并没有提高。模型通过决策改变了环境，环境又改变了数据，原来的规律不再成立。</p>
+<blockquote>
+<p>原文：许多失败的机器学习部署（即实际应用）都可以追究到这种方式。</p>
+<p>原文：通过将基于模型的决策引入环境，我们可能会破坏模型。</p>
+</blockquote>
+<p>这类反馈循环在实际系统中很常见：推荐系统改变用户行为，搜索排序改变内容生产，风控模型改变申请人的行为，预测性警务改变警力部署和犯罪记录。模型不是被动地预测一个固定分布，它会成为环境的一部分。</p>
+<h2 id="4-9-1-分布偏移的类型"><a href="#4-9-1-分布偏移的类型" class="headerlink" title="4.9.1 分布偏移的类型"></a>4.9.1 分布偏移的类型</h2><p>设训练数据来自源分布 <script type="math/tex">p_S(\mathbf{x},y)</script>，测试或部署数据来自目标分布 <script type="math/tex">p_T(\mathbf{x},y)</script>。如果没有任何关于 <script type="math/tex">p_S</script> 和 <script type="math/tex">p_T</script> 关系的假设，想只靠源数据学一个在目标分布上有效的分类器是不可能的。</p>
+<p>一个极端的例子：如果 <script type="math/tex">p_S(\mathbf{x})=p_T(\mathbf{x})</script>，但标签完全翻转，即 <script type="math/tex">p_S(y\mid\mathbf{x})=1-p_T(y\mid\mathbf{x})</script>，那么只看输入分布无法发现标签已经翻转。对同一个 <script type="math/tex">\mathbf{x}</script>，源分布说它是猫，目标分布说它是狗；没有任何无标签的目标数据能告诉你这一点。必须依赖额外假设或目标标签。</p>
+<p>常见假设有三类。</p>
+<h3 id="协变量偏移"><a href="#协变量偏移" class="headerlink" title="协变量偏移"></a>协变量偏移</h3><p>协变量偏移（covariate shift）假设：</p>
+<script type="math/tex; mode=display">
+p_S(\mathbf{x})\ne p_T(\mathbf{x}),
+\qquad
+p_S(y\mid\mathbf{x})=p_T(y\mid\mathbf{x}).</script><p>也就是说，输入特征的分布变了，但给定输入后标签的条件分布不变。</p>
+<p>例子：训练集是真实猫狗照片，测试集是卡通猫狗图像。输入从自然图像变成卡通图，特征分布变了；如果“猫/狗”的判定规则不变，模型需要适应新的输入风格。</p>
+<p>协变量偏移通常适合“<script type="math/tex">\mathbf{x}</script> 导致 <script type="math/tex">y</script>”的场景：输入是原因，标签是结果。如果输入分布变了，但因果机制没变，条件分布可以保持不变。</p>
+<h3 id="标签偏移"><a href="#标签偏移" class="headerlink" title="标签偏移"></a>标签偏移</h3><p>标签偏移（label shift）假设：</p>
+<script type="math/tex; mode=display">
+p_S(y)\ne p_T(y),
+\qquad
+p_S(\mathbf{x}\mid y)=p_T(\mathbf{x}\mid y).</script><p>标签的边缘分布变了，但给定标签后输入的条件分布不变。</p>
+<p>例子：疾病诊断。不同地区、不同季节，疾病患病率可能变化；但“患某种病的人出现某些症状的概率”相对稳定。如果疾病流行率变了，分类器的输出先验也会变。</p>
+<p>标签偏移下，<script type="math/tex">p(y\mid\mathbf{x})</script> 实际上也会变，因为由贝叶斯公式</p>
+<script type="math/tex; mode=display">
+p(y\mid\mathbf{x})=\frac{p(\mathbf{x}\mid y)p(y)}{p(\mathbf{x})},</script><p><script type="math/tex">p(y)</script> 变了，即使 <script type="math/tex">p(\mathbf{x}\mid y)</script> 不变，后验也会变。标签偏移的好处是标签 <script type="math/tex">y</script> 通常是低维的（类别、诊断结果），比高维输入 <script type="math/tex">\mathbf{x}</script> 更容易估计和校正。</p>
+<h3 id="概念偏移"><a href="#概念偏移" class="headerlink" title="概念偏移"></a>概念偏移</h3><p>概念偏移（concept shift）假设：</p>
+<script type="math/tex; mode=display">
+p_S(y\mid\mathbf{x})\ne p_T(y\mid\mathbf{x}).</script><p>同样的输入，标签的定义变了。这听起来奇怪，但现实中很常见：</p>
+<ul>
+<li><p>精神疾病的诊断标准随版本更新，同样的症状可能被分到不同类别。</p>
+</li>
+<li><p>“时髦”的含义随时间变化。</p>
+</li>
+<li><p>工作头衔的含义随行业变化。</p>
+</li>
+<li><p>美国不同地区对“软饮料”的叫法不同：有的叫 soda，有的叫 pop，有的叫 coke。同一个对象，标签词不同。</p>
+</li>
+<li><p>机器翻译中，同一个词在不同地区有不同译法。</p>
+</li>
+</ul>
+<p>概念偏移很难用原则性的方法校正。如果标签定义变了，通常需要重新收集目标标签、重新训练，或者持续更新模型。慢速的概念漂移可以用在线学习、持续学习、定期重训处理。</p>
+<h3 id="三种偏移的对比"><a href="#三种偏移的对比" class="headerlink" title="三种偏移的对比"></a>三种偏移的对比</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>偏移类型</th>
+<th>变化的部分</th>
+<th>不变的部分</th>
+<th>校正难度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>协变量偏移</td>
+<td><script type="math/tex">p(\mathbf{x})</script></td>
+<td><script type="math/tex">p(y\mid\mathbf{x})</script></td>
+<td>中等，可用重要性加权</td>
+</tr>
+<tr>
+<td>标签偏移</td>
+<td><script type="math/tex">p(y)</script></td>
+<td><script type="math/tex">p(\mathbf{x}\mid y)</script></td>
+<td>中等，可用标签先验估计</td>
+</tr>
+<tr>
+<td>概念偏移</td>
+<td><script type="math/tex">p(y\mid\mathbf{x})</script></td>
+<td>不一定</td>
+<td>困难，通常需新标签/重训</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>三种偏移可能同时发生。例如医疗数据中，患者年龄分布变了（协变量偏移）、疾病患病率变了（标签偏移）、诊断标准也变了（概念偏移）。</p>
+<blockquote>
+<p>原文：如果没有任何关于 <script type="math/tex">p_S</script> 和 <script type="math/tex">p_T</script> 之间相互关系的假设，学习到一个分类器是不可能的。</p>
+</blockquote>
+<h2 id="4-9-2-分布偏移的实例"><a href="#4-9-2-分布偏移的实例" class="headerlink" title="4.9.2 分布偏移的实例"></a>4.9.2 分布偏移的实例</h2><h3 id="医学诊断"><a href="#医学诊断" class="headerlink" title="医学诊断"></a>医学诊断</h3><p>设想开发一个检测癌症的算法。训练数据来自“健康人”和“患者”的血样。模型在训练集上准确率很高，但实际部署时可能失败。</p>
+<p>书中的例子是：某家初创公司研究一种影响老年男性的血液检测方法，患者样本来自医院；健康对照样本则来自大学校园里的学生。两组人在年龄、激素水平、体力活动、饮食、饮酒等方面差异巨大。模型可能学会用年龄、性别、生活方式来区分“健康”和“患病”，而不是用疾病相关的生物学信号。</p>
+<p>这属于极端的协变量偏移，也包含选择偏差和混杂因素。常规的重要性加权未必能补救：目标分布和源分布重叠太少，权重会非常不稳定；更根本的是，健康对照的选择本身有偏。正确做法包括：</p>
+<ul>
+<li><p>收集与目标人群匹配的对照样本。</p>
+</li>
+<li><p>随机抽样、配对、分层。</p>
+</li>
+<li><p>用因果推断处理混杂。</p>
+</li>
+<li><p>在目标人群上做外部验证。</p>
+</li>
+<li><p>报告亚组性能，而不是只看总体准确率。</p>
+</li>
+</ul>
+<h3 id="自动驾驶汽车"><a href="#自动驾驶汽车" class="headerlink" title="自动驾驶汽车"></a>自动驾驶汽车</h3><p>自动驾驶公司需要“路沿检测器”。真实标注数据很贵，于是用游戏渲染引擎合成道路图像。合成数据在渲染引擎的“测试数据”上表现很好，但部署到真实汽车上可能失败。原因是合成道路的路沿纹理非常单一，模型很快学会“识别渲染纹理”，而不是“识别路沿的几何结构”。</p>
+<p>类似的故事还有坦克检测：美军曾用“森林中有坦克”和“森林中没有坦克”的航拍照片训练分类器。但第一组照片是清晨拍的，第二组是中午拍的；模型学会了区分“有阴影的树”和“无阴影的树”，而不是坦克。这是典型的虚假相关或捷径学习（shortcut learning）：模型找到了训练集中与标签相关、但在目标环境中不成立的捷径。</p>
+<p>现代应对方式：</p>
+<ul>
+<li><p>域随机化：合成数据中随机化纹理、光照、天气、视角、遮挡。</p>
+</li>
+<li><p>真实数据与合成数据混合。</p>
+</li>
+<li><p>数据增强。</p>
+</li>
+<li><p>域自适应、域泛化。</p>
+</li>
+<li><p>因果/不变性学习：寻找在不同环境中稳定的特征。</p>
+</li>
+<li><p>在真实目标环境中做压力测试。</p>
+</li>
+</ul>
+<h3 id="非平稳分布"><a href="#非平稳分布" class="headerlink" title="非平稳分布"></a>非平稳分布</h3><p>分布会随时间缓慢变化，模型如果没有更新，就会逐渐失效：</p>
+<ul>
+<li><p>广告点击率模型：2009 年训练的模型不知道 iPad 这个新设备。</p>
+</li>
+<li><p>垃圾邮件过滤器：垃圾邮件发送者会改变内容，模型识别不了新词、新模板。</p>
+</li>
+<li><p>推荐系统：圣诞节后还在推荐圣诞帽。</p>
+</li>
+<li><p>交通摄像头：镜头逐渐老化、污损，图像质量变化。</p>
+</li>
+<li><p>新闻内容：新闻话题随时间变化。</p>
+</li>
+</ul>
+<p>这类问题称为非平稳分布（nonstationary distribution）。应对方式包括在线学习、持续学习、定期重训、漂移检测、特征监控、人工反馈。关键是监控部署后的数据分布和性能，而不是训练完就结束。</p>
+<h3 id="其他例子"><a href="#其他例子" class="headerlink" title="其他例子"></a>其他例子</h3><ul>
+<li><p>人脸检测器在基准测试上很好，但测试数据出现“人脸占满整个图像”的特写镜头，训练集中没有这种尺度，检测失败。这是尺度/构图造成的协变量偏移。</p>
+</li>
+<li><p>为美国市场训练的搜索引擎部署到英国，面临语言、拼写、文化、法律、商业内容的差异。</p>
+</li>
+<li><p>训练集 1000 个类别、每个类别 1000 张图，类别平衡；真实世界照片的类别分布明显不均匀。这是标签偏移，且影响评估指标：总体准确率会被大类主导，需要宏平均、分层评估、先验校正。</p>
+</li>
+</ul>
+<h2 id="4-9-3-分布偏移校正"><a href="#4-9-3-分布偏移校正" class="headerlink" title="4.9.3 分布偏移校正"></a>4.9.3 分布偏移校正</h2><h3 id="经验风险与真实风险"><a href="#经验风险与真实风险" class="headerlink" title="经验风险与真实风险"></a>经验风险与真实风险</h3><p>训练时最小化的是经验风险（empirical risk）：</p>
+<script type="math/tex; mode=display">
+\min_f
+\frac{1}{n}\sum_{i=1}^n
+l(f(\mathbf{x}_i),y_i).</script><p>真实风险（true risk）是模型在真实分布上的期望损失：</p>
+<script type="math/tex; mode=display">
+R_p(f)
+=
+\mathbb{E}_{p(\mathbf{x},y)}
+\left[l(f(\mathbf{x}),y)\right]
+=
+\iint l(f(\mathbf{x}),y)p(\mathbf{x},y)\,d\mathbf{x}\,dy.</script><blockquote>
+<p>原文：经验风险是为了近似真实风险。</p>
+</blockquote>
+<p>如果训练分布 <script type="math/tex">q</script> 和目标分布 <script type="math/tex">p</script> 相同、样本足够、模型选择合适，经验风险可以近似真实风险。分布偏移时，经验风险最小化不一定对应目标分布上的真实风险最小化。</p>
+<h3 id="协变量偏移校正"><a href="#协变量偏移校正" class="headerlink" title="协变量偏移校正"></a>协变量偏移校正</h3><p>假设源分布 <script type="math/tex">q(\mathbf{x})</script>，目标分布 <script type="math/tex">p(\mathbf{x})</script>，且</p>
+<script type="math/tex; mode=display">
+p(y\mid\mathbf{x})=q(y\mid\mathbf{x}).</script><p>目标风险可以写成</p>
+<script type="math/tex; mode=display">
+R_p(f)
+=
+\iint l(f(\mathbf{x}),y)p(y\mid\mathbf{x})p(\mathbf{x})\,d\mathbf{x}\,dy.</script><p>用 <script type="math/tex">q</script> 替换条件分布，并乘以 <script type="math/tex">q(\mathbf{x})/q(\mathbf{x})</script>：</p>
+<script type="math/tex; mode=display">
+R_p(f)
+=
+\iint l(f(\mathbf{x}),y)q(y\mid\mathbf{x})q(\mathbf{x})
+\frac{p(\mathbf{x})}{q(\mathbf{x})}
+\,d\mathbf{x}\,dy.</script><p>所以，只要在源数据的每个样本上乘以权重</p>
+<script type="math/tex; mode=display">
+\beta(\mathbf{x})=\frac{p(\mathbf{x})}{q(\mathbf{x})},</script><p>就可以用源数据的加权经验风险来近似目标风险：</p>
+<script type="math/tex; mode=display">
+\min_f
+\frac{1}{n}\sum_{i=1}^n
+\beta(\mathbf{x}_i)
+l(f(\mathbf{x}_i),y_i).</script><p><script type="math/tex">\beta(\mathbf{x})</script> 称为重要性权重。目标分布中出现得比源分布多的输入，权重大；出现得少的，权重小。</p>
+<h3 id="用分类器估计密度比"><a href="#用分类器估计密度比" class="headerlink" title="用分类器估计密度比"></a>用分类器估计密度比</h3><p>我们不知道 <script type="math/tex">p(\mathbf{x})/q(\mathbf{x})</script> 的解析形式，但可以从 <script type="math/tex">p</script> 和 <script type="math/tex">q</script> 中抽样本，训练一个二分类器来区分它们。</p>
+<p>假设从 <script type="math/tex">p</script> 和 <script type="math/tex">q</script> 各抽相同数量的样本，令 <script type="math/tex">z=1</script> 表示来自目标分布 <script type="math/tex">p</script>，<script type="math/tex">z=-1</script> 表示来自源分布 <script type="math/tex">q</script>。在混合样本中，由贝叶斯公式：</p>
+<script type="math/tex; mode=display">
+P(z=1\mid\mathbf{x})
+=
+\frac{p(\mathbf{x})}{p(\mathbf{x})+q(\mathbf{x})},</script><script type="math/tex; mode=display">
+P(z=-1\mid\mathbf{x})
+=
+\frac{q(\mathbf{x})}{p(\mathbf{x})+q(\mathbf{x})}.</script><p>因此</p>
+<script type="math/tex; mode=display">
+\frac{P(z=1\mid\mathbf{x})}{P(z=-1\mid\mathbf{x})}
+=
+\frac{p(\mathbf{x})}{q(\mathbf{x})}.</script><p>用逻辑回归建模：</p>
+<script type="math/tex; mode=display">
+P(z=1\mid\mathbf{x})
+=
+\frac{1}{1+\exp(-h(\mathbf{x}))},</script><p>则</p>
+<script type="math/tex; mode=display">
+\frac{P(z=1\mid\mathbf{x})}{P(z=-1\mid\mathbf{x})}
+=
+\exp(h(\mathbf{x})).</script><p>所以密度比就是 <script type="math/tex">\exp(h(\mathbf{x}))</script>。</p>
+<p>完整流程：</p>
+<ol>
+<li><p>构造二分类数据集：源数据 <script type="math/tex">\{(\mathbf{x}_i,-1)\}</script>，目标数据 <script type="math/tex">\{(\mathbf{u}_j,1)\}</script>。目标数据不需要标签。</p>
+</li>
+<li><p>训练逻辑回归或分类器，得到 <script type="math/tex">h(\mathbf{x})</script>。</p>
+</li>
+<li><p>对源数据的每个样本计算权重</p>
+<script type="math/tex; mode=display">
+\beta_i=\exp(h(\mathbf{x}_i))</script><p>或截断权重</p>
+<script type="math/tex; mode=display">
+\beta_i=\min(\exp(h(\mathbf{x}_i)),c).</script></li>
+<li>用加权经验风险训练模型。</li>
+</ol>
+<blockquote>
+<p>原文：如果找不到 <script type="math/tex">p(\mathbf{x})>0</script> 但 <script type="math/tex">q(\mathbf{x})=0</script> 的点，则重要性权重会是无穷大。</p>
+</blockquote>
+<p>如果目标分布中出现了源分布从未出现过的输入，<script type="math/tex">q(\mathbf{x})=0</script>，权重无穷大，无法校正。这称为支撑集问题（support mismatch）或缺少重叠（lack of overlap）。此时任何基于源数据的加权方法都不可靠，需要目标域数据、域自适应或重新采样。</p>
+<h3 id="协变量偏移校正的注意点"><a href="#协变量偏移校正的注意点" class="headerlink" title="协变量偏移校正的注意点"></a>协变量偏移校正的注意点</h3><ul>
+<li><strong>样本数量不等</strong>：如果源数据 <script type="math/tex">n_s</script>、目标数据 <script type="math/tex">n_t</script> 数量不同，密度比估计要乘上先验修正：<script type="math/tex; mode=display">
+\frac{p(\mathbf{x})}{q(\mathbf{x})}
+=
+\frac{n_s}{n_t}
+\frac{P(z=1\mid\mathbf{x})}{P(z=-1\mid\mathbf{x})}.</script>当 <script type="math/tex">n_s=n_t</script> 时就是上面的公式。</li>
+<li><p><strong>权重方差</strong>：如果某个 <script type="math/tex">\mathbf{x}</script> 在目标分布中很常见、在源分布中很少见，权重会很大；少数样本可能主导训练，梯度方差大。常用截断权重、自归一化权重、有效样本量检查。</p>
+</li>
+<li><p><strong>有效样本量</strong>：</p>
+<script type="math/tex; mode=display">
+n_{\text{eff}}
+=
+\frac{(\sum_i\beta_i)^2}{\sum_i\beta_i^2}.</script><p>权重差异太大时，<script type="math/tex">n_{\text{eff}}</script> 会远小于 <script type="math/tex">n</script>，说明数据实际只覆盖了很少的有效样本。</p>
+</li>
+<li><p><strong>模型选择</strong>：如果目标标签不可用，只能用源验证集或目标代理指标；有目标验证标签时，应在目标分布上评估。</p>
+</li>
+<li><p><strong>不是万能的</strong>：权重只校正 <script type="math/tex">p(\mathbf{x})</script> 的差异；如果 <script type="math/tex">p(y\mid\mathbf{x})</script> 也变了，协变量偏移假设不成立，加权无效。</p>
+</li>
+</ul>
+<h3 id="标签偏移校正"><a href="#标签偏移校正" class="headerlink" title="标签偏移校正"></a>标签偏移校正</h3><p>标签偏移假设：</p>
+<script type="math/tex; mode=display">
+q(y)\ne p(y),\qquad
+q(\mathbf{x}\mid y)=p(\mathbf{x}\mid y).</script><p>目标风险可以写成</p>
+<script type="math/tex; mode=display">
+R_p(f)
+=
+\iint l(f(\mathbf{x}),y)
+q(\mathbf{x}\mid y)q(y)
+\frac{p(y)}{q(y)}
+\,d\mathbf{x}\,dy.</script><p>所以重要性权重是</p>
+<script type="math/tex; mode=display">
+\beta(y)=\frac{p(y)}{q(y)}.</script><p>即目标分布中的类别先验除以源分布中的类别先验。问题变成：如何从无标签的目标数据估计 <script type="math/tex">p(y)</script>。</p>
+<h3 id="用混淆矩阵估计目标标签分布"><a href="#用混淆矩阵估计目标标签分布" class="headerlink" title="用混淆矩阵估计目标标签分布"></a>用混淆矩阵估计目标标签分布</h3><p>书中的方法（Black Box Shift Estimation，BBSE 一类）：</p>
+<ol>
+<li>在源验证集上计算混淆矩阵 <script type="math/tex">\mathbf{C}</script>：<script type="math/tex; mode=display">
+C_{ij}=P_S(\hat y=i\mid y=j),</script>行是预测类别，列是真实类别，每一列之和为 1。</li>
+<li>在目标数据上，用当前模型计算平均预测分布：<script type="math/tex; mode=display">
+\mu(\hat{\mathbf{y}})
+=
+\frac{1}{m}\sum_{i=1}^m
+\text{模型预测分布}(\mathbf{x}_i).</script>可以是 softmax 概率的平均，也可以是硬预测的类别频率。</li>
+<li>如果模型在源和目标上的条件分布一致（<script type="math/tex">p(\mathbf{x}\mid y)=q(\mathbf{x}\mid y)</script>），则<script type="math/tex; mode=display">
+\mathbf{C}\mathbf{p}(y)
+=
+\mu(\hat{\mathbf{y}}).</script></li>
+<li>解线性系统：<script type="math/tex; mode=display">
+\hat{\mathbf{p}}(y)
+=
+\mathbf{C}^{-1}\mu(\hat{\mathbf{y}}).</script></li>
+</ol>
+<p>估计出目标标签分布后，训练样本权重是</p>
+<script type="math/tex; mode=display">
+\beta_i=\frac{\hat p(y_i)}{q(y_i)}.</script><blockquote>
+<p>原文：标签偏移的一个好处是，如果我们在源分布上有一个相当好的模型，那么我们可以得到对这些权重的一致估计，而不需要处理周边的其他维度。</p>
+</blockquote>
+<p>注意：</p>
+<ul>
+<li><p>混淆矩阵必须是“条件混淆矩阵”：行预测、列真实，每列之和为 1。如果用的是联合分布的混淆矩阵，需要先按源类先验归一化。</p>
+</li>
+<li><p>需要 <script type="math/tex">\mathbf{C}</script> 可逆。如果某些类别在源数据中很少、模型几乎不预测，矩阵会病态；需要正则化、伪逆、软混淆矩阵。</p>
+</li>
+<li><p>目标数据如果出现源数据没有的新类别，标签偏移假设不成立，无法解出；需要新类别检测/开放集识别。</p>
+</li>
+<li><p>解出的 <script type="math/tex">\hat{\mathbf{p}}(y)</script> 可能出现负数或和不为 1；需要截断、归一化，或使用带约束的 EM/最大似然方法（MLLS）。</p>
+</li>
+<li><p>现代改进包括 BBSE、MLLS（Maximum Likelihood Label Shift）、EM 类方法；硬预测和软预测都可以用，但要用对应的混淆矩阵。</p>
+</li>
+<li><p>标签偏移下，<script type="math/tex">p(y\mid\mathbf{x})</script> 会变化，所以直接训练的分类器会有偏；权重校正后可以重新训练或调整输出。</p>
+</li>
+</ul>
+<h3 id="概念偏移校正"><a href="#概念偏移校正" class="headerlink" title="概念偏移校正"></a>概念偏移校正</h3><p>概念偏移没有通用的原则性校正方法。如果 <script type="math/tex">p(y\mid\mathbf{x})</script> 变了，同样的输入可能有不同标签，单靠无标签目标数据无法知道新标签。通常只能：</p>
+<ul>
+<li><p>收集目标域的新标签并重新训练。</p>
+</li>
+<li><p>在线学习/持续学习，逐步适应变化。</p>
+</li>
+<li><p>定期重训、人工审核、主动标注。</p>
+</li>
+<li><p>做漂移检测，发现性能下降后触发更新。</p>
+</li>
+<li><p>如果概念变化是缓慢的，可以用新数据继续微调；如果变化突然，需要重新定义问题、重新标注。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：概念偏移很难用原则性的方式解决。</p>
+</blockquote>
+<h2 id="4-9-4-学习问题的分类"><a href="#4-9-4-学习问题的分类" class="headerlink" title="4.9.4 学习问题的分类"></a>4.9.4 学习问题的分类</h2><p>除了分布偏移，书里还区分了几种学习范式，它们的“数据如何到达、反馈如何获得、环境是否变化”不同。</p>
+<h3 id="批量学习"><a href="#批量学习" class="headerlink" title="批量学习"></a>批量学习</h3><p>批量学习（batch learning）：先收集一批训练数据 <script type="math/tex">\{(\mathbf{x}_i,y_i)\}</script>，训练一个固定模型 <script type="math/tex">f</script>，部署后基本不再更新。例如用大量猫狗照片训练猫门识别系统，装到用户家里之后不再更新。</p>
+<p>优点：简单、稳定、可复现。缺点：无法适应部署后的分布变化；如果遇到新环境、新类别、新概念，性能会下降。</p>
+<h3 id="在线学习"><a href="#在线学习" class="headerlink" title="在线学习"></a>在线学习</h3><p>在线学习（online learning）：先观察 <script type="math/tex">\mathbf{x}_t</script>，给出预测 <script type="math/tex">f_t(\mathbf{x}_t)</script>，然后才观察到真实标签 <script type="math/tex">y_t</script>，计算损失，更新模型：</p>
+<script type="math/tex; mode=display">
+\text{model } f_t
+\to
+\text{data } \mathbf{x}_t
+\to
+\text{estimate } f_t(\mathbf{x}_t)
+\to
+\text{observation } y_t
+\to
+\text{loss } l(y_t,f_t(\mathbf{x}_t))
+\to
+\text{model } f_{t+1}.</script><p>这里反馈是完整的（拿到真实标签），但标签有延迟。股票预测、在线推荐、垃圾邮件过滤都可以是这种模式。在线学习需要处理非平稳性、后悔值（regret）、概念漂移和探索。</p>
+<h3 id="老虎机-多臂老虎机"><a href="#老虎机-多臂老虎机" class="headerlink" title="老虎机/多臂老虎机"></a>老虎机/多臂老虎机</h3><p>多臂老虎机（bandits）是在线学习的一个特例：动作有限，每次只能选择一个动作，只观察所选动作的奖励，看不到其他动作的反馈。推荐系统、广告投放、A/B 测试、临床试验都涉及探索—利用权衡。</p>
+<p>与完整反馈的在线学习不同，老虎机是部分反馈；你无法知道“如果当初选了另一个动作会怎样”。这需要探索策略（ε-greedy、UCB、Thompson sampling）和 regret 分析。</p>
+<h3 id="控制"><a href="#控制" class="headerlink" title="控制"></a>控制</h3><p>控制（control）中，动作会影响环境状态，环境会记住过去的行为。PID 控制器、自动驾驶、机器人控制都属于这类。模型不只是被动预测，还要选择影响系统的动作；需要稳定性、可控性、系统辨识。</p>
+<h3 id="强化学习"><a href="#强化学习" class="headerlink" title="强化学习"></a>强化学习</h3><p>强化学习（reinforcement learning）强调在环境中采取动作，最大化长期累积奖励。它和控制的区别在于学习方式：RL 通过试错学习策略；控制论更关注系统模型和稳定性分析。游戏、机器人、自动驾驶、推荐、对话系统都可以用 RL。</p>
+<h3 id="环境的作用"><a href="#环境的作用" class="headerlink" title="环境的作用"></a>环境的作用</h3><p>这些范式的关键区别是：环境是否静态，环境是否会对模型的行为做出反应。</p>
+<ul>
+<li><p>静态环境：训练分布固定，批量学习可能足够。</p>
+</li>
+<li><p>在线环境：分布随时间变化，需要持续更新。</p>
+</li>
+<li><p>环境有记忆：动作会影响未来数据，形成反馈回路。</p>
+</li>
+<li><p>环境有对抗性：对手会针对模型改变行为（垃圾邮件、欺诈、SEO）。</p>
+</li>
+<li><p>环境有策略性：用户、广告商、内容生产者会对模型做出最优反应。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：环境会记住我们所做的事业。不一定是—种对抗的方式，但它会记住，而且它的反应将取决于之前发生的事情。</p>
+</blockquote>
+<h2 id="4-9-5-公平、责任和透明度"><a href="#4-9-5-公平、责任和透明度" class="headerlink" title="4.9.5 公平、责任和透明度"></a>4.9.5 公平、责任和透明度</h2><p>模型部署后不仅是一个预测器，还可能参与自动化决策，直接影响人们的生活。医疗诊断、贷款审批、招聘筛选、警务部署、推荐、内容审核都是例子。</p>
+<p>这时，准确率只是其中一个指标，还需要考虑：</p>
+<ul>
+<li><p><strong>不同亚群的性能</strong>：模型在老年/青年、男性/女性、不同种族、不同地区、不同收入群体上是否同样有效。总体准确率高，不代表每个亚群都好。</p>
+</li>
+<li><p><strong>错误的代价不对称</strong>：把病人误诊为健康，和把健康人误诊为有病，代价不同；把某一类图像错误分类可能造成歧视，另一类可能无害。阈值和损失函数要反映社会成本。</p>
+</li>
+<li><p><strong>反馈循环</strong>：预测性警务系统把警力派到“预测犯罪率高”的社区，更多警力会发现更多犯罪，更多犯罪数据又让模型预测更高，形成自我强化的循环。模型不是在测量一个固定真相，它在改变被测量的环境。</p>
+</li>
+<li><p><strong>正确的问题</strong>：我们是否在解决真正的问题？新闻推荐系统按点击率优化，是否会导致标题党、极化、信息茧房？预测算法是否应该成为信息传播的中介？技术指标和人的价值之间可能有冲突。</p>
+</li>
+<li><p><strong>责任与透明</strong>：谁对模型决策负责？能否解释、申诉、审计？是否有模型卡、数据卡、文档、impact assessment？是否有人的监督和复核？</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：首先，我们要问我们是否解决了正确的问题。</p>
+</blockquote>
+<p>公平性有多种定义，例如：</p>
+<ul>
+<li><p><strong>人口统计均等</strong>：不同群体的正例率相同。</p>
+</li>
+<li><p><strong>机会均等</strong>：不同群体在真实正例上的真阳性率相同。</p>
+</li>
+<li><p><strong>均等化 odds</strong>：真阳性率和假阳性率都相同。</p>
+</li>
+<li><p><strong>校准</strong>：预测分数为 <script type="math/tex">p</script> 时，各群体的实际正例率都接近 <script type="math/tex">p</script>。</p>
+</li>
+</ul>
+<p>这些指标通常不能同时满足，需要在具体情境中权衡。公平性不是纯技术问题，涉及法律、伦理、社会价值和权力关系。技术团队能做的是：</p>
+<ul>
+<li><p>明确受影响群体和错误成本。</p>
+</li>
+<li><p>做亚组评估、压力测试、敏感性分析。</p>
+</li>
+<li><p>记录数据来源、标注过程、模型假设和局限。</p>
+</li>
+<li><p>建立监控、审计、申诉、人工复核机制。</p>
+</li>
+<li><p>让利益相关方参与问题定义和部署决策。</p>
+</li>
+</ul>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="分布偏移的检测"><a href="#分布偏移的检测" class="headerlink" title="分布偏移的检测"></a>分布偏移的检测</h3><p>现代系统会持续监控：</p>
+<ul>
+<li><p>输入分布：特征统计、缺失率、类别比例、文本/图像嵌入分布。</p>
+</li>
+<li><p>预测分布：预测类别比例、置信度分布、校准误差。</p>
+</li>
+<li><p>性能：有延迟标签时监控准确率、AUC、损失；无标签时用代理指标。</p>
+</li>
+<li><p>漂移检测：ADWIN、Page-Hinkley、KS 检验、MMD、分类器两样本检验。</p>
+</li>
+<li><p>领域分类器：训练一个分类器区分源数据和目标数据；如果能高精度区分，说明存在协变量偏移。</p>
+</li>
+<li><p>两样本检验：MMD、核检验、能量距离、最大均值差异；适用于高维特征或嵌入。</p>
+</li>
+<li><p>标签漂移：估计目标标签先验；混淆矩阵方法、EM、MLLS。</p>
+</li>
+<li><p>概念漂移：需要标签或性能反馈，检测到后重训/更新。</p>
+</li>
+</ul>
+<p>这些检测方法只能发现“变了”，不能自动告诉你“是协变量、标签还是概念偏移”，也不能保证校正有效。</p>
+<h3 id="现代校正方法"><a href="#现代校正方法" class="headerlink" title="现代校正方法"></a>现代校正方法</h3><ul>
+<li><p><strong>重要性加权</strong>：协变量偏移的标准方法；高方差，需要截断、自归一化、有效样本量检查。</p>
+</li>
+<li><p><strong>标签偏移校正</strong>：BBSE、MLLS、EM、混淆矩阵校正。</p>
+</li>
+<li><p><strong>域自适应（domain adaptation）</strong>：DANN、CORAL、MMD、对抗训练、特征对齐；需要目标域数据，可能无标签。</p>
+</li>
+<li><p><strong>域泛化（domain generalization）</strong>：IRM、GroupDRO、因果/不变性学习；希望模型在未见域上有效。</p>
+</li>
+<li><p><strong>测试时自适应（test-time adaptation）</strong>：在测试时用无标签目标数据更新 BN 统计、熵最小化、TENT 等；适合部署后持续变化。</p>
+</li>
+<li><p><strong>持续学习（continual learning）</strong>：新数据不断到来，防止灾难性遗忘；重放、正则化、参数隔离。</p>
+</li>
+<li><p><strong>在线学习/bandits/RL</strong>：反馈延迟、部分反馈、动作影响环境。</p>
+</li>
+<li><p><strong>因果推断</strong>：混杂、选择偏差、倾向得分、双重稳健估计、工具变量、DAG、反事实；协变量偏移不是因果问题，但因果结构能帮助判断哪些分布变化下条件分布不变。</p>
+</li>
+<li><p><strong>数据为中心</strong>：数据采集、分层采样、覆盖目标分布、标注质量控制、数据文档（datasheets）、模型卡（model cards）。</p>
+</li>
+<li><p><strong>评估</strong>：外部验证、前瞻性验证、时间外验证、压力测试、OOD 检测、A/B 测试、影子部署、canary 发布、反事实评估、off-policy evaluation。</p>
+</li>
+</ul>
+<h3 id="大模型时代的分布偏移"><a href="#大模型时代的分布偏移" class="headerlink" title="大模型时代的分布偏移"></a>大模型时代的分布偏移</h3><ul>
+<li><p><strong>时间漂移</strong>：知识截止日期之后的世界变化，模型不知道；需要检索、工具使用、持续预训练、时间敏感评估。</p>
+</li>
+<li><p><strong>提示/语言/风格偏移</strong>：训练分布和用户实际 prompt 分布不同；需要鲁棒性、校准、拒绝/澄清机制。</p>
+</li>
+<li><p><strong>基准污染</strong>：测试集进入预训练数据，评估虚高；需要新的、未污染的评估集。</p>
+</li>
+<li><p><strong>标签/概念偏移</strong>：事实、政策、术语定义变化。</p>
+</li>
+<li><p><strong>反馈循环</strong>：用户根据模型输出改变行为，推荐、搜索、广告、内容生成都可能被影响。</p>
+</li>
+<li><p><strong>公平/安全</strong>：不同群体、语言、文化的性能差异；毒性、偏见、隐私、版权、责任、透明度。</p>
+</li>
+<li><p><strong>不确定性</strong>：模型在分布外输入上可能过度自信；需要校准、OOD 检测、拒绝回答、人工复核。</p>
+</li>
+</ul>
+<p>不存在对所有分布偏移都有效的通用方法。未知的标签翻转、完全不重叠的支撑集、突然的概念变化，只能靠新数据、新假设或重新定义问题来解决。能做的，是在系统设计时明确假设、监控部署数据、保留人工兜底，并持续评估。</p>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：在许多情况下，训练集和测试集并不来自同一个分布。这就是所谓的分布偏移。</p>
+<p>原文：真实风险是从真实分布中抽取的所有数据的总体损失的期望。然而，这个数据总体通常是无法获得的。经验风险是训练数据的平均损失，用于近似真实风险。在实践中，我们进行经验风险最小化。</p>
+<p>原文：在相应的假设条件下，可以在测试时检测并纠正协变量偏移和标签偏移。在测试时，不考虑这种偏移可能会成为问题。</p>
+<p>原文：在某些情况下，环境可能会记住自动操作并以令人惊讶的方式做出响应。在构建模型时，我们必须考虑到这种可能性，并继续监控实时系统，并对其模型和环境以意想不到的方式纠缠在一起的可能性保持开放态度。</p>
+</blockquote>
+<p>分布偏移分为协变量偏移、标签偏移、概念偏移。协变量偏移是 <script type="math/tex">p(\mathbf{x})</script> 变了、<script type="math/tex">p(y\mid\mathbf{x})</script> 不变，可以用输入密度比 <script type="math/tex">p(\mathbf{x})/q(\mathbf{x})</script> 加权；标签偏移是 <script type="math/tex">p(y)</script> 变了、<script type="math/tex">p(\mathbf{x}\mid y)</script> 不变，可以用标签先验比 <script type="math/tex">p(y)/q(y)</script> 加权，并用混淆矩阵估计目标标签分布；概念偏移是 <script type="math/tex">p(y\mid\mathbf{x})</script> 变了，通常只能重新标注、重训或持续适应。</p>
+<p>部署不是终点。模型会改变环境，环境会改变数据；非平稳性、反馈循环、策略性行为都会让训练分布和部署分布分离。批量学习、在线学习、老虎机、控制、强化学习分别对应不同的反馈和环境假设。评估时要考虑亚组、错误代价、反馈循环、公平、责任和透明度；准确率本身不够。现代系统需要监控、漂移检测、外部验证、人工复核和持续更新，并且要承认：在任意分布偏移下，没有免费午餐。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>训练集和测试集不一定同分布。测试准确率高，不代表部署到目标环境后仍然高；要明确目标分布。</p>
+</li>
+<li><p>协变量偏移校正要求目标支撑集包含在源支撑集内（<script type="math/tex">q(\mathbf{x})>0</script> whenever <script type="math/tex">p(\mathbf{x})>0</script>）。如果目标出现源分布完全没有的输入，权重无穷大，无法校正。</p>
+</li>
+<li><p>重要性权重可能很大、方差很高。需要截断、自归一化、有效样本量检查；如果权重极不稳定，不要盲目相信加权结果。</p>
+</li>
+<li><p>样本数量不等时，密度比估计要先做先验修正；否则 <script type="math/tex">n_s\ne n_t</script> 会导致权重偏移。</p>
+</li>
+<li><p>标签偏移混淆矩阵要用条件混淆矩阵（行预测、列真实、列和为 1）；用联合混淆矩阵时要先按源类先验归一化。矩阵可能病态、不可逆，要正则化/伪逆/约束优化。</p>
+</li>
+<li><p>标签偏移假设目标类别在源数据中出现过；如果出现新类别，标签偏移不成立，需要开放集识别。</p>
+</li>
+<li><p>概念偏移没有通用校正方法。标签定义变了，必须拿新标签、重训或持续学习；无标签目标数据救不了。</p>
+</li>
+<li><p>任意标签翻转、任意新概念，单靠无标签目标数据无法区分；需要假设、目标标签或因果知识。</p>
+</li>
+<li><p>医学数据中的年龄、激素、饮食、运动等混杂因素，不只是协变量偏移，还是选择偏差/混杂；普通重要性加权可能无效，需要匹配、随机化、因果推断、外部验证。</p>
+</li>
+<li><p>合成数据、渲染数据、特定拍摄时间的照片，可能让模型学到纹理、阴影、拍摄条件等虚假捷径；要在目标域验证，不要只看源测试集。</p>
+</li>
+<li><p>非平稳分布需要监控和更新。批量学习部署后不更新，遇到漂移会退化；在线学习、持续学习、定期重训、漂移检测要配套。</p>
+</li>
+<li><p>环境有记忆、有策略性。用户、广告商、欺诈者会针对模型改变行为；模型部署本身会改变数据分布，形成反馈循环。</p>
+</li>
+<li><p>准确率不是唯一指标。要评估亚组性能、错误成本、公平性、校准、鲁棒性、反馈循环和长期影响；公平性指标之间往往有冲突。</p>
+</li>
+<li><p>“预测性警务”式的反馈循环会让模型预测的犯罪率自我实现；预测不是中立的，部署会改变被预测的世界。</p>
+</li>
+<li><p>大模型的基准污染、时间漂移、提示分布偏移、标签/概念偏移同样存在；需要未污染评估、检索、持续预训练、不确定性估计和人工复核。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-改变搜索引擎的行为会发生什么？用户和广告商会怎样反应？"><a href="#1-改变搜索引擎的行为会发生什么？用户和广告商会怎样反应？" class="headerlink" title="1. 改变搜索引擎的行为会发生什么？用户和广告商会怎样反应？"></a>1. 改变搜索引擎的行为会发生什么？用户和广告商会怎样反应？</h3><p>搜索引擎的行为变化会通过 rankings、广告位、摘要、推荐、过滤等影响用户和广告商，进而改变训练数据分布。</p>
+<p>用户可能：</p>
+<ul>
+<li><p>改变查询词、点击行为、停留时间、是否跳过广告。</p>
+</li>
+<li><p>学会 SEO/标题党，改变内容生产。</p>
+</li>
+<li><p>用其他搜索引擎、隐私工具、广告拦截器。</p>
+</li>
+<li><p>对搜索结果产生信任或不信任，改变长期使用习惯。</p>
+</li>
+<li><p>被排序影响认知（信息茧房、极化、曝光偏差）。</p>
+</li>
+</ul>
+<p>广告商可能：</p>
+<ul>
+<li><p>调整出价、关键词、广告文案、落地页、受众定向。</p>
+</li>
+<li><p>优化质量得分、点击率、转化率，甚至进行点击欺诈。</p>
+</li>
+<li><p>根据排名规则改变投放策略，形成与搜索引擎的博弈。</p>
+</li>
+<li><p>把预算转向其他平台。</p>
+</li>
+</ul>
+<p>系统层面：</p>
+<ul>
+<li><p>搜索引擎的排序改变流量分配，内容生产者据此调整内容，进一步改变搜索索引和排序，形成反馈循环。</p>
+</li>
+<li><p>用户和广告商的反应是非平稳的、策略性的，不能只用固定的历史日志评估。</p>
+</li>
+<li><p>需要 A/B 测试、长期指标、反事实评估、机制设计、公平性/透明度、反作弊、探索—利用策略（bandits/RL）。</p>
+</li>
+<li><p>搜索结果的改变可能影响公共信息环境，涉及伦理和监管。</p>
+</li>
+</ul>
+<p>这体现了“环境会记住我们所做的事”：模型部署后，用户和广告商的行为会变化，数据分布本身被系统改变。</p>
+<h3 id="2-实现一个协变量偏移检测器"><a href="#2-实现一个协变量偏移检测器" class="headerlink" title="2. 实现一个协变量偏移检测器"></a>2. 实现一个协变量偏移检测器</h3><p>核心思想：训练一个分类器区分源数据和目标数据。如果能区分，说明输入分布存在差异。</p>
+<p>步骤：</p>
+<ol>
+<li><p>准备源数据 <script type="math/tex">X_s</script>（有标签）和目标数据 <script type="math/tex">X_t</script>（无标签）。</p>
+</li>
+<li><p>构造二分类标签：源数据为 0，目标数据为 1。</p>
+</li>
+<li><p>把两组数据合并，训练分类器（逻辑回归、随机森林、梯度提升、MLP）。</p>
+</li>
+<li><p>用交叉验证评估 AUC/准确率。</p>
+</li>
+<li><p>如果 AUC 明显大于 0.5，说明源和目标可以区分，存在协变量偏移；如果接近 0.5，未检测到明显偏移。</p>
+</li>
+<li><p>可以用置换检验判断 AUC 是否显著高于随机；也可以计算分类器输出的密度比，用于加权。</p>
+</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">from</span> sklearn.linear_model <span class="hljs-keyword">import</span> LogisticRegression<br><span class="hljs-keyword">from</span> sklearn.model_selection <span class="hljs-keyword">import</span> cross_val_predict, StratifiedKFold<br><span class="hljs-keyword">from</span> sklearn.metrics <span class="hljs-keyword">import</span> roc_auc_score<br><br><span class="hljs-comment"># Xs: 源数据特征，Xt: 目标数据特征</span><br>X_dom = np.concatenate([Xs, Xt], axis=<span class="hljs-number">0</span>)<br>z_dom = np.concatenate([<br>    np.zeros(<span class="hljs-built_in">len</span>(Xs)),<br>    np.ones(<span class="hljs-built_in">len</span>(Xt))<br>])<br><br>clf = LogisticRegression(max_iter=<span class="hljs-number">1000</span>)<br>cv = StratifiedKFold(n_splits=<span class="hljs-number">5</span>, shuffle=<span class="hljs-literal">True</span>, random_state=<span class="hljs-number">0</span>)<br>proba = cross_val_predict(clf, X_dom, z_dom, cv=cv,<br>                          method=<span class="hljs-string">&quot;predict_proba&quot;</span>)[:, <span class="hljs-number">1</span>]<br>auc = roc_auc_score(z_dom, proba)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;domain AUC:&quot;</span>, auc)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>检测的是协变量偏移（输入分布差异），不是标签偏移或概念偏移。标签偏移可能需要看预测分布/标签先验；概念偏移需要目标标签或性能反馈。</p>
+</li>
+<li><p>样本量相差很大时，分类器可能利用类别不平衡；要平衡采样或调整先验。</p>
+</li>
+<li><p>高容量分类器可能过拟合到样本噪声，AUC 虚高；用交叉验证、正则化、置换检验。</p>
+</li>
+<li><p>不只是“能不能区分”，还要看重叠程度；AUC 很高说明权重可能很不稳定。</p>
+</li>
+<li><p>可以用 MMD、KS 检验、分类器两样本检验等非参数方法。</p>
+</li>
+<li><p>检测到偏移后，需要判断是协变量、标签还是概念偏移，并决定是否校正。</p>
+</li>
+</ul>
+<h3 id="3-实现协变量偏移校正"><a href="#3-实现协变量偏移校正" class="headerlink" title="3. 实现协变量偏移校正"></a>3. 实现协变量偏移校正</h3><p>假设已经检测到协变量偏移，且 <script type="math/tex">p(y\mid\mathbf{x})</script> 在源和目标之间保持不变。用领域分类器估计密度比，然后对源数据加权训练。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><span class="hljs-keyword">from</span> sklearn.linear_model <span class="hljs-keyword">import</span> LogisticRegression<br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br><span class="hljs-comment"># 1. 训练领域分类器，区分源数据（0）和目标数据（1）</span><br>X_dom = np.concatenate([X_s, X_t], axis=<span class="hljs-number">0</span>)<br>z_dom = np.concatenate([<br>    np.zeros(<span class="hljs-built_in">len</span>(X_s)),<br>    np.ones(<span class="hljs-built_in">len</span>(X_t))<br>])<br>domain_clf = LogisticRegression(max_iter=<span class="hljs-number">1000</span>).fit(X_dom, z_dom)<br><br><span class="hljs-comment"># 2. 对源数据估计 p(x)/q(x)</span><br>p_target = domain_clf.predict_proba(X_s)[:, <span class="hljs-number">1</span>]<br><span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(X_s) != <span class="hljs-built_in">len</span>(X_t):<br>    <span class="hljs-comment"># 样本数量不相等时的先验修正</span><br>    ratio_scale = <span class="hljs-built_in">len</span>(X_s) / <span class="hljs-built_in">len</span>(X_t)<br><span class="hljs-keyword">else</span>:<br>    ratio_scale = <span class="hljs-number">1.0</span><br><br>weights = ratio_scale * p_target / (<span class="hljs-number">1.0</span> - p_target + <span class="hljs-number">1e-8</span>)<br>weights = np.clip(weights, <span class="hljs-number">1e-6</span>, <span class="hljs-number">10.0</span>)  <span class="hljs-comment"># 截断，防止极端权重</span><br>weights = weights / weights.mean()      <span class="hljs-comment"># 归一化到均值 1</span><br><br><span class="hljs-comment"># 3. 用加权损失训练模型</span><br><span class="hljs-comment"># 下面假设 loss_fn 返回每个样本的损失，shape (batch,)</span><br>optimizer = torch.optim.SGD(model.parameters(), lr=<span class="hljs-number">0.01</span>)<br><span class="hljs-keyword">for</span> X, y, w <span class="hljs-keyword">in</span> dataloader_with_weights:<br>    logits = model(X)<br>    loss = loss_fn(logits, y)<br>    loss = (loss * w).mean()<br>    optimizer.zero_grad()<br>    loss.backward()<br>    optimizer.step()<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>如果 <script type="math/tex">p_{\text{target}}(x)</script> 接近 1，权重会很大；截断是必要的，但截断会引入偏差。</p>
+</li>
+<li><p>用有效样本量检查权重：</p>
+<script type="math/tex; mode=display">
+n_{\text{eff}}=\frac{(\sum_i w_i)^2}{\sum_i w_i^2}.</script><p>如果 <script type="math/tex">n_{\text{eff}}</script> 很小，说明加权效果不可靠。</p>
+</li>
+<li><p>如果领域分类器 AUC 接近 1，说明源和目标几乎不重叠，加权可能失效；需要目标域数据、域自适应或重新采样。</p>
+</li>
+<li><p>目标标签不可用时，无法直接验证加权后的性能；可以用目标验证集（如果有标签）、代理指标、置信度、人工检查。</p>
+</li>
+<li><p>如果 <script type="math/tex">p(y\mid\mathbf{x})</script> 也变了，协变量偏移校正不适用；需要标签偏移校正或重新标注。</p>
+</li>
+<li><p>标签偏移的校正不同：用混淆矩阵估计目标标签先验，然后按 <script type="math/tex">\hat p(y)/q(y)</script> 加权。混淆矩阵要用条件混淆矩阵（行预测、列真实、列和为 1），并检查可逆性；如果出现新类别，方法失效。</p>
+</li>
+</ul>
+<h3 id="4-除了分布偏移，还有什么会影响经验风险接近真实风险？"><a href="#4-除了分布偏移，还有什么会影响经验风险接近真实风险？" class="headerlink" title="4. 除了分布偏移，还有什么会影响经验风险接近真实风险？"></a>4. 除了分布偏移，还有什么会影响经验风险接近真实风险？</h3><p>即使训练集和测试集同分布，经验风险也不一定等于真实风险。影响因素至少包括：</p>
+<ol>
+<li><p><strong>有限样本误差</strong>：训练样本只是总体的随机子集；样本越少，经验风险与真实风险的偏差越大。</p>
+</li>
+<li><p><strong>模型设定误差</strong>：模型类别太简单，无法表示真实函数；偏差高，欠拟合。</p>
+</li>
+<li><p><strong>优化误差</strong>：即使模型类别足够，优化算法也可能找不到全局最优；梯度下降、非凸、学习率、初始化都会影响。</p>
+</li>
+<li><p><strong>过拟合/方差</strong>：模型太复杂，记住训练集噪声；训练误差低，真实误差高。</p>
+</li>
+<li><p><strong>标签噪声</strong>：标注错误、噪声标签；模型拟合错误标签，经验风险低但真实风险高。</p>
+</li>
+<li><p><strong>类别不平衡</strong>：总体准确率被大类主导；少数类性能差；宏平均、分层评估、重采样、代价敏感学习。</p>
+</li>
+<li><p><strong>数据泄漏</strong>：训练集和测试集有重复样本、同一患者/用户跨集合、预处理用了测试数据、目标泄漏；经验风险被低估。</p>
+</li>
+<li><p><strong>取样偏差/选择偏差</strong>：训练数据不是目标人群的随机样本；医学对照、便利样本、幸存者偏差。</p>
+</li>
+<li><p><strong>缺失数据/测量误差</strong>：缺失机制、测量误差、特征偏差。</p>
+</li>
+<li><p><strong>协变量/标签/概念偏移</strong>：训练和目标分布不同；经验风险无法近似目标真实风险。</p>
+</li>
+<li><p><strong>支撑集不重叠</strong>：目标分布有源数据没见过的区域；重要性权重无穷大或不可靠。</p>
+</li>
+<li><p><strong>重要性权重方差</strong>：加权后的有效样本量很小；估计不稳定。</p>
+</li>
+<li><p><strong>因果混杂</strong>：特征和标签有虚假相关；模型学到混杂变量，换环境就失效。</p>
+</li>
+<li><p><strong>反馈循环/策略性行为</strong>：模型部署后改变数据分布；用户、广告商、欺诈者调整行为。</p>
+</li>
+<li><p><strong>评价指标不一致</strong>：训练损失和业务指标/公平性指标不同；优化代理指标可能偏离真实目标。</p>
+</li>
+<li><p><strong>非平稳性/时间漂移</strong>：数据分布随时间变化；模型不更新会退化。</p>
+</li>
+<li><p><strong>随机性/不确定性</strong>：数据生成过程有噪声；贝叶斯误差不可消除。</p>
+</li>
+<li><p><strong>测试集污染/基准过拟合</strong>：测试数据进入训练或反复调参；评估虚高。</p>
+</li>
+</ol>
+<p>因此，“经验风险最小化”不等于“真实风险最小化”。要同时关注数据质量、采样、模型选择、优化、正则化、分布偏移、评估方法和部署后的监控。即使 i.i.d. 假设成立，有限样本和优化误差也会让经验风险偏离真实风险；分布偏移会让这种偏离更大。</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-16/">← 下一篇 房价预测竞赛</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-14/">数值稳定性和模型初始化 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#4-9-%E7%8E%AF%E5%A2%83%E5%92%8C%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB"><span class="toc-number">1.</span> <span class="toc-text">4.9 环境和分布偏移</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-9-1-%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB%E7%9A%84%E7%B1%BB%E5%9E%8B"><span class="toc-number">1.1.</span> <span class="toc-text">4.9.1 分布偏移的类型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%8F%E5%8F%98%E9%87%8F%E5%81%8F%E7%A7%BB"><span class="toc-number">1.1.1.</span> <span class="toc-text">协变量偏移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%87%E7%AD%BE%E5%81%8F%E7%A7%BB"><span class="toc-number">1.1.2.</span> <span class="toc-text">标签偏移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A6%82%E5%BF%B5%E5%81%8F%E7%A7%BB"><span class="toc-number">1.1.3.</span> <span class="toc-text">概念偏移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E5%81%8F%E7%A7%BB%E7%9A%84%E5%AF%B9%E6%AF%94"><span class="toc-number">1.1.4.</span> <span class="toc-text">三种偏移的对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-9-2-%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB%E7%9A%84%E5%AE%9E%E4%BE%8B"><span class="toc-number">1.2.</span> <span class="toc-text">4.9.2 分布偏移的实例</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8C%BB%E5%AD%A6%E8%AF%8A%E6%96%AD"><span class="toc-number">1.2.1.</span> <span class="toc-text">医学诊断</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E5%8A%A8%E9%A9%BE%E9%A9%B6%E6%B1%BD%E8%BD%A6"><span class="toc-number">1.2.2.</span> <span class="toc-text">自动驾驶汽车</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%9D%9E%E5%B9%B3%E7%A8%B3%E5%88%86%E5%B8%83"><span class="toc-number">1.2.3.</span> <span class="toc-text">非平稳分布</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B6%E4%BB%96%E4%BE%8B%E5%AD%90"><span class="toc-number">1.2.4.</span> <span class="toc-text">其他例子</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-9-3-%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3"><span class="toc-number">1.3.</span> <span class="toc-text">4.9.3 分布偏移校正</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%8F%E9%AA%8C%E9%A3%8E%E9%99%A9%E4%B8%8E%E7%9C%9F%E5%AE%9E%E9%A3%8E%E9%99%A9"><span class="toc-number">1.3.1.</span> <span class="toc-text">经验风险与真实风险</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%8F%E5%8F%98%E9%87%8F%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3"><span class="toc-number">1.3.2.</span> <span class="toc-text">协变量偏移校正</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8%E5%88%86%E7%B1%BB%E5%99%A8%E4%BC%B0%E8%AE%A1%E5%AF%86%E5%BA%A6%E6%AF%94"><span class="toc-number">1.3.3.</span> <span class="toc-text">用分类器估计密度比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8D%8F%E5%8F%98%E9%87%8F%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3%E7%9A%84%E6%B3%A8%E6%84%8F%E7%82%B9"><span class="toc-number">1.3.4.</span> <span class="toc-text">协变量偏移校正的注意点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%87%E7%AD%BE%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3"><span class="toc-number">1.3.5.</span> <span class="toc-text">标签偏移校正</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8%E6%B7%B7%E6%B7%86%E7%9F%A9%E9%98%B5%E4%BC%B0%E8%AE%A1%E7%9B%AE%E6%A0%87%E6%A0%87%E7%AD%BE%E5%88%86%E5%B8%83"><span class="toc-number">1.3.6.</span> <span class="toc-text">用混淆矩阵估计目标标签分布</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A6%82%E5%BF%B5%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3"><span class="toc-number">1.3.7.</span> <span class="toc-text">概念偏移校正</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-9-4-%E5%AD%A6%E4%B9%A0%E9%97%AE%E9%A2%98%E7%9A%84%E5%88%86%E7%B1%BB"><span class="toc-number">1.4.</span> <span class="toc-text">4.9.4 学习问题的分类</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%B9%E9%87%8F%E5%AD%A6%E4%B9%A0"><span class="toc-number">1.4.1.</span> <span class="toc-text">批量学习</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9C%A8%E7%BA%BF%E5%AD%A6%E4%B9%A0"><span class="toc-number">1.4.2.</span> <span class="toc-text">在线学习</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%80%81%E8%99%8E%E6%9C%BA-%E5%A4%9A%E8%87%82%E8%80%81%E8%99%8E%E6%9C%BA"><span class="toc-number">1.4.3.</span> <span class="toc-text">老虎机&#x2F;多臂老虎机</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A7%E5%88%B6"><span class="toc-number">1.4.4.</span> <span class="toc-text">控制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0"><span class="toc-number">1.4.5.</span> <span class="toc-text">强化学习</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%AF%E5%A2%83%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-number">1.4.6.</span> <span class="toc-text">环境的作用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-9-5-%E5%85%AC%E5%B9%B3%E3%80%81%E8%B4%A3%E4%BB%BB%E5%92%8C%E9%80%8F%E6%98%8E%E5%BA%A6"><span class="toc-number">1.5.</span> <span class="toc-text">4.9.5 公平、责任和透明度</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.6.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB%E7%9A%84%E6%A3%80%E6%B5%8B"><span class="toc-number">1.6.1.</span> <span class="toc-text">分布偏移的检测</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E6%A0%A1%E6%AD%A3%E6%96%B9%E6%B3%95"><span class="toc-number">1.6.2.</span> <span class="toc-text">现代校正方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%97%B6%E4%BB%A3%E7%9A%84%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB"><span class="toc-number">1.6.3.</span> <span class="toc-text">大模型时代的分布偏移</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.7.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.9.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%94%B9%E5%8F%98%E6%90%9C%E7%B4%A2%E5%BC%95%E6%93%8E%E7%9A%84%E8%A1%8C%E4%B8%BA%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88%EF%BC%9F%E7%94%A8%E6%88%B7%E5%92%8C%E5%B9%BF%E5%91%8A%E5%95%86%E4%BC%9A%E6%80%8E%E6%A0%B7%E5%8F%8D%E5%BA%94%EF%BC%9F"><span class="toc-number">1.9.1.</span> <span class="toc-text">1. 改变搜索引擎的行为会发生什么？用户和广告商会怎样反应？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%AE%9E%E7%8E%B0%E4%B8%80%E4%B8%AA%E5%8D%8F%E5%8F%98%E9%87%8F%E5%81%8F%E7%A7%BB%E6%A3%80%E6%B5%8B%E5%99%A8"><span class="toc-number">1.9.2.</span> <span class="toc-text">2. 实现一个协变量偏移检测器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%AE%9E%E7%8E%B0%E5%8D%8F%E5%8F%98%E9%87%8F%E5%81%8F%E7%A7%BB%E6%A0%A1%E6%AD%A3"><span class="toc-number">1.9.3.</span> <span class="toc-text">3. 实现协变量偏移校正</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E9%99%A4%E4%BA%86%E5%88%86%E5%B8%83%E5%81%8F%E7%A7%BB%EF%BC%8C%E8%BF%98%E6%9C%89%E4%BB%80%E4%B9%88%E4%BC%9A%E5%BD%B1%E5%93%8D%E7%BB%8F%E9%AA%8C%E9%A3%8E%E9%99%A9%E6%8E%A5%E8%BF%91%E7%9C%9F%E5%AE%9E%E9%A3%8E%E9%99%A9%EF%BC%9F"><span class="toc-number">1.9.4.</span> <span class="toc-text">4. 除了分布偏移，还有什么会影响经验风险接近真实风险？</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

@@ -1,0 +1,1197 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>NiN | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="7.3 网络中的网络（NiN）原文摘录 LeNet、AlexNet 和 VGG 都有一个共同的设计模式：通过一系列的卷积层与汇聚层来提取空间结构特征；然后通过全连接层对特征的表征进行处理。AlexNet 和 VGG 对 LeNet 的改进主要在于如何扩大和加深这两个模块。或者，可以想象在这个过程的早期使用全连接层。然而，如果使用了全连接层，可能会完全放弃表征的空间结构。网络中的网络（NiN）提供了">
+<meta property="og:type" content="article">
+<meta property="og:title" content="NiN">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-26/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="7.3 网络中的网络（NiN）原文摘录 LeNet、AlexNet 和 VGG 都有一个共同的设计模式：通过一系列的卷积层与汇聚层来提取空间结构特征；然后通过全连接层对特征的表征进行处理。AlexNet 和 VGG 对 LeNet 的改进主要在于如何扩大和加深这两个模块。或者，可以想象在这个过程的早期使用全连接层。然而，如果使用了全连接层，可能会完全放弃表征的空间结构。网络中的网络（NiN）提供了">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-45-30.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-46-30.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-47-17.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-47-43.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-05.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-35.png">
+<meta property="article:published_time" content="2026-12-21T13:18:33.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:06.945Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-26/Snipaste_2026-12-24_15-45-30.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-26/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>NiN</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:33.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:06.945Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">14.5k</div></span><br><span>预计阅读时间: <div class="control">57 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="7-3-网络中的网络（NiN）"><a href="#7-3-网络中的网络（NiN）" class="headerlink" title="7.3 网络中的网络（NiN）"></a>7.3 网络中的网络（NiN）</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>LeNet、AlexNet 和 VGG 都有一个共同的设计模式：通过一系列的卷积层与汇聚层来提取空间结构特征；然后通过全连接层对特征的表征进行处理。AlexNet 和 VGG 对 LeNet 的改进主要在于如何扩大和加深这两个模块。或者，可以想象在这个过程的早期使用全连接层。然而，如果使用了全连接层，可能会完全放弃表征的空间结构。网络中的网络（NiN）提供了一个非常简单的解决方案：在每个像素的通道上分别使用多层感知机（Lin et al., 2013）。</p>
+<p><strong>7.3.1 NiN 块</strong></p>
+<p>回想一下，卷积层的输入和输出由四维张量组成，张量的每个轴分别对应样本、通道、高度和宽度。另外，全连接层的输入和输出通常是分别对应于样本和特征的二维张量。NiN 的想法是在每个像素位置（针对每个高度和宽度）应用一个全连接层。如果我们将权重连接到每个空间位置，我们可以将其视为 1×1 卷积层（如 6.4 节中所述），或作为在每个像素位置上独立作用的全连接层。从另一个角度看，即将空间维度中的每个像素视为单个样本，将通道维度视为不同特征（feature）。</p>
+<p>NiN 块以一个普通卷积层开始，后面是两个 1×1 的卷积层。这两个 1×1 卷积层充当带有 ReLU 激活函数的逐像素全连接层。第一层的卷积窗口形状通常由用户设置。随后的卷积窗口形状固定为 1×1。</p>
+<p><strong>7.3.2 NiN 模型</strong></p>
+<p>最初的 NiN 网络是在 AlexNet 后不久提出的，显然从中得到了一些启示。NiN 使用窗口形状为 11×11、5×5 和 3×3 的卷积层，输出通道数量与 AlexNet 中的相同。每个 NiN 块后有一个最大汇聚层，汇聚窗口形状为 3×3，步幅为 2。</p>
+<p>NiN 和 AlexNet 之间的一个显著区别是 NiN 完全取消了全连接层。相反，NiN 使用一个 NiN 块，其输出通道数等于标签类别的数量。最后放一个全局平均汇聚层（global average pooling layer），生成一个对数几率（logits）。NiN 设计的一个优点是，它显著减少了模型所需参数的数量。然而，在实践中，这种设计有时会增加训练模型的时间。</p>
+<p><strong>7.3.3 训练模型</strong></p>
+<p>和以前一样，我们使用 Fashion-MNIST 来训练模型。训练 NiN 与训练 AlexNet、VGG 时相似。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>NiN 使用由一个卷积层和多个 1×1 卷积层组成的块。该块可以在卷积神经网络中使用，以允许更多的每像素非线性。</li>
+<li>NiN 去除了容易造成过拟合的全连接层，将它们替换为全局平均汇聚层（即在所有位置上进行求和）。该汇聚层通道数量为所需的输出数量（例如，Fashion-MNIST 的输出为 10）。</li>
+<li>移除全连接层可减少过拟合，同时显著减少 NiN 的参数。</li>
+<li>NiN 的设计影响了许多后续卷积神经网络的设计。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-全连接层带来的两个问题"><a href="#1-全连接层带来的两个问题" class="headerlink" title="1. 全连接层带来的两个问题"></a>1. 全连接层带来的两个问题</h2><p>LeNet、AlexNet、VGG 的共同模式是：前面用卷积层和汇聚层提取空间特征，最后用全连接层做分类。AlexNet 和 VGG 的改动主要是把这个模式加深、加宽。</p>
+<p>问题有两个。</p>
+<p><strong>第一，参数量太大。</strong> 以书中 VGG-11 为例，第一个全连接层的输入是 <script type="math/tex">512\times 7\times 7=25{,}088</script> 维，输出是 4096 维，权重矩阵有</p>
+<script type="math/tex; mode=display">
+25{,}088\times 4096=102{,}760{,}448</script><p>个参数，加上偏置共 <script type="math/tex">102{,}764{,}544</script> 个。整个 VGG-11 约 <script type="math/tex">128{,}990{,}666</script> 个参数，这一个全连接层就占了约 80%。</p>
+<p><strong>第二，空间结构被展平。</strong> 全连接层的输入是一个二维张量，形状是（样本数，特征数）。卷积层的输出是四维张量，形状是（样本数，通道数，高度，宽度）。要接全连接层，必须先把后三维展平，空间位置信息在这一步被丢掉。如果在网络早期就使用全连接层，后面的层就无法再利用图像中相邻像素的空间关系。</p>
+<p>NiN 的思路是：不在最后堆几个巨大的全连接层，而是在每个像素位置对通道向量做一个小型的多层感知机；这个小 MLP 用 <script type="math/tex">1\times1</script> 卷积实现；最后用全局平均汇聚层把每个通道的空间维平均掉，直接得到类别分数。</p>
+<p>“网络中的网络”指的不是把很多个完整网络拼起来，而是在每个像素、每个感受野内部再嵌入一个微型网络。这个微型网络在通道方向上做非线性变换，权重在所有空间位置共享。</p>
+<hr>
+<h2 id="2-1×1-卷积：逐像素的全连接层"><a href="#2-1×1-卷积：逐像素的全连接层" class="headerlink" title="2. 1×1 卷积：逐像素的全连接层"></a>2. 1×1 卷积：逐像素的全连接层</h2><h3 id="2-1-数学形式"><a href="#2-1-数学形式" class="headerlink" title="2.1 数学形式"></a>2.1 数学形式</h3><p>设输入为</p>
+<script type="math/tex; mode=display">
+X\in\mathbb{R}^{C_{\text{in}}\times H\times W}</script><p><script type="math/tex">1\times1</script> 卷积的权重为</p>
+<script type="math/tex; mode=display">
+W\in\mathbb{R}^{C_{\text{out}}\times C_{\text{in}}\times1\times1}</script><p>偏置为</p>
+<script type="math/tex; mode=display">
+b\in\mathbb{R}^{C_{\text{out}}}</script><p>输出为</p>
+<script type="math/tex; mode=display">
+Y\in\mathbb{R}^{C_{\text{out}}\times H\times W}</script><p>对每个空间位置 <script type="math/tex">(i,j)</script>，有</p>
+<script type="math/tex; mode=display">
+Y_{c,i,j}=\sum_{k=1}^{C_{\text{in}}}W_{c,k}X_{k,i,j}+b_c</script><p>这里 <script type="math/tex">c=1,\dots,C_{\text{out}}</script>。</p>
+<p>把每个位置 <script type="math/tex">(i,j)</script> 上的 <script type="math/tex">C_{\text{in}}</script> 维通道向量记为 <script type="math/tex">x_{i,j}</script>，则上式就是</p>
+<script type="math/tex; mode=display">
+y_{i,j}=Wx_{i,j}+b</script><p>这正是“对一个向量做全连接”。区别在于：所有 <script type="math/tex">H\times W</script> 个位置共用同一组 <script type="math/tex">W,b</script>。</p>
+<h3 id="2-2-与普通全连接层的区别"><a href="#2-2-与普通全连接层的区别" class="headerlink" title="2.2 与普通全连接层的区别"></a>2.2 与普通全连接层的区别</h3><p>如果先把整个特征图展平，再接一个全连接层，权重矩阵的大小是</p>
+<script type="math/tex; mode=display">
+C_{\text{out}}\times(C_{\text{in}}HW)</script><p>参数量是 <script type="math/tex">C_{\text{out}}C_{\text{in}}HW+C_{\text{out}}</script>。</p>
+<p><script type="math/tex">1\times1</script> 卷积的参数量是</p>
+<script type="math/tex; mode=display">
+C_{\text{out}}C_{\text{in}}+C_{\text{out}}</script><p>少了 <script type="math/tex">H\times W</script> 倍，因为权重在所有像素之间共享。</p>
+<p>也可以这样理解：把每个像素位置当作一个“样本”，把通道方向当作“特征”，<script type="math/tex">1\times1</script> 卷积就是对这些样本做同一个全连接层。这个全连接层不混合不同像素，只混合同一个像素的通道。</p>
+<h3 id="2-3-它不增加感受野"><a href="#2-3-它不增加感受野" class="headerlink" title="2.3 它不增加感受野"></a>2.3 它不增加感受野</h3><p><script type="math/tex">1\times1</script> 卷积的感受野就是 <script type="math/tex">1\times1</script>。它不会把相邻像素的信息混合进来。空间上下文需要由前面的 <script type="math/tex">k\times k</script> 卷积、汇聚层或者注意力机制提供。</p>
+<p>这一点很容易被误解：<script type="math/tex">1\times1</script> 卷积增加的是“通道方向的深度和非线性”，不是“空间感受野”。</p>
+<h3 id="2-4-如果没有-ReLU，堆多层会坍缩"><a href="#2-4-如果没有-ReLU，堆多层会坍缩" class="headerlink" title="2.4 如果没有 ReLU，堆多层会坍缩"></a>2.4 如果没有 ReLU，堆多层会坍缩</h3><p>假设有两个 <script type="math/tex">1\times1</script> 卷积，中间没有激活函数：</p>
+<script type="math/tex; mode=display">
+y=W_2(W_1x+b_1)+b_2</script><p>展开可得</p>
+<script type="math/tex; mode=display">
+y=(W_2W_1)x+(W_2b_1+b_2)</script><p>它等价于一个 <script type="math/tex">1\times1</script> 卷积，权重为 <script type="math/tex">W_2W_1</script>，偏置为 <script type="math/tex">W_2b_1+b_2</script>。堆叠没有增加表达能力。</p>
+<p>所以 NiN 块中的两个 <script type="math/tex">1\times1</script> 卷积之间必须要有 ReLU。有了 ReLU 之后，两个 <script type="math/tex">1\times1</script> 卷积就构成了一个逐像素的两层 MLP：</p>
+<script type="math/tex; mode=display">
+x\longmapsto \operatorname{ReLU}(W_1x+b_1)\longmapsto W_2\operatorname{ReLU}(W_1x+b_1)+b_2</script><p>第一个 <script type="math/tex">1\times1</script> 卷积是隐藏层，第二个是输出层。所有像素共享这两个线性变换。</p>
+<h3 id="2-5-小例子"><a href="#2-5-小例子" class="headerlink" title="2.5 小例子"></a>2.5 小例子</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch                         <span class="hljs-comment"># 导入 PyTorch，提供张量和 nn 模块</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                <span class="hljs-comment"># 导入神经网络层</span><br><br><span class="hljs-comment"># 1 张图，3 个输入通道，4×4 空间大小</span><br>x = torch.randn(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">4</span>)         <span class="hljs-comment"># 随机正态张量，形状 (N, C_in, H, W)</span><br><br><span class="hljs-comment"># 2 个 1×1 卷积核；输入通道 3，输出通道 2</span><br>conv = nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, kernel_size=<span class="hljs-number">1</span>)  <span class="hljs-comment"># 权重形状 (2, 3, 1, 1)，偏置形状 (2,)</span><br><br>y = conv(x)                         <span class="hljs-comment"># 对每个像素做 3→2 的线性变换</span><br><span class="hljs-built_in">print</span>(y.shape)                      <span class="hljs-comment"># torch.Size([1, 2, 4, 4])</span><br><span class="hljs-built_in">print</span>(conv.weight.shape)            <span class="hljs-comment"># torch.Size([2, 3, 1, 1])</span><br><span class="hljs-built_in">print</span>(conv.bias.shape)              <span class="hljs-comment"># torch.Size([2])</span><br></code></pre></td></tr></table></figure>
+<p>输出空间大小仍然是 <script type="math/tex">4\times4</script>，因为卷积核是 <script type="math/tex">1\times1</script>、步幅为 1、填充为 0。每个像素的 3 维向量被映射成 2 维向量。</p>
+<p>当 <code>groups=1</code>（默认值）时，<script type="math/tex">1\times1</script> 卷积会混合所有输入通道。如果设 <code>groups=C_in</code>，它就是逐通道的 <script type="math/tex">1\times1</script> 卷积（depthwise），每个通道只和自己相乘、不与其他通道混合。NiN 使用的是默认的 <code>groups=1</code>。</p>
+<p>书中 6.4.3 节（第 234 页）对这一点有说明：<script type="math/tex">1\times1</script> 卷积“唯一计算发生在通道上”，它失去了在高度和宽度维度上识别相邻元素相互作用的能力。</p>
+<hr>
+<h2 id="3-NiN-块"><a href="#3-NiN-块" class="headerlink" title="3. NiN 块"></a>3. NiN 块</h2><h3 id="3-1-书中代码与逐行注释"><a href="#3-1-书中代码与逐行注释" class="headerlink" title="3.1 书中代码与逐行注释"></a>3.1 书中代码与逐行注释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch                         <span class="hljs-comment"># PyTorch 主包：张量、自动求导、GPU</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                <span class="hljs-comment"># 神经网络层与容器：Conv2d、ReLU、Sequential 等</span><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l        <span class="hljs-comment"># 本书配套工具：数据加载、训练循环、绘图</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">nin_block</span>(<span class="hljs-params">in_channels, out_channels, kernel_size, strides, padding</span>):<br>    <span class="hljs-comment"># 参数：输入通道数、输出通道数、第一个卷积的核大小、步幅、填充</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(           <span class="hljs-comment"># 按顺序执行下面 6 层；前一层输出是后一层输入</span><br>        nn.Conv2d(<br>            in_channels,            <span class="hljs-comment"># 输入通道数</span><br>            out_channels,           <span class="hljs-comment"># 输出通道数</span><br>            kernel_size,            <span class="hljs-comment"># 第一个卷积的核大小，如 11、5、3</span><br>            strides,                <span class="hljs-comment"># 步幅；作为第 4 个位置参数传给 Conv2d</span><br>            padding                 <span class="hljs-comment"># 填充；作为第 5 个位置参数传给 Conv2d</span><br>        ),                          <span class="hljs-comment"># k×k 卷积：改变通道数，也改变空间尺寸</span><br>        nn.ReLU(),                  <span class="hljs-comment"># 逐元素激活：负数置 0，形状不变</span><br>        nn.Conv2d(<br>            out_channels,           <span class="hljs-comment"># 输入通道数</span><br>            out_channels,           <span class="hljs-comment"># 输出通道数</span><br>            kernel_size=<span class="hljs-number">1</span>           <span class="hljs-comment"># 1×1 卷积；默认 stride=1、padding=0</span><br>        ),                          <span class="hljs-comment"># 只在通道维做线性组合，空间尺寸不变</span><br>        nn.ReLU(),                  <span class="hljs-comment"># 第二个激活</span><br>        nn.Conv2d(<br>            out_channels,           <span class="hljs-comment"># 输入通道数</span><br>            out_channels,           <span class="hljs-comment"># 输出通道数</span><br>            kernel_size=<span class="hljs-number">1</span>           <span class="hljs-comment"># 第二个 1×1 卷积</span><br>        ),                          <span class="hljs-comment"># 再次只在通道维做线性组合</span><br>        nn.ReLU()                   <span class="hljs-comment"># 第三个激活</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>这段代码没有定义新的 <code>nn.Module</code> 子类，而是定义一个普通 Python 函数，返回一个 <code>nn.Sequential</code> 对象。<code>nn.Sequential</code> 的作用是把若干层按顺序装起来，调用它时依次执行这些层。</p>
+<p><code>nn.Conv2d</code> 的参数顺序是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">Conv2d(in_channels, out_channels, kernel_size,<br>       stride=1, padding=0, dilation=1, groups=1,<br>       bias=True, padding_mode=&#x27;zeros&#x27;, ...)<br></code></pre></td></tr></table></figure>
+<p>函数参数名写成了复数 <code>strides</code>，但它是以第 4 个位置参数传入 <code>nn.Conv2d</code> 的，所以会绑定到 <code>Conv2d</code> 的 <code>stride</code>。如果写成 <code>nn.Conv2d(..., strides=4)</code> 作为关键字参数，就会报错，因为 <code>nn.Conv2d</code> 的参数名是单数 <code>stride</code>。书中的写法依赖位置传参，名字本身不影响绑定。</p>
+<h3 id="3-2-这-6-层分别在做什么"><a href="#3-2-这-6-层分别在做什么" class="headerlink" title="3.2 这 6 层分别在做什么"></a>3.2 这 6 层分别在做什么</h3><p>第一层是一个普通的 <script type="math/tex">k\times k</script> 卷积，负责空间相邻信息的混合，同时把输入通道数变成 <code>out_channels</code>。</p>
+<p>第二层是 ReLU，不改变形状。</p>
+<p>第三、第四层合起来是一个逐像素的全连接层：<script type="math/tex">C_{\text{out}}\to C_{\text{out}}</script> 的线性变换，然后 ReLU。它不改变高度和宽度。</p>
+<p>第五、第六层是第二个逐像素全连接层：再做一次 <script type="math/tex">C_{\text{out}}\to C_{\text{out}}</script> 的线性变换，然后 ReLU。它同样不改变高度和宽度。</p>
+<p>所以一个 NiN 块可以写成：</p>
+<script type="math/tex; mode=display">
+(X)\longmapsto \operatorname{Conv}_{k\times k}\longmapsto \operatorname{ReLU}\longmapsto \operatorname{Conv}_{1\times1}\longmapsto \operatorname{ReLU}\longmapsto \operatorname{Conv}_{1\times1}\longmapsto \operatorname{ReLU}</script><p>前两层负责空间方向的处理，后四层负责在每个像素上做通道方向的非线性 MLP。</p>
+<h3 id="3-3-为什么是两个-1×1-卷积"><a href="#3-3-为什么是两个-1×1-卷积" class="headerlink" title="3.3 为什么是两个 1×1 卷积"></a>3.3 为什么是两个 1×1 卷积</h3><p>一个 <script type="math/tex">1\times1</script> 卷积加 ReLU，可以让每个像素的通道向量经过一次“线性变换 + 非线性”。两个 <script type="math/tex">1\times1</script> 卷积加 ReLU，相当于给每个像素接了一个带一个隐藏层的 MLP，表达能力更强。</p>
+<p>如果去掉 ReLU，两个 <script type="math/tex">1\times1</script> 卷积会合并成一个，这一点前面已经推导过。因此，两个 <script type="math/tex">1\times1</script> 卷积之所以有意义，关键不只是“有两层”，还在于层与层之间有非线性。</p>
+<p>两个 <script type="math/tex">1\times1</script> 卷积的通道数都等于 <code>out_channels</code>，没有做通道扩张或压缩。它们增加的是逐像素的非线性深度，不是空间感受野，也不是通道宽度。</p>
+<p>原论文把这种结构称为 mlpconv，即在普通卷积之后接若干个 <script type="math/tex">1\times1</script> 卷积，用后者实现每个像素上的多层感知机。NiN 块的“多个 1×1”正是这个思路。</p>
+<h3 id="3-4-参数量"><a href="#3-4-参数量" class="headerlink" title="3.4 参数量"></a>3.4 参数量</h3><p>普通 <script type="math/tex">k\times k</script> 卷积的参数量为</p>
+<script type="math/tex; mode=display">
+C_{\text{in}}C_{\text{out}}k^2+C_{\text{out}}</script><p>每个 <script type="math/tex">1\times1</script> 卷积的参数量为</p>
+<script type="math/tex; mode=display">
+C_{\text{out}}^2+C_{\text{out}}</script><p>所以一个 NiN 块的参数量为</p>
+<script type="math/tex; mode=display">
+C_{\text{in}}C_{\text{out}}k^2+C_{\text{out}}
++2\left(C_{\text{out}}^2+C_{\text{out}}\right)</script><p>以第一个块为例：<script type="math/tex">C_{\text{in}}=1</script>，<script type="math/tex">C_{\text{out}}=96</script>，<script type="math/tex">k=11</script>。</p>
+<p>主卷积：</p>
+<script type="math/tex; mode=display">
+1\times96\times11^2+96=11{,}616+96=11{,}712</script><p>两个 <script type="math/tex">1\times1</script> 卷积：</p>
+<script type="math/tex; mode=display">
+96\times96+96=9{,}216+96=9{,}312</script><p>两块 <script type="math/tex">1\times1</script> 共 <script type="math/tex">18{,}624</script>。整个块：</p>
+<script type="math/tex; mode=display">
+11{,}712+18{,}624=30{,}336</script><p>和代码实测一致。</p>
+<h3 id="3-5-各块参数量与乘加量"><a href="#3-5-各块参数量与乘加量" class="headerlink" title="3.5 各块参数量与乘加量"></a>3.5 各块参数量与乘加量</h3><p>下面按书中模型计算。参数量包含权重和偏置；乘加量（MACs）只计算卷积中的乘加，不计算偏置加法、ReLU、汇聚和 Dropout。输出尺寸是块内卷积后的尺寸，尚未经过后面的最大汇聚层。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>块</th>
+<th style="text-align:right">输入→输出通道</th>
+<th style="text-align:right">主卷积</th>
+<th style="text-align:right">两个 1×1</th>
+<th style="text-align:right">输出 H×W</th>
+<th style="text-align:right">参数量</th>
+<th style="text-align:right">MACs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">1→96</td>
+<td style="text-align:right">11×11，s=4，p=0</td>
+<td style="text-align:right">96→96</td>
+<td style="text-align:right">54</td>
+<td style="text-align:right">30,336</td>
+<td style="text-align:right">87,619,968</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">96→256</td>
+<td style="text-align:right">5×5，s=1，p=2</td>
+<td style="text-align:right">256→256</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">746,240</td>
+<td style="text-align:right">503,939,072</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">256→384</td>
+<td style="text-align:right">3×3，s=1，p=1</td>
+<td style="text-align:right">384→384</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">1,180,800</td>
+<td style="text-align:right">169,869,312</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align:right">384→10</td>
+<td style="text-align:right">3×3，s=1，p=1</td>
+<td style="text-align:right">10→10</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">34,790</td>
+<td style="text-align:right">869,000</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right"></td>
+<td style="text-align:right"></td>
+<td style="text-align:right"></td>
+<td style="text-align:right"></td>
+<td style="text-align:right"><strong>1,992,166</strong></td>
+<td style="text-align:right"><strong>762,297,352</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>总参数量约 199 万。总乘加量约 7.623 亿 MACs。如果按“一次乘法加一次加法算两次浮点运算”的惯例，卷积部分的 FLOPs 约为</p>
+<script type="math/tex; mode=display">
+2\times762{,}297{,}352\approx1.52\times10^9</script><p>即约 1.52 GFLOPs。</p>
+<p>书中 VGG-11 的参数量约 1.29 亿，NiN 约为它的 <script type="math/tex">1/65</script>。VGG-11 的卷积和全连接乘加量约 112.5 亿 MACs，NiN 约为它的 <script type="math/tex">1/15</script>。参数量的减少幅度和计算量的减少幅度并不相同。</p>
+<p>第一个块中的两个 <script type="math/tex">1\times1</script> 卷积在 <script type="math/tex">54\times54</script> 的分辨率上运行，每个的 MACs 是</p>
+<script type="math/tex; mode=display">
+96\times96\times54\times54=26{,}873{,}856</script><p>两个合计约 5375 万，比第一个 <script type="math/tex">11\times11</script> 主卷积的约 3387 万还多。这说明“参数量少”不等于“计算量少”：<script type="math/tex">1\times1</script> 卷积的权重很少，但它在高分辨率特征图上要重复计算很多次。</p>
+<hr>
+<h2 id="4-NiN-模型"><a href="#4-NiN-模型" class="headerlink" title="4. NiN 模型"></a>4. NiN 模型</h2><h3 id="4-1-书中代码与逐行注释"><a href="#4-1-书中代码与逐行注释" class="headerlink" title="4.1 书中代码与逐行注释"></a>4.1 书中代码与逐行注释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(                                   <span class="hljs-comment"># 把 10 个顶层模块串起来</span><br>    nin_block(<br>        <span class="hljs-number">1</span>, <span class="hljs-number">96</span>,                                         <span class="hljs-comment"># 输入 1 通道，输出 96 通道</span><br>        kernel_size=<span class="hljs-number">11</span>, strides=<span class="hljs-number">4</span>, padding=<span class="hljs-number">0</span>           <span class="hljs-comment"># 11×11 卷积，步幅 4，不填充</span><br>    ),                                                  <span class="hljs-comment"># 224×224 → 54×54</span><br>    nn.MaxPool2d(<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),                          <span class="hljs-comment"># 3×3 最大汇聚，步幅 2；54 → 26</span><br>    nin_block(<br>        <span class="hljs-number">96</span>, <span class="hljs-number">256</span>,                                       <span class="hljs-comment"># 96 → 256 通道</span><br>        kernel_size=<span class="hljs-number">5</span>, strides=<span class="hljs-number">1</span>, padding=<span class="hljs-number">2</span>            <span class="hljs-comment"># 5×5 卷积，步幅 1，填充 2</span><br>    ),                                                  <span class="hljs-comment"># 26×26 → 26×26</span><br>    nn.MaxPool2d(<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),                          <span class="hljs-comment"># 26 → 12</span><br>    nin_block(<br>        <span class="hljs-number">256</span>, <span class="hljs-number">384</span>,                                      <span class="hljs-comment"># 256 → 384 通道</span><br>        kernel_size=<span class="hljs-number">3</span>, strides=<span class="hljs-number">1</span>, padding=<span class="hljs-number">1</span>            <span class="hljs-comment"># 3×3 卷积，步幅 1，填充 1</span><br>    ),                                                  <span class="hljs-comment"># 12×12 → 12×12</span><br>    nn.MaxPool2d(<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),                          <span class="hljs-comment"># 12 → 5</span><br>    nn.Dropout(<span class="hljs-number">0.5</span>),                                    <span class="hljs-comment"># 训练时随机置零 50% 元素；测试时关闭</span><br>    nin_block(<br>        <span class="hljs-number">384</span>, <span class="hljs-number">10</span>,                                       <span class="hljs-comment"># 384 → 10 通道，通道数等于类别数</span><br>        kernel_size=<span class="hljs-number">3</span>, strides=<span class="hljs-number">1</span>, padding=<span class="hljs-number">1</span>            <span class="hljs-comment"># 3×3 卷积，步幅 1，填充 1</span><br>    ),                                                  <span class="hljs-comment"># 5×5 → 5×5</span><br>    nn.AdaptiveAvgPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),                       <span class="hljs-comment"># 每个通道对 5×5 取平均，输出 1×1</span><br>    nn.Flatten()                                        <span class="hljs-comment"># (N, 10, 1, 1) → (N, 10)</span><br>)<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>全局平均池化（GAP）：把整个空间维度压成 1×1，通道保留<br>最常见写法 <code>kernel=2, stride=2</code>，宽高刚好减半</p>
+</blockquote>
+<p><code>nn.MaxPool2d(3, stride=2)</code> 的第一个位置参数是核大小 3，关键字参数 <code>stride=2</code>，填充默认是 0。</p>
+<p><code>nn.Dropout(0.5)</code> 对输入张量逐元素随机置零，训练时保留概率为 0.5，并把保留的元素乘以 <script type="math/tex">1/(1-0.5)=2</script>，以保持期望不变；测试时直接通过，不做随机置零。</p>
+<p><code>nn.AdaptiveAvgPool2d((1, 1))</code> 表示“不管输入的高度和宽度是多少，都输出 <script type="math/tex">1\times1</script>”。它会在每个通道上把整个空间区域取平均。这里每个通道的输出就是把 <script type="math/tex">5\times5</script> 的 25 个值求平均。</p>
+<p><code>nn.Flatten()</code> 的默认参数是 <code>start_dim=1, end_dim=-1</code>，也就是保留第 0 维（批量维），把其余维度展平。因此</p>
+<script type="math/tex; mode=display">
+(N,10,1,1)\longmapsto(N,10)</script><p>展平不是全连接层，它没有可学习参数。</p>
+<h3 id="4-2-输出尺寸逐步计算"><a href="#4-2-输出尺寸逐步计算" class="headerlink" title="4.2 输出尺寸逐步计算"></a>4.2 输出尺寸逐步计算</h3><p>卷积或汇聚的输出尺寸公式是</p>
+<script type="math/tex; mode=display">
+H_{\text{out}}=\left\lfloor\frac{H_{\text{in}}+2p-k}{s}\right\rfloor+1</script><p>其中 <script type="math/tex">k</script> 是核大小，<script type="math/tex">s</script> 是步幅，<script type="math/tex">p</script> 是填充，<script type="math/tex">\lfloor\cdot\rfloor</script> 表示向下取整。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>操作</th>
+<th style="text-align:right">输出 H×W</th>
+<th style="text-align:right">输出通道</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td></td>
+<td style="text-align:right">224×224</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>块 1</td>
+<td>11×11，s=4，p=0</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(224-11)/4\rfloor+1=54</script></td>
+<td style="text-align:right">96</td>
+</tr>
+<tr>
+<td>块 1 的两个 1×1</td>
+<td>s=1，p=0</td>
+<td style="text-align:right">54</td>
+<td style="text-align:right">96</td>
+</tr>
+<tr>
+<td>最大汇聚 1</td>
+<td>3×3，s=2，p=0</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(54-3)/2\rfloor+1=26</script></td>
+<td style="text-align:right">96</td>
+</tr>
+<tr>
+<td>块 2</td>
+<td>5×5，s=1，p=2</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(26+4-5)/1\rfloor+1=26</script></td>
+<td style="text-align:right">256</td>
+</tr>
+<tr>
+<td>最大汇聚 2</td>
+<td>3×3，s=2，p=0</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(26-3)/2\rfloor+1=12</script></td>
+<td style="text-align:right">256</td>
+</tr>
+<tr>
+<td>块 3</td>
+<td>3×3，s=1，p=1</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(12+2-3)/1\rfloor+1=12</script></td>
+<td style="text-align:right">384</td>
+</tr>
+<tr>
+<td>最大汇聚 3</td>
+<td>3×3，s=2，p=0</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(12-3)/2\rfloor+1=5</script></td>
+<td style="text-align:right">384</td>
+</tr>
+<tr>
+<td>Dropout</td>
+<td></td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">384</td>
+</tr>
+<tr>
+<td>块 4</td>
+<td>3×3，s=1，p=1</td>
+<td style="text-align:right"><script type="math/tex">\lfloor(5+2-3)/1\rfloor+1=5</script></td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>GAP</td>
+<td>每个通道取平均</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>Flatten</td>
+<td></td>
+<td style="text-align:right">10 维向量</td>
+<td style="text-align:right">10</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这正好对应代码打印出的形状：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:     torch.Size([1, 96, 54, 54])<br>MaxPool2d output shape:      torch.Size([1, 96, 26, 26])<br>Sequential output shape:     torch.Size([1, 256, 26, 26])<br>MaxPool2d output shape:      torch.Size([1, 256, 12, 12])<br>Sequential output shape:     torch.Size([1, 384, 12, 12])<br>MaxPool2d output shape:      torch.Size([1, 384, 5, 5])<br>Dropout output shape:        torch.Size([1, 384, 5, 5])<br>Sequential output shape:     torch.Size([1, 10, 5, 5])<br>AdaptiveAvgPool2d output shape: torch.Size([1, 10, 1, 1])<br>Flatten output shape:        torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<h3 id="4-3-形状检查代码与逐行注释"><a href="#4-3-形状检查代码与逐行注释" class="headerlink" title="4.3 形状检查代码与逐行注释"></a>4.3 形状检查代码与逐行注释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>))  <span class="hljs-comment"># 造一个样本：批量 1、1 通道、224×224，值在 [0,1)</span><br><span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> net:                       <span class="hljs-comment"># 迭代 net 的顶层模块，不是每个内部卷积</span><br>    X = layer(X)                        <span class="hljs-comment"># 前向传播：当前张量送入该模块，输出替换 X</span><br>    <span class="hljs-built_in">print</span>(<br>        layer.__class__.__name__,       <span class="hljs-comment"># 打印模块类名，如 Sequential、MaxPool2d</span><br>        <span class="hljs-string">&#x27;output shape: \t&#x27;</span>,             <span class="hljs-comment"># 打印提示文字；\t 是制表符</span><br>        X.shape                         <span class="hljs-comment"># 打印输出形状，类型是 torch.Size</span><br>    )<br></code></pre></td></tr></table></figure>
+<p>这里外层循环看到的是 <code>net</code> 的顶层模块。每个 <code>nin_block</code> 本身是一个 <code>nn.Sequential</code>，所以打印出来的类名是 <code>Sequential</code>，它内部的三层卷积和三个 ReLU 不会被外层循环单独打印。因此一共打印 10 行，对应 10 个顶层模块。</p>
+<p>同样，如果 <code>net</code> 在 GPU 上，而 <code>X</code> 在 CPU 上，需要先执行 <code>X = X.to(device)</code>。形状检查只关心前向输出，不需要反向传播；真正做推理时，应使用 <code>net.eval()</code> 和 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code>。</p>
+<h3 id="4-4-全局平均汇聚层"><a href="#4-4-全局平均汇聚层" class="headerlink" title="4.4 全局平均汇聚层"></a>4.4 全局平均汇聚层</h3><p>设最后一个 NiN 块的输出为</p>
+<script type="math/tex; mode=display">
+A\in\mathbb{R}^{N\times10\times5\times5}</script><p>其中 <script type="math/tex">N</script> 是批量大小，10 是类别通道数，<script type="math/tex">5\times5</script> 是空间位置。</p>
+<p>全局平均汇聚层对每个样本、每个通道，在整个空间维度上取平均：</p>
+<script type="math/tex; mode=display">
+z_{n,c}=\frac{1}{HW}\sum_{i=1}^{H}\sum_{j=1}^{W}A_{n,c,i,j}</script><p>这里 <script type="math/tex">H=W=5</script>，所以每个类别通道是把 25 个值取平均。输出形状是</p>
+<script type="math/tex; mode=display">
+(N,10,1,1)</script><p>再展平成</p>
+<script type="math/tex; mode=display">
+(N,10)</script><p>这 10 个值就是 logits，即未归一化的类别分数。</p>
+<p>它和普通全连接层的区别是：</p>
+<ol>
+<li><p><strong>没有可学习参数。</strong> 它只是求平均，不引入权重矩阵。</p>
+</li>
+<li><p><strong>按通道独立进行。</strong> 第 <script type="math/tex">c</script> 个通道只在它自己的 <script type="math/tex">H\times W</script> 个位置上取平均，不跨通道混合。</p>
+</li>
+<li><p><strong>输出尺寸固定为 <script type="math/tex">1\times1</script>。</strong> 使用自适应版本后，输入高度和宽度变化时仍能输出 <script type="math/tex">1\times1</script>。</p>
+</li>
+<li><p><strong>反向传播时梯度均分。</strong> 每个输入位置的梯度都是输出梯度的 <script type="math/tex">1/(HW)</script>，所有位置都参与，不像最大汇聚只把梯度给到最大值所在位置。</p>
+</li>
+</ol>
+<p>GAP 的作用是把“每个位置都有一个类别分数”变成“整张图有一个类别分数”。最后一个 <script type="math/tex">1\times1</script> 卷积把 384 个通道变成 10 个类别通道，此时每个空间位置都有一个 10 维的类别分数；GAP 把这 25 个位置的分数按类别求平均。</p>
+<h3 id="4-5-书中小结的“求和”应按代码理解成“平均”"><a href="#4-5-书中小结的“求和”应按代码理解成“平均”" class="headerlink" title="4.5 书中小结的“求和”应按代码理解成“平均”"></a>4.5 书中小结的“求和”应按代码理解成“平均”</h3><p>书中的小结写的是“全局平均汇聚层（即在所有位置上进行求和）”。代码使用的是 <code>nn.AdaptiveAvgPool2d((1, 1))</code>，它做的是平均，不是求和。两者相差一个常数因子 <script type="math/tex">1/(HW)</script>。</p>
+<p>在没有后续非线性时，求和与求平均只让 logits 整体相差一个常数倍，softmax 的 argmax 不变，但概率温度和交叉熵损失的数值会变。有 ReLU 时，二者也不完全等价。以代码为准：GAP 是平均。</p>
+<h3 id="4-6-如何联系-GAP-与最终分类"><a href="#4-6-如何联系-GAP-与最终分类" class="headerlink" title="4.6 如何联系 GAP 与最终分类"></a>4.6 如何联系 GAP 与最终分类</h3><p>NiN 的最后一个块输出 10 个通道，每个位置一个 10 维向量，GAP 后得到 10 个 logits，然后送入交叉熵损失。</p>
+<p><code>nn.CrossEntropyLoss</code> 内部会先做 log-softmax，再取负对数似然，所以网络输出必须是原始 logits，不需要在模型里再加一层 softmax。如果在模型里先做 softmax，再交给 <code>CrossEntropyLoss</code>，就相当于做了两次 softmax，结果和梯度都会不对。</p>
+<p>训练目标可以写成</p>
+<script type="math/tex; mode=display">
+\mathcal{L}=
+-\frac{1}{N}\sum_{n=1}^{N}
+\log\operatorname{softmax}(z_n)_{y_n}</script><p>其中 <script type="math/tex">z_n\in\mathbb{R}^{10}</script> 是第 <script type="math/tex">n</script> 个样本的 logits，<script type="math/tex">y_n</script> 是真实类别。</p>
+<p>最终全连接层的做法可以对比来看。NiN 的做法是：</p>
+<script type="math/tex; mode=display">
+\text{最后一个 }1\times1\text{ 卷积}\to\text{GAP}\to10\text{ 个 logits}</script><p>ResNet 常见的做法是：</p>
+<script type="math/tex; mode=display">
+\text{主干特征}\to\text{GAP}\to\text{线性层 }10</script><p>如果最后的 <script type="math/tex">1\times1</script> 卷积没有非线性，且 GAP 之后再接线性层，那么</p>
+<script type="math/tex; mode=display">
+\operatorname{GAP}(Wx)=W\operatorname{GAP}(x)</script><p>两者等价。NiN 在最后一个块里保留了 ReLU，所以它的分类头比“GAP + 线性层”多了非线性。</p>
+<h3 id="4-7-最后一个-ReLU-的影响"><a href="#4-7-最后一个-ReLU-的影响" class="headerlink" title="4.7 最后一个 ReLU 的影响"></a>4.7 最后一个 ReLU 的影响</h3><p>书中的 <code>nin_block</code> 在最后一个 <script type="math/tex">1\times1</script> 卷积之后仍然接了 ReLU，因此 GAP 之后的 10 个 logits 都是非负的。</p>
+<p>这不是错误，交叉熵仍然可以训练；但现代分类头通常不在 logits 上再加 ReLU，因为 logits 取负值也有意义，去掉 ReLU 往往更利于优化和概率校准。可以在实验中做一个对照：保留最后一个 ReLU，或者去掉它，比较验证集准确率、损失和置信度。</p>
+<hr>
+<h2 id="5-训练模型"><a href="#5-训练模型" class="headerlink" title="5. 训练模型"></a>5. 训练模型</h2><h3 id="5-1-书中代码与逐行注释"><a href="#5-1-书中代码与逐行注释" class="headerlink" title="5.1 书中代码与逐行注释"></a>5.1 书中代码与逐行注释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span>  <span class="hljs-comment"># 学习率、训练轮数、批量大小</span><br><br>train_iter, test_iter = d2l.load_data_fashion_mnist(<br>    batch_size, resize=<span class="hljs-number">224</span>                  <span class="hljs-comment"># 批量大小 128；把 28×28 图像缩放到 224×224</span><br>)<br><span class="hljs-comment"># load_data_fashion_mnist 返回两个 DataLoader：</span><br><span class="hljs-comment"># train_iter 用于训练，test_iter 用于每个 epoch 的测试</span><br><br>d2l.train_ch6(<br>    net,                                    <span class="hljs-comment"># 要训练的模型</span><br>    train_iter,                             <span class="hljs-comment"># 训练数据迭代器</span><br>    test_iter,                              <span class="hljs-comment"># 测试数据迭代器</span><br>    num_epochs,                             <span class="hljs-comment"># 训练轮数</span><br>    lr,                                     <span class="hljs-comment"># 学习率</span><br>    d2l.try_gpu()                           <span class="hljs-comment"># 有 GPU 就用 cuda:0，否则用 CPU</span><br>)<br></code></pre></td></tr></table></figure>
+<p><code>d2l.train_ch6</code> 是书中第 6 章定义的训练函数，主要流程如下：</p>
+<ol>
+<li><p>用 Xavier 均匀分布初始化所有 <code>nn.Conv2d</code> 和 <code>nn.Linear</code> 的权重。</p>
+</li>
+<li><p>把模型移动到指定设备。</p>
+</li>
+<li><p>用 <code>torch.optim.SGD(net.parameters(), lr=lr)</code>，默认不带动量，也不带权重衰减。</p>
+</li>
+<li><p>损失函数用 <code>nn.CrossEntropyLoss()</code>。</p>
+</li>
+<li><p>每个 epoch 先调用 <code>net.train()</code>，逐批量做前向、反向和参数更新；再调用 <code>net.eval()</code>，在 <code>torch.no_grad()</code> 下计算测试准确率。</p>
+</li>
+<li><p>打印最后一个 epoch 的训练损失、训练准确率、测试准确率，以及训练吞吐量。</p>
+</li>
+</ol>
+<p>它会在 <code>net.apply(init_weights)</code> 时重新初始化权重。如果你自己写了初始化逻辑，之后再调用 <code>train_ch6</code>，初始化会被覆盖。</p>
+<h3 id="5-2-输出结果"><a href="#5-2-输出结果" class="headerlink" title="5.2 输出结果"></a>5.2 输出结果</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.563, train acc 0.786, test acc 0.790<br>3087.6 examples/sec on cuda: 0<br></code></pre></td></tr></table></figure>
+<p>训练损失 0.563，训练准确率 78.6%，测试准确率 79.0%。Fashion-MNIST 有 10 个类别，随机猜测的准确率是 10%，交叉熵的随机水平约为 <script type="math/tex">\ln 10\approx2.303</script>。这个结果明显优于随机猜测，但离现代水平还有距离。</p>
+<p>训练准确率是在 <code>net.train()</code> 模式下统计的，此时 Dropout 处于开启状态，会随机置零 50% 的特征元素；测试准确率是在 <code>net.eval()</code> 模式下统计的，Dropout 关闭。因此训练准确率会被 Dropout 压低，不能和测试准确率直接做同条件比较。要判断是否过拟合，应该在 <code>eval</code> 模式下再评估一次训练集，比较同一条件下的训练和测试指标。</p>
+<p>从这一轮的结果看，训练和测试准确率很接近，没有明显的过拟合迹象；但模型是否欠拟合，还需要看训练集在 <code>eval</code> 模式下的准确率、损失曲线和更多 epoch 的结果。10 个 epoch、固定学习率、无数据增强，本身就是一个比较简单的训练配方。</p>
+<h3 id="5-3-224×224-输入与训练速度"><a href="#5-3-224×224-输入与训练速度" class="headerlink" title="5.3 224×224 输入与训练速度"></a>5.3 224×224 输入与训练速度</h3><p>Fashion-MNIST 原图是 <script type="math/tex">28\times28</script>。代码用 <code>resize=224</code> 把它放大到 <script type="math/tex">224\times224</script>，像素数量变为原来的</p>
+<script type="math/tex; mode=display">
+\frac{224^2}{28^2}=64</script><p>倍。这样做的目的是让输入尺寸与 AlexNet、VGG 等 ImageNet 模型的结构相匹配，便于比较网络结构，并不是 Fashion-MNIST 本身需要这么大的分辨率。</p>
+<p>书中的 LeNet 在 <script type="math/tex">28\times28</script> 输入上约为 55,296.6 examples/sec（第 245 页），NiN 在 <script type="math/tex">224\times224</script> 输入上约为 3,087.6 examples/sec。这个差距不能全部归因于 NiN 的结构，输入尺寸、网络深度、通道数都在变化。</p>
+<p>按 60,000 张训练图像、3,087.6 examples/sec 估算，一个 epoch 的训练时间约为</p>
+<script type="math/tex; mode=display">
+60{,}000/3{,}087.6\approx19.4\text{ 秒}</script><p>10 个 epoch 约 194 秒，即约 3.2 分钟，不含测试和数据加载的额外开销。</p>
+<h3 id="5-4-关于验证集"><a href="#5-4-关于验证集" class="headerlink" title="5.4 关于验证集"></a>5.4 关于验证集</h3><p><code>d2l.train_ch6</code> 的第二个迭代器是测试集，它在每个 epoch 都用来计算测试准确率。做练习时，如果根据测试集准确率反复调整超参数，就会把测试集信息泄漏到模型选择中。</p>
+<p>更严谨的做法是：从 60,000 张训练图像中划出一部分作为验证集，例如 55,000 张训练、5,000 张验证；用验证集选择模型和超参数；最后只在测试集上评估一次。也可以做 5 折交叉验证，但 Fashion-MNIST 的数据量较大，留出验证集通常就够了。</p>
+<hr>
+<h2 id="6-注意"><a href="#6-注意" class="headerlink" title="6. 注意"></a>6. 注意</h2><ol>
+<li><p><strong><script type="math/tex">1\times1</script> 卷积不扩大感受野。</strong> 它只在通道方向混合，空间上下文要靠前面的 <script type="math/tex">k\times k</script> 卷积、汇聚层或注意力机制。</p>
+</li>
+<li><p><strong>两个 <script type="math/tex">1\times1</script> 卷积之间如果没有非线性，会合并成一个。</strong> ReLU 是它们不坍缩的前提。</p>
+</li>
+<li><p><strong>GAP 是平均，不是求和。</strong> 代码用的是 <code>AdaptiveAvgPool2d((1, 1))</code>；书中小结的“求和”应按代码理解成“在空间位置上取平均”。</p>
+</li>
+<li><p><strong>GAP 是逐通道平均，不是跨通道平均。</strong> 它不会把 384 个通道混在一起；通道混合由前面的 <script type="math/tex">1\times1</script> 卷积或线性层完成。</p>
+</li>
+<li><p><strong><code>Flatten</code> 不是全连接层。</strong> 它只改变形状，没有参数。</p>
+</li>
+<li><p><strong><code>CrossEntropyLoss</code> 接收 logits。</strong> 不要在模型末尾再加 softmax。</p>
+</li>
+<li><p><strong><code>d2l.train_ch6</code> 会重新初始化权重。</strong> 自定义初始化要在调用它之前确认不会被覆盖。</p>
+</li>
+<li><p><strong><code>stride</code> 和 <code>strides</code> 的命名。</strong> 函数参数叫 <code>strides</code> 只是局部命名，传给 <code>nn.Conv2d</code> 时用的是位置参数；<code>nn.Conv2d</code> 的关键字参数名是 <code>stride</code>。</p>
+</li>
+<li><p><strong>Dropout 在训练和测试时行为不同。</strong> 形状检查不受影响；推理时应调用 <code>net.eval()</code> 并使用 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code>。</p>
+</li>
+<li><p><strong>不要把 224 直接改成 28 或 64 就跑同一个 NiN。</strong> 在同样的三次 <script type="math/tex">3\times3</script>、步幅 2 的最大汇聚下，特征图会缩到 0。<script type="math/tex">96\times96</script> 可以跑通，<script type="math/tex">28\times28</script> 和 <script type="math/tex">64\times64</script> 需要调整汇聚层或去掉一次下采样。</p>
+</li>
+<li><p><strong>参数量不等于显存占用。</strong> 这个 NiN 的参数量只有约 8 MiB（float32），但训练激活值约 829 MiB；显存主要被激活值占据。</p>
+</li>
+<li><p><strong>测试集不要用于反复调参。</strong> 用验证集做模型选择，测试集只在最后使用一次。</p>
+</li>
+</ol>
+<hr>
+<h2 id="7-练习解答"><a href="#7-练习解答" class="headerlink" title="7. 练习解答"></a>7. 练习解答</h2><h3 id="练习-1：调整-NiN-的超参数，提高分类准确性"><a href="#练习-1：调整-NiN-的超参数，提高分类准确性" class="headerlink" title="练习 1：调整 NiN 的超参数，提高分类准确性"></a>练习 1：调整 NiN 的超参数，提高分类准确性</h3><p>可以先做一组低成本、收益明确的改动。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>改动</th>
+<th>做法</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据归一化</td>
+<td>用训练集的均值和标准差做 <code>Normalize</code></td>
+<td>让优化更稳定</td>
+</tr>
+<tr>
+<td>数据增强</td>
+<td>随机水平翻转、小角度旋转、随机裁剪</td>
+<td>减少过拟合，提高泛化</td>
+</tr>
+<tr>
+<td>训练更久</td>
+<td>10 → 30 或 50 epochs</td>
+<td>当前训练可能还没有收敛</td>
+</tr>
+<tr>
+<td>学习率调度</td>
+<td>SGD 加动量，配合余弦退火或阶梯衰减</td>
+<td>后期更精细地收敛</td>
+</tr>
+<tr>
+<td>优化器</td>
+<td>尝试 AdamW，学习率 <script type="math/tex">10^{-3}</script> 左右</td>
+<td>对学习率不那么敏感</td>
+</tr>
+<tr>
+<td>批归一化</td>
+<td>每个卷积后加 <code>BatchNorm2d</code>，再 ReLU</td>
+<td>稳定训练，允许更大学习率</td>
+</tr>
+<tr>
+<td>Dropout</td>
+<td>0.5 → 0.2 或尝试去掉</td>
+<td>当前可能正则化过强</td>
+</tr>
+<tr>
+<td>输入尺寸</td>
+<td>224 → 96，或使用原生 28 并改小网络</td>
+<td>减少计算量，加快实验</td>
+</tr>
+<tr>
+<td>模型容量</td>
+<td>增加通道数或加残差连接</td>
+<td>如果训练集准确率仍低，增加容量</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>具体建议按下面的顺序做：</p>
+<ol>
+<li><p><strong>先固定其他条件，只把 epoch 从 10 增加到 30。</strong> 观察验证集准确率是否继续上升。如果训练集在 <code>eval</code> 模式下仍然很低，说明是欠拟合或优化不足。</p>
+</li>
+<li><p><strong>加入 BatchNorm。</strong> 在 <code>nin_block</code> 中，每个 <code>nn.Conv2d</code> 后接 <code>nn.BatchNorm2d(out_channels)</code>，再接 ReLU。使用 BN 时可以把卷积的 <code>bias</code> 设为 <code>False</code>，因为 BN 的偏置参数会承担平移。</p>
+</li>
+<li><p><strong>用 SGD + momentum=0.9，或 AdamW。</strong> 书中用的是无动量 SGD、固定学习率 0.1。可以试 <code>SGD(lr=0.1, momentum=0.9, weight_decay=5e-4)</code> 配合余弦退火；也可以试 <code>AdamW(lr=1e-3, weight_decay=1e-2)</code>。</p>
+</li>
+<li><p><strong>加入数据增强和归一化。</strong> 训练时用随机变换，验证和测试时只用确定性的缩放和归一化。Fashion-MNIST 可以试随机水平翻转、随机旋转 <script type="math/tex">\pm10^\circ</script>、带填充的随机裁剪；不要做垂直翻转。</p>
+</li>
+<li><p><strong>如果还欠拟合，再增加通道数或加残差连接。</strong> 当前训练准确率 78.6%，测试 79.0%，很可能还没有充分利用模型容量。</p>
+</li>
+<li><p><strong>最后再考虑 224 → 96。</strong> 96 输入在同样的 NiN 结构下可以跑通，速度会快很多；64 和 28 需要改结构。</p>
+</li>
+</ol>
+<p>需要强调：不要根据测试集反复挑超参数。用验证集选模型，最后在测试集上报告一次。比较不同配置时，至少用 3 个随机种子，报告均值 ± 标准差。</p>
+<p>现代在 Fashion-MNIST 上，带 BatchNorm、残差连接、数据增强和更长训练的 CNN 通常可以到 90% 以上；具体数值取决于实现、数据增强和随机种子。书中的 79% 是在 10 个 epoch、无增强、无 BN、固定学习率下的教学结果，不代表 NiN 结构的上限。</p>
+<h3 id="练习-2：为什么有两个-1×1-卷积？删除一个会怎样？"><a href="#练习-2：为什么有两个-1×1-卷积？删除一个会怎样？" class="headerlink" title="练习 2：为什么有两个 1×1 卷积？删除一个会怎样？"></a>练习 2：为什么有两个 1×1 卷积？删除一个会怎样？</h3><p>两个 <script type="math/tex">1\times1</script> 卷积的作用是给每个像素增加逐像素的非线性深度。一个 <script type="math/tex">1\times1</script> 卷积加 ReLU 相当于一个“线性变换 + 非线性”；两个加 ReLU 相当于一个带一个隐藏层的逐像素 MLP。它不改变高度和宽度，也不增加感受野。</p>
+<p>如果删除其中一个 <script type="math/tex">1\times1</script> 卷积及其 ReLU，参数量和计算量会下降。按书中结构，删除一个 <script type="math/tex">1\times1</script> 卷积后：</p>
+<ul>
+<li><p>参数量减少 <script type="math/tex">9{,}312+65{,}792+147{,}840+110=223{,}054</script> 个，总参数量从 <script type="math/tex">1{,}992{,}166</script> 降到 <script type="math/tex">1{,}769{,}112</script>，约减少 11.2%。</p>
+</li>
+<li><p>乘加量减少 <script type="math/tex">26{,}873{,}856+44{,}302{,}336+21{,}233{,}664+2{,}500=92{,}412{,}356</script>，总 MACs 从 <script type="math/tex">762{,}297{,}352</script> 降到 <script type="math/tex">669{,}884{,}996</script>，约减少 12.1%。</p>
+</li>
+</ul>
+<p>因为两个 <script type="math/tex">1\times1</script> 卷积的输入、输出通道数都相同，删除第一个或第二个 <script type="math/tex">1\times1</script> 卷积，剩下的结构形状是一样的：</p>
+<script type="math/tex; mode=display">
+k\times k\to\text{ReLU}\to1\times1\to\text{ReLU}</script><p>只是保留的权重来自不同的初始化。如果只删除卷积层而保留它后面的 ReLU，会出现两个连续 ReLU；ReLU 是幂等的（<script type="math/tex">\operatorname{ReLU}(\operatorname{ReLU}(x))=\operatorname{ReLU}(x)</script>），所以有没有这个多余 ReLU 对函数没有影响。</p>
+<p>对实验结果的预期：</p>
+<ul>
+<li><p>模型容量下降，训练集准确率可能略低；</p>
+</li>
+<li><p>如果原来有过拟合，测试集准确率可能不变甚至略好；</p>
+</li>
+<li><p>如果原来欠拟合，测试集准确率可能下降；</p>
+</li>
+<li><p>在 Fashion-MNIST 这种较简单的数据集上，差异可能不大；在 ImageNet 这类复杂数据上，逐像素非线性的作用会更明显。</p>
+</li>
+</ul>
+<p>原论文的 mlpconv 采用“一个 <script type="math/tex">k\times k</script> 卷积 + 两个 <script type="math/tex">1\times1</script> 卷积”作为标准形式，说明更深的逐像素 MLP 在作者当时的实验中有帮助。是否保留两个 <script type="math/tex">1\times1</script> 卷积，应该用相同随机种子、相同训练轮数，在验证集上比较，而不是只看一次测试集结果。</p>
+<p>现代网络中，逐像素 MLP 的思想仍然存在，但形式变了：ResNet 的 bottleneck 用 <script type="math/tex">1\times1</script> 降维、<script type="math/tex">3\times3</script> 卷积、<script type="math/tex">1\times1</script> 升维；MobileNetV2 用 <script type="math/tex">1\times1</script> 扩张、<script type="math/tex">3\times3</script> 逐通道卷积、<script type="math/tex">1\times1</script> 投影；ConvNeXt 用 <script type="math/tex">1\times1</script> 扩张、GELU、<script type="math/tex">1\times1</script> 投影，并配合深度可分离的 <script type="math/tex">7\times7</script> 卷积。它们通常不会简单地堆两个同宽度的 <script type="math/tex">1\times1</script> 卷积，而是用扩张比、归一化和残差连接来组织通道 MLP。</p>
+<h3 id="练习-3：NiN-的资源使用情况"><a href="#练习-3：NiN-的资源使用情况" class="headerlink" title="练习 3：NiN 的资源使用情况"></a>练习 3：NiN 的资源使用情况</h3><h4 id="3-1-参数量"><a href="#3-1-参数量" class="headerlink" title="3.1 参数量"></a>3.1 参数量</h4><p>参数量按每个卷积的权重和偏置逐块相加，结果见 3.5 节的表：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>块</th>
+<th style="text-align:right">参数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>块 1（1→96，11×11，两个 96→96 的 1×1）</td>
+<td style="text-align:right">30,336</td>
+</tr>
+<tr>
+<td>块 2（96→256，5×5，两个 256→256 的 1×1）</td>
+<td style="text-align:right">746,240</td>
+</tr>
+<tr>
+<td>块 3（256→384，3×3，两个 384→384 的 1×1）</td>
+<td style="text-align:right">1,180,800</td>
+</tr>
+<tr>
+<td>块 4（384→10，3×3，两个 10→10 的 1×1）</td>
+<td style="text-align:right">34,790</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right"><strong>1,992,166</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>可以用代码核对：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">total = <span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters())  <span class="hljs-comment"># 遍历所有参数张量，统计元素个数</span><br><span class="hljs-built_in">print</span>(total)                                       <span class="hljs-comment"># 1,992,166</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> name, p <span class="hljs-keyword">in</span> net.named_parameters():  <span class="hljs-comment"># 遍历“参数名 → 参数张量”</span><br>    <span class="hljs-built_in">print</span>(name, <span class="hljs-built_in">tuple</span>(p.shape), p.numel())  <span class="hljs-comment"># 打印形状和元素数</span><br></code></pre></td></tr></table></figure>
+<p>如果只用 <code>sum(p.numel() for p in net.parameters())</code>，会把所有卷积的权重和偏置都算进去；<code>maxpool</code>、<code>dropout</code>、<code>AdaptiveAvgPool2d</code>、<code>Flatten</code> 没有参数，所以不会出现在 <code>net.parameters()</code> 中。</p>
+<h4 id="3-2-计算量"><a href="#3-2-计算量" class="headerlink" title="3.2 计算量"></a>3.2 计算量</h4><p>按卷积的乘加量计算，结果见 3.5 节的表：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>块</th>
+<th style="text-align:right">MACs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>块 1</td>
+<td style="text-align:right">87,619,968</td>
+</tr>
+<tr>
+<td>块 2</td>
+<td style="text-align:right">503,939,072</td>
+</tr>
+<tr>
+<td>块 3</td>
+<td style="text-align:right">169,869,312</td>
+</tr>
+<tr>
+<td>块 4</td>
+<td style="text-align:right">869,000</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right"><strong>762,297,352</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>换算成 FLOPs：</p>
+<script type="math/tex; mode=display">
+762{,}297{,}352\times2\approx1.52\times10^9</script><p>即约 1.52 GFLOPs。</p>
+<p>这里的“乘加”只统计卷积中的乘法和加法，不统计偏置加法、ReLU、最大汇聚、Dropout 和 GAP。最大汇聚和 ReLU 的计算量相对卷积较小，但在严格统计时也应说明口径。</p>
+<p>用 PyTorch profiler 验证，卷积部分的 FLOPs 约为 1.525 GFLOPs，和手算结果一致。也可以使用 <code>torchinfo.summary(net, input_size=(1, 1, 224, 224))</code>，它会给出每一层的参数量、输出形状和 MACs（需要安装 <code>torchinfo</code>）。</p>
+<p>和 VGG-11 对比：按书中结构，VGG-11 的卷积和全连接乘加量约 112.5 亿 MACs，NiN 约 7.62 亿 MACs，约为 VGG 的 <script type="math/tex">1/15</script>。NiN 参数量约为 VGG 的 <script type="math/tex">1/65</script>。两个比例不一样，说明参数减少和计算减少不是同一件事。</p>
+<h4 id="3-3-训练期间需要多少显存"><a href="#3-3-训练期间需要多少显存" class="headerlink" title="3.3 训练期间需要多少显存"></a>3.3 训练期间需要多少显存</h4><p>先算激活值。以批量大小 <script type="math/tex">N=128</script>、输入 <script type="math/tex">224\times224</script>、float32（每个元素 4 字节）为例，逐个阶段把需要为反向传播保留的张量加起来：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>形状</th>
+<th style="text-align:right">元素数</th>
+<th style="text-align:right">显存</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td><script type="math/tex">128\times1\times224\times224</script></td>
+<td style="text-align:right">6,422,528</td>
+<td style="text-align:right">24.50 MiB</td>
+</tr>
+<tr>
+<td>块 1 的三个卷积输出</td>
+<td><script type="math/tex">128\times96\times54\times54</script>，共 3 个</td>
+<td style="text-align:right">107,495,424</td>
+<td style="text-align:right">410.07 MiB</td>
+</tr>
+<tr>
+<td>最大汇聚 1</td>
+<td><script type="math/tex">128\times96\times26\times26</script></td>
+<td style="text-align:right">8,306,688</td>
+<td style="text-align:right">31.69 MiB</td>
+</tr>
+<tr>
+<td>块 2 的三个卷积输出</td>
+<td><script type="math/tex">128\times256\times26\times26</script>，共 3 个</td>
+<td style="text-align:right">66,453,504</td>
+<td style="text-align:right">253.50 MiB</td>
+</tr>
+<tr>
+<td>最大汇聚 2</td>
+<td><script type="math/tex">128\times256\times12\times12</script></td>
+<td style="text-align:right">4,718,592</td>
+<td style="text-align:right">18.00 MiB</td>
+</tr>
+<tr>
+<td>块 3 的三个卷积输出</td>
+<td><script type="math/tex">128\times384\times12\times12</script>，共 3 个</td>
+<td style="text-align:right">21,233,664</td>
+<td style="text-align:right">81.00 MiB</td>
+</tr>
+<tr>
+<td>最大汇聚 3</td>
+<td><script type="math/tex">128\times384\times5\times5</script></td>
+<td style="text-align:right">1,228,800</td>
+<td style="text-align:right">4.69 MiB</td>
+</tr>
+<tr>
+<td>Dropout</td>
+<td><script type="math/tex">128\times384\times5\times5</script></td>
+<td style="text-align:right">1,228,800</td>
+<td style="text-align:right">4.69 MiB</td>
+</tr>
+<tr>
+<td>块 4 的三个卷积输出</td>
+<td><script type="math/tex">128\times10\times5\times5</script>，共 3 个</td>
+<td style="text-align:right">96,000</td>
+<td style="text-align:right">0.36 MiB</td>
+</tr>
+<tr>
+<td>GAP</td>
+<td><script type="math/tex">128\times10\times1\times1</script></td>
+<td style="text-align:right">1,280</td>
+<td style="text-align:right">0.00 MiB</td>
+</tr>
+<tr>
+<td>合计</td>
+<td></td>
+<td style="text-align:right">217,185,280</td>
+<td style="text-align:right"><strong>828.50 MiB</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这是“每层输出保留一份”的估算。实际训练还要保存：</p>
+<ul>
+<li><p>最大汇聚的索引：三个汇聚层的输出元素数合计 <script type="math/tex">8{,}306{,}688+4{,}718{,}592+1{,}228{,}800=14{,}254{,}080</script>，索引通常是 int64（8 字节），约 108.75 MiB。</p>
+</li>
+<li><p>Dropout 的掩码：约 1.17 MiB（bool）。</p>
+</li>
+<li><p>参数：<script type="math/tex">1{,}992{,}166\times4</script> 字节，约 7.60 MiB。</p>
+</li>
+<li><p>参数梯度：与参数同大小，约 7.60 MiB。</p>
+</li>
+<li><p>输入批次已经包含在上表的 24.50 MiB 中。</p>
+</li>
+</ul>
+<p>把这些加起来：</p>
+<script type="math/tex; mode=display">
+828.50+108.75+1.17+7.60+7.60\approx953.62\text{ MiB}</script><p>实际框架还会有卷积工作区、临时张量和内存分配器的额外开销。在 RTX 5050 Laptop 8GB、PyTorch 2.14.1+cu130 上，用批量 128 实测：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th style="text-align:right">数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练峰值 allocated</td>
+<td style="text-align:right">1,049.9 MiB</td>
+</tr>
+<tr>
+<td>训练峰值 reserved</td>
+<td style="text-align:right">1,764.0 MiB</td>
+</tr>
+<tr>
+<td>理论估算（激活 + 索引 + 掩码 + 参数 + 梯度）</td>
+<td style="text-align:right">953.6 MiB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实测比理论估算多约 96 MiB，主要来自 cuDNN 工作区和临时缓冲区。<code>allocated</code> 是张量实际占用的显存，<code>reserved</code> 是缓存分配器向 GPU 申请的高水位，实际进程占用可能更接近 <code>reserved</code>。</p>
+<p>如果使用 AdamW，优化器会为每个参数保存一阶和二阶矩，额外约</p>
+<script type="math/tex; mode=display">
+2\times7.60\approx15.2\text{ MiB}</script><p>如果使用带 momentum 的 SGD，额外约 7.60 MiB。BatchNorm 会额外保存每个通道的缩放、平移参数和运行均值、方差，但这个网络的通道数不大，相对激活值可以忽略。</p>
+<p>批量大小改变时，激活值近似线性变化：</p>
+<ul>
+<li><p>批量 64：训练峰值约 0.55 GiB；</p>
+</li>
+<li><p>批量 128：约 1.05 GiB；</p>
+</li>
+<li><p>批量 256：约 2.0 GiB。</p>
+</li>
+</ul>
+<p>参数量和梯度不随批量大小变化，激活值随批量线性变化。</p>
+<h4 id="3-4-预测期间需要多少显存"><a href="#3-4-预测期间需要多少显存" class="headerlink" title="3.4 预测期间需要多少显存"></a>3.4 预测期间需要多少显存</h4><p>推理时不需要反向传播，不需要保存激活值，也不需要参数梯度。使用 <code>net.eval()</code> 和 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code> 时，只需要参数、当前输入和当前层的输出/临时张量。</p>
+<p>实测：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th style="text-align:right">数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>批量 128，<code>no_grad</code>，峰值 allocated</td>
+<td style="text-align:right">449.8 MiB</td>
+</tr>
+<tr>
+<td>批量 128，<code>no_grad</code>，峰值 reserved</td>
+<td style="text-align:right">578.0 MiB</td>
+</tr>
+<tr>
+<td>批量 1，<code>no_grad</code>，峰值 allocated</td>
+<td style="text-align:right">19.6 MiB</td>
+</tr>
+<tr>
+<td>批量 1，<code>no_grad</code>，峰值 reserved</td>
+<td style="text-align:right">164.0 MiB</td>
+</tr>
+<tr>
+<td>批量 128，不写 <code>no_grad</code>，峰值 allocated</td>
+<td style="text-align:right">994.1 MiB</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>推理时如果不写 <code>torch.no_grad()</code>，PyTorch 仍然会构建计算图并保留中间激活值，显存会接近训练时的水平（实测约 994 MiB）。因此推理一定要关闭梯度记录。</p>
+<p>批量 1 时，参数约 7.6 MiB，输入约 0.19 MiB，最大的单层激活约 1.07 MiB，加上临时张量和 CUDA 上下文，实测约 19.6 MiB。批量 128 时，峰值大约 450 MiB，主要是因为高分辨率的块 1/块 2 激活值和卷积工作区同时存在。</p>
+<p>预测时建议：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">net.<span class="hljs-built_in">eval</span>()                          <span class="hljs-comment"># 关闭 Dropout，BN 使用运行统计量（如果有）</span><br>torch.cuda.empty_cache()            <span class="hljs-comment"># 清掉缓存，便于测量</span><br>torch.cuda.reset_peak_memory_stats()  <span class="hljs-comment"># 重置峰值统计</span><br><br><span class="hljs-keyword">with</span> torch.inference_mode():        <span class="hljs-comment"># 不构建计算图，比 no_grad 更进一步</span><br>    y_hat = net(X)                  <span class="hljs-comment"># X 的形状是 (批量, 1, 224, 224)</span><br><br><span class="hljs-built_in">print</span>(torch.cuda.max_memory_allocated() / <span class="hljs-number">2</span>**<span class="hljs-number">20</span>, <span class="hljs-string">&quot;MiB&quot;</span>)<br><span class="hljs-built_in">print</span>(torch.cuda.max_memory_reserved() / <span class="hljs-number">2</span>**<span class="hljs-number">20</span>, <span class="hljs-string">&quot;MiB&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>训练显存的测量方式类似：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python">net.train()                         <span class="hljs-comment"># 训练模式，Dropout 开启</span><br>torch.cuda.empty_cache()<br>torch.cuda.reset_peak_memory_stats()<br><br>optimizer.zero_grad()               <span class="hljs-comment"># 清空上一批梯度</span><br>y_hat = net(X)                      <span class="hljs-comment"># 前向</span><br>loss = loss_fn(y_hat, y)            <span class="hljs-comment"># 计算损失</span><br>loss.backward()                     <span class="hljs-comment"># 反向，产生参数梯度</span><br>optimizer.step()                    <span class="hljs-comment"># 更新参数</span><br><br><span class="hljs-built_in">print</span>(torch.cuda.max_memory_allocated() / <span class="hljs-number">2</span>**<span class="hljs-number">20</span>, <span class="hljs-string">&quot;MiB&quot;</span>)<br><span class="hljs-built_in">print</span>(torch.cuda.max_memory_reserved() / <span class="hljs-number">2</span>**<span class="hljs-number">20</span>, <span class="hljs-string">&quot;MiB&quot;</span>)<br></code></pre></td></tr></table></figure>
+<p>注意，<code>torch.cuda.memory_allocated()</code> 返回当前占用，<code>torch.cuda.max_memory_allocated()</code> 返回自上次重置以来的峰值。测峰值要用后者。</p>
+<p>在 8GB 显存的 GPU 上，批量 128 的训练峰值约 1.05 GiB，留 2 GiB 左右的余量比较安全。若使用更大的批量、VGG 这类更深更宽的模型，或者输入分辨率更高，峰值会显著增加。</p>
+<h3 id="练习-4：一次性把-384×5×5-直接缩减为-10×5×5-会有什么问题"><a href="#练习-4：一次性把-384×5×5-直接缩减为-10×5×5-会有什么问题" class="headerlink" title="练习 4：一次性把 384×5×5 直接缩减为 10×5×5 会有什么问题"></a>练习 4：一次性把 384×5×5 直接缩减为 10×5×5 会有什么问题</h3><p>这个问题有两种理解，需要分开讨论。</p>
+<p><strong>理解一：保留最后一个 <script type="math/tex">3\times3</script> 卷积，只删除后面的两个 <script type="math/tex">1\times1</script> 卷积。</strong></p>
+<p>最后一个 NiN 块原本是：</p>
+<script type="math/tex; mode=display">
+384\xrightarrow{3\times3}10\xrightarrow{1\times1}10\xrightarrow{1\times1}10</script><p>如果只保留第一个 <script type="math/tex">3\times3</script> 卷积，就变成：</p>
+<script type="math/tex; mode=display">
+384\xrightarrow{3\times3}10</script><p>这时参数量从 34,790 降到 34,570，只少了 220 个；MACs 从 869,000 降到 864,000，只少了 5,000。代价几乎为零，但损失了两个逐像素的非线性变换。因为后面的两个 <script type="math/tex">1\times1</script> 卷积只有 10 个通道，它们本身非常便宜，删除它们并不能节省多少资源，却可能降低分类头的表达能力。</p>
+<p><strong>理解二：用一个 <script type="math/tex">1\times1</script> 卷积直接把 384 通道降到 10 通道。</strong></p>
+<p>这时参数量是 <script type="math/tex">384\times10+10=3{,}850</script>，MACs 是</p>
+<script type="math/tex; mode=display">
+384\times10\times5\times5=96{,}000</script><p>相比原来的 34,790 个参数和 869,000 MACs，参数量约降到 <script type="math/tex">1/9</script>，计算量约降到 <script type="math/tex">1/9</script>。但 <script type="math/tex">1\times1</script> 卷积不做空间混合，最后一个 <script type="math/tex">3\times3</script> 卷积提供的局部空间上下文被丢掉了；最后分类头变成“每个位置独立做线性分类，再对 25 个位置平均”。如果前面的特征已经足够强，这种线性头可以工作，ResNet 的 GAP + 线性层就是类似的思想；但它不再有 NiN 块中的逐像素非线性和空间混合。</p>
+<p>这个练习的核心问题是<strong>信息瓶颈和表达能力</strong>，不是参数量本身：</p>
+<ol>
+<li><p><strong>384→10 是一次很大的通道压缩。</strong> 一个 <script type="math/tex">1\times1</script> 卷积只能形成 10 个线性组合，先压缩到 10 维，后面的 <script type="math/tex">1\times1</script> 卷积也只能在这个 10 维空间里做非线性变换；如果直接用单层，就只有一个线性映射加 ReLU。</p>
+</li>
+<li><p><strong>两个 <script type="math/tex">1\times1</script> 卷积让 10 个类别通道之间可以非线性交互。</strong> 如果只保留 384→10 的一层，每个类别分数是 384 个特征的独立线性组合，类别之间没有跨通道的非线性混合。后面的 <script type="math/tex">1\times1</script> 卷积可以让 10 个类别通道相互组合，表达共享特征和类别间的相关性。</p>
+</li>
+<li><p><strong><script type="math/tex">1\times1</script> 单层会丢掉最后一个 <script type="math/tex">3\times3</script> 的空间混合。</strong> 如果用的是 <script type="math/tex">1\times1</script>，最后一个块不再扩大感受野，也不混合相邻像素；如果用的是 <script type="math/tex">3\times3</script>，空间混合还在，但两个逐像素非线性没有了。</p>
+</li>
+<li><p><strong>对整体资源的影响其实很小。</strong> 这个分类头只占全网参数量约 1.7%、MACs 约 0.1%。即使把它换成一个 <script type="math/tex">1\times1</script> 卷积，总资源下降也不明显。真正占资源的是前面的高分辨率块：块 1 贡献了约 49.5% 的激活显存，块 2 贡献了约 66% 的 MACs。要省资源，应该优先改前面的块，而不是这个很小的分类头。</p>
+</li>
+</ol>
+<p>现代 ResNet 的常见做法是 GAP 后接一个线性层，说明“最后一层直接降到类别数”本身并不是错误。真正的问题在于：NiN 的这个头承担了额外的非线性分类功能，直接删掉会改变模型的表达能力；而现代线性头之所以可行，是因为前面的主干已经足够深、足够强。因此，练习 4 更准确的结论是：<strong>不要一刀切地认为“直接降通道一定错”，而要看前面的特征提取能力和分类头承担的功能；在 NiN 中，这个头的两个 <script type="math/tex">1\times1</script> 卷积很便宜，删除它们的收益很小，风险是降低表达力。</strong></p>
+<p>可以在相同训练条件下比较四种头：</p>
+<ol>
+<li><p>原来的 <script type="math/tex">3\times3</script> + 两个 <script type="math/tex">1\times1</script>；</p>
+</li>
+<li><p>只保留 <script type="math/tex">3\times3</script>；</p>
+</li>
+<li><p>只保留一个 <script type="math/tex">1\times1</script>；</p>
+</li>
+<li><p>不用最后的 <script type="math/tex">3\times3</script>，把 384 通道直接 GAP，再接 <code>Linear(384, 10)</code>。</p>
+</li>
+</ol>
+<p>用验证集比较准确率、损失和参数量，才能得到针对具体数据的结论。</p>
+<hr>
+<h2 id="8-现代视角：哪些还在用，哪些已经过时"><a href="#8-现代视角：哪些还在用，哪些已经过时" class="headerlink" title="8. 现代视角：哪些还在用，哪些已经过时"></a>8. 现代视角：哪些还在用，哪些已经过时</h2><h3 id="8-1-仍然重要的思想"><a href="#8-1-仍然重要的思想" class="headerlink" title="8.1 仍然重要的思想"></a>8.1 仍然重要的思想</h3><ul>
+<li><p><strong><script type="math/tex">1\times1</script> 卷积做通道混合。</strong> 它在 ResNet 的 bottleneck、Inception 的降维路径、MobileNet 的 pointwise 卷积、ConvNeXt 的通道 MLP 中都很常见。</p>
+</li>
+<li><p><strong>逐像素 MLP。</strong> NiN 的 mlpconv 是最早的“在每个空间位置做通道方向 MLP”的设计之一；现代网络用 <script type="math/tex">1\times1</script> 扩张/投影、GELU、LayerNorm、残差来实现更强的版本。</p>
+</li>
+<li><p><strong>全局平均汇聚。</strong> GoogLeNet 采用了 GAP，ResNet 使用 GAP + 线性层，现代 CNN 和 ViT 也普遍使用 GAP 或全局池化。它去掉了大量全连接参数，也让分类头对输入空间尺寸更灵活。</p>
+</li>
+<li><p><strong>把空间混合和通道混合分开设计。</strong> 普通 <script type="math/tex">k\times k</script> 卷积同时做空间和通道混合；<script type="math/tex">1\times1</script> 卷积只做通道混合；depthwise 卷积只做空间混合。现代轻量网络大量使用这种分离，例如 depthwise + pointwise。</p>
+</li>
+<li><p><strong>避免巨大的全连接层。</strong> 不是“绝对不能有全连接层”，而是不要用 <script type="math/tex">C\times H\times W\to4096</script> 这种参数爆炸的全连接层。GAP 后接一个小线性层是合理的。</p>
+</li>
+</ul>
+<h3 id="8-2-具体结构已经过时"><a href="#8-2-具体结构已经过时" class="headerlink" title="8.2 具体结构已经过时"></a>8.2 具体结构已经过时</h3><ul>
+<li><p><strong>11×11、5×5 的稠密卷积核。</strong> 这是 AlexNet 时代延续下来的设计。现代 CNN 更常用堆叠 <script type="math/tex">3\times3</script> 卷积、<script type="math/tex">7\times7</script> 的 patchify，或 depthwise 大核（如 ConvNeXt 的 <script type="math/tex">7\times7</script> 深度卷积）；稠密 <script type="math/tex">11\times11</script> 卷积又贵又难优化。</p>
+</li>
+<li><p><strong>无 BatchNorm 的普通堆叠。</strong> NiN 没有 BN。现代 CNN 通常在 Conv 后接 BN 再 ReLU；小批量时可用 GroupNorm，Transformer 中常用 LayerNorm/RMSNorm。</p>
+</li>
+<li><p><strong>无残差连接的深层网络。</strong> 12 层 NiN 还比较浅，但继续加深会出现优化困难。ResNet 的残差连接让上百层成为可能。</p>
+</li>
+<li><p><strong>两个同宽度的 <script type="math/tex">1\times1</script> 卷积作为标准 mlpconv。</strong> 现代通道 MLP 通常用扩张比（如 <script type="math/tex">4\times</script>）和投影，配合 depthwise 空间卷积、归一化和残差，例如 MobileNetV2、ConvNeXt。</p>
+</li>
+<li><p><strong>在卷积特征图上直接做元素级 Dropout。</strong> 现代更常用 BN、数据增强、权重衰减、stochastic depth；Dropout 更多出现在全连接头或 Transformer 的 MLP 中。若要用于卷积特征，<code>Dropout2d</code>（按通道丢弃）比元素级 Dropout 更符合空间相关性。</p>
+</li>
+<li><p><strong>最后一个 ReLU 之后再 GAP 直接生成 logits。</strong> 现代分类头通常不在 logits 上加 ReLU；可以测试去掉最后一个 ReLU，或改成 GAP + 线性层。</p>
+</li>
+<li><p><strong>“完全不能有全连接层”的绝对说法。</strong> 现代网络经常在 GAP 后接一个线性层。NiN 的历史贡献是去掉巨大 FC，而不是证明任何线性分类头都不需要。</p>
+</li>
+<li><p><strong>把 28×28 的 Fashion-MNIST 放大到 224×224。</strong> 这是为了和 ImageNet 架构对比的教学设置。实际做 Fashion-MNIST，使用原生 28×28、较小的网络和更少的池化层更合适；如果使用预训练模型，则需要把图像变成 3 通道 224×224。</p>
+</li>
+<li><p><strong>固定学习率、无动量 SGD、10 个 epoch。</strong> 这是教学配方。现代训练通常使用 SGD + momentum 或 AdamW，配合余弦退火、warmup、权重衰减、标签平滑、数据增强，训练更久。SGD 本身没有过时，过时的是“无动量、固定学习率、只训练 10 轮”的默认设置。</p>
+</li>
+<li><p><strong>Xavier 初始化作为所有卷积层的默认。</strong> 对 ReLU 网络，He/Kaiming 初始化通常更合适；有 BN 时对初始化不那么敏感。书中 <code>train_ch6</code> 使用 Xavier 是历史教学选择。</p>
+</li>
+<li><p><strong>只报告参数量。</strong> 真实成本包括参数量、MACs/FLOPs、激活显存、延迟、吞吐量和能耗。NiN 的参数量只有 VGG 的 <script type="math/tex">1/65</script>，但激活显存并不按同样比例下降。</p>
+</li>
+</ul>
+<h3 id="8-3-现代替代方案"><a href="#8-3-现代替代方案" class="headerlink" title="8.3 现代替代方案"></a>8.3 现代替代方案</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>书中做法</th>
+<th>现代常见做法</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>224×224 上采样 28×28 图像</td>
+<td>原生 28×28 的小网络；或预训练模型的 224×224、3 通道输入</td>
+<td>降低计算量；利用迁移学习</td>
+</tr>
+<tr>
+<td>无归一化</td>
+<td>用训练集均值/标准差做 <code>Normalize</code></td>
+<td>稳定优化</td>
+</tr>
+<tr>
+<td>Conv → ReLU</td>
+<td>Conv → BN → ReLU；卷积 <code>bias=False</code></td>
+<td>稳定训练，允许更大学习率</td>
+</tr>
+<tr>
+<td>普通堆叠</td>
+<td>残差块</td>
+<td>改善深层网络的优化</td>
+</tr>
+<tr>
+<td>两个同宽 <script type="math/tex">1\times1</script> 卷积</td>
+<td>倒残差块：<script type="math/tex">1\times1</script> 扩张 → depthwise <script type="math/tex">3\times3</script> → <script type="math/tex">1\times1</script> 投影</td>
+<td>降低参数和计算量</td>
+</tr>
+<tr>
+<td>特征图上的元素级 Dropout</td>
+<td>BN + 数据增强 + 权重衰减；必要时用 <code>Dropout2d</code></td>
+<td>更有效的正则化</td>
+</tr>
+<tr>
+<td>最后 ReLU + GAP</td>
+<td>GAP + 线性层，logits 不加激活</td>
+<td>更好的优化和校准</td>
+</tr>
+<tr>
+<td>SGD 无动量、固定学习率</td>
+<td>SGD + momentum 或 AdamW，余弦退火/暖启动，标签平滑，更多 epoch</td>
+<td>更好的收敛和泛化</td>
+</tr>
+<tr>
+<td>测试集每轮监控</td>
+<td>验证集选模型，测试集只评一次</td>
+<td>防止信息泄漏</td>
+</tr>
+<tr>
+<td>Xavier 初始化</td>
+<td>He/Kaiming，或依赖 BN/默认初始化</td>
+<td>适配 ReLU</td>
+</tr>
+<tr>
+<td>单一随机种子</td>
+<td>多种子，均值 ± 标准差</td>
+<td>结果更可靠</td>
+</tr>
+<tr>
+<td>只看参数量</td>
+<td>参数量 + MACs + 激活显存 + 延迟</td>
+<td>真实成本评估</td>
+</tr>
+<tr>
+<td>普通前向推理</td>
+<td><code>torch.inference_mode()</code>、AMP、<code>channels_last</code>、<code>torch.compile</code></td>
+<td>省显存、提速度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="8-4-现代模型与工具"><a href="#8-4-现代模型与工具" class="headerlink" title="8.4 现代模型与工具"></a>8.4 现代模型与工具</h3><ul>
+<li><p><strong>ResNet</strong>：残差连接 + BN + GAP + 线性层，是卷积网络的重要基线。</p>
+</li>
+<li><p><strong>MobileNetV2</strong>：倒残差 + 深度可分离卷积，适合移动端和边缘设备。</p>
+</li>
+<li><p><strong>EfficientNet</strong>：复合缩放的 MBConv，强调效率。</p>
+</li>
+<li><p><strong>ConvNeXt</strong>：现代卷积网络，使用 <script type="math/tex">7\times7</script> 深度卷积、LayerNorm、<script type="math/tex">1\times1</script> 扩展/投影、GELU、残差。</p>
+</li>
+<li><p><strong>Vision Transformer（ViT）</strong>：patch embedding + 自注意力（空间混合）+ MLP（通道混合）+ 分类 token/全局池化。它在大数据或预训练条件下表现好；小数据集上需要强数据增强或预训练。</p>
+</li>
+<li><p><strong>工具</strong>：<code>torchvision.models</code>、<code>timm</code>（大量现代预训练模型）、<code>torchinfo</code>（参数量/MACs 摘要）、<code>torch.profiler</code>（算子级性能）、<code>torch.amp</code>（混合精度）、<code>torch.compile</code>（编译加速）。</p>
+</li>
+</ul>
+<p>对 Fashion-MNIST，现代做法不一定要上 ViT。一个带 BN、残差连接、数据增强和更长训练的小型 CNN 就足以明显超过 79%；预训练 ImageNet 模型也可以迁移，但要注意灰度图、分辨率和域差异。</p>
+<h3 id="8-5-评估与工程习惯"><a href="#8-5-评估与工程习惯" class="headerlink" title="8.5 评估与工程习惯"></a>8.5 评估与工程习惯</h3><ul>
+<li><p>用验证集选超参数，测试集只在最后评估。</p>
+</li>
+<li><p>多随机种子重复实验，报告均值 ± 标准差。</p>
+</li>
+<li><p>同时报告参数量、MACs、激活显存、推理延迟和吞吐量。</p>
+</li>
+<li><p>测量显存用 <code>torch.cuda.max_memory_allocated()</code> 和 <code>torch.cuda.max_memory_reserved()</code>，并注明硬件、PyTorch 版本、批量大小和输入尺寸。</p>
+</li>
+<li><p>推理用 <code>net.eval()</code> + <code>torch.inference_mode()</code>；训练和推理的 Dropout/BN 行为不同。</p>
+</li>
+<li><p>混合精度（AMP）可以降低显存、提高吞吐量，但要检查数值稳定性；FP16 通常需要梯度缩放，BF16 不需要。</p>
+</li>
+<li><p>数据归一化、数据增强、标签平滑、权重衰减、学习率调度，往往比单独换一个网络结构对最终准确率影响更大。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-小结"><a href="#9-小结" class="headerlink" title="9. 小结"></a>9. 小结</h2><ul>
+<li><p>NiN 用“逐像素 MLP + 全局平均汇聚”替代了末端的巨大全连接层；核心是 <script type="math/tex">1\times1</script> 卷积在通道方向做共享权重的全连接变换。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积不增加感受野，也不混合相邻像素；它只在每个像素内部混合通道。没有 ReLU 时，多层 <script type="math/tex">1\times1</script> 卷积会合并成一个线性变换。</p>
+</li>
+<li><p>一个 NiN 块包含一个 <script type="math/tex">k\times k</script> 卷积和两个 <script type="math/tex">1\times1</script> 卷积，每个卷积后接 ReLU；两个 <script type="math/tex">1\times1</script> 卷积提供逐像素的非线性深度，而不是空间上下文。</p>
+</li>
+<li><p>书中的 NiN 有约 199 万参数、7.62 亿 MACs（约 1.52 GFLOPs）；参数量远小于 VGG，但高分辨率的 <script type="math/tex">1\times1</script> 卷积并不便宜。</p>
+</li>
+<li><p>全局平均汇聚层按通道在 <script type="math/tex">H\times W</script> 上取平均，没有参数；它把每个通道的空间响应汇总成一个类别分数。书中小结的“求和”应按代码理解成“平均”。</p>
+</li>
+<li><p>NiN 的设计影响了 GoogLeNet、ResNet 等后续网络：<script type="math/tex">1\times1</script> 卷积、GAP、逐像素通道 MLP、避免巨大全连接层，这些思想今天仍然成立；但 NiN 的具体层数、卷积核大小、无 BN/残差的堆叠方式、224 上采样和固定训练配方已经不再是现代默认做法。</p>
+</li>
+</ul>
+<h1 id="课件-——-NiN"><a href="#课件-——-NiN" class="headerlink" title="课件 ——  NiN"></a>课件 ——  NiN</h1 class='item-img' data-src='/2026/12/21/d2l-26/Snipaste_2026-12-24_15-45-30.png'><img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-45-30.png" class="" title="网络中的网络">
+<p>卷积层的参数计算：输入的通道数 x 输出的通道数 x 窗口的高宽（例如：k* k）</p>
+<p>全连接层：输入的通道 x 输入的高 x 输入的宽（也就是所有输入像素）x 输出的通道 x 输出的高 x 输出的宽（也就是所有输出像素）</p class='item-img' data-src='/2026/12/21/d2l-26/Snipaste_2026-12-24_15-46-30.png'><img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-46-30.png" class="" title="全连接层的问题">
+<img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-47-17.png" class="" title="NiN块">
+<blockquote>
+<p>相当于是对每个像素做全连接，可以改变通道数</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-26/Snipaste_2026-12-24_15-47-43.png'><img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-47-43.png" class="" title="NiN架构">
+<blockquote>
+<p>全局的意思池化层的高宽等于输入的高宽</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-05.png'><img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-05.png" class="" title="NiN_Network">
+<h4 id="1-VGG-结构回顾"><a href="#1-VGG-结构回顾" class="headerlink" title="1. VGG 结构回顾"></a>1. VGG 结构回顾</h4><ul>
+<li><p><strong>VGG block</strong>：</p>
+<ul>
+<li>多个 <code>3×3 Conv (pad 1)</code> 堆叠</li>
+<li>末尾接 <code>3×3 MaxPool (stride 2)</code> 下采样</li>
+</ul>
+</li>
+<li><p><strong>整体结构</strong>：</p>
+<ul>
+<li>多个 VGG block 串联</li>
+<li>顶部接 3 个全连接层：<code>FC(4096) -&gt; FC(4096) -&gt; FC(1000)</code></li>
+</ul>
+</li>
+<li><p><strong>痛点</strong>：</p>
+<ul>
+<li>全连接层参数占比极大</li>
+<li>容易过拟合</li>
+<li>输入图像尺寸必须固定</li>
+</ul>
+</li>
+</ul>
+<h4 id="2-NiN-的改动"><a href="#2-NiN-的改动" class="headerlink" title="2. NiN 的改动"></a>2. NiN 的改动</h4><p><strong>① 引入 NiN block（核心单元）</strong></p>
+<ul>
+<li><p>组成：普通卷积 + 两个 <code>1×1 Conv</code></p>
+</li>
+<li><p><code>1×1 Conv</code> 的作用：</p>
+<ul>
+<li>不改变高宽，只在通道维做线性组合</li>
+<li>等价于每个像素位置接一个微型 MLP</li>
+<li>增加非线性表达能力，同时可灵活调整通道数</li>
+</ul>
+</li>
+</ul>
+<p><strong>② 块间下采样</strong></p>
+<ul>
+<li>仍用 <code>3×3 MaxPool (stride 2)</code> 缩减特征图尺寸</li>
+</ul>
+<p><strong>③ 砍掉全连接层，改用全局平均池化</strong></p>
+<ul>
+<li><p>最后一个 NiN block 的输出通道数直接设成类别数（图中为 <code>3×3 Conv (10)</code>）</p>
+</li>
+<li><p>顶部接 <code>Global AvgPool</code>：</p>
+<ul>
+<li>对每个通道的整张特征图求均值</li>
+<li>直接得到 10 个类别的预测分数</li>
+</ul>
+</li>
+<li><p>取消展平和大 FC 层</p>
+</li>
+</ul>
+<h4 id="3-两者关键区别总结"><a href="#3-两者关键区别总结" class="headerlink" title="3. 两者关键区别总结"></a>3. 两者关键区别总结</h4><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>VGG</th>
+<th>NiN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基本块</td>
+<td>多个 3×3 卷积 + 池化</td>
+<td>普通卷积 + 两个 1×1 卷积</td>
+</tr>
+<tr>
+<td>1×1 卷积</td>
+<td>无</td>
+<td>有（块内 MLP 化）</td>
+</tr>
+<tr>
+<td>分类头</td>
+<td>3 个大型 FC 层</td>
+<td>通道数=类别数 + Global AvgPool</td>
+</tr>
+<tr>
+<td>参数量</td>
+<td>主要在 FC，极大</td>
+<td>无 FC，参数量大幅下降</td>
+</tr>
+<tr>
+<td>过拟合风险</td>
+<td>较高</td>
+<td>降低</td>
+</tr>
+<tr>
+<td>输入尺寸限制</td>
+<td>固定</td>
+<td>更灵活</td>
+</tr>
+</tbody>
+</table>
+</div class='item-img' data-src='/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-35.png'><img src="/2026/12/21/d2l-26/Snipaste_2026-12-24_15-48-35.png" class="" title="总结">
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题1-超宽的单隐藏层-MLP-训练不好，是不是显存不够？"><a href="#问题1-超宽的单隐藏层-MLP-训练不好，是不是显存不够？" class="headerlink" title="问题1. 超宽的单隐藏层 MLP 训练不好，是不是显存不够？"></a>问题1. 超宽的单隐藏层 MLP 训练不好，是不是显存不够？</h2><ul>
+<li>不是。它并非显存或精度问题，主要是很容易过拟合，效果也确实不如参数更少的卷积网络。</li>
+</ul>
+<h2 id="问题2-PyTorch-跑起来就要占约-4G-显存吗？我-6G-显存跑起来只能做到-batch-size-125？"><a href="#问题2-PyTorch-跑起来就要占约-4G-显存吗？我-6G-显存跑起来只能做到-batch-size-125？" class="headerlink" title="问题2. PyTorch 跑起来就要占约 4G 显存吗？我 6G 显存跑起来只能做到 batch size 125？"></a>问题2. PyTorch 跑起来就要占约 4G 显存吗？我 6G 显存跑起来只能做到 batch size 125？</h2><ul>
+<li>不会，框架本身不会凭空吃 4G。先看是不是别人在用（显示器接显卡、其他账号的进程、长期不重启导致的内存泄漏）；再看模型自身——硬盘上 100~200M 的模型要在显存里存权重和梯度两份，剩下部分才随 batch size 线性增长。网络越深、中间变量要求越高，可通过调小 batch size 降低显存占用。</li>
+</ul>
+<h2 id="问题3-训练好的模型上线到生产环节一般怎么做？要全部用-C-重写吗？有没有类似-TensorFlow-Serving-的方案？"><a href="#问题3-训练好的模型上线到生产环节一般怎么做？要全部用-C-重写吗？有没有类似-TensorFlow-Serving-的方案？" class="headerlink" title="问题3. 训练好的模型上线到生产环节一般怎么做？要全部用 C++ 重写吗？有没有类似 TensorFlow Serving 的方案？"></a>问题3. 训练好的模型上线到生产环节一般怎么做？要全部用 C++ 重写吗？有没有类似 TensorFlow Serving 的方案？</h2><ul>
+<li>要 C++ 的话：PyTorch 走 torchscript，MXNet 用 hybridize 拿计算图后 export，TensorFlow 本身是符号框架天然有计算图，也都可以转 ONNX 再进 C++。Serving 是另一回事——起服务把输入路由到合适 GPU、管理内存与模型上下线，PyTorch 和 MXNet 都有对应方案；不想弄的话直接用 Python 写个 for loop 做 serving 也很简单。</li>
+</ul>
+<h2 id="问题4-这里的分类不用-softmax-吗？adaptive-average-pooling-相对-softmax-有什么优势？"><a href="#问题4-这里的分类不用-softmax-吗？adaptive-average-pooling-相对-softmax-有什么优势？" class="headerlink" title="问题4. 这里的分类不用 softmax 吗？adaptive average pooling 相对 softmax 有什么优势？"></a>问题4. 这里的分类不用 softmax 吗？adaptive average pooling 相对 softmax 有什么优势？</h2><ul>
+<li>分类要用 softmax，只是它写在 loss 函数里而不放在网络上。adaptive average pooling 不是替代 softmax，而是替代最后的全连接输出层：把高宽压成 1×1，通道数等于类别数。</li>
+</ul>
+<h2 id="问题5-全局平均池化层在设计上关键吗？有什么影响？"><a href="#问题5-全局平均池化层在设计上关键吗？有什么影响？" class="headerlink" title="问题5. 全局平均池化层在设计上关键吗？有什么影响？"></a>问题5. 全局平均池化层在设计上关键吗？有什么影响？</h2><ul>
+<li>关键。它把卷积输出的特征图无论 7×7 还是 5×5 都变成 1×1，通道数不变，且无参数，能显著降低模型复杂度、提升泛化性和精度；坏处是收敛变慢（AlexNet/VGG 扫 30~50 遍数据，加了之后要扫 120 遍）。</li>
+</ul>
+<h2 id="问题6-NiN-块里为什么用两个-1×1-卷积而不是一个或三个，是因为参数数量吗？"><a href="#问题6-NiN-块里为什么用两个-1×1-卷积而不是一个或三个，是因为参数数量吗？" class="headerlink" title="问题6. NiN 块里为什么用两个 1×1 卷积而不是一个或三个，是因为参数数量吗？"></a>问题6. NiN 块里为什么用两个 1×1 卷积而不是一个或三个，是因为参数数量吗？</h2><ul>
+<li>沐神认为是试出来的，没有解释，也没做过实验对比。</li>
+</ul>
+<h2 id="问题7-为什么说两个-1×1-卷积层对每个像素增加了非线性？"><a href="#问题7-为什么说两个-1×1-卷积层对每个像素增加了非线性？" class="headerlink" title="问题7. 为什么说两个 1×1 卷积层对每个像素增加了非线性？"></a>问题7. 为什么说两个 1×1 卷积层对每个像素增加了非线性？</h2><ul>
+<li>1×1 卷积等价于对每个像素的通道向量做一次全连接；用两层相当于做带一个隐藏层（中间有 ReLU）的 MLP，因此增加了非线性。</li>
+</ul>
+<h2 id="问题8-能演示一下预测代码吗？"><a href="#问题8-能演示一下预测代码吗？" class="headerlink" title="问题8. 能演示一下预测代码吗？"></a>问题8. 能演示一下预测代码吗？</h2><ul>
+<li>仓库里可能没有 <code>predict_ch6</code>，可以借用其他章节的 predict 函数复制过来；GPU 预测的唯一区别是把 X 拷到 GPU，预测结果再拷回 CPU。</li>
+</ul>
+<h2 id="问题9-PyTorch-构建的网络权重是自动初始化的吗？"><a href="#问题9-PyTorch-构建的网络权重是自动初始化的吗？" class="headerlink" title="问题9. **PyTorch 构建的网络权重是自动初始化的吗？"></a>问题9. **PyTorch 构建的网络权重是自动初始化的吗？</h2><ul>
+<li>是自动初始化的，但 <code>train_ch6</code> 里刻意手动初始化，以获得可控性并与书中权重的描述对应。</li>
+</ul>
+<hr>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-27/">← 下一篇 GoogLeNet</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-25/">VGG 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#7-3-%E7%BD%91%E7%BB%9C%E4%B8%AD%E7%9A%84%E7%BD%91%E7%BB%9C%EF%BC%88NiN%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">7.3 网络中的网络（NiN）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E5%B8%A6%E6%9D%A5%E7%9A%84%E4%B8%A4%E4%B8%AA%E9%97%AE%E9%A2%98"><span class="toc-number">1.2.</span> <span class="toc-text">1. 全连接层带来的两个问题</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-1%C3%971-%E5%8D%B7%E7%A7%AF%EF%BC%9A%E9%80%90%E5%83%8F%E7%B4%A0%E7%9A%84%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82"><span class="toc-number">1.3.</span> <span class="toc-text">2. 1×1 卷积：逐像素的全连接层</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E6%95%B0%E5%AD%A6%E5%BD%A2%E5%BC%8F"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 数学形式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%B8%8E%E6%99%AE%E9%80%9A%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 与普通全连接层的区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E5%AE%83%E4%B8%8D%E5%A2%9E%E5%8A%A0%E6%84%9F%E5%8F%97%E9%87%8E"><span class="toc-number">1.3.3.</span> <span class="toc-text">2.3 它不增加感受野</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E5%A6%82%E6%9E%9C%E6%B2%A1%E6%9C%89-ReLU%EF%BC%8C%E5%A0%86%E5%A4%9A%E5%B1%82%E4%BC%9A%E5%9D%8D%E7%BC%A9"><span class="toc-number">1.3.4.</span> <span class="toc-text">2.4 如果没有 ReLU，堆多层会坍缩</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E5%B0%8F%E4%BE%8B%E5%AD%90"><span class="toc-number">1.3.5.</span> <span class="toc-text">2.5 小例子</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-NiN-%E5%9D%97"><span class="toc-number">1.4.</span> <span class="toc-text">3. NiN 块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E4%B9%A6%E4%B8%AD%E4%BB%A3%E7%A0%81%E4%B8%8E%E9%80%90%E8%A1%8C%E6%B3%A8%E9%87%8A"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 书中代码与逐行注释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E8%BF%99-6-%E5%B1%82%E5%88%86%E5%88%AB%E5%9C%A8%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 这 6 层分别在做什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF%E4%B8%A4%E4%B8%AA-1%C3%971-%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 为什么是两个 1×1 卷积</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%8F%82%E6%95%B0%E9%87%8F"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 参数量</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E5%90%84%E5%9D%97%E5%8F%82%E6%95%B0%E9%87%8F%E4%B8%8E%E4%B9%98%E5%8A%A0%E9%87%8F"><span class="toc-number">1.4.5.</span> <span class="toc-text">3.5 各块参数量与乘加量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-NiN-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.</span> <span class="toc-text">4. NiN 模型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E4%B9%A6%E4%B8%AD%E4%BB%A3%E7%A0%81%E4%B8%8E%E9%80%90%E8%A1%8C%E6%B3%A8%E9%87%8A"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 书中代码与逐行注释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E8%BE%93%E5%87%BA%E5%B0%BA%E5%AF%B8%E9%80%90%E6%AD%A5%E8%AE%A1%E7%AE%97"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 输出尺寸逐步计算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E5%BD%A2%E7%8A%B6%E6%A3%80%E6%9F%A5%E4%BB%A3%E7%A0%81%E4%B8%8E%E9%80%90%E8%A1%8C%E6%B3%A8%E9%87%8A"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 形状检查代码与逐行注释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-4-%E5%85%A8%E5%B1%80%E5%B9%B3%E5%9D%87%E6%B1%87%E8%81%9A%E5%B1%82"><span class="toc-number">1.5.4.</span> <span class="toc-text">4.4 全局平均汇聚层</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-5-%E4%B9%A6%E4%B8%AD%E5%B0%8F%E7%BB%93%E7%9A%84%E2%80%9C%E6%B1%82%E5%92%8C%E2%80%9D%E5%BA%94%E6%8C%89%E4%BB%A3%E7%A0%81%E7%90%86%E8%A7%A3%E6%88%90%E2%80%9C%E5%B9%B3%E5%9D%87%E2%80%9D"><span class="toc-number">1.5.5.</span> <span class="toc-text">4.5 书中小结的“求和”应按代码理解成“平均”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-6-%E5%A6%82%E4%BD%95%E8%81%94%E7%B3%BB-GAP-%E4%B8%8E%E6%9C%80%E7%BB%88%E5%88%86%E7%B1%BB"><span class="toc-number">1.5.6.</span> <span class="toc-text">4.6 如何联系 GAP 与最终分类</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-7-%E6%9C%80%E5%90%8E%E4%B8%80%E4%B8%AA-ReLU-%E7%9A%84%E5%BD%B1%E5%93%8D"><span class="toc-number">1.5.7.</span> <span class="toc-text">4.7 最后一个 ReLU 的影响</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.6.</span> <span class="toc-text">5. 训练模型</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E4%B9%A6%E4%B8%AD%E4%BB%A3%E7%A0%81%E4%B8%8E%E9%80%90%E8%A1%8C%E6%B3%A8%E9%87%8A"><span class="toc-number">1.6.1.</span> <span class="toc-text">5.1 书中代码与逐行注释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E8%BE%93%E5%87%BA%E7%BB%93%E6%9E%9C"><span class="toc-number">1.6.2.</span> <span class="toc-text">5.2 输出结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-224%C3%97224-%E8%BE%93%E5%85%A5%E4%B8%8E%E8%AE%AD%E7%BB%83%E9%80%9F%E5%BA%A6"><span class="toc-number">1.6.3.</span> <span class="toc-text">5.3 224×224 输入与训练速度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E5%85%B3%E4%BA%8E%E9%AA%8C%E8%AF%81%E9%9B%86"><span class="toc-number">1.6.4.</span> <span class="toc-text">5.4 关于验证集</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.8.</span> <span class="toc-text">7. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E8%B0%83%E6%95%B4-NiN-%E7%9A%84%E8%B6%85%E5%8F%82%E6%95%B0%EF%BC%8C%E6%8F%90%E9%AB%98%E5%88%86%E7%B1%BB%E5%87%86%E7%A1%AE%E6%80%A7"><span class="toc-number">1.8.1.</span> <span class="toc-text">练习 1：调整 NiN 的超参数，提高分类准确性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E4%B8%A4%E4%B8%AA-1%C3%971-%E5%8D%B7%E7%A7%AF%EF%BC%9F%E5%88%A0%E9%99%A4%E4%B8%80%E4%B8%AA%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">1.8.2.</span> <span class="toc-text">练习 2：为什么有两个 1×1 卷积？删除一个会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9ANiN-%E7%9A%84%E8%B5%84%E6%BA%90%E4%BD%BF%E7%94%A8%E6%83%85%E5%86%B5"><span class="toc-number">1.8.3.</span> <span class="toc-text">练习 3：NiN 的资源使用情况</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#3-1-%E5%8F%82%E6%95%B0%E9%87%8F"><span class="toc-number">1.8.3.1.</span> <span class="toc-text">3.1 参数量</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-2-%E8%AE%A1%E7%AE%97%E9%87%8F"><span class="toc-number">1.8.3.2.</span> <span class="toc-text">3.2 计算量</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-3-%E8%AE%AD%E7%BB%83%E6%9C%9F%E9%97%B4%E9%9C%80%E8%A6%81%E5%A4%9A%E5%B0%91%E6%98%BE%E5%AD%98"><span class="toc-number">1.8.3.3.</span> <span class="toc-text">3.3 训练期间需要多少显存</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-4-%E9%A2%84%E6%B5%8B%E6%9C%9F%E9%97%B4%E9%9C%80%E8%A6%81%E5%A4%9A%E5%B0%91%E6%98%BE%E5%AD%98"><span class="toc-number">1.8.3.4.</span> <span class="toc-text">3.4 预测期间需要多少显存</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E4%B8%80%E6%AC%A1%E6%80%A7%E6%8A%8A-384%C3%975%C3%975-%E7%9B%B4%E6%8E%A5%E7%BC%A9%E5%87%8F%E4%B8%BA-10%C3%975%C3%975-%E4%BC%9A%E6%9C%89%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98"><span class="toc-number">1.8.4.</span> <span class="toc-text">练习 4：一次性把 384×5×5 直接缩减为 10×5×5 会有什么问题</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92%EF%BC%9A%E5%93%AA%E4%BA%9B%E8%BF%98%E5%9C%A8%E7%94%A8%EF%BC%8C%E5%93%AA%E4%BA%9B%E5%B7%B2%E7%BB%8F%E8%BF%87%E6%97%B6"><span class="toc-number">1.9.</span> <span class="toc-text">8. 现代视角：哪些还在用，哪些已经过时</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E4%BB%8D%E7%84%B6%E9%87%8D%E8%A6%81%E7%9A%84%E6%80%9D%E6%83%B3"><span class="toc-number">1.9.1.</span> <span class="toc-text">8.1 仍然重要的思想</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E5%85%B7%E4%BD%93%E7%BB%93%E6%9E%84%E5%B7%B2%E7%BB%8F%E8%BF%87%E6%97%B6"><span class="toc-number">1.9.2.</span> <span class="toc-text">8.2 具体结构已经过时</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E7%8E%B0%E4%BB%A3%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88"><span class="toc-number">1.9.3.</span> <span class="toc-text">8.3 现代替代方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E7%8E%B0%E4%BB%A3%E6%A8%A1%E5%9E%8B%E4%B8%8E%E5%B7%A5%E5%85%B7"><span class="toc-number">1.9.4.</span> <span class="toc-text">8.4 现代模型与工具</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-5-%E8%AF%84%E4%BC%B0%E4%B8%8E%E5%B7%A5%E7%A8%8B%E4%B9%A0%E6%83%AF"><span class="toc-number">1.9.5.</span> <span class="toc-text">8.5 评估与工程习惯</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.10.</span> <span class="toc-text">9. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-NiN"><span class="toc-number">2.</span> <span class="toc-text">课件 ——  NiN</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-VGG-%E7%BB%93%E6%9E%84%E5%9B%9E%E9%A1%BE"><span class="toc-number">2.1.</span> <span class="toc-text">1. VGG 结构回顾</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-NiN-%E7%9A%84%E6%94%B9%E5%8A%A8"><span class="toc-number">2.2.</span> <span class="toc-text">2. NiN 的改动</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E4%B8%A4%E8%80%85%E5%85%B3%E9%94%AE%E5%8C%BA%E5%88%AB%E6%80%BB%E7%BB%93"><span class="toc-number">2.3.</span> <span class="toc-text">3. 两者关键区别总结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">3.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%981-%E8%B6%85%E5%AE%BD%E7%9A%84%E5%8D%95%E9%9A%90%E8%97%8F%E5%B1%82-MLP-%E8%AE%AD%E7%BB%83%E4%B8%8D%E5%A5%BD%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E6%98%BE%E5%AD%98%E4%B8%8D%E5%A4%9F%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">问题1. 超宽的单隐藏层 MLP 训练不好，是不是显存不够？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%982-PyTorch-%E8%B7%91%E8%B5%B7%E6%9D%A5%E5%B0%B1%E8%A6%81%E5%8D%A0%E7%BA%A6-4G-%E6%98%BE%E5%AD%98%E5%90%97%EF%BC%9F%E6%88%91-6G-%E6%98%BE%E5%AD%98%E8%B7%91%E8%B5%B7%E6%9D%A5%E5%8F%AA%E8%83%BD%E5%81%9A%E5%88%B0-batch-size-125%EF%BC%9F"><span class="toc-number">3.2.</span> <span class="toc-text">问题2. PyTorch 跑起来就要占约 4G 显存吗？我 6G 显存跑起来只能做到 batch size 125？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%983-%E8%AE%AD%E7%BB%83%E5%A5%BD%E7%9A%84%E6%A8%A1%E5%9E%8B%E4%B8%8A%E7%BA%BF%E5%88%B0%E7%94%9F%E4%BA%A7%E7%8E%AF%E8%8A%82%E4%B8%80%E8%88%AC%E6%80%8E%E4%B9%88%E5%81%9A%EF%BC%9F%E8%A6%81%E5%85%A8%E9%83%A8%E7%94%A8-C-%E9%87%8D%E5%86%99%E5%90%97%EF%BC%9F%E6%9C%89%E6%B2%A1%E6%9C%89%E7%B1%BB%E4%BC%BC-TensorFlow-Serving-%E7%9A%84%E6%96%B9%E6%A1%88%EF%BC%9F"><span class="toc-number">3.3.</span> <span class="toc-text">问题3. 训练好的模型上线到生产环节一般怎么做？要全部用 C++ 重写吗？有没有类似 TensorFlow Serving 的方案？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%984-%E8%BF%99%E9%87%8C%E7%9A%84%E5%88%86%E7%B1%BB%E4%B8%8D%E7%94%A8-softmax-%E5%90%97%EF%BC%9Fadaptive-average-pooling-%E7%9B%B8%E5%AF%B9-softmax-%E6%9C%89%E4%BB%80%E4%B9%88%E4%BC%98%E5%8A%BF%EF%BC%9F"><span class="toc-number">3.4.</span> <span class="toc-text">问题4. 这里的分类不用 softmax 吗？adaptive average pooling 相对 softmax 有什么优势？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%985-%E5%85%A8%E5%B1%80%E5%B9%B3%E5%9D%87%E6%B1%A0%E5%8C%96%E5%B1%82%E5%9C%A8%E8%AE%BE%E8%AE%A1%E4%B8%8A%E5%85%B3%E9%94%AE%E5%90%97%EF%BC%9F%E6%9C%89%E4%BB%80%E4%B9%88%E5%BD%B1%E5%93%8D%EF%BC%9F"><span class="toc-number">3.5.</span> <span class="toc-text">问题5. 全局平均池化层在设计上关键吗？有什么影响？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%986-NiN-%E5%9D%97%E9%87%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E4%B8%A4%E4%B8%AA-1%C3%971-%E5%8D%B7%E7%A7%AF%E8%80%8C%E4%B8%8D%E6%98%AF%E4%B8%80%E4%B8%AA%E6%88%96%E4%B8%89%E4%B8%AA%EF%BC%8C%E6%98%AF%E5%9B%A0%E4%B8%BA%E5%8F%82%E6%95%B0%E6%95%B0%E9%87%8F%E5%90%97%EF%BC%9F"><span class="toc-number">3.6.</span> <span class="toc-text">问题6. NiN 块里为什么用两个 1×1 卷积而不是一个或三个，是因为参数数量吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%987-%E4%B8%BA%E4%BB%80%E4%B9%88%E8%AF%B4%E4%B8%A4%E4%B8%AA-1%C3%971-%E5%8D%B7%E7%A7%AF%E5%B1%82%E5%AF%B9%E6%AF%8F%E4%B8%AA%E5%83%8F%E7%B4%A0%E5%A2%9E%E5%8A%A0%E4%BA%86%E9%9D%9E%E7%BA%BF%E6%80%A7%EF%BC%9F"><span class="toc-number">3.7.</span> <span class="toc-text">问题7. 为什么说两个 1×1 卷积层对每个像素增加了非线性？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%988-%E8%83%BD%E6%BC%94%E7%A4%BA%E4%B8%80%E4%B8%8B%E9%A2%84%E6%B5%8B%E4%BB%A3%E7%A0%81%E5%90%97%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">问题8. 能演示一下预测代码吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%989-PyTorch-%E6%9E%84%E5%BB%BA%E7%9A%84%E7%BD%91%E7%BB%9C%E6%9D%83%E9%87%8D%E6%98%AF%E8%87%AA%E5%8A%A8%E5%88%9D%E5%A7%8B%E5%8C%96%E7%9A%84%E5%90%97%EF%BC%9F"><span class="toc-number">3.9.</span> <span class="toc-text">问题9. **PyTorch 构建的网络权重是自动初始化的吗？</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

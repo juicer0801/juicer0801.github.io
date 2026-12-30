@@ -1,0 +1,746 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>转置卷积 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.10 转置卷积原文摘录 到目前为止，卷积层和汇聚层通常会减小输入图像的空间维度（高和宽）。但如果输入和输出图像的空间维度相同，在以像素级分类的语义分割中会很方便。例如，输出像素所在通道维可以保留输入像素同一位置上的分类结果。 为了做到这一点，尤其是在空间维度被卷积神经网络层缩小后，可以使用另一种卷积神经网络层，它能够增加上采样中间层特征图的空间维度。本节介绍转置卷积（transposed c">
+<meta property="og:type" content="article">
+<meta property="og:title" content="转置卷积">
+<meta property="og:url" content="http://example.com/2026/12/29/d2l-45/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.10 转置卷积原文摘录 到目前为止，卷积层和汇聚层通常会减小输入图像的空间维度（高和宽）。但如果输入和输出图像的空间维度相同，在以像素级分类的语义分割中会很方便。例如，输出像素所在通道维可以保留输入像素同一位置上的分类结果。 为了做到这一点，尤其是在空间维度被卷积神经网络层缩小后，可以使用另一种卷积神经网络层，它能够增加上采样中间层特征图的空间维度。本节介绍转置卷积（transposed c">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-51-52.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-52-30.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-53-20.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-13.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-55.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-55.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-55-48.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-56-20.png">
+<meta property="og:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-56-36.png">
+<meta property="article:published_time" content="2026-12-29T12:20:58.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:49:04.207Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/29/d2l-45/Snipaste_2026-12-29_22-51-52.png"><link rel="canonical" href="http://example.com/2026/12/29/d2l-45/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>转置卷积</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-29T12:20:58.000Z" id="date"> 2026-12-29</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:49:04.207Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">9.9k</div></span><br><span>预计阅读时间: <div class="control">38 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-10-转置卷积"><a href="#13-10-转置卷积" class="headerlink" title="13.10 转置卷积"></a>13.10 转置卷积</h1><h2 id="原文摘录"><a href="#原文摘录" class="headerlink" title="原文摘录"></a>原文摘录</h2><blockquote>
+<p>到目前为止，卷积层和汇聚层通常会减小输入图像的空间维度（高和宽）。但如果输入和输出图像的空间维度相同，在以像素级分类的语义分割中会很方便。例如，输出像素所在通道维可以保留输入像素同一位置上的分类结果。</p>
+<p>为了做到这一点，尤其是在空间维度被卷积神经网络层缩小后，可以使用另一种卷积神经网络层，它能够增加上采样中间层特征图的空间维度。本节介绍转置卷积（transposed convolution，Dumoulin and Visin, 2016），用于逆转下采样导致的空间尺寸减小。</p>
+<p><strong>13.10.1 基本操作</strong></p>
+<p>先忽略通道，设步幅为 1、没有填充。输入为 <script type="math/tex">n_h\times n_w</script>，卷积核为 <script type="math/tex">k_h\times k_w</script>。以步幅 1 滑动卷积核窗口，每行 <script type="math/tex">n_w</script> 次、每列 <script type="math/tex">n_h</script> 次，共产生 <script type="math/tex">n_hn_w</script> 个中间结果。每个中间结果都是 <script type="math/tex">(n_h+k_h-1)\times(n_w+k_w-1)</script> 的张量，初始化为 0。计算每个中间张量时，输入张量中的每个元素都乘以卷积核，所得 <script type="math/tex">k_h\times k_w</script> 张量替换中间张量的一部分；替换位置与输入元素位置对应。最后所有中间结果相加得到最终结果。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>常规卷积通过卷积核减少输入元素，转置卷积通过卷积核广播输入元素，产生大于输入的输出。</li>
+<li>若把 <script type="math/tex">X</script> 输入卷积层 <script type="math/tex">f</script> 得到 <script type="math/tex">Y=f(X)</script>，再创建一个与 <script type="math/tex">f</script> 超参数相同、输出通道数为 <script type="math/tex">X</script> 通道数的转置卷积层 <script type="math/tex">g</script>，则 <script type="math/tex">g(Y)</script> 的形状与 <script type="math/tex">X</script> 相同。</li>
+<li>可以用矩阵乘法实现卷积；转置卷积层能够交换卷积层的正向传播函数和反向传播函数。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-为什么需要上采样"><a href="#1-为什么需要上采样" class="headerlink" title="1. 为什么需要上采样"></a>1. 为什么需要上采样</h2><p>语义分割要输出和输入同尺寸的类别图：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像： (B,3,H,W)<br>输出：     (B,C,H,W)<br>标签：     (B,H,W)<br></code></pre></td></tr></table></figure>
+<p>但普通卷积/池化会不断下采样：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">H×W → H/2×W/2 → H/4×W/4 → ...<br></code></pre></td></tr></table></figure>
+<p>所以分割网络需要解码器把特征图恢复到原尺寸：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">编码器：图像 → 低分辨率特征<br>解码器：低分辨率特征 → 原尺寸分割图<br></code></pre></td></tr></table></figure>
+<p>上采样方法：</p>
+<ul>
+<li><p>转置卷积（transposed convolution）；</p>
+</li>
+<li><p>双线性插值 + 卷积；</p>
+</li>
+<li><p>最近邻插值 + 卷积；</p>
+</li>
+<li><p>PixelShuffle；</p>
+</li>
+<li><p>反池化。</p>
+</li>
+</ul>
+<p>转置卷积是<strong>可学习的上采样</strong>：卷积核的参数通过训练得到。</p>
+<p>注意：转置卷积常被称为“反卷积”，但它不是数学上的逆运算；它只是尺寸上近似逆转，并且会丢失/重建信息。</p>
+<hr>
+<h2 id="2-基本转置卷积"><a href="#2-基本转置卷积" class="headerlink" title="2. 基本转置卷积"></a>2. 基本转置卷积</h2><h3 id="2-1-尺寸"><a href="#2-1-尺寸" class="headerlink" title="2.1 尺寸"></a>2.1 尺寸</h3><p>输入：</p>
+<script type="math/tex; mode=display">
+n_h\times n_w</script><p>卷积核：</p>
+<script type="math/tex; mode=display">
+k_h\times k_w</script><p>步幅 1、无填充，输出：</p>
+<script type="math/tex; mode=display">
+(n_h+k_h-1)\times(n_w+k_w-1)</script><p>例：输入 <script type="math/tex">2\times2</script>，卷积核 <script type="math/tex">2\times2</script>，输出 <script type="math/tex">3\times3</script>。</p>
+<h3 id="2-2-代码"><a href="#2-2-代码" class="headerlink" title="2.2 代码"></a>2.2 代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">trans_conv</span>(<span class="hljs-params">X, K</span>):<br>    h, w = K.shape<br>    <span class="hljs-comment"># 卷积核高、宽</span><br><br>    Y = torch.zeros(<br>        (X.shape[<span class="hljs-number">0</span>] + h - <span class="hljs-number">1</span>, X.shape[<span class="hljs-number">1</span>] + w - <span class="hljs-number">1</span>)<br>    )<br>    <span class="hljs-comment"># 输出尺寸：X_h + kh - 1，X_w + kw - 1</span><br>    <span class="hljs-comment"># 初始化为 0</span><br><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(X.shape[<span class="hljs-number">0</span>]):<br>        <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(X.shape[<span class="hljs-number">1</span>]):<br>            <span class="hljs-comment"># 遍历输入每个元素</span><br><br>            Y[i: i + h, j: j + w] += X[i, j] * K<br>            <span class="hljs-comment"># 把 X[i,j] 乘以整个卷积核 K</span><br>            <span class="hljs-comment"># 加到输出的对应窗口</span><br>            <span class="hljs-comment"># 多个输入元素的贡献会在重叠区域相加</span><br><br>    <span class="hljs-keyword">return</span> Y<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>普通卷积是“gather”：对每个输出位置，取输入窗口加权求和；</p>
+</li>
+<li><p>转置卷积是“scatter”：对每个输入位置，把乘以卷积核的结果散布到输出窗口；</p>
+</li>
+<li><p><code>Y[i:i+h, j:j+w]</code> 是输出的局部窗口；</p>
+</li>
+<li><p>重叠区域的贡献会累加；</p>
+</li>
+<li><p>输出尺寸比输入大；</p>
+</li>
+<li><p>这里没有通道、填充、步幅。</p>
+</li>
+</ul>
+<p>示例：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.tensor([[<span class="hljs-number">0.0</span>, <span class="hljs-number">1.0</span>], [<span class="hljs-number">2.0</span>, <span class="hljs-number">3.0</span>]])<br>K = torch.tensor([[<span class="hljs-number">0.0</span>, <span class="hljs-number">1.0</span>], [<span class="hljs-number">2.0</span>, <span class="hljs-number">3.0</span>]])<br><br>trans_conv(X, K)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[ 0.,  0.,  1.],<br>        [ 0.,  4.,  6.],<br>        [ 4., 12.,  9.]])<br></code></pre></td></tr></table></figure>
+<p>含义：</p>
+<ul>
+<li><p><code>X[0,0]=0</code> 贡献全 0；</p>
+</li>
+<li><p><code>X[0,1]=1</code> 把 K 放到右上方；</p>
+</li>
+<li><p><code>X[1,0]=2</code> 把 2K 放到左下方；</p>
+</li>
+<li><p><code>X[1,1]=3</code> 把 3K 放到右下方；</p>
+</li>
+<li><p>重叠位置相加；</p>
+</li>
+<li><p>输出 3×3。</p>
+</li>
+</ul>
+<h3 id="2-3-nn-ConvTranspose2d-等价实现"><a href="#2-3-nn-ConvTranspose2d-等价实现" class="headerlink" title="2.3 nn.ConvTranspose2d 等价实现"></a>2.3 <code>nn.ConvTranspose2d</code> 等价实现</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python">X, K = X.reshape(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>), K.reshape(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>)<br><span class="hljs-comment"># X: (batch=1, in_channels=1, H=2, W=2)</span><br><span class="hljs-comment"># K: (in_channels=1, out_channels=1, kH=2, kW=2)</span><br><br>tconv = nn.ConvTranspose2d(<br>    <span class="hljs-number">1</span>, <span class="hljs-number">1</span>,<br>    kernel_size=<span class="hljs-number">2</span>,<br>    bias=<span class="hljs-literal">False</span><br>)<br><span class="hljs-comment"># in_channels=1，out_channels=1，卷积核 2×2</span><br><span class="hljs-comment"># bias=False，没有偏置</span><br><br>tconv.weight.data = K<br><span class="hljs-comment"># 把权重赋成 K</span><br><span class="hljs-comment"># 现代可用 with torch.no_grad(): tconv.weight.copy_(K)</span><br><br>tconv(X)<br><span class="hljs-comment"># 输出与 trans_conv(X,K) 相同</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[[[ 0.,  0.,  1.],<br>          [ 0.,  4.,  6.],<br>          [ 4., 12.,  9.]]]], grad_fn=&lt;ConvolutionBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><code>ConvTranspose2d</code> 的权重形状是：<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(in_channels, out_channels/groups, kH, kW)<br></code></pre></td></tr></table></figure></li>
+<li><p>这里 <code>(1,1,2,2)</code>；</p>
+</li>
+<li><p><code>tconv.weight.data = K</code> 直接改权重；</p>
+</li>
+<li><p>输出和手写 <code>trans_conv</code> 一样；</p>
+</li>
+<li><p><code>grad_fn</code> 说明这是可微的 PyTorch 运算；</p>
+</li>
+<li><p>这种转置卷积的核不翻转；它是卷积线性算子的转置/伴随，不是把 K 转置。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-填充、步幅、多通道"><a href="#3-填充、步幅、多通道" class="headerlink" title="3. 填充、步幅、多通道"></a>3. 填充、步幅、多通道</h2><h3 id="3-1-填充：作用在输出上"><a href="#3-1-填充：作用在输出上" class="headerlink" title="3.1 填充：作用在输出上"></a>3.1 填充：作用在输出上</h3><p>普通卷积的填充作用在输入上；转置卷积的填充作用在输出上：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">tconv = nn.ConvTranspose2d(<br>    <span class="hljs-number">1</span>, <span class="hljs-number">1</span>,<br>    kernel_size=<span class="hljs-number">2</span>,<br>    padding=<span class="hljs-number">1</span>,<br>    bias=<span class="hljs-literal">False</span><br>)<br><span class="hljs-comment"># padding=1：去掉输出最外圈</span><br><br>tconv.weight.data = K<br>tconv(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[[[4.]]]], grad_fn=&lt;ConvolutionBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>无填充时输出 3×3；</p>
+</li>
+<li><p><code>padding=1</code> 删除输出第一行/最后一行/第一列/最后一列；</p>
+</li>
+<li><p>3×3 → 1×1；</p>
+</li>
+<li><p>留下的值是中心的 4；</p>
+</li>
+<li><p>转置卷积的 padding 与普通卷积方向相反；</p>
+</li>
+<li><p>公式中 padding 会减小输出尺寸。</p>
+</li>
+</ul>
+<blockquote>
+<p>可以理解为填充会让输出的 2x2 变成 3x3 再次被卷积核遍历从而变成 1x1</p>
+</blockquote>
+<h3 id="3-2-步幅：作用在中间结果上"><a href="#3-2-步幅：作用在中间结果上" class="headerlink" title="3.2 步幅：作用在中间结果上"></a>3.2 步幅：作用在中间结果上</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">tconv = nn.ConvTranspose2d(<br>    <span class="hljs-number">1</span>, <span class="hljs-number">1</span>,<br>    kernel_size=<span class="hljs-number">2</span>,<br>    stride=<span class="hljs-number">2</span>,<br>    bias=<span class="hljs-literal">False</span><br>)<br><span class="hljs-comment"># stride=2：输入元素之间插入间隔</span><br><br>tconv.weight.data = K<br>tconv(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[[[0., 0., 0., 1.],<br>          [0., 0., 2., 3.],<br>          [0., 2., 0., 3.],<br>          [4., 6., 6., 9.]]]], grad_fn=&lt;ConvolutionBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>步幅 1 时输出 3×3；</p>
+</li>
+<li><p>步幅 2 时输出 4×4；</p>
+</li>
+<li><p>输入元素之间的贡献被拉开，产生间隔；</p>
+</li>
+<li><p>转置卷积的步幅不是“在输入上跳步”，而是“在中间输出上跳步”；</p>
+</li>
+<li><p>因此它通常用于上采样。</p>
+</li>
+</ul>
+<h3 id="3-3-输出尺寸公式"><a href="#3-3-输出尺寸公式" class="headerlink" title="3.3 输出尺寸公式"></a>3.3 输出尺寸公式</h3><p>PyTorch 的 <code>ConvTranspose2d</code>：</p>
+<script type="math/tex; mode=display">
+H_{out}=
+(H_{in}-1)\times\text{stride}
+-2\times\text{padding}
++\text{dilation}\times(K-1)
++\text{output\_padding}
++1</script><p>本书没有用 dilation/output_padding，但现代 API 有：</p>
+<ul>
+<li><p><code>stride</code>：上采样倍率；</p>
+</li>
+<li><p><code>padding</code>：从输出边缘裁掉；</p>
+</li>
+<li><p><code>output_padding</code>：额外补一行/一列，解决尺寸歧义；</p>
+</li>
+<li><p><code>dilation</code>：空洞；</p>
+</li>
+<li><p><code>groups</code>：分组；</p>
+</li>
+<li><p><code>bias</code>：偏置。</p>
+</li>
+</ul>
+<p>例子：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">H_in=2, K=2, stride=1, padding=0:<br>(2-1)*1 + 2 = 3<br><br>H_in=2, K=2, stride=1, padding=1:<br>(2-1)*1 - 2 + 2 = 1<br><br>H_in=2, K=2, stride=2, padding=0:<br>(2-1)*2 + 2 = 4<br></code></pre></td></tr></table></figure>
+<h3 id="3-4-多通道"><a href="#3-4-多通道" class="headerlink" title="3.4 多通道"></a>3.4 多通道</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">16</span>, <span class="hljs-number">16</span>))<br><span class="hljs-comment"># batch=1，10 输入通道，16×16</span><br><br>conv = nn.Conv2d(<br>    <span class="hljs-number">10</span>, <span class="hljs-number">20</span>,<br>    kernel_size=<span class="hljs-number">5</span>,<br>    padding=<span class="hljs-number">2</span>,<br>    stride=<span class="hljs-number">3</span><br>)<br><span class="hljs-comment"># 10→20；k=5；p=2；s=3</span><br><br>tconv = nn.ConvTranspose2d(<br>    <span class="hljs-number">20</span>, <span class="hljs-number">10</span>,<br>    kernel_size=<span class="hljs-number">5</span>,<br>    padding=<span class="hljs-number">2</span>,<br>    stride=<span class="hljs-number">3</span><br>)<br><span class="hljs-comment"># 20→10；相同 k/p/s</span><br><br>tconv(conv(X)).shape == X.shape<br><span class="hljs-comment"># True</span><br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>普通卷积输出通道 20；</p>
+</li>
+<li><p>转置卷积输入 20、输出 10；</p>
+</li>
+<li><p>转置卷积权重形状：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(in_channels=20, out_channels=10, kH=5, kW=5)<br></code></pre></td></tr></table></figure></li>
+<li><p>对每个输入通道，都有一个 5×5 核；</p>
+</li>
+<li><p>对每个输出通道，把所有输入通道的贡献相加；</p>
+</li>
+<li><p>超参数相同时，形状可以恢复为 <code>X.shape</code>；</p>
+</li>
+<li><p><strong>形状恢复不等于数值恢复</strong>；这不是逆运算。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-与矩阵变换的联系"><a href="#4-与矩阵变换的联系" class="headerlink" title="4. 与矩阵变换的联系"></a>4. 与矩阵变换的联系</h2><h3 id="4-1-卷积写成矩阵"><a href="#4-1-卷积写成矩阵" class="headerlink" title="4.1 卷积写成矩阵"></a>4.1 卷积写成矩阵</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.arange(<span class="hljs-number">9.0</span>).reshape(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>)<br><span class="hljs-comment"># 3×3 输入</span><br><br>K = torch.tensor([[<span class="hljs-number">1.0</span>, <span class="hljs-number">2.0</span>], [<span class="hljs-number">3.0</span>, <span class="hljs-number">4.0</span>]])<br><span class="hljs-comment"># 2×2 卷积核</span><br><br>Y = d2l.corr2d(X, K)<br><span class="hljs-comment"># 互相关（深度学习中的“卷积”）</span><br><span class="hljs-comment"># 输出 2×2</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[27., 37.],<br>        [57., 67.]])<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">kernel2matrix</span>(<span class="hljs-params">K</span>):<br>    k, W = torch.zeros(<span class="hljs-number">5</span>), torch.zeros((<span class="hljs-number">4</span>, <span class="hljs-number">9</span>))<br>    <span class="hljs-comment"># k：长度为 5 的稀疏行</span><br>    <span class="hljs-comment"># W：4 行 9 列；4 个输出位置，9 个输入像素</span><br><br>    k[:<span class="hljs-number">2</span>], k[<span class="hljs-number">3</span>:<span class="hljs-number">5</span>] = K[<span class="hljs-number">0</span>, :], K[<span class="hljs-number">1</span>, :]<br>    <span class="hljs-comment"># k = [K00, K01, 0, K10, K11]</span><br>    <span class="hljs-comment"># 中间的 0 对应 3×3 输入一行的末尾/下一行开始</span><br><br>    W[<span class="hljs-number">0</span>, :<span class="hljs-number">5</span>], W[<span class="hljs-number">1</span>, <span class="hljs-number">1</span>:<span class="hljs-number">6</span>], W[<span class="hljs-number">2</span>, <span class="hljs-number">3</span>:<span class="hljs-number">8</span>], W[<span class="hljs-number">3</span>, <span class="hljs-number">4</span>:] = k, k, k, k<br>    <span class="hljs-comment"># 4 个输出位置各取对应的 5 个输入位置</span><br><br>    <span class="hljs-keyword">return</span> W<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">W = kernel2matrix(K)<br>W<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[1., 2., 0., 3., 4., 0., 0., 0., 0.],     左上角<br>        [0., 1., 2., 0., 3., 4., 0., 0., 0.],<br>        [0., 0., 0., 1., 2., 0., 3., 4., 0.],<br>        [0., 0., 0., 0., 1., 2., 0., 3., 4.]])<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>输入 3×3 flatten 成 9 维；</p>
+</li>
+<li><p>输出 2×2 flatten 成 4 维；</p>
+</li>
+<li><p>W 是 4×9；</p>
+</li>
+<li><p>每一行是一个输出位置对 9 个输入像素的权重；</p>
+</li>
+<li><p>卷积：</p>
+</li>
+</ul>
+<script type="math/tex; mode=display">
+y=Wx</script><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">Y == torch.matmul(W, X.reshape(-<span class="hljs-number">1</span>)).reshape(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>)<br><span class="hljs-comment"># tensor([[True, True], [True, True]])</span><br></code></pre></td></tr></table></figure>
+<h3 id="4-2-转置卷积写成矩阵"><a href="#4-2-转置卷积写成矩阵" class="headerlink" title="4.2 转置卷积写成矩阵"></a>4.2 转置卷积写成矩阵</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">Z = trans_conv(Y, K)<br><span class="hljs-comment"># 对 2×2 的 Y 做转置卷积</span><br><br>Z == torch.matmul(W.T, Y.reshape(-<span class="hljs-number">1</span>)).reshape(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>)<br><span class="hljs-comment"># W^T 是 9×4</span><br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>关键原理在<strong>W.T</strong>，代表着卷积</p>
+</blockquote>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[True, True, True],<br>        [True, True, True],<br>        [True, True, True]])<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p>卷积矩阵 <script type="math/tex">W</script>：4×9；</p>
+</li>
+<li><p>转置卷积用 <script type="math/tex">W^T</script>：9×4；</p>
+</li>
+<li><p>输入 4 维 → 输出 9 维；</p>
+</li>
+<li><p>形状恢复为 3×3；</p>
+</li>
+<li><p>这是矩阵转置，不是卷积核转置；</p>
+</li>
+<li><p>转置卷积是卷积线性映射的<strong>伴随（adjoint）</strong>，不是逆矩阵。</p>
+</li>
+</ul>
+<h3 id="4-3-反向传播的理解"><a href="#4-3-反向传播的理解" class="headerlink" title="4.3 反向传播的理解"></a>4.3 反向传播的理解</h3><p>卷积：</p>
+<script type="math/tex; mode=display">
+y=Wx</script><p>反向传播：</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial x}=W^T\frac{\partial L}{\partial y}</script><p>转置卷积：</p>
+<ul>
+<li><p>正向：<script type="math/tex">x\to W^Tx</script>；</p>
+</li>
+<li><p>反向：<script type="math/tex">W</script>；</p>
+</li>
+<li><p>所以转置卷积交换了卷积的正向和反向；</p>
+</li>
+<li><p>它常被用来对卷积输出做上采样；</p>
+</li>
+<li><p>但 <script type="math/tex">W^TW\neq I</script> 一般不成立，所以不是逆运算。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-注意"><a href="#5-注意" class="headerlink" title="5. 注意"></a>5. 注意</h2><ol>
+<li><p><strong>转置卷积不是反卷积。</strong> 它不是卷积的逆，只是尺寸和梯度意义下的转置/伴随；数值不能恢复。</p>
+</li>
+<li><p><strong>输出尺寸比输入大。</strong> 步幅 1、无填充：<script type="math/tex">H+K-1</script>；这是基本转置卷积。</p>
+</li>
+<li><p><strong>转置卷积 padding 作用在输出。</strong> 普通卷积 padding 作用输入；转置卷积 padding 从输出边缘裁掉。</p>
+</li>
+<li><p><strong>转置卷积 stride 作用在中间输出。</strong> 大 stride 会产生间隔，用于上采样。</p>
+</li>
+<li><p><strong><code>ConvTranspose2d</code> 权重的形状是 <code>(in_channels, out_channels, kH, kW)</code>。</strong> 和 <code>Conv2d</code> 的 <code>(out,in,kH,kW)</code> 相反；赋值/加载时不要搞错。</p>
+</li>
+<li><p><strong><code>tconv.weight.data = K</code> 是旧写法。</strong> 现代用 <code>with torch.no_grad(): tconv.weight.copy_(K)</code>，避免绕过 autograd 的风险。</p>
+</li>
+<li><p><strong><code>bias=False</code> 时输出没有偏置。</strong> 默认 <code>bias=True</code>；如果只赋权重，别忘了默认 bias 是随机的。</p>
+</li>
+<li><p><strong>转置卷积不翻转核。</strong> 在 PyTorch 里，同一个 K 作为权重，<code>ConvTranspose2d</code> 的输出与 <code>trans_conv</code> 一致；不要额外 <code>.flip</code>。</p>
+</li>
+<li><p><strong>转置卷积的“反卷积”叫法容易误导。</strong> 很多论文叫 deconvolution，但本质是 transposed conv / fractionally strided conv。</p>
+</li>
+<li><p><strong>输出 padding 会影响尺寸。</strong> <code>output_padding</code> 不是补输入，是补输出；用于处理 stride 导致的尺寸歧义。</p>
+</li>
+<li><p><strong>形状恢复不等于信息恢复。</strong> <code>tconv(conv(X))</code> 的 shape 可以等于 X，但数值一般不相等。</p>
+</li>
+<li><p><strong>转置卷积可以产生棋盘格伪影。</strong> 核重叠不均匀时，输出会有周期性纹理；分割/生成网络常见。</p>
+</li>
+<li><p><strong>现代常用“双线性上采样 + 卷积”。</strong> 比转置卷积更平滑，减少棋盘格；转置卷积仍可用。</p>
+</li>
+<li><p><strong>转置卷积是可学习的。</strong> 它没有固定插值核；权重由训练学习。</p>
+</li>
+<li><p><strong>转置卷积的参数量。</strong> <code>in_channels × out_channels × kH × kW</code>；大核/大通道会很多。</p>
+</li>
+<li><p><strong><code>groups</code> 会影响权重形状。</strong> 分组转置卷积时权重是 <code>(in_channels, out_channels/groups, kH,kW)</code>；输出通道要能整除。</p>
+</li>
+<li><p><strong><code>dilation</code> 会改变有效核大小。</strong> 公式中 <code>dilation*(K-1)</code>；本书未用；现代常用空洞卷积。</p>
+</li>
+<li><p><strong>矩阵实现是理论工具。</strong> W 是稀疏的，显式构造 4×9 可以；大型图像会变成巨大稀疏矩阵，内存/计算不可行。</p>
+</li>
+<li><p><strong>矩阵乘法实现卷积效率低。</strong> 显式 W 有大量 0；直接卷积利用局部连接和权重共享，计算量小得多。</p>
+</li>
+<li><p><strong>矩阵 W 的行/列。</strong> 行对应输出位置，列对应输入位置；<code>Y=WX</code>；转置用 <code>W.T</code>。</p>
+</li>
+<li><p><strong><code>kernel2matrix</code> 的 k 长度 5 是因为 3×3 输入上 2×2 核的一行窗口跨 5 个 flattened 位置。</strong> 中间 0 表示行末没有核元素。</p>
+</li>
+<li><p><strong><code>W.T @ Y</code> 与 <code>trans_conv(Y,K)</code> 相等。</strong> 这是“转置”名称的来源；不是把 K 转置。</p>
+</li>
+<li><p><strong>转置卷积的梯度。</strong> 它的反向传播是普通卷积；所以它可以作为卷积层的反向；但反向不是反卷积。</p>
+</li>
+<li><p><strong>语义分割管线。</strong> 编码器下采样，解码器用转置卷积/双线性上采样恢复到 H×W；FCN 在 13.11。</p>
+</li>
+<li><p><strong>棋盘格伪影与 stride 有关。</strong> stride 越大、核覆盖不均匀时越明显；双线性 + conv 更平滑。</p>
+</li>
+<li><p><strong>上采样分辨率。</strong> 转置卷积输出尺寸由 stride/padding/kernel 决定；未必精确等于输入，需要设计超参数或 output_padding。</p>
+</li>
+<li><p><strong><code>X</code> 的 4D 形状。</strong> <code>ConvTranspose2d</code> 输入 <code>(N,C_in,H,W)</code>；示例 K reshape 成 <code>(1,1,2,2)</code>。</p>
+</li>
+<li><p><strong>手写 <code>trans_conv</code> 只支持 2D 单通道。</strong> 无批、无通道、无 padding/stride；只用于教学。</p>
+</li>
+<li><p><strong>转置卷积不会凭空恢复被下采样丢掉的信息。</strong> 它生成/重建特征；语义分割要依赖编码器特征和 skip connection。</p>
+</li>
+<li><p><strong>U-Net 的 skip 很重要。</strong> 仅靠转置卷积上采样，细节难恢复；skip 连接保留浅层高分辨率信息。</p>
+</li>
+</ol>
+<hr>
+<h2 id="6-练习解答"><a href="#6-练习解答" class="headerlink" title="6. 练习解答"></a>6. 练习解答</h2><h3 id="练习-1：X-与转置卷积输出-Z-形状相同，数值相同吗？"><a href="#练习-1：X-与转置卷积输出-Z-形状相同，数值相同吗？" class="headerlink" title="练习 1：X 与转置卷积输出 Z 形状相同，数值相同吗？"></a>练习 1：X 与转置卷积输出 Z 形状相同，数值相同吗？</h3><p>不相同。</p>
+<p>原因：</p>
+<ul>
+<li><p>普通卷积是线性映射 <script type="math/tex">Y=WX</script>；</p>
+</li>
+<li><p>转置卷积是 <script type="math/tex">Z=W^TY</script>；</p>
+</li>
+<li><p>所以：</p>
+<script type="math/tex; mode=display">
+Z=W^TWX</script></li>
+<li><p>一般情况下 <script type="math/tex">W^TW\neq I</script>，因此 <script type="math/tex">Z\neq X</script>；</p>
+</li>
+<li><p>卷积会丢失/混合信息，转置卷积只能生成一个“尺寸相同”的结果，不能恢复原值；</p>
+</li>
+<li><p>只有极特殊情况下（如 W 正交、恒等映射、特殊卷积核）才可能数值相同；一般不是。</p>
+</li>
+<li><p>书中 <code>Y = corr2d(X,K)</code>，<code>Z = trans_conv(Y,K)</code>；Z 形状 3×3，与 X 相同；但数值是转置卷积生成的结果，一般不等于 X。</p>
+</li>
+<li><p>所以“转置卷积”不是“反卷积”；它是对卷积的伴随/梯度，不是逆。</p>
+</li>
+</ul>
+<h3 id="练习-2：用矩阵乘法实现卷积是否有效率？"><a href="#练习-2：用矩阵乘法实现卷积是否有效率？" class="headerlink" title="练习 2：用矩阵乘法实现卷积是否有效率？"></a>练习 2：用矩阵乘法实现卷积是否有效率？</h3><p>不高。</p>
+<ul>
+<li>对 <script type="math/tex">H\times W</script> 输入、<script type="math/tex">K\times K</script> 卷积核，显式矩阵 W 的尺寸约为：<script type="math/tex; mode=display">
+(H_{out}W_{out})\times(HW)</script></li>
+<li><p>W 中绝大多数是 0；</p>
+</li>
+<li><p>显式构造/乘法需要 <script type="math/tex">O((HW)^2)</script> 级别，内存也大；</p>
+</li>
+<li><p>直接卷积只需：</p>
+<script type="math/tex; mode=display">
+O(HW K^2 C_{in}C_{out})</script><p>且利用局部连接、权重共享；</p>
+</li>
+<li><p>现代实现会用 <code>im2col</code> / GEMM 加速，但不会显式构造完整的巨大稀疏矩阵；</p>
+</li>
+<li><p>矩阵形式适合理论推导（转置、伴随、反向传播），不适合直接做高层实现；</p>
+</li>
+<li><p>小例子 4×9 可以展示原理；对真实图像不可行。</p>
+</li>
+<li><p>只有在小规模/教学/特殊稀疏结构下才有意义；卷积神经网络的高效实现依赖专用卷积算法和硬件。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-现代视角"><a href="#7-现代视角" class="headerlink" title="7. 现代视角"></a>7. 现代视角</h2><ul>
+<li><p><strong>FCN</strong>：用转置卷积把特征图恢复原尺寸，输出每像素 21 类；</p>
+</li>
+<li><p><strong>U-Net</strong>：编码器-解码器 + skip connection；医学分割常用；</p>
+</li>
+<li><p><strong>DeepLabv3+</strong>：空洞卷积、ASPP、解码器；</p>
+</li>
+<li><p><strong>SegFormer/SegFormer</strong>：Transformer 分割；</p>
+</li>
+<li><p><strong>Mask2Former</strong>：通用分割；</p>
+</li>
+<li><p><strong>SAM</strong>：提示式分割；</p>
+</li>
+<li><p><strong>GAN/自编码器</strong>：生成器/解码器上采样；</p>
+</li>
+<li><p><strong>超分辨率</strong>：转置卷积或 PixelShuffle；</p>
+</li>
+<li><p><strong>上采样替代</strong>：双线性/最近邻 + 卷积；</p>
+</li>
+<li><p><strong>棋盘格伪影</strong>：转置卷积核重叠不均；用双线性 + conv、PixelShuffle 或精心设置 stride/padding 缓解；</p>
+</li>
+<li><p><strong>可变形卷积/空洞卷积</strong>：不同尺度/形状；</p>
+</li>
+<li><p><strong>现代语义分割</strong>：编码器下采样 + 解码器上采样 + skip；损失 CE/Dice/focal；mIoU；</p>
+</li>
+<li><p><strong>转置卷积仍然有用</strong>：轻量解码器、生成模型、特定上采样层；</p>
+</li>
+<li><p><strong>不要把它当逆运算</strong>：现代网络靠编码器特征 + skip 恢复信息，而不是靠转置卷积“还原原图”。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-小结"><a href="#8-小结" class="headerlink" title="8. 小结"></a>8. 小结</h2><ul>
+<li><p>转置卷积用于上采样，把低分辨率特征图恢复到大尺寸；普通卷积/池化下采样，转置卷积上采样。</p>
+</li>
+<li><p>基本操作：每个输入元素乘以卷积核，加到输出窗口；输出尺寸 <script type="math/tex">(H+K-1)\times(W+K-1)</script>（步幅 1、无填充）。</p>
+</li>
+<li><p><code>nn.ConvTranspose2d</code> 是 PyTorch 实现；权重形状 <code>(in_channels,out_channels/groups,kH,kW)</code>；手写 <code>trans_conv</code> 仅用于教学。</p>
+</li>
+<li><p>转置卷积的 padding 作用在输出上，stride 作用在中间结果上；输出尺寸由 formula：</p>
+<script type="math/tex; mode=display">
+H_{out}=(H_{in}-1)s-2p+d(K-1)+output\_padding+1</script></li>
+<li><p>多通道时每个输入通道一个核，每个输出通道汇总；相同超参数下形状可恢复，但数值不是原输入的逆。</p>
+</li>
+<li><p>矩阵视角：卷积 <script type="math/tex">y=Wx</script>；转置卷积 <script type="math/tex">z=W^Ty</script>；<script type="math/tex">W^TW\neq I</script>；它是伴随，不是逆运算。</p>
+</li>
+<li><p>转置卷积的“转置”来自卷积矩阵的转置，不是卷积核的转置；<code>ConvTranspose2d</code> 中的核不翻转。</p>
+</li>
+<li><p>矩阵乘法实现卷积理论清晰但效率低；显式 W 稀疏且巨大；直接卷积利用局部连接/权重共享。</p>
+</li>
+<li><p>现代分割网络用转置卷积/双线性上采样 + skip connection；注意棋盘格伪影；转置卷积不是反卷积。</p>
+</li>
+</ul>
+<h1 id="课件-——-转置卷积"><a href="#课件-——-转置卷积" class="headerlink" title="课件 —— 转置卷积"></a>课件 —— 转置卷积</h1 class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-51-52.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-51-52.png" class="" title="转置卷积">
+<blockquote>
+<p>增大输入的高和宽</p>
+</blockquote class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-52-30.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-52-30.png" class="" title="为什么称之为转置">
+<blockquote>
+<p>比方说你使用一个卷积把一个 4x4 变成 2x2 ，那么你使用与这个卷积同样的参数去使用转置卷积，转置卷积就会把 2x2 变回 4x4 </p>
+</blockquote class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-53-20.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-53-20.png" class="" title="再谈转置卷积">
+<hr class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-13.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-13.png" class="" title="重新排列输入和核1">
+<img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-55.png" class="" title="重新排列输入和核2" class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-55.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-54-55.png" class="" title="重新排列输入和核2">
+<img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-55-48.png" class="" title="形状换算">
+<hr>
+<h3 id="形状换算"><a href="#形状换算" class="headerlink" title="形状换算"></a>形状换算</h3><p>符号：输入高（或宽）为 <script type="math/tex">n</script>，卷积核边长为 <script type="math/tex">k</script>，填充为 <script type="math/tex">p</script>，步幅为 <script type="math/tex">s</script>。</p>
+<p>普通卷积的输出尺寸（向上或向下取整，这里记作 <script type="math/tex">n'</script>）是：</p>
+<script type="math/tex; mode=display">
+n' = \left\lfloor \frac{n - k + 2p + s}{s} \right\rfloor</script><p>沐神写的是 <script type="math/tex">\lfloor (n - k - 2p + s)/s \rfloor</script>，这里应该有个正负号笔误。普通卷积是在四周补 <script type="math/tex">p</script> 圈零，所以应该是 <script type="math/tex">+2p</script>；只有把 <script type="math/tex">p</script> 理解成“收缩掉的像素”时才是减号。</p>
+<p>把这个关系反推，一个输入尺寸为 <script type="math/tex">n</script> 的特征图，在步幅 <script type="math/tex">s</script>、核 <script type="math/tex">k</script>、填充 <script type="math/tex">p</script> 下，正向卷积后最大能缩成多大，反过来要求：</p>
+<script type="math/tex; mode=display">
+n \ge s n' + k - 2p - s</script><p>所以转置卷积的公式写成：</p>
+<script type="math/tex; mode=display">
+n' = s n + k - 2p - s</script><p>这里 <script type="math/tex">n</script> 是转置卷积的输入，<script type="math/tex">n'</script> 是输出。对比普通卷积：普通卷积乘了 <script type="math/tex">s</script> 之后除、还减 <script type="math/tex">k</script>，转置卷积是乘 <script type="math/tex">s</script>、再加回核和步幅的修正。</p>
+<p>如果想让高和宽正好变成原来的 <script type="math/tex">s</script> 倍，也就是 <script type="math/tex">n' = s n</script>，代入：</p>
+<script type="math/tex; mode=display">
+s n = s n + k - 2p - s</script><p>两边消掉 <script type="math/tex">sn</script>，得到：</p>
+<script type="math/tex; mode=display">
+k - 2p - s = 0 \implies k = 2p + s</script><p>这就是图里最后那句“如果让高宽成倍增加，那么 <script type="math/tex">k = 2p + s</script>”。比如常见的 <script type="math/tex">s=2</script>、<script type="math/tex">p=1</script>、<script type="math/tex">k=4</script>，或者 <script type="math/tex">s=2</script>、<script type="math/tex">p=0</script>、<script type="math/tex">k=2</script>，都能让尺寸刚好翻倍。</p>
+<hr>
+<h3 id="转置卷积的基本性质"><a href="#转置卷积的基本性质" class="headerlink" title="转置卷积的基本性质"></a>转置卷积的基本性质</h3><p>转置卷积是一种卷积，把输入和核重新排列，通常用作上采样。</p>
+<p>它和普通卷积的超参数是成对使用的：如果某个普通卷积把 <script type="math/tex">(h,w)</script> 变成 <script type="math/tex">(h',w')</script>，那么在同样的核大小 <script type="math/tex">k</script>、步幅 <script type="math/tex">s</script>、填充 <script type="math/tex">p</script> 下，转置卷积能把 <script type="math/tex">(h',w')</script> 变回 <script type="math/tex">(h,w)</script>。</p>
+<p>为什么叫“转置”？因为把普通卷积写成矩阵乘法 <script type="math/tex">\mathbf{y} = \mathbf{A}\mathbf{x}</script>（<script type="math/tex">\mathbf{A}</script> 是稀疏矩阵，由核权重构成），转置卷积就是乘 <script type="math/tex">\mathbf{A}^T</script>：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}' = \mathbf{A}^T \mathbf{y}</script><p>形状正好反过来。神经网络里反向传播求输入梯度时也会用到这个转置。</p>
+<hr>
+<h3 id="填充为-0、步幅为-1-时怎么重新排列"><a href="#填充为-0、步幅为-1-时怎么重新排列" class="headerlink" title="填充为 0、步幅为 1 时怎么重新排列"></a>填充为 0、步幅为 1 时怎么重新排列</h3><p>给定 <script type="math/tex">2\times2</script> 输入：</p>
+<script type="math/tex; mode=display">
+\mathbf{X}=\begin{bmatrix}0&1\\2&3\end{bmatrix}</script><p>核 <script type="math/tex">k=2</script>：</p>
+<script type="math/tex; mode=display">
+\mathbf{W}=\begin{bmatrix}0&1\\2&3\end{bmatrix}</script><p>步骤只有三个：</p>
+<ol>
+<li>在输入四周补 <script type="math/tex">k-1=1</script> 圈零，变成 <script type="math/tex">4\times4</script>：</li>
+</ol>
+<script type="math/tex; mode=display">
+\begin{bmatrix}
+0&0&0&0\\
+0&0&1&0\\
+0&2&3&0\\
+0&0&0&0
+\end{bmatrix}</script><ol>
+<li>把核上下翻转、左右翻转（旋转 180 度）：</li>
+</ol>
+<script type="math/tex; mode=display">
+\begin{bmatrix}3&2\\1&0\end{bmatrix}</script><ol>
+<li>把上面这个 <script type="math/tex">4\times4</script> 矩阵和翻转后的 <script type="math/tex">2\times2</script> 核做普通卷积（填充 0、步幅 1）。</li>
+</ol>
+<p>输出尺寸：</p>
+<script type="math/tex; mode=display">
+4 - 2 + 1 = 3</script><p>所以输出是 <script type="math/tex">3\times3</script>：</p>
+<script type="math/tex; mode=display">
+\begin{bmatrix}
+0&0&1\\
+0&4&6\\
+4&12&9
+\end{bmatrix}</script><p>算一个中间位置验证：窗口取输入矩阵的第 2、3 行和第 2、3 列：</p>
+<script type="math/tex; mode=display">
+\begin{bmatrix}0&1\\2&3\end{bmatrix}</script><p>和核 <script type="math/tex">\begin{bmatrix}3&2\\1&0\end{bmatrix}</script> 对应相乘求和：</p>
+<script type="math/tex; mode=display">
+0\times3 + 1\times2 + 2\times1 + 3\times0 = 4</script><p>正好是输出中心那个 4。其余位置同理。</p>
+<p>这页的公式：输入原本 <script type="math/tex">2\times2</script>，转置卷积输出 <script type="math/tex">2\times1 + 2 - 0 - 1 = 3</script>，所以得到 <script type="math/tex">3\times3</script>，尺寸从 2 变成了 3。</p>
+<hr>
+<h3 id="填充为-p-1、步幅为-1-时"><a href="#填充为-p-1、步幅为-1-时" class="headerlink" title="填充为 p=1、步幅为 1 时"></a>填充为 <script type="math/tex">p=1</script>、步幅为 1 时</h3><p>幻灯片里写的是 <code>Transposed Conv (padding 1)</code>，所以 <script type="math/tex">p=1</script>。</p>
+<p>此时输入填充量变成：</p>
+<script type="math/tex; mode=display">
+k - p - 1 = 2 - 1 - 1 = 0</script><p>也就是输入不补零，仍然是 <script type="math/tex">2\times2</script>。核还是翻转成 <script type="math/tex">\begin{bmatrix}3&2\\1&0\end{bmatrix}</script>。</p>
+<p>直接做普通卷积，输出尺寸：</p>
+<script type="math/tex; mode=display">
+2 - 2 + 1 = 1</script><p>结果只有 1 个数：</p>
+<script type="math/tex; mode=display">
+0\times3 + 1\times2 + 2\times1 + 3\times0 = 4</script><p>输出就是 <script type="math/tex">\begin{bmatrix}4\end{bmatrix}</script>。</p>
+<p>套转置卷积公式验证：</p>
+<script type="math/tex; mode=display">
+n' = s n + k - 2p - s = 1\times2 + 2 - 2\times1 - 1 = 1</script><p>对上了。填充 <script type="math/tex">p</script> 在这里的作用是“少补零”，所以输出变小；这和普通卷积里 <script type="math/tex">p</script> 越大输出越大的方向相反，因为转置卷积把正向卷积的裁剪给还原回去了。</p>
+<hr>
+<h3 id="第五页：填充为-p、步幅为-s-时"><a href="#第五页：填充为-p、步幅为-s-时" class="headerlink" title="第五页：填充为 p、步幅为 s 时"></a>第五页：填充为 <script type="math/tex">p</script>、步幅为 <script type="math/tex">s</script> 时</h3><p>这页把步幅 <script type="math/tex">s</script> 也加进来。以图里的 <script type="math/tex">s=2</script>、<script type="math/tex">p=0</script>、<script type="math/tex">k=2</script> 为例。</p>
+<p>步骤比前面多了一条：</p>
+<ol>
+<li>在输入的行和行之间、列和列之间插入 <script type="math/tex">s-1=1</script> 行或列零，让输入摊开。原本 <script type="math/tex">2\times2</script>：</li>
+</ol>
+<script type="math/tex; mode=display">
+\begin{bmatrix}0&1\\2&3\end{bmatrix}</script><p>插一行一列零后变成 <script type="math/tex">3\times3</script>：</p>
+<script type="math/tex; mode=display">
+\begin{bmatrix}
+0&0&1\\
+0&0&0\\
+2&0&3
+\end{bmatrix}</script><ol>
+<li>再四周填充 <script type="math/tex">k-p-1 = 2-0-1=1</script> 圈零，得到 <script type="math/tex">5\times5</script>：</li>
+</ol>
+<script type="math/tex; mode=display">
+\begin{bmatrix}
+0&0&0&0&0\\
+0&0&0&1&0\\
+0&0&0&0&0\\
+0&2&0&3&0\\
+0&0&0&0&0
+\end{bmatrix}</script><p>这和幻灯片里画的 <script type="math/tex">5\times5</script> 蓝白矩阵完全一致。</p>
+<ol>
+<li>核翻转成 <script type="math/tex">\begin{bmatrix}3&2\\1&0\end{bmatrix}</script>，做普通卷积。</li>
+</ol>
+<p>输出尺寸：</p>
+<script type="math/tex; mode=display">
+5 - 2 + 1 = 4</script><p>所以输出 <script type="math/tex">4\times4</script>：</p>
+<script type="math/tex; mode=display">
+\begin{bmatrix}
+0&0&0&1\\
+0&0&2&3\\
+0&2&0&3\\
+4&6&6&9
+\end{bmatrix}</script><p>套公式验证：</p>
+<script type="math/tex; mode=display">
+n' = 2\times2 + 2 - 0 - 2 = 4</script><p>也一致。可以看到，原本 <script type="math/tex">2\times2</script> 的输入被放大到了 <script type="math/tex">4\times4</script>，每个原输入元素之间的间隔被插零撑开，卷积核扫过时把权重“撒”回更大的网格里。</p>
+<hr>
+<p>按步幅在输入元素间插零、按填充量决定四周补多少零、把核翻转后做一次正常的滑窗卷积。这样既复用了普通卷积的高效实现，又在尺寸上完成了上采样。公式 <script type="math/tex">n' = s n + k - 2p - s</script> 就是这三步叠起来后的结果。</p>
+<hr class='item-img' data-src='/2026/12/29/d2l-45/Snipaste_2026-12-29_22-56-20.png'><img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-56-20.png" class="" title="反卷积">
+<img src="/2026/12/29/d2l-45/Snipaste_2026-12-29_22-56-36.png" class="" title="总结">
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-11：转置卷积得出的结果含义是什么"><a href="#问题-11：转置卷积得出的结果含义是什么" class="headerlink" title="问题 11：转置卷积得出的结果含义是什么"></a>问题 11：转置卷积得出的结果含义是什么</h2><p>转置卷积（transposed convolution）的结果含义：把低分辨率特征图”摊开”到高分辨率上——输入每个位置的响应被”投影”回输出的大空间里的一片区域。具体说：输入特征图的每个数值，乘上卷积核后”盖章”到输出的对应位置（普通卷积是”扫一片汇总成一个数”，转置卷积是”一个数摊成一片”）；多个输入位置的投影重叠处相加。</p>
+<p>它的语义是可学习的上采样：和普通上采样（最近邻/双线性插值，固定规则、无参数）不同，转置卷积的核是学出来的 —— 即网络自己学会”放大时该往周围补什么内容”，所以它在放大的同时还能做特征变换（通常同时接通道数变化，如 512 通道 → 256 通道）。</p>
+<p>数学上名字的由来：卷积前向可以写成矩阵乘法 C·x，转置卷积就是乘 Cᵀ——同一套连接的反向使用（它在数学上并不是卷积的逆运算，只是用了同一矩阵的转置）。</p>
+<p>典型应用场景：</p>
+<ul>
+<li><p>分割网络解码段：把压缩的特征恢复到原图大小（FCN/U-Net 的上采样就是它）</p>
+</li>
+<li><p>GAN 的生成器：从噪声向量逐步”画出”大图，每个空间步都是转置卷积</p>
+</li>
+<li><p>通道数不变时的纯空间放大：stride 2 的转置卷积把 H×W 变 2H×2W</p>
+</li>
+</ul>
+<h2 id="问题-12：转置卷积和反卷积啥区别"><a href="#问题-12：转置卷积和反卷积啥区别" class="headerlink" title="问题 12：转置卷积和反卷积啥区别"></a>问题 12：转置卷积和反卷积啥区别</h2><p>没有区别，是同一个操作的不同名字——“反卷积”（deconvolution）</p>
+<h2 id="问题-13：上采样用线性插值还是转置卷积，哪个更好"><a href="#问题-13：上采样用线性插值还是转置卷积，哪个更好" class="headerlink" title="问题 13：上采样用线性插值还是转置卷积，哪个更好"></a>问题 13：上采样用线性插值还是转置卷积，哪个更好</h2><p>多数场景下插值上采样 + 卷积（先 resize 再 conv）更好</p>
+<p>转置卷积的问题：棋盘伪影（checkerboard artifacts） —— 当 kernel_size 不能被 stride 整除时，输出上每个位置被不同数量的输入”盖章”覆盖，覆盖次数不均导致输出呈现规律的棋盘格状亮度纹路，在生成的图像上肉眼可见，是 GAN/超分/分割解码器的著名缺陷（经典分析文章 “Deconvolution and Checkerboard Artifacts” ）。插值（最近邻/双线性）是固定规则，无参数、无伪影。</p>
+<p>转置卷积的优点：可学习（放大方式自适应任务）、速度快（一步到位，插值+卷积是两步）。</p>
+<p>建议：</p>
+<ul>
+<li><p>分割、生成、超分等对图像质量敏感的任务，默认”插值上采样 + 普通卷积”（PyTorch 里 nn.Upsample(mode=’bilinear’) 后接 Conv2d，或 F.interpolate + conv），U-Net 原版的转置卷积如今常被这个组合替换</p>
+</li>
+<li><p>确实需要可学习的放大（比如要同时大幅变通道、或 stride 非整数倍的形状变换）时用转置卷积，且让 kernel_size 能被 stride 整除（如 kernel 4 stride 2）以减轻棋盘伪影</p>
+</li>
+<li><p>另一条改进路线是 pixel shuffle（sub-pixel convolution，超分领域的标准做法，把通道重排成空间），没有伪影、可学习，超分任务里已经取代转置卷积成为默认</p>
+</li>
+</ul>
+<h2 id="问题-14：通道如何理解"><a href="#问题-14：通道如何理解" class="headerlink" title="问题 14：通道如何理解"></a>问题 14：通道如何理解</h2><p>通道（channel）是”同一空间网格上并排的多张特征层”。</p>
+<p>输入层：RGB 三通道是三个颜色分量层——同一张 224×224 的图，实际上是 3 个 224×224 的数值矩阵并排，红/绿/蓝各一层。通道数 = 每个像素位置用几个数来描述。</p>
+<p>卷积中间层：通道变成”特征检测器层”。每个卷积核生成一个输出通道：一个核负责检测一种模式（边缘、红色斑块、毛发纹理、眼睛形状……），它在整张图上滑动，输出一张”该模式在各位置响应强度”的图（激活图）。128 个通道 = 128 种已学到的模式检测器各出一张响应图。可视化研究（Zeiler、feature visualization）证实了通道语义的存在：浅层通道对应边缘/颜色/纹理，中层对应部件（轮子、脸的局部），深层对应整体概念（狗脸、建筑）。理解：通道是位置的函数——同一个通道内，数值大小表示”这个模式在此处出现多强”；跨通道，不同通道是不同模式。</p>
+<p>通道数的变化规律：卷积层越深通道越多（64→128→256→512），空间越小（224→7）——空间信息压缩成更抽象、更丰富的”模式描述”，这是”空间换通道”的设计；1×1 卷积（Network in Network 提出）专门用于只混通道不动空间，是通道维的”全连接层”。</p>
+<h2 id="问题-15：语义分割先压缩再恢复，转置卷积恢复的局部信息不都丢了吗"><a href="#问题-15：语义分割先压缩再恢复，转置卷积恢复的局部信息不都丢了吗" class="headerlink" title="问题 15：语义分割先压缩再恢复，转置卷积恢复的局部信息不都丢了吗"></a>问题 15：语义分割先压缩再恢复，转置卷积恢复的局部信息不都丢了吗</h2><p>压缩再恢复必然有信息损失，我们应该考虑如何补偿</p>
+<p>损失的机制：encoder 下采样时（stride 2），每个输出位置汇总了 2×2 的输入区域，细粒度的空间定位信息（精确边界在哪里）被压缩掉了；解码端任何操作（转置卷积也好插值也好）都无法凭空恢复已经丢失的信息——转置卷积只能”按学到的规则把粗特征摊开”，摊出的边界是模糊的、块状的。这个损失是真实的、不可逆的。</p>
+<p>补偿机制一：跳跃连接（skip connection）——U-Net 的核心设计。encoder 在每个分辨率尺度上都保留了特征副本，解码时通过跳跃连接把同尺度的 encoder 特征（高分辨率、定位准）拼接到 decoder 特征（高语义、类别准）上：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">encoder 特征（知道边界在哪，不知道是什么类别）<br>    ⊕ 跳跃连接拼接<br>decoder 上采样特征（知道是什么类别，边界模糊）<br>    → 融合卷积 → 兼得定位与语义<br></code></pre></td></tr></table></figure>
+<p>分类用的高层特征负责”是什么”，跳跃来的浅层特征负责”在哪里”——信息没有全靠转置卷积恢复，恢复主要靠抄近道。U-Net 适用于医学分割。<br>补偿机制二：控制损失的位置——encoder 的压缩是”抽象化”（丢弃精确位置，保留类别相关模式），分割需要的位置信息由浅层专门保存，分工明确。</p>
+<p>补偿机制三：空洞卷积/保持分辨率的路线——DeepLab 干脆不用大下采样，用空洞卷积在不缩图的前提下扩大感受野，牺牲计算量换取定位精度；HRNet 则全程保持高分辨率表示。</p>
+<p>最后：丢信息的是”下采样+压缩”这个环节，不是转置卷积——转置卷积只是恢复手段，它恢复不了被丢的信息（还会引入棋盘伪影）；现代分割器（U-Net、DeepLab、SegFormer/Mask2Former）的信息保全部都是”跳跃连接或高分辨率保留”，转置卷积在解码器里只剩”放大”的配角作用，甚至常被插值+卷积替代。</p>
+<blockquote>
+<p>通道的增多是会补偿</p>
+</blockquote>
+<h2 id="问题-16：为啥需要把图片变大"><a href="#问题-16：为啥需要把图片变大" class="headerlink" title="问题 16：为啥需要把图片变大"></a>问题 16：为啥需要把图片变大</h2><p>语义分割要求输出和输入逐像素对齐（每个像素都要一个类别标签），而分类式的 backbone 一路下采样，特征图已经缩到了输入的 1/32（224×224 → 7×7），所以解码端必须放大回去——放大的目的是恢复空间分辨率以输出逐像素预测。</p>
+<p>放大本身还有一层作用：分割精度高度依赖边界定位，最终预测如果在 1/32 分辨率上做出再放大，边界必然是 32 像素级的锯齿块；所以好的分割器会在”较大分辨率”上做最后的判断（浅层特征参与，跳跃连接），放大不是简单一步到位，而是逐级恢复、逐级融合。</p>
+<p>除分割外，需要”把图变大”的还有：生成模型（GAN/diffusion 的生成器从小的初始张量逐步放大成图像，每个空间步都是上采样）；超分辨率（任务本身就是放大，往往还要放大 2×/4×）；目标检测/姿态估计的某些解码头（把低分辨率热图放大回原图坐标）。</p>
+<p><strong>任务需要空间上更精细的表示，而前面的网络为了提取语义把空间牺牲掉了，上采样是把牺牲的空间买回来</strong>。至于”买回来”用什么工具（转置卷积、插值+卷积、pixel shuffle），就是问题 19 的对比。</p>
+<h2 id="问题-17：转置卷积是想把卷积还原，但是数值都变化了，这块确实不知道最终是变成什么"><a href="#问题-17：转置卷积是想把卷积还原，但是数值都变化了，这块确实不知道最终是变成什么" class="headerlink" title="问题 17：转置卷积是想把卷积还原，但是数值都变化了，这块确实不知道最终是变成什么"></a>问题 17：转置卷积是想把卷积还原，但是数值都变化了，这块确实不知道最终是变成什么</h2><blockquote>
+<p>它不是”卷积的逆运算”，也从来不做”还原”。x卷积为y，y转置回x，只能还原形状，数值是无法恢复的</p>
+</blockquote>
+<p>转置卷积的输出不是”原来的图”，而是一个<strong>全新的特征图</strong>：它和卷积共享同一套连接结构（卷积前向是 C·x，转置卷积是 Cᵀ·x），但乘的矩阵是转置的、其中的权重是独立学习或另一组学习的，输出的数值没有义务、也没有能力回到卷积之前的值。</p>
+<p>那”最终变成什么”？答案由训练决定：转置卷积的核权重是学出来的，训练损失会逼着它学会”把粗特征摊开成对任务有用的细特征”——在分割里它学成”把 7×7 的类别线索摊成 224×224 的类别图”，在 GAN 里学成”把小特征图画大并补上细节”。</p>
+<p><strong>一个可学习的、把空间放大同时做特征变换的层</strong>。它输出的是特征（后续还有卷积和损失在等着），不是图像本身——除非它恰好是网络的最后一层（某些早期 GAN），那时输出才是”图”。</p>
+<h2 id="问题-18：对转置卷积是不是可以这样理解：一张图片经模糊-Kernel-卷积后，再用原来的核的转置作转置卷积，就可以得到原来的图片"><a href="#问题-18：对转置卷积是不是可以这样理解：一张图片经模糊-Kernel-卷积后，再用原来的核的转置作转置卷积，就可以得到原来的图片" class="headerlink" title="问题 18：对转置卷积是不是可以这样理解：一张图片经模糊 Kernel 卷积后，再用原来的核的转置作转置卷积，就可以得到原来的图片"></a>问题 18：对转置卷积是不是可以这样理解：一张图片经模糊 Kernel 卷积后，再用原来的核的转置作转置卷积，就可以得到原来的图片</h2><blockquote>
+<p>不能这样理解，但是也许可以这样做</p>
+</blockquote>
+<p>数学层面：把卷积写成矩阵乘 C·x（C 是由核决定的稀疏矩阵，x 是拉平的输入）。用同一个核的”转置”做转置卷积，是计算 Cᵀ·y。要想 Cᵀ·(C·x) = x，需要 CᵀC = I（C 是正交矩阵），而卷积矩阵 C 一般根本不是方阵（输入输出尺寸不同、权重共享），CᵀC ≠ I，所以 Cᵀ·C·x ≠ x——<strong>转置卷积作用在卷积结果上，回不到原输入</strong>。具体到模糊核的例子：模糊（低通滤波）把相邻像素平均，高频细节在求和中已经丢失（不可逆的丢信息，信息论意义上的熵增），任何后处理都无法恢复被平均掉的细节。</p>
+<p>转置卷积”转置”的只是<strong>连接模式</strong>（哪个输入影响哪些输出的拓扑关系），不是数值效果；它在梯度下降里的原始身份恰恰是卷积的<strong>反向传播算子</strong>——训练时卷积层把梯度从输出传回输入用的就是转置卷积（PyTorch 里反向传播内部就是这个运算），后来人们发现把它拿到前向当”可学习放大层”也好用，才有了 ConvTranspose2d 这个层。</p>
+<p>逆运算的问题（已知模糊图和核，求原始清晰图）是真 deconvolution/去模糊，是图像处理里的病态问题，需要正则化或先验（现在的深度学习方法做去模糊是训练一个网络”猜”一个合理的清晰图）；转置卷积则不然，它只会”按学到的模式把信息摊到更大空间”。</p>
+<h2 id="问题-19：转置卷积和-PixelShuffle-做上采样有什么区别吗"><a href="#问题-19：转置卷积和-PixelShuffle-做上采样有什么区别吗" class="headerlink" title="问题 19：转置卷积和 PixelShuffle 做上采样有什么区别吗"></a>问题 19：转置卷积和 PixelShuffle 做上采样有什么区别吗</h2><p>两者都是”可学习的上采样”，也有区别：</p>
+<p>转置卷积：直接学一组卷积核，把输入每个位置”盖章”到输出的一片区域，重叠处相加。参数直接定义放大规则；kernel_size 不能被 stride 整除时出现棋盘伪影。</p>
+<p>PixelShuffle（sub-pixel convolution / 通道到空间的重排）：先做一个普通卷积把通道数放大 r² 倍（如 r=2 时 64 通道 → 256 通道），再把这个张量重排成 2H×2W 的空间——每 r² 个通道变成输出里 2×2 的一小块。放大动作本身（重排）是<strong>无参数的确定性操作</strong>，可学习的部分是前置的那个普通卷积。</p>
+<p>差异：</p>
+<p>信息流动方式：转置卷积的每个输出位置接收多个输入的叠加贡献（重叠相加，是”散开”操作）；PixelShuffle 的每个输出位置的值来自唯一一个输入通道值（重排是一对一的搬运，无叠加）。因此 PixelShuffle 天然无棋盘伪影——不存在覆盖不均的问题。</p>
+<p>计算与参数分布：转置卷积在大分辨率输出上直接卷积（计算量随输出尺寸平方增长）；PixelShuffle 的卷积发生在小分辨率高通道的输入上（卷积计算便宜），把”在高分辨率上算”变成”在低分辨率上算更多通道再搬运”，同样的放大倍数下计算更省力。</p>
+<p>学习自由度：转置卷积的核直接作用于空间邻域，能表达任意的空间混合；PixelShuffle 的空间模式由卷积核在低分辨率上决定，重排规则固定（r×r 块的固定排布），表达空间稍窄但足够。</p>
+<p>超分任务 PixelShuffle 是标准件（ESPCN 提出后成为默认，配合亚带伪影的模糊预处理技巧）；分割/生成解码器主流是插值+卷积或 PixelShuffle，转置卷积在质量敏感场景退居次要（问题 13 的结论）；转置卷积的优势场景是需要非整数倍/形状自由的放大、或要与下采样对称的结构设计（U-Net 原版）。</p>
+<p>选型：默认插值+卷积或 PixelShuffle，转置卷积留给”需要可学习且形状灵活的放大”的特殊需求。</p>
+<h2 id="问题-20：卷积-转置卷积是不是有一点-encoder-decoder-的感觉"><a href="#问题-20：卷积-转置卷积是不是有一点-encoder-decoder-的感觉" class="headerlink" title="问题 20：卷积+转置卷积是不是有一点 encoder-decoder 的感觉"></a>问题 20：卷积+转置卷积是不是有一点 encoder-decoder 的感觉</h2><blockquote>
+<p>确实</p>
+</blockquote>
+<p>encoder（编码器）= 一串带下采样的卷积，把输入压缩成低分辨率、高语义的表示（空间缩小、通道加深，224×224×3 → 7×7×512 这种”空间换抽象”的过程）；decoder（解码器）= 一串上采样层（转置卷积或插值+卷积），把压缩表示逐步恢复到目标尺寸。</p>
+<p>“压缩再展开”的结构几乎是深度学习里处理”输入输出尺寸不同的稠密预测”类任务的通用范式：语义分割（FCN/U-Net/SegFormer）、生成模型（GAN 生成器、VAE 解码器、diffusion 的 U-Net 主体）、超分辨率、深度估计、去噪去模糊，全是 encoder-decoder。</p>
+<p>对称与不对称：最朴素的 FCN 是严格镜像对称的（下采样几步就上采样几步）；实用架构几乎都改为不对称——decoder 里塞跳跃连接（U-Net）、注意力（SegFormer 的解码器很轻）、或干脆用空洞卷积避免深下采样（DeepLab），纯 encoder-decoder 有不可逆的信息损失，结构要为补偿服务。</p>
+<p>语义：encoder-decoder 的本质是”信息瓶颈”思想——强迫数据通过一个低维表示，网络被迫学出抽象语义（autoencoder 是它的纯形式：编码-瓶颈-重构，训练目标只是还原输入）；分割是把”重构目标”从原图换成标签图，生成是把瓶颈换成噪声先验。</p>
+<h2 id="问题-21：小照片放大，或者模糊图片细化，是用转置卷积做的么"><a href="#问题-21：小照片放大，或者模糊图片细化，是用转置卷积做的么" class="headerlink" title="问题 21：小照片放大，或者模糊图片细化，是用转置卷积做的么"></a>问题 21：小照片放大，或者模糊图片细化，是用转置卷积做的么</h2><p>现在基本不用裸转置卷积</p>
+<p>超分辨率（小图放大）的标准管线：输入低分辨率图 → 卷积提特征 → 上采样模块 → 输出大图。上采样模块的演化正是问题 19 的应用史：早期 SRCNN 根本没有上采样层（先插值放大再卷积）；ESPCN 提出 sub-pixel convolution（PixelShuffle）成为标准件，理由是计算省、无伪影；转置卷积用过但被棋盘伪影劝退。现代模型（ESRGAN、Real-ESRGAN、SwinIR、diffusion 系的 SR3）骨架全是”卷积特征提取 + PixelShuffle 或插值上采样”，骨干深、加对抗损失和感知损失提升质感。超分是卷积网络做的，但放大那一环现在主流是 PixelShuffle/插值，不是转置卷积。</p>
+<p>模糊图片细化（去模糊/deblurring，和超分是不同任务——分辨率不变恢复清晰度）：同样以 encoder-decoder 卷积网络为主体（多尺度 U-Net 类结构，NAFNet 是当前效率标杆），配合感知损失；彻底模糊到信息已丢失的部分，网络是在”猜一个合理内容”（生成式补全），不是恢复真实细节。</p>
+<h2 id="问题-22：评估一个硬件平台算力能否实时运行一个分割算法，应该从哪些方面评估？比如在-nvidia-NX-上想实时跑分割算法"><a href="#问题-22：评估一个硬件平台算力能否实时运行一个分割算法，应该从哪些方面评估？比如在-nvidia-NX-上想实时跑分割算法" class="headerlink" title="问题 22：评估一个硬件平台算力能否实时运行一个分割算法，应该从哪些方面评估？比如在 nvidia NX 上想实时跑分割算法"></a>问题 22：评估一个硬件平台算力能否实时运行一个分割算法，应该从哪些方面评估？比如在 nvidia NX 上想实时跑分割算法</h2><blockquote>
+<p>先行评估自己的CNN模型</p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/29/d2l-46/">← 下一篇 全连接卷积神经网络FCN</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/29/d2l-44/">语义分割 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-10-%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.</span> <span class="toc-text">13.10 转置卷积</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E4%B8%8A%E9%87%87%E6%A0%B7"><span class="toc-number">1.2.</span> <span class="toc-text">1. 为什么需要上采样</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%9F%BA%E6%9C%AC%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF"><span class="toc-number">1.3.</span> <span class="toc-text">2. 基本转置卷积</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E5%B0%BA%E5%AF%B8"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 尺寸</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E4%BB%A3%E7%A0%81"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-nn-ConvTranspose2d-%E7%AD%89%E4%BB%B7%E5%AE%9E%E7%8E%B0"><span class="toc-number">1.3.3.</span> <span class="toc-text">2.3 nn.ConvTranspose2d 等价实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%A1%AB%E5%85%85%E3%80%81%E6%AD%A5%E5%B9%85%E3%80%81%E5%A4%9A%E9%80%9A%E9%81%93"><span class="toc-number">1.4.</span> <span class="toc-text">3. 填充、步幅、多通道</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%A1%AB%E5%85%85%EF%BC%9A%E4%BD%9C%E7%94%A8%E5%9C%A8%E8%BE%93%E5%87%BA%E4%B8%8A"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 填充：作用在输出上</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E6%AD%A5%E5%B9%85%EF%BC%9A%E4%BD%9C%E7%94%A8%E5%9C%A8%E4%B8%AD%E9%97%B4%E7%BB%93%E6%9E%9C%E4%B8%8A"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 步幅：作用在中间结果上</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E8%BE%93%E5%87%BA%E5%B0%BA%E5%AF%B8%E5%85%AC%E5%BC%8F"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 输出尺寸公式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%A4%9A%E9%80%9A%E9%81%93"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 多通道</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E4%B8%8E%E7%9F%A9%E9%98%B5%E5%8F%98%E6%8D%A2%E7%9A%84%E8%81%94%E7%B3%BB"><span class="toc-number">1.5.</span> <span class="toc-text">4. 与矩阵变换的联系</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%8D%B7%E7%A7%AF%E5%86%99%E6%88%90%E7%9F%A9%E9%98%B5"><span class="toc-number">1.5.1.</span> <span class="toc-text">4.1 卷积写成矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%86%99%E6%88%90%E7%9F%A9%E9%98%B5"><span class="toc-number">1.5.2.</span> <span class="toc-text">4.2 转置卷积写成矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E7%9A%84%E7%90%86%E8%A7%A3"><span class="toc-number">1.5.3.</span> <span class="toc-text">4.3 反向传播的理解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.6.</span> <span class="toc-text">5. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.7.</span> <span class="toc-text">6. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9AX-%E4%B8%8E%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E8%BE%93%E5%87%BA-Z-%E5%BD%A2%E7%8A%B6%E7%9B%B8%E5%90%8C%EF%BC%8C%E6%95%B0%E5%80%BC%E7%9B%B8%E5%90%8C%E5%90%97%EF%BC%9F"><span class="toc-number">1.7.1.</span> <span class="toc-text">练习 1：X 与转置卷积输出 Z 形状相同，数值相同吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E7%94%A8%E7%9F%A9%E9%98%B5%E4%B9%98%E6%B3%95%E5%AE%9E%E7%8E%B0%E5%8D%B7%E7%A7%AF%E6%98%AF%E5%90%A6%E6%9C%89%E6%95%88%E7%8E%87%EF%BC%9F"><span class="toc-number">1.7.2.</span> <span class="toc-text">练习 2：用矩阵乘法实现卷积是否有效率？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.8.</span> <span class="toc-text">7. 现代视角</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.9.</span> <span class="toc-text">8. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF"><span class="toc-number">2.</span> <span class="toc-text">课件 —— 转置卷积</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%A2%E7%8A%B6%E6%8D%A2%E7%AE%97"><span class="toc-number">2.1.</span> <span class="toc-text">形状换算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E7%9A%84%E5%9F%BA%E6%9C%AC%E6%80%A7%E8%B4%A8"><span class="toc-number">2.2.</span> <span class="toc-text">转置卷积的基本性质</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A1%AB%E5%85%85%E4%B8%BA-0%E3%80%81%E6%AD%A5%E5%B9%85%E4%B8%BA-1-%E6%97%B6%E6%80%8E%E4%B9%88%E9%87%8D%E6%96%B0%E6%8E%92%E5%88%97"><span class="toc-number">2.3.</span> <span class="toc-text">填充为 0、步幅为 1 时怎么重新排列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A1%AB%E5%85%85%E4%B8%BA-p-1%E3%80%81%E6%AD%A5%E5%B9%85%E4%B8%BA-1-%E6%97%B6"><span class="toc-number">2.4.</span> <span class="toc-text">填充为 p&#x3D;1、步幅为 1 时</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%BA%94%E9%A1%B5%EF%BC%9A%E5%A1%AB%E5%85%85%E4%B8%BA-p%E3%80%81%E6%AD%A5%E5%B9%85%E4%B8%BA-s-%E6%97%B6"><span class="toc-number">2.5.</span> <span class="toc-text">第五页：填充为 p、步幅为 s 时</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">3.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%BE%97%E5%87%BA%E7%9A%84%E7%BB%93%E6%9E%9C%E5%90%AB%E4%B9%89%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">3.1.</span> <span class="toc-text">问题 11：转置卷积得出的结果含义是什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9A%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%92%8C%E5%8F%8D%E5%8D%B7%E7%A7%AF%E5%95%A5%E5%8C%BA%E5%88%AB"><span class="toc-number">3.2.</span> <span class="toc-text">问题 12：转置卷积和反卷积啥区别</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E4%B8%8A%E9%87%87%E6%A0%B7%E7%94%A8%E7%BA%BF%E6%80%A7%E6%8F%92%E5%80%BC%E8%BF%98%E6%98%AF%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%EF%BC%8C%E5%93%AA%E4%B8%AA%E6%9B%B4%E5%A5%BD"><span class="toc-number">3.3.</span> <span class="toc-text">问题 13：上采样用线性插值还是转置卷积，哪个更好</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E9%80%9A%E9%81%93%E5%A6%82%E4%BD%95%E7%90%86%E8%A7%A3"><span class="toc-number">3.4.</span> <span class="toc-text">问题 14：通道如何理解</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E8%AF%AD%E4%B9%89%E5%88%86%E5%89%B2%E5%85%88%E5%8E%8B%E7%BC%A9%E5%86%8D%E6%81%A2%E5%A4%8D%EF%BC%8C%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E6%81%A2%E5%A4%8D%E7%9A%84%E5%B1%80%E9%83%A8%E4%BF%A1%E6%81%AF%E4%B8%8D%E9%83%BD%E4%B8%A2%E4%BA%86%E5%90%97"><span class="toc-number">3.5.</span> <span class="toc-text">问题 15：语义分割先压缩再恢复，转置卷积恢复的局部信息不都丢了吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E4%B8%BA%E5%95%A5%E9%9C%80%E8%A6%81%E6%8A%8A%E5%9B%BE%E7%89%87%E5%8F%98%E5%A4%A7"><span class="toc-number">3.6.</span> <span class="toc-text">问题 16：为啥需要把图片变大</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E6%98%AF%E6%83%B3%E6%8A%8A%E5%8D%B7%E7%A7%AF%E8%BF%98%E5%8E%9F%EF%BC%8C%E4%BD%86%E6%98%AF%E6%95%B0%E5%80%BC%E9%83%BD%E5%8F%98%E5%8C%96%E4%BA%86%EF%BC%8C%E8%BF%99%E5%9D%97%E7%A1%AE%E5%AE%9E%E4%B8%8D%E7%9F%A5%E9%81%93%E6%9C%80%E7%BB%88%E6%98%AF%E5%8F%98%E6%88%90%E4%BB%80%E4%B9%88"><span class="toc-number">3.7.</span> <span class="toc-text">问题 17：转置卷积是想把卷积还原，但是数值都变化了，这块确实不知道最终是变成什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E5%AF%B9%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AF%E4%BB%A5%E8%BF%99%E6%A0%B7%E7%90%86%E8%A7%A3%EF%BC%9A%E4%B8%80%E5%BC%A0%E5%9B%BE%E7%89%87%E7%BB%8F%E6%A8%A1%E7%B3%8A-Kernel-%E5%8D%B7%E7%A7%AF%E5%90%8E%EF%BC%8C%E5%86%8D%E7%94%A8%E5%8E%9F%E6%9D%A5%E7%9A%84%E6%A0%B8%E7%9A%84%E8%BD%AC%E7%BD%AE%E4%BD%9C%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%EF%BC%8C%E5%B0%B1%E5%8F%AF%E4%BB%A5%E5%BE%97%E5%88%B0%E5%8E%9F%E6%9D%A5%E7%9A%84%E5%9B%BE%E7%89%87"><span class="toc-number">3.8.</span> <span class="toc-text">问题 18：对转置卷积是不是可以这样理解：一张图片经模糊 Kernel 卷积后，再用原来的核的转置作转置卷积，就可以得到原来的图片</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9A%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%92%8C-PixelShuffle-%E5%81%9A%E4%B8%8A%E9%87%87%E6%A0%B7%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%E5%90%97"><span class="toc-number">3.9.</span> <span class="toc-text">问题 19：转置卷积和 PixelShuffle 做上采样有什么区别吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-20%EF%BC%9A%E5%8D%B7%E7%A7%AF-%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E6%98%AF%E4%B8%8D%E6%98%AF%E6%9C%89%E4%B8%80%E7%82%B9-encoder-decoder-%E7%9A%84%E6%84%9F%E8%A7%89"><span class="toc-number">3.10.</span> <span class="toc-text">问题 20：卷积+转置卷积是不是有一点 encoder-decoder 的感觉</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-21%EF%BC%9A%E5%B0%8F%E7%85%A7%E7%89%87%E6%94%BE%E5%A4%A7%EF%BC%8C%E6%88%96%E8%80%85%E6%A8%A1%E7%B3%8A%E5%9B%BE%E7%89%87%E7%BB%86%E5%8C%96%EF%BC%8C%E6%98%AF%E7%94%A8%E8%BD%AC%E7%BD%AE%E5%8D%B7%E7%A7%AF%E5%81%9A%E7%9A%84%E4%B9%88"><span class="toc-number">3.11.</span> <span class="toc-text">问题 21：小照片放大，或者模糊图片细化，是用转置卷积做的么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-22%EF%BC%9A%E8%AF%84%E4%BC%B0%E4%B8%80%E4%B8%AA%E7%A1%AC%E4%BB%B6%E5%B9%B3%E5%8F%B0%E7%AE%97%E5%8A%9B%E8%83%BD%E5%90%A6%E5%AE%9E%E6%97%B6%E8%BF%90%E8%A1%8C%E4%B8%80%E4%B8%AA%E5%88%86%E5%89%B2%E7%AE%97%E6%B3%95%EF%BC%8C%E5%BA%94%E8%AF%A5%E4%BB%8E%E5%93%AA%E4%BA%9B%E6%96%B9%E9%9D%A2%E8%AF%84%E4%BC%B0%EF%BC%9F%E6%AF%94%E5%A6%82%E5%9C%A8-nvidia-NX-%E4%B8%8A%E6%83%B3%E5%AE%9E%E6%97%B6%E8%B7%91%E5%88%86%E5%89%B2%E7%AE%97%E6%B3%95"><span class="toc-number">3.12.</span> <span class="toc-text">问题 22：评估一个硬件平台算力能否实时运行一个分割算法，应该从哪些方面评估？比如在 nvidia NX 上想实时跑分割算法</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

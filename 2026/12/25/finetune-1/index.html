@@ -1,0 +1,475 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>微调的难点理解 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,微调"><meta name="description" content="微调 &#x3D; 在预训练模型基础上继续训练。冻结骨干只训分类头、全量微调、LoRA 都是微调策略；复制分类器权重只是换输出层时的初始化技巧；pipeline &#x2F; AutoModel &#x2F; Trainer 是工具，不是预训练方法。标签数字由数据集字典决定，源和目标不能按数字对应，要按类别名和语义人工建表。新类别没有源对应行，默认随机初始化，不能拿旧类行冒充。   1. 层级1234567891011121">
+<meta property="og:type" content="article">
+<meta property="og:title" content="微调的难点理解">
+<meta property="og:url" content="http://example.com/2026/12/25/finetune-1/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="微调 &#x3D; 在预训练模型基础上继续训练。冻结骨干只训分类头、全量微调、LoRA 都是微调策略；复制分类器权重只是换输出层时的初始化技巧；pipeline &#x2F; AutoModel &#x2F; Trainer 是工具，不是预训练方法。标签数字由数据集字典决定，源和目标不能按数字对应，要按类别名和语义人工建表。新类别没有源对应行，默认随机初始化，不能拿旧类行冒充。   1. 层级1234567891011121">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-25T10:28:05.000Z">
+<meta property="article:modified_time" content="2026-12-27T13:16:04.466Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="微调">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/25/finetune-1/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>微调的难点理解</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:05.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-27T13:16:04.466Z" id="updated"> 2026-12-27</time></div></span><br><span>文章总字数: <div class="control">4k</div></span><br><span>预计阅读时间: <div class="control">14 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><blockquote>
+<p><strong>微调 = 在预训练模型基础上继续训练。冻结骨干只训分类头、全量微调、LoRA 都是微调策略；复制分类器权重只是换输出层时的初始化技巧；pipeline / AutoModel / Trainer 是工具，不是预训练方法。标签数字由数据集字典决定，源和目标不能按数字对应，要按类别名和语义人工建表。新类别没有源对应行，默认随机初始化，不能拿旧类行冒充。</strong></p>
+</blockquote>
+<hr>
+<h2 id="1-层级"><a href="#1-层级" class="headerlink" title="1. 层级"></a>1. 层级</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs text">迁移学习<br>└── 微调：在预训练模型上继续训练<br>    ├── 特征提取式微调：冻结骨干，只训分类头<br>    ├── 全量微调：解冻全网络一起训<br>    └── 参数高效微调：LoRA、Adapter、Prefix Tuning 等，只训少量参数<br><br>初始化技巧<br>└── 复制分类器权重：换输出层时，把源模型旧类对应的行搬到目标输出层<br>    不是训练策略，只是训练前的初始化<br><br>工具<br>├── pipeline：推理封装<br>├── AutoModel / AutoTokenizer：自动加载模型和分词器<br>└── Trainer：训练封装<br><br>预训练<br>└── 先在大数据上训练通用模型，是阶段，不是微调方法<br></code></pre></td></tr></table></figure>
+<p>所以：</p>
+<ul>
+<li><p><strong>微调</strong>是“继续训练”这件事的总称。</p>
+</li>
+<li><p><strong>只训分类头 / 全量微调 / LoRA</strong> 是微调内部的不同策略。</p>
+</li>
+<li><p><strong>复制分类器权重</strong>是换输出层时的初始化小技巧。</p>
+</li>
+<li><p><strong>pipeline / AutoModel / Trainer</strong> 是工具，不是“预训练三种方法”。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-标签的表示"><a href="#2-标签的表示" class="headerlink" title="2. 标签的表示"></a>2. 标签的表示</h2><p>类别标签有三种常见表示：</p>
+<ol>
+<li><p><strong>类别名字符串</strong>：<code>&quot;cat&quot;</code>、<code>&quot;hot dog&quot;</code>，给人看的语义。</p>
+</li>
+<li><p><strong>整数索引/类别编号</strong>：<code>cat -&gt; 0</code>，<code>hot dog -&gt; 1</code>，给程序用。</p>
+</li>
+<li><p><strong>one-hot 向量或模型输出的各类概率</strong>：训练或推理时的数值表示。</p>
+</li>
+</ol>
+<p>数据集负责把字符串映射成索引。损失函数通常用整数索引，模型输出维度等于类别数。</p>
+<h3 id="映射怎么产生"><a href="#映射怎么产生" class="headerlink" title="映射怎么产生"></a>映射怎么产生</h3><ul>
+<li><p><code>ImageFolder</code> 这类按目录组织的数据集：把子目录名排序后生成类别索引。</p>
+</li>
+<li><p>自定义数据集：通常维护一份显式的类别字典，例如：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">class_to_idx = &#123;<br>    <span class="hljs-string">&quot;cat&quot;</span>: <span class="hljs-number">0</span>,<br>    <span class="hljs-string">&quot;dog&quot;</span>: <span class="hljs-number">1</span>,<br>    <span class="hljs-string">&quot;hot dog&quot;</span>: <span class="hljs-number">2</span>,<br>&#125;<br></code></pre></td></tr></table></figure>
+<h3 id="关键点"><a href="#关键点" class="headerlink" title="关键点"></a>关键点</h3><ul>
+<li><p>类别索引分配顺序本身是任意的，关键是<strong>全项目一致</strong>。</p>
+</li>
+<li><p>类别字典必须跟着模型权重一起版本化发布。</p>
+</li>
+<li><p>训练、验证、测试、推理代码、标注工具、模型输出的每一列含义都要对得上。</p>
+</li>
+<li><p>否则预测结果会张冠李戴，而且这种错很难在指标上发现。</p>
+</li>
+<li><p>字符串不会自动全局对上。ImageNet 里是 <code>&quot;tabby cat&quot;</code>、<code>&quot;Egyptian cat&quot;</code> 这种细类，自定义数据集里可能只有一个 <code>&quot;cat&quot;</code>，两边名字不一样，必须人工建立语义表。</p>
+</li>
+<li><p>名字相近不等于语义相同；同名的类在不同域里也可能对应完全不同的判别特征。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-微调的两种主要训练策略"><a href="#3-微调的两种主要训练策略" class="headerlink" title="3. 微调的两种主要训练策略"></a>3. 微调的两种主要训练策略</h2><h3 id="3-1-冻结骨干，只训分类头"><a href="#3-1-冻结骨干，只训分类头" class="headerlink" title="3.1 冻结骨干，只训分类头"></a>3.1 冻结骨干，只训分类头</h3><p>做法：</p>
+<ul>
+<li><p>预训练主干不动；</p>
+</li>
+<li><p>换一个新分类头；</p>
+</li>
+<li><p>只更新最后分类层。</p>
+</li>
+</ul>
+<p>适用：</p>
+<ul>
+<li><p>目标数据量小；</p>
+</li>
+<li><p>任务和预训练域接近。</p>
+</li>
+</ul>
+<p>狗分类例子：</p>
+<ul>
+<li><p>预训练模型在 ImageNet 上训过，ImageNet 本来就有上百种狗；</p>
+</li>
+<li><p>主干已经学到耳朵、鼻子、毛色、脸型等狗特征；</p>
+</li>
+<li><p>新任务只需要训一个新分类头，把特征重排到目标类别；</p>
+</li>
+<li><p>分类头参数量相对小，几万参数，小数据撑得住；</p>
+</li>
+<li><p>如果这时把几百万参数的主干也放开训练，小数据容易过拟合，还可能把预训练特征破坏掉，即<strong>灾难性遗忘</strong>。</p>
+</li>
+</ul>
+<p><strong>数据少 + 域接近 → 冻结骨干只训头。</strong></p>
+<h3 id="3-2-解冻全网络一起训"><a href="#3-2-解冻全网络一起训" class="headerlink" title="3.2 解冻全网络一起训"></a>3.2 解冻全网络一起训</h3><p>做法：</p>
+<ul>
+<li><p>主干和分类头都允许更新；</p>
+</li>
+<li><p>仍然从预训练权重开始，不是从头训练；</p>
+</li>
+<li><p>通常用较小学习率。</p>
+</li>
+</ul>
+<p>适用：</p>
+<ul>
+<li><p>目标数据量相对充足；</p>
+</li>
+<li><p>或目标域与源域差异大。</p>
+</li>
+</ul>
+<p>CIFAR-10 例子：</p>
+<ul>
+<li><p>CIFAR-10 是 32×32 小图，和 ImageNet 高分辨率图分布差异明显；</p>
+</li>
+<li><p>低分辨率下纹理、边缘统计不同，骨干需要适应。</p>
+</li>
+</ul>
+<p>树叶分类例子：</p>
+<ul>
+<li><p>树叶纹理、叶脉结构和 ImageNet 自然图像差异不小；</p>
+</li>
+<li><p>比赛数据有几万张，撑得起全网络训练。</p>
+</li>
+</ul>
+<p>所以：<strong>数据多 或 域差异大 → 解冻全网络微调。</strong></p>
+<h3 id="3-3-选择依据四象限"><a href="#3-3-选择依据四象限" class="headerlink" title="3.3 选择依据四象限"></a>3.3 选择依据四象限</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">                     目标域和源域接近        目标域和源域差异大<br>目标数据少        冻结骨干，只训分类头      谨慎：可先只训头，再小范围解冻<br>目标数据充足      可只训头，也可全量微调    解冻全网络微调<br></code></pre></td></tr></table></figure>
+<p>更实用的判断：</p>
+<ul>
+<li><p><strong>数据少 + 域近</strong>：只训头。</p>
+</li>
+<li><p><strong>数据少 + 域远</strong>：全量微调风险大；可只训头、LoRA、先训头再少量解冻。</p>
+</li>
+<li><p><strong>数据多 + 域近</strong>：只训头通常够；全量微调也可能更好，但成本高。</p>
+</li>
+<li><p><strong>数据多 + 域远</strong>：全量微调最合理。</p>
+</li>
+</ul>
+<p>折中：</p>
+<ol>
+<li><p>先冻结骨干，只训分类头几个 epoch；</p>
+</li>
+<li><p>再解冻全网络，用小学习率继续微调；</p>
+</li>
+<li><p>或只解冻后几层；</p>
+</li>
+<li><p>或用 LoRA 这类参数高效微调。</p>
+</li>
+</ol>
+<hr>
+<h2 id="4-分类器的“打分模板”和-softmax"><a href="#4-分类器的“打分模板”和-softmax" class="headerlink" title="4. 分类器的“打分模板”和 softmax"></a>4. 分类器的“打分模板”和 softmax</h2><p>最后一层每个类别有一行权重，可以理解成这个类别的“打分模板”。</p>
+<p>假设目标有 9 类，每一类一行权重 <code>w_c</code> 和一个 bias <code>b_c</code>。输入一张图，骨干提取特征 <code>x</code>，则：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">第 c 类的 logit = w_c · x + b_c<br></code></pre></td></tr></table></figure>
+<p>这个 <code>w_c</code> 就是“打分模板”。它不是直接送 softmax，而是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">9 个类别的 logit 一起送进 softmax<br>=&gt; 得到 9 个概率<br></code></pre></td></tr></table></figure>
+<p>所以：</p>
+<ul>
+<li><p>模板负责“这一类打多少原始分”；</p>
+</li>
+<li><p>softmax 负责在所有类别之间归一化；</p>
+</li>
+<li><p>模型输出维度等于类别数；</p>
+</li>
+<li><p>损失函数通常用整数索引，内部做 softmax/交叉熵。</p>
+</li>
+</ul>
+<h3 id="复制权重后，初始分数会一样吗？"><a href="#复制权重后，初始分数会一样吗？" class="headerlink" title="复制权重后，初始分数会一样吗？"></a>复制权重后，初始分数会一样吗？</h3><p>不一定完全一样。</p>
+<p>如果骨干没变、预处理一样、weight 和 bias 都复制，那么“热狗”这个类的 <strong>logit</strong> 初始时可能一样。但 <strong>softmax 后的概率通常不一样</strong>，因为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">源模型 softmax 分母 = 1000 个类的 exp 和<br>目标模型 softmax 分母 = 9 个类的 exp 和<br></code></pre></td></tr></table></figure>
+<p>分母不同，概率就不同。只复制 weight 不复制 bias，logit 也不完全一样。</p>
+<p>所以：</p>
+<blockquote>
+<p>复制权重不是让源模型和目标模型输出一致，只是给目标模型“热狗”那一行一个较好的初始方向。</p>
+</blockquote>
+<hr>
+<h2 id="5-复制分类器权重到底是什么意思"><a href="#5-复制分类器权重到底是什么意思" class="headerlink" title="5. 复制分类器权重到底是什么意思"></a>5. 复制分类器权重到底是什么意思</h2><p>“复制权重”不是复制标签，也不是复制整个模型，而是复制<strong>输出层里对应某个类别的那一行参数</strong>。</p>
+<p>可以把模型最后一层想成一排“类别模板”：</p>
+<ul>
+<li><p>每个类别有一行权重向量，比如 512 个数字；</p>
+</li>
+<li><p>输入一张图，模型先提取 512 维特征；</p>
+</li>
+<li><p>特征和“热狗”那一行做点积，得到“热狗”的分数；</p>
+</li>
+<li><p>这一行就是模型心里“热狗长什么样”的分类模板。</p>
+</li>
+</ul>
+<p>复制就是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">目标 fc.weight[目标类索引] = 源 fc.weight[源类索引]<br></code></pre></td></tr></table></figure>
+<p>一行 512 个数字搬过去。</p>
+<h3 id="形状例子"><a href="#形状例子" class="headerlink" title="形状例子"></a>形状例子</h3><p>源模型 ImageNet 1000 类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight 形状：[1000, 512]<br>第 934 行 -&gt; &quot;hot dog&quot; 的分类模板<br></code></pre></td></tr></table></figure>
+<p>目标模型 2 类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">fc.weight 形状：[2, 512]<br>&quot;cat&quot; -&gt; 0<br>&quot;hot dog&quot; -&gt; 1<br></code></pre></td></tr></table></figure>
+<p>复制：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">目标 fc.weight[1, :] = 源 fc.weight[934, :]<br></code></pre></td></tr></table></figure>
+<p>教材上面写：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">torch.split(weight.data, <span class="hljs-number">1</span>, dim=<span class="hljs-number">0</span>)[<span class="hljs-number">934</span>]<br></code></pre></td></tr></table></figure>
+<p>取出来的形状是 <code>[1, 512]</code>，本质上还是第 934 行，只是多保留了一个维度。</p>
+<h3 id="关键点-1"><a href="#关键点-1" class="headerlink" title="关键点"></a>关键点</h3><ul>
+<li><p>复制的是参数行，不是标签字符串。</p>
+</li>
+<li><p>按语义对应，不按数字对应。</p>
+</li>
+<li><p>源 934 和目标 1 都是热狗，才复制。</p>
+</li>
+<li><p>复制只是初始化，复制完还要继续训练，权重会继续变，不是冻结。</p>
+</li>
+<li><p>一般只复制 weight 行，bias 可选；bias 受类别先验影响，复制要谨慎。</p>
+</li>
+<li><p>名字一致也要人工确认语义一致；不确定就不复制，直接随机初始化。</p>
+</li>
+<li><p>工程上主流是整层重建随机初始化；复制权重只在目标数据极少、语义完全一致时可能有点帮助。</p>
+</li>
+<li><p>如果源模型和目标模型是同一个对象，替换 <code>fc</code> 前要先保存旧分类层权重，否则源权重会丢。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-80-类里只用-5-类，再加-4-个新类：具体例子"><a href="#6-80-类里只用-5-类，再加-4-个新类：具体例子" class="headerlink" title="6. 80 类里只用 5 类，再加 4 个新类：具体例子"></a>6. 80 类里只用 5 类，再加 4 个新类：具体例子</h2><p>假设源模型 80 类：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">source_class_to_idx = &#123;<br>    <span class="hljs-string">&quot;person&quot;</span>: <span class="hljs-number">0</span>,<br>    <span class="hljs-string">&quot;bicycle&quot;</span>: <span class="hljs-number">1</span>,<br>    <span class="hljs-string">&quot;car&quot;</span>: <span class="hljs-number">2</span>,<br>    <span class="hljs-string">&quot;cat&quot;</span>: <span class="hljs-number">15</span>,<br>    <span class="hljs-string">&quot;dog&quot;</span>: <span class="hljs-number">16</span>,<br>    <span class="hljs-comment"># ... 其他 75 类</span><br>&#125;<br></code></pre></td></tr></table></figure>
+<p>目标 9 类 = 5 个旧类 + 4 个新类：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">target_classes = [<br>    <span class="hljs-string">&quot;person&quot;</span>,        <span class="hljs-comment"># 0 旧类</span><br>    <span class="hljs-string">&quot;bicycle&quot;</span>,       <span class="hljs-comment"># 1 旧类</span><br>    <span class="hljs-string">&quot;car&quot;</span>,           <span class="hljs-comment"># 2 旧类</span><br>    <span class="hljs-string">&quot;cat&quot;</span>,           <span class="hljs-comment"># 3 旧类</span><br>    <span class="hljs-string">&quot;dog&quot;</span>,           <span class="hljs-comment"># 4 旧类</span><br>    <span class="hljs-string">&quot;drone&quot;</span>,         <span class="hljs-comment"># 5 新类</span><br>    <span class="hljs-string">&quot;helmet&quot;</span>,        <span class="hljs-comment"># 6 新类</span><br>    <span class="hljs-string">&quot;traffic_cone&quot;</span>,  <span class="hljs-comment"># 7 新类</span><br>    <span class="hljs-string">&quot;fire_hydrant&quot;</span>,  <span class="hljs-comment"># 8 新类</span><br>]<br><br>target_class_to_idx = &#123;name: i <span class="hljs-keyword">for</span> i, name <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(target_classes)&#125;<br></code></pre></td></tr></table></figure>
+<p>人工确认语义表：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">reuse_pairs = [<br>    (<span class="hljs-string">&quot;person&quot;</span>,  <span class="hljs-string">&quot;person&quot;</span>),<br>    (<span class="hljs-string">&quot;bicycle&quot;</span>, <span class="hljs-string">&quot;bicycle&quot;</span>),<br>    (<span class="hljs-string">&quot;car&quot;</span>,     <span class="hljs-string">&quot;car&quot;</span>),<br>    (<span class="hljs-string">&quot;cat&quot;</span>,     <span class="hljs-string">&quot;cat&quot;</span>),<br>    (<span class="hljs-string">&quot;dog&quot;</span>,     <span class="hljs-string">&quot;dog&quot;</span>),<br>]<br></code></pre></td></tr></table></figure>
+<p>左边是源类别名，右边是目标类别名。名字一样也要人工确认，尤其 <code>cat</code> 这种粗类，源模型如果是细类就不一定对得上。</p>
+<h3 id="代码"><a href="#代码" class="headerlink" title="代码"></a>代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn <span class="hljs-keyword">as</span> nn<br><br><span class="hljs-comment"># 先保存源分类层，避免替换后丢失</span><br>src_fc = source_model.fc<br>src_weight = src_fc.weight.detach().clone()<br>src_bias = src_fc.bias.detach().clone()<br><br>num_target_classes = <span class="hljs-built_in">len</span>(target_classes)  <span class="hljs-comment"># 9</span><br>in_features = src_fc.in_features         <span class="hljs-comment"># 512</span><br><br><span class="hljs-comment"># 整层换掉</span><br>target_model.fc = nn.Linear(in_features, num_target_classes)<br><br><span class="hljs-comment"># 先全部随机初始化</span><br>nn.init.xavier_uniform_(target_model.fc.weight)<br>nn.init.zeros_(target_model.fc.bias)<br><br><span class="hljs-comment"># 把 5 个旧类的行复制过去</span><br><span class="hljs-keyword">with</span> torch.no_grad():<br>    <span class="hljs-keyword">for</span> src_name, tgt_name <span class="hljs-keyword">in</span> reuse_pairs:<br>        src_idx = source_class_to_idx[src_name]<br>        tgt_idx = target_class_to_idx[tgt_name]<br><br>        target_model.fc.weight[tgt_idx].copy_(<br>            src_weight[src_idx].to(target_model.fc.weight.device)<br>        )<br><br>        <span class="hljs-comment"># bias 可选，类别先验可能变，谨慎复制</span><br>        <span class="hljs-comment"># target_model.fc.bias[tgt_idx].copy_(</span><br>        <span class="hljs-comment">#     src_bias[src_idx].to(target_model.fc.bias.device)</span><br>        <span class="hljs-comment"># )</span><br></code></pre></td></tr></table></figure>
+<p>执行后：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs text">目标第 0 行 person       ← 源第 0 行 person<br>目标第 1 行 bicycle      ← 源第 1 行 bicycle<br>目标第 2 行 car          ← 源第 2 行 car<br>目标第 3 行 cat          ← 源第 15 行 cat<br>目标第 4 行 dog          ← 源第 16 行 dog<br>目标第 5 行 drone        = 随机初始化<br>目标第 6 行 helmet       = 随机初始化<br>目标第 7 行 traffic_cone = 随机初始化<br>目标第 8 行 fire_hydrant = 随机初始化<br></code></pre></td></tr></table></figure>
+<p>注意：<strong>不是按数字 0~4 硬抄</strong>，而是按名字查表。目标顺序混排也一样，仍按名字查 <code>src_idx</code> 和 <code>tgt_idx</code>。</p>
+<p>复制完不是冻结，后面还要继续训练，权重会继续变。</p>
+<hr>
+<h2 id="7-源和目标同标签打分不一致，正常吗？"><a href="#7-源和目标同标签打分不一致，正常吗？" class="headerlink" title="7. 源和目标同标签打分不一致，正常吗？"></a>7. 源和目标同标签打分不一致，正常吗？</h2><p>正常：</p>
+<ol>
+<li><p><strong>输出类别集合不同</strong><br>源模型 1000 类，目标模型 9 类，softmax 分母不同，概率不可直接比。</p>
+</li>
+<li><p><strong>竞争类别不同</strong><br>源模型里“热狗”要和 999 类竞争；目标模型里只和 8 类竞争。</p>
+</li>
+<li><p><strong>骨干可能变了</strong><br>全量微调后，特征 <code>x</code> 本身变了，同一个模板点积出来的 logit 也变。</p>
+</li>
+<li><p><strong>训练目标不同</strong><br>源模型学的是 ImageNet 分布，目标模型学的是目标数据分布。同一个语义标签，在不同域里判别特征可能不同。</p>
+</li>
+</ol>
+<p>所以：</p>
+<blockquote>
+<p>复制权重不是让源模型和目标模型输出一致，只是给目标模型一个初始化起点。继续训练后模板会变，源和目标对同一标签打分不一致是预期行为。</p>
+</blockquote>
+<hr>
+<h2 id="8-新标签怎么处理"><a href="#8-新标签怎么处理" class="headerlink" title="8. 新标签怎么处理"></a>8. 新标签怎么处理</h2><p>这里“新标签”指目标数据里出现、源模型输出层没有对应类别的类。</p>
+<h3 id="8-1-默认原则"><a href="#8-1-默认原则" class="headerlink" title="8.1 默认原则"></a>8.1 默认原则</h3><blockquote>
+<p><strong>新类没有源对应行，默认随机初始化，不能拿旧类行冒充。</strong></p>
+</blockquote>
+<p>旧类可以按语义表复制；新类行随机初始化，然后继续训练。</p>
+<h3 id="8-2-新类处理流程"><a href="#8-2-新类处理流程" class="headerlink" title="8.2 新类处理流程"></a>8.2 新类处理流程</h3><ol>
+<li><p><strong>目标类别字典分配索引</strong><br>新类插入 <code>target_class_to_idx</code>，顺序任意，但全项目一致。</p>
+</li>
+<li><p><strong>重建输出层</strong><br>输出层维度 = 目标类别数，包括旧类 + 新类。</p>
+</li>
+<li><p><strong>旧类复制，新类随机</strong>  </p>
+<ul>
+<li><p>旧类：人工确认语义后，复制源模型对应 weight 行；</p>
+</li>
+<li><p>新类：随机初始化，例如 Xavier 或小方差正态；</p>
+</li>
+<li><p>新类 bias 通常初始化为 0。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>选择训练策略</strong>  </p>
+<ul>
+<li><p>新类数据少 + 域近：冻结骨干，只训分类头；</p>
+</li>
+<li><p>新类数据少 + 域远：可先只训头，再小范围解冻；或用 LoRA；</p>
+</li>
+<li><p>新类数据充足：可全量微调；</p>
+</li>
+<li><p>新类特征源模型完全没覆盖时，冻结骨干可能不够，需要解冻后几层或全量。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>数据层面</strong>  </p>
+<ul>
+<li><p>新类样本要收集、标注、划分；</p>
+</li>
+<li><p>新类少时做数据增强、分层采样、类别加权损失；</p>
+</li>
+<li><p>评估看每类召回/混淆矩阵，不只看总体准确率。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>部署层面</strong>  </p>
+<ul>
+<li><p>保存 <code>target_class_to_idx</code>；</p>
+</li>
+<li><p>推理输出每一列含义按目标字典反查；</p>
+</li>
+<li><p>类别字典和权重绑定版本化发布；</p>
+</li>
+<li><p>训练、验证、测试、标注工具、推理代码保持一致。</p>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="8-3-新类能不能用源模型语义相近的类初始化？"><a href="#8-3-新类能不能用源模型语义相近的类初始化？" class="headerlink" title="8.3 新类能不能用源模型语义相近的类初始化？"></a>8.3 新类能不能用源模型语义相近的类初始化？</h3><p>一般不建议直接复制。名字相近不等于语义相同。比如源模型是 <code>&quot;tabby cat&quot;</code> 细类，目标是 <code>&quot;cat&quot;</code> 粗类，不能直接把细类行复制给粗类。若源有多个细类，理论上可考虑平均初始化粗类，但默认不做，容易出错。</p>
+<p>只有人工确认<strong>语义完全一致</strong>，只是名字不同，例如 <code>&quot;hot dog&quot;</code> vs <code>&quot;hotdog&quot;</code>，才可以建同义表后复制。</p>
+<h3 id="8-4-新类和旧类语义重叠怎么办"><a href="#8-4-新类和旧类语义重叠怎么办" class="headerlink" title="8.4 新类和旧类语义重叠怎么办"></a>8.4 新类和旧类语义重叠怎么办</h3><p>如果新类和旧类有包含关系，比如 <code>cat</code> vs <code>tabby cat</code>，应该重构标签体系：合并、拆分或明确层级，不要硬复制。目标类别比源少时，整层换掉即可，不要试图在旧输出层里删几行；目标类别比源多时，也整层重建，旧类按语义复制，新类随机。</p>
+<hr>
+<h2 id="9-常见错误"><a href="#9-常见错误" class="headerlink" title="9. 常见错误"></a>9. 常见错误</h2><ul>
+<li><p>源索引和目标索引是两套编号，数字相同不代表类别相同。</p>
+</li>
+<li><p>字符串不会自动对上，必须人工建语义表。</p>
+</li>
+<li><p>名字一致也要确认语义一致；名字不一致也可能同义，但都要人工确认。</p>
+</li>
+<li><p>目标类别比源少：整层换输出层，不要删旧输出层几行。</p>
+</li>
+<li><p>目标类别比源多：整层重建，旧类可复制，新类随机。</p>
+</li>
+<li><p>新类不能拿旧类行冒充。</p>
+</li>
+<li><p>bias 受类别先验影响，复制要谨慎；新类 bias 通常 0。</p>
+</li>
+<li><p>复制权重只是初始化，不是冻结，复制完还要训练。</p>
+</li>
+<li><p>复制后 softmax 分母变了，源和目标概率不可直接比。</p>
+</li>
+<li><p>源和目标同标签打分不一致正常。</p>
+</li>
+<li><p>工程主流是整层重建随机初始化；只有目标数据极少且语义完全一致才考虑复制。</p>
+</li>
+<li><p>类别字典必须和权重一起版本化发布。</p>
+</li>
+<li><p>训练、验证、测试、推理、标注工具的类别映射必须一致。</p>
+</li>
+<li><p>类别索引顺序任意，但全项目一致。</p>
+</li>
+<li><p>新类数据少时注意类别不平衡和过拟合。</p>
+</li>
+<li><p>新类与旧类语义重叠时先重构标签体系。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-最后总结"><a href="#10-最后总结" class="headerlink" title="10. 最后总结"></a>10. 最后总结</h2><blockquote>
+<p><strong>微调是继续训练。只训分类头、全量微调、LoRA 是微调策略；复制分类器权重是换输出层时的初始化技巧；pipeline / AutoModel / Trainer 是工具。标签数字由数据集字典决定，源和目标要按类别名和语义人工对应，不能按数字对应。复制权重就是把源模型某个类别对应的一行参数搬到目标模型同一语义类别的行；新类没有源对应行，默认随机初始化，不能拿旧类行凑。复制后继续训练，模板会变，源和目标同标签打分不一致是正常的。工程上数据够多时直接重建输出层随机初始化再微调也很常见；只有目标数据极少且类别语义完全一致时，复制旧类行才可能有点帮助。</strong></p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-37/">← 下一篇 Kaggle实战——狗的品种分类</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-36/">Kaggle实战——图片分类 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%B1%82%E7%BA%A7"><span class="toc-number">1.</span> <span class="toc-text">1. 层级</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%A0%87%E7%AD%BE%E7%9A%84%E8%A1%A8%E7%A4%BA"><span class="toc-number">2.</span> <span class="toc-text">2. 标签的表示</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%98%A0%E5%B0%84%E6%80%8E%E4%B9%88%E4%BA%A7%E7%94%9F"><span class="toc-number">2.1.</span> <span class="toc-text">映射怎么产生</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%82%B9"><span class="toc-number">2.2.</span> <span class="toc-text">关键点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%BE%AE%E8%B0%83%E7%9A%84%E4%B8%A4%E7%A7%8D%E4%B8%BB%E8%A6%81%E8%AE%AD%E7%BB%83%E7%AD%96%E7%95%A5"><span class="toc-number">3.</span> <span class="toc-text">3. 微调的两种主要训练策略</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%86%BB%E7%BB%93%E9%AA%A8%E5%B9%B2%EF%BC%8C%E5%8F%AA%E8%AE%AD%E5%88%86%E7%B1%BB%E5%A4%B4"><span class="toc-number">3.1.</span> <span class="toc-text">3.1 冻结骨干，只训分类头</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E8%A7%A3%E5%86%BB%E5%85%A8%E7%BD%91%E7%BB%9C%E4%B8%80%E8%B5%B7%E8%AE%AD"><span class="toc-number">3.2.</span> <span class="toc-text">3.2 解冻全网络一起训</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E9%80%89%E6%8B%A9%E4%BE%9D%E6%8D%AE%E5%9B%9B%E8%B1%A1%E9%99%90"><span class="toc-number">3.3.</span> <span class="toc-text">3.3 选择依据四象限</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%88%86%E7%B1%BB%E5%99%A8%E7%9A%84%E2%80%9C%E6%89%93%E5%88%86%E6%A8%A1%E6%9D%BF%E2%80%9D%E5%92%8C-softmax"><span class="toc-number">4.</span> <span class="toc-text">4. 分类器的“打分模板”和 softmax</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%8D%E5%88%B6%E6%9D%83%E9%87%8D%E5%90%8E%EF%BC%8C%E5%88%9D%E5%A7%8B%E5%88%86%E6%95%B0%E4%BC%9A%E4%B8%80%E6%A0%B7%E5%90%97%EF%BC%9F"><span class="toc-number">4.1.</span> <span class="toc-text">复制权重后，初始分数会一样吗？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A4%8D%E5%88%B6%E5%88%86%E7%B1%BB%E5%99%A8%E6%9D%83%E9%87%8D%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88%E6%84%8F%E6%80%9D"><span class="toc-number">5.</span> <span class="toc-text">5. 复制分类器权重到底是什么意思</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%A2%E7%8A%B6%E4%BE%8B%E5%AD%90"><span class="toc-number">5.1.</span> <span class="toc-text">形状例子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E9%94%AE%E7%82%B9-1"><span class="toc-number">5.2.</span> <span class="toc-text">关键点</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-80-%E7%B1%BB%E9%87%8C%E5%8F%AA%E7%94%A8-5-%E7%B1%BB%EF%BC%8C%E5%86%8D%E5%8A%A0-4-%E4%B8%AA%E6%96%B0%E7%B1%BB%EF%BC%9A%E5%85%B7%E4%BD%93%E4%BE%8B%E5%AD%90"><span class="toc-number">6.</span> <span class="toc-text">6. 80 类里只用 5 类，再加 4 个新类：具体例子</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%A3%E7%A0%81"><span class="toc-number">6.1.</span> <span class="toc-text">代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%BA%90%E5%92%8C%E7%9B%AE%E6%A0%87%E5%90%8C%E6%A0%87%E7%AD%BE%E6%89%93%E5%88%86%E4%B8%8D%E4%B8%80%E8%87%B4%EF%BC%8C%E6%AD%A3%E5%B8%B8%E5%90%97%EF%BC%9F"><span class="toc-number">7.</span> <span class="toc-text">7. 源和目标同标签打分不一致，正常吗？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%96%B0%E6%A0%87%E7%AD%BE%E6%80%8E%E4%B9%88%E5%A4%84%E7%90%86"><span class="toc-number">8.</span> <span class="toc-text">8. 新标签怎么处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E9%BB%98%E8%AE%A4%E5%8E%9F%E5%88%99"><span class="toc-number">8.1.</span> <span class="toc-text">8.1 默认原则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E6%96%B0%E7%B1%BB%E5%A4%84%E7%90%86%E6%B5%81%E7%A8%8B"><span class="toc-number">8.2.</span> <span class="toc-text">8.2 新类处理流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%96%B0%E7%B1%BB%E8%83%BD%E4%B8%8D%E8%83%BD%E7%94%A8%E6%BA%90%E6%A8%A1%E5%9E%8B%E8%AF%AD%E4%B9%89%E7%9B%B8%E8%BF%91%E7%9A%84%E7%B1%BB%E5%88%9D%E5%A7%8B%E5%8C%96%EF%BC%9F"><span class="toc-number">8.3.</span> <span class="toc-text">8.3 新类能不能用源模型语义相近的类初始化？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E6%96%B0%E7%B1%BB%E5%92%8C%E6%97%A7%E7%B1%BB%E8%AF%AD%E4%B9%89%E9%87%8D%E5%8F%A0%E6%80%8E%E4%B9%88%E5%8A%9E"><span class="toc-number">8.4.</span> <span class="toc-text">8.4 新类和旧类语义重叠怎么办</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B8%B8%E8%A7%81%E9%94%99%E8%AF%AF"><span class="toc-number">9.</span> <span class="toc-text">9. 常见错误</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%9C%80%E5%90%8E%E6%80%BB%E7%BB%93"><span class="toc-number">10.</span> <span class="toc-text">10. 最后总结</span></a></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

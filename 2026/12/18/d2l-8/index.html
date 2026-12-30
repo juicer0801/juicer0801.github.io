@@ -1,10 +1,11 @@
-<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>sotfmax回归 | juicer的工坊</title><meta name="keywords" content="DeepLearn,动手学系列，note"><meta name="description" content="3.4 softmax回归线性回归预测连续的数值（房价、胜场数、住院天数），对应“多少”的问题。分类预测离散的类别归属，对应“哪一个”的问题：邮件是否垃圾、用户是否订阅、图像是驴&#x2F;狗&#x2F;猫&#x2F;鸡、用户最可能看哪部电影。 分类目标有两种表达层次：  硬类别（hard label）：只输出属于哪一类；  软类别（soft label）：输出属于每一类的概率分布。   两者界限模糊，因为多数模型内部都是先估">
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>sotfmax回归 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="3.4 softmax回归线性回归预测连续的数值（房价、胜场数、住院天数），对应“多少”的问题。分类预测离散的类别归属，对应“哪一个”的问题：邮件是否垃圾、用户是否订阅、图像是驴&#x2F;狗&#x2F;猫&#x2F;鸡、用户最可能看哪部电影。 分类目标有两种表达层次：  硬类别（hard label）：只输出属于哪一类；  软类别（soft label）：输出属于每一类的概率分布。   两者界限模糊，因为多数模型内部都是先估">
 <meta property="og:type" content="article">
 <meta property="og:title" content="sotfmax回归">
 <meta property="og:url" content="http://example.com/2026/12/18/d2l-8/index.html">
 <meta property="og:site_name" content="juicer的工坊">
 <meta property="og:description" content="3.4 softmax回归线性回归预测连续的数值（房价、胜场数、住院天数），对应“多少”的问题。分类预测离散的类别归属，对应“哪一个”的问题：邮件是否垃圾、用户是否订阅、图像是驴&#x2F;狗&#x2F;猫&#x2F;鸡、用户最可能看哪部电影。 分类目标有两种表达层次：  硬类别（hard label）：只输出属于哪一类；  软类别（soft label）：输出属于每一类的概率分布。   两者界限模糊，因为多数模型内部都是先估">
 <meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-20_10-42-13.png">
 <meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-09-14.png">
 <meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-09-56.png">
 <meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-09-56.png">
@@ -22,12 +23,13 @@
 <meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-17-20.png">
 <meta property="og:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-18-00.png">
 <meta property="article:published_time" content="2026-12-18T04:31:57.000Z">
-<meta property="article:modified_time" content="2026-12-19T08:18:07.070Z">
+<meta property="article:modified_time" content="2026-12-27T13:04:46.155Z">
 <meta property="article:author" content="Juicer">
 <meta property="article:tag" content="DeepLearn">
-<meta property="article:tag" content="动手学系列，note">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-19_10-09-14.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-8/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+<meta name="twitter:image" content="http://example.com/2026/12/18/d2l-8/Snipaste_2026-12-20_10-42-13.png"><link rel="canonical" href="http://example.com/2026/12/18/d2l-8/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
   font-family: Bender;
   src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
 }
@@ -39,7 +41,7 @@
   font-family: 'JetBrains Mono';
   src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
 }
-</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"Enter here","blurHolder":"Search","noResult":"Data \"$0\" not found"},"code":{"codeInfo":"$0 - $1 lines","copy":"copy"}};
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
 var page_config = {
   code_fold: null
 };
@@ -80,7 +82,7 @@ if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(
 }</style><style>:root {
  --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
  --light-background: url('/img/bk.jpg');
- --theme-encrypt-confirm: 'confirm'
+ --theme-encrypt-confirm: '确认'
 }</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
 window.mermaid = mermaid;
 code.paintMermaid();
@@ -154,7 +156,7 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
  const script = document.createElement('script');
  script.src = 'https://vercount.one/js';
  document.head.appendChild(script);
-});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="Search" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>sotfmax回归</h1><div id="post-info"><span>First Post: <div class="control"><time datetime="2026-12-18T04:31:57.000Z" id="date"> 2026-12-18</time></div></span><br><span>Last Update: <div class="control"><time datetime="2026-12-19T08:18:07.070Z" id="updated"> 2026-12-19</time></div></span><br><span>Word Count: <div class="control">15.1k</div></span><br><span>Read Time: <div class="control">60 min</div></span><br><span id="vercount_container_page_pv">Page View: <span class="control" id="vercount_value_page_pv">loading...</span></span></div></div><hr><div id="post-content"><h3 id="3-4-softmax回归"><a href="#3-4-softmax回归" class="headerlink" title="3.4 softmax回归"></a>3.4 softmax回归</h3><p>线性回归预测连续的数值（房价、胜场数、住院天数），对应“多少”的问题。分类预测离散的类别归属，对应“哪一个”的问题：邮件是否垃圾、用户是否订阅、图像是驴/狗/猫/鸡、用户最可能看哪部电影。</p>
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>sotfmax回归</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-18T04:31:57.000Z" id="date"> 2026-12-18</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-27T13:04:46.155Z" id="updated"> 2026-12-27</time></div></span><br><span>文章总字数: <div class="control">24.5k</div></span><br><span>预计阅读时间: <div class="control">93 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h3 id="3-4-softmax回归"><a href="#3-4-softmax回归" class="headerlink" title="3.4 softmax回归"></a>3.4 softmax回归</h3><p>线性回归预测连续的数值（房价、胜场数、住院天数），对应“多少”的问题。分类预测离散的类别归属，对应“哪一个”的问题：邮件是否垃圾、用户是否订阅、图像是驴/狗/猫/鸡、用户最可能看哪部电影。</p>
 <p>分类目标有两种表达层次：</p>
 <ul>
 <li><p>硬类别（hard label）：只输出属于哪一类；</p>
@@ -171,15 +173,19 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <li><p>独热编码（one-hot encoding）：长度为类别数 <script type="math/tex">q</script> 的向量，真实类别位置为 1，其余为 0：</p>
 </li>
 </ul>
-<p>[<br>\mathbf{y}\in{(1,0,0),(0,1,0),(0,0,1)}<br>]</p>
-<p>编码后向量之间等距，对称，不引入虚假顺序。代价是维度随类别数增长，类别极多时内存开销大，后续可用整数索引加交叉熵接口避免显式展开 one-hot。</p>
+<script type="math/tex; mode=display">
+\mathbf{y}\in\{(1,0,0),(0,1,0),(0,0,1)\}</script><p>编码后向量之间等距，对称，不引入虚假顺序。代价是维度随类别数增长，类别极多时内存开销大，后续可用整数索引加交叉熵接口避免显式展开 one-hot。</p>
 <h3 id="3-4-2-网络架构"><a href="#3-4-2-网络架构" class="headerlink" title="3.4.2 网络架构"></a>3.4.2 网络架构</h3><p>要估计 <script type="math/tex">q=3</script> 个类别的条件概率，模型需要 <script type="math/tex">q</script> 个输出，每个类别对应一个输出。</p>
 <p>有 <script type="math/tex">d=4</script> 个输入、<script type="math/tex">q=3</script> 个类别时，需要 <script type="math/tex">d\times q=12</script> 个权重和 <script type="math/tex">q=3</script> 个偏置。每个输出计算一个仿射函数：</p>
-<p>[<br>\begin{aligned}<br>o<em>1 &amp;= x_1 w</em>{11} + x<em>2 w</em>{12} + x<em>3 w</em>{13} + x<em>4 w</em>{14} + b<em>1,\<br>o_2 &amp;= x_1 w</em>{21} + x<em>2 w</em>{22} + x<em>3 w</em>{23} + x<em>4 w</em>{24} + b<em>2,\<br>o_3 &amp;= x_1 w</em>{31} + x<em>2 w</em>{32} + x<em>3 w</em>{33} + x<em>4 w</em>{34} + b_3.<br>\end{aligned}<br>]</p>
-<p>这里 <script type="math/tex">w_{ij}</script> 的第一个下标对应输出类别 <script type="math/tex">i</script>，第二个下标对应输入特征 <script type="math/tex">j</script>。</p>
+<script type="math/tex; mode=display">
+\begin{aligned}
+o_1 &= x_1 w_{11} + x_2 w_{12} + x_3 w_{13} + x_4 w_{14} + b_1,\\
+o_2 &= x_1 w_{21} + x_2 w_{22} + x_3 w_{23} + x_4 w_{24} + b_2,\\
+o_3 &= x_1 w_{31} + x_2 w_{32} + x_3 w_{33} + x_4 w_{34} + b_3.
+\end{aligned}</script><p>这里 <script type="math/tex">w_{ij}</script> 的第一个下标对应输出类别 <script type="math/tex">i</script>，第二个下标对应输入特征 <script type="math/tex">j</script>。</p>
 <p>写成向量和矩阵：</p>
-<p>[<br>\mathbf{o} = \mathbf{W}\mathbf{x} + \mathbf{b}<br>]</p>
-<p>其中 <script type="math/tex">\mathbf{x}\in\mathbb{R}^{4\times 1}</script>，<script type="math/tex">\mathbf{W}\in\mathbb{R}^{3\times 4}</script>，<script type="math/tex">\mathbf{b}\in\mathbb{R}^3</script>，<script type="math/tex">\mathbf{o}\in\mathbb{R}^3</script>。每个输出 <script type="math/tex">o_i</script> 都依赖全部输入 <script type="math/tex">x_1,\dots,x_4</script>，因此输出层是全连接层（全连接即每个输入节点与每个输出节点之间都有权重连接）。输入层只负责接收给定数据，不计入网络层数，所以 softmax 回归是单层神经网络。</p>
+<script type="math/tex; mode=display">
+\mathbf{o} = \mathbf{W}\mathbf{x} + \mathbf{b}</script><p>其中 <script type="math/tex">\mathbf{x}\in\mathbb{R}^{4\times 1}</script>，<script type="math/tex">\mathbf{W}\in\mathbb{R}^{3\times 4}</script>，<script type="math/tex">\mathbf{b}\in\mathbb{R}^3</script>，<script type="math/tex">\mathbf{o}\in\mathbb{R}^3</script>。每个输出 <script type="math/tex">o_i</script> 都依赖全部输入 <script type="math/tex">x_1,\dots,x_4</script>，因此输出层是全连接层（全连接即每个输入节点与每个输出节点之间都有权重连接）。输入层只负责接收给定数据，不计入网络层数，所以 softmax 回归是单层神经网络。</p>
 <h3 id="3-4-3-全连接层的参数开销"><a href="#3-4-3-全连接层的参数开销" class="headerlink" title="3.4.3 全连接层的参数开销"></a>3.4.3 全连接层的参数开销</h3><p>一个具有 <script type="math/tex">d</script> 个输入和 <script type="math/tex">q</script> 个输出的全连接层有 <script type="math/tex">dq</script> 个权重和 <script type="math/tex">q</script> 个偏置，参数量为 <script type="math/tex">O(dq)</script>。当输入和输出都很大时，参数量爆炸。例如 <script type="math/tex">d=q=10000</script> 时，单层就有一亿个权重，显存和计算都无法承受。</p>
 <p>可以通过低秩分解或分解近似把参数量降到 <script type="math/tex">O(dq/n)</script>（<script type="math/tex">n</script> 为可调超参数）：把稠密矩阵 <script type="math/tex">\mathbf{W}\in\mathbb{R}^{d\times q}</script> 分解成 <script type="math/tex">\mathbf{U}\mathbf{V}</script>，其中 <script type="math/tex">\mathbf{U}\in\mathbb{R}^{d\times r}</script>、<script type="math/tex">\mathbf{V}\in\mathbb{R}^{r\times q}</script>，且 <script type="math/tex">r\ll \min(d,q)</script>，参数变成 <script type="math/tex">r(d+q)</script>。若取 <script type="math/tex">r\approx d/n</script> 且 <script type="math/tex">d\sim q</script>，量级降为 <script type="math/tex">O(d^2/n)</script>。这也是 LoRA 等参数高效微调方法的基本思想：冻结原权重，只训练低秩旁路矩阵。</p>
 <h3 id="3-4-4-softmax运算"><a href="#3-4-4-softmax运算" class="headerlink" title="3.4.4 softmax运算"></a>3.4.4 softmax运算</h3><p>线性层输出 <script type="math/tex">\mathbf{o}</script> 称为未规范化的预测（logits）。它不能直接当概率使用：</p>
@@ -190,26 +196,32 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 </ul>
 <p>把 logits 变成合法概率分布用 softmax 函数：</p>
-<p>[<br>\hat{y}<em>j = \operatorname{softmax}(\mathbf{o})_j = \frac{\exp(o_j)}{\sum</em>{k=1}^q \exp(o_k)}<br>]</p>
-<p>性质：</p>
+<script type="math/tex; mode=display">
+\hat{y}_j = \operatorname{softmax}(\mathbf{o})_j = \frac{\exp(o_j)}{\sum_{k=1}^q \exp(o_k)}</script><p>性质：</p>
 <ol>
 <li><p><strong>非负</strong>：<script type="math/tex">\exp(o_j)>0</script>，分母是正项之和，故 <script type="math/tex">0<\hat{y}_j\le 1</script>。</p>
 </li>
 <li><p><strong>归一</strong>：所有分量求和时分子之和正好等于分母，总和为 1。</p>
 </li>
-<li><p><strong>保序</strong>：<script type="math/tex">\exp(\cdot)</script> 严格单调递增，softmax 不改变各分量相对大小：<br>[<br>\arg\max_j \hat{y}_j = \arg\max_j o_j<br>]<br>预测类别只需看哪个 logit 最大。</p>
+<li><p><strong>保序</strong>：<script type="math/tex">\exp(\cdot)</script> 严格单调递增，softmax 不改变各分量相对大小：</p>
+<script type="math/tex; mode=display">
+\arg\max_j \hat{y}_j = \arg\max_j o_j</script><p>预测类别只需看哪个 logit 最大。</p>
 </li>
 <li><p><strong>校准（calibration）</strong>：训练好且目标匹配时，预测概率应反映真实频率。例如模型输出 0.5 概率的所有样本中，约一半确实是该类。softmax 加最大似然训练可以在理想条件下达到校准，但深度网络常出现过自信，需要温度缩放或标签平滑等措施。</p>
 </li>
-<li><p><strong>平移不变性</strong>：给所有 <script type="math/tex">o_j</script> 同时加常数 <script type="math/tex">c</script>，softmax 结果不变，因为分子分母同乘 <script type="math/tex">e^c</script>。数值计算上，利用这一点把 logits 减去最大值以防 <script type="math/tex">\exp</script> 溢出：<br>[<br>\operatorname{softmax}(\mathbf{o})_j = \frac{\exp(o_j - \max_k o_k)}{\sum_k \exp(o_k - \max_k o_k)}<br>]</p>
-</li>
+<li><p><strong>平移不变性</strong>：给所有 <script type="math/tex">o_j</script> 同时加常数 <script type="math/tex">c</script>，softmax 结果不变，因为分子分母同乘 <script type="math/tex">e^c</script>。数值计算上，利用这一点把 logits 减去最大值以防 <script type="math/tex">\exp</script> 溢出：</p>
+<script type="math/tex; mode=display">
+\operatorname{softmax}(\mathbf{o})_j = \frac{\exp(o_j - \max_k o_k)}{\sum_k \exp(o_k - \max_k o_k)}</script></li>
 </ol>
 <p>softmax 回归的输出经过非线性映射，但 logits 本身仍是输入特征的仿射变换。因此从函数决策边界角度，它仍然是线性分类器，只是输出层加了归一化概率转换。</p>
 <h3 id="3-4-5-小批量样本的矢量化"><a href="#3-4-5-小批量样本的矢量化" class="headerlink" title="3.4.5 小批量样本的矢量化"></a>3.4.5 小批量样本的矢量化</h3><p>一个批量有 <script type="math/tex">n</script> 个样本，特征维度 <script type="math/tex">d</script>，类别数 <script type="math/tex">q</script>：</p>
-<p>[<br>\mathbf{X}\in\mathbb{R}^{n\times d}, \qquad<br>\mathbf{W}\in\mathbb{R}^{d\times q}, \qquad<br>\mathbf{b}\in\mathbb{R}^{1\times q}<br>]</p>
-<p>批量计算：</p>
-<p>[<br>\mathbf{O} = \mathbf{X}\mathbf{W} + \mathbf{b}, \qquad<br>\hat{\mathbf{Y}} = \operatorname{softmax}(\mathbf{O})<br>]</p>
-<ul>
+<script type="math/tex; mode=display">
+\mathbf{X}\in\mathbb{R}^{n\times d}, \qquad
+\mathbf{W}\in\mathbb{R}^{d\times q}, \qquad
+\mathbf{b}\in\mathbb{R}^{1\times q}</script><p>批量计算：</p>
+<script type="math/tex; mode=display">
+\mathbf{O} = \mathbf{X}\mathbf{W} + \mathbf{b}, \qquad
+\hat{\mathbf{Y}} = \operatorname{softmax}(\mathbf{O})</script><ul>
 <li><p><script type="math/tex">\mathbf{X}\mathbf{W}</script> 形状 <script type="math/tex">(n, q)</script>，每行对应一个样本的 <script type="math/tex">q</script> 个 logits。</p>
 </li>
 <li><p><script type="math/tex">\mathbf{b}</script> 形状 <script type="math/tex">(1, q)</script>，按行广播加到每个样本上。</p>
@@ -221,50 +233,56 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-comment"># 一个批量样本: n=3, d=4; 类别数 q=5</span><br>X = torch.randn(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>)<br>W = torch.randn(<span class="hljs-number">4</span>, <span class="hljs-number">5</span>, requires_grad=<span class="hljs-literal">True</span>)<br>b = torch.randn(<span class="hljs-number">1</span>, <span class="hljs-number">5</span>, requires_grad=<span class="hljs-literal">True</span>)<br><br>O = X @ W + b             <span class="hljs-comment"># shape (3, 5)</span><br>Y_hat = torch.softmax(O, dim=<span class="hljs-number">1</span>)  <span class="hljs-comment"># 沿类别维做 softmax，每行和为 1</span><br><span class="hljs-comment"># 或用 F.softmax(O, dim=-1)</span><br></code></pre></td></tr></table></figure>
 <p><code>dim=1</code>（或 <code>dim=-1</code>）必须明确指定类别轴，不指定会按整个张量归一化，或触发警告。</p>
 <h3 id="3-4-6-损失函数"><a href="#3-4-6-损失函数" class="headerlink" title="3.4.6 损失函数"></a>3.4.6 损失函数</h3><p>用最大似然估计定义分类损失。给定样本 <script type="math/tex">\mathbf{x}^{(i)}</script> 和真实独热标签 <script type="math/tex">\mathbf{y}^{(i)}</script>，模型预测各类概率 <script type="math/tex">\hat{\mathbf{y}}^{(i)}=P(\mathbf{y}\mid\mathbf{x}^{(i)})</script>。假设样本条件独立，整个数据集似然：</p>
-<p>[<br>P(\mathbf{Y}\mid \mathbf{X}) = \prod_{i=1}^n P(\mathbf{y}^{(i)}\mid\mathbf{x}^{(i)})<br>]</p>
-<p>最大化似然等价于最小化负对数似然：</p>
-<p>[<br>-\log P(\mathbf{Y}\mid \mathbf{X}) = \sum<em>{i=1}^n -\log P(\mathbf{y}^{(i)}\mid\mathbf{x}^{(i)}) = \sum</em>{i=1}^n l(\mathbf{y}^{(i)},\hat{\mathbf{y}}^{(i)})<br>]</p>
-<p>对单个样本，真实分布是 <script type="math/tex">\mathbf{y}</script>，模型预测分布是 <script type="math/tex">\hat{\mathbf{y}}</script>，交叉熵损失为：</p>
-<p>[<br>l(\mathbf{y},\hat{\mathbf{y}}) = -\sum_{j=1}^q y_j \log \hat{y}_j<br>]</p>
-<p>当 <script type="math/tex">\mathbf{y}</script> 是独热编码时，设真实类别为 <script type="math/tex">k</script>，只有 <script type="math/tex">y_k=1</script>，其余 <script type="math/tex">y_j=0</script>，损失简化为：</p>
-<p>[<br>l(\mathbf{y},\hat{\mathbf{y}}) = -\log \hat{y}_k<br>]</p>
-<p>含义：模型给正确类别的预测概率越接近 1，<script type="math/tex">-\log \hat{y}_k</script> 越接近 0；若给正确类别预测概率接近 0，损失趋于正无穷。因为 <script type="math/tex">\hat{y}_j\in(0,1]</script>，对数非正，故损失非负，正确预测时下界为 0。实际中无法达到 0，因为标签噪声、特征信息不足、类别重叠都会让条件分布本身不是确定性的。</p>
+<script type="math/tex; mode=display">
+P(\mathbf{Y}\mid \mathbf{X}) = \prod_{i=1}^n P(\mathbf{y}^{(i)}\mid\mathbf{x}^{(i)})</script><p>最大化似然等价于最小化负对数似然：</p>
+<script type="math/tex; mode=display">
+-\log P(\mathbf{Y}\mid \mathbf{X}) = \sum_{i=1}^n -\log P(\mathbf{y}^{(i)}\mid\mathbf{x}^{(i)}) = \sum_{i=1}^n l(\mathbf{y}^{(i)},\hat{\mathbf{y}}^{(i)})</script><p>对单个样本，真实分布是 <script type="math/tex">\mathbf{y}</script>，模型预测分布是 <script type="math/tex">\hat{\mathbf{y}}</script>，交叉熵损失为：</p>
+<script type="math/tex; mode=display">
+l(\mathbf{y},\hat{\mathbf{y}}) = -\sum_{j=1}^q y_j \log \hat{y}_j</script><p>当 <script type="math/tex">\mathbf{y}</script> 是独热编码时，设真实类别为 <script type="math/tex">k</script>，只有 <script type="math/tex">y_k=1</script>，其余 <script type="math/tex">y_j=0</script>，损失简化为：</p>
+<script type="math/tex; mode=display">
+l(\mathbf{y},\hat{\mathbf{y}}) = -\log \hat{y}_k</script><p>含义：模型给正确类别的预测概率越接近 1，<script type="math/tex">-\log \hat{y}_k</script> 越接近 0；若给正确类别预测概率接近 0，损失趋于正无穷。因为 <script type="math/tex">\hat{y}_j\in(0,1]</script>，对数非正，故损失非负，正确预测时下界为 0。实际中无法达到 0，因为标签噪声、特征信息不足、类别重叠都会让条件分布本身不是确定性的。</p>
 <p>当 <script type="math/tex">\mathbf{y}</script> 是软分布（如 <script type="math/tex">(0.1,0.2,0.7)</script>）时，公式仍适用，衡量两个分布的差异。</p>
 <h4 id="softmax-及其导数"><a href="#softmax-及其导数" class="headerlink" title="softmax 及其导数"></a>softmax 及其导数</h4><p>将 <script type="math/tex">\hat{y}_j = \frac{\exp(o_j)}{\sum_k \exp(o_k)}</script> 代入交叉熵：</p>
-<p>[<br>\begin{aligned}<br>l(\mathbf{y},\hat{\mathbf{y}})<br>&amp;= -\sum<em>{j=1}^q y_j \log \frac{\exp(o_j)}{\sum</em>{k=1}^q \exp(o<em>k)}\<br>&amp;= -\sum</em>{j=1}^q y<em>j\left[ o_j - \log\sum</em>{k=1}^q \exp(o<em>k) \right]\<br>&amp;= \sum</em>{j=1}^q y<em>j \log\sum</em>{k=1}^q \exp(o<em>k) - \sum</em>{j=1}^q y<em>j o_j\<br>&amp;= \log\sum</em>{k=1}^q \exp(o<em>k) - \sum</em>{j=1}^q y_j o_j<br>\end{aligned}<br>]</p>
-<p>第一项利用了 <script type="math/tex">\sum_j y_j=1</script>（对独热或合法软标签都成立）。</p>
+<script type="math/tex; mode=display">
+\begin{aligned}
+l(\mathbf{y},\hat{\mathbf{y}})
+&= -\sum_{j=1}^q y_j \log \frac{\exp(o_j)}{\sum_{k=1}^q \exp(o_k)}\\
+&= -\sum_{j=1}^q y_j\left[ o_j - \log\sum_{k=1}^q \exp(o_k) \right]\\
+&= \sum_{j=1}^q y_j \log\sum_{k=1}^q \exp(o_k) - \sum_{j=1}^q y_j o_j\\
+&= \log\sum_{k=1}^q \exp(o_k) - \sum_{j=1}^q y_j o_j
+\end{aligned}</script><p>第一项利用了 <script type="math/tex">\sum_j y_j=1</script>（对独热或合法软标签都成立）。</p>
 <p>对某个 logit <script type="math/tex">o_m</script> 求偏导：</p>
 <p>第一项 <script type="math/tex">\log\sum_k \exp(o_k)</script> 对 <script type="math/tex">o_m</script> 求导得 <script type="math/tex">\frac{\exp(o_m)}{\sum_k \exp(o_k)}=\hat{y}_m</script>；第二项 <script type="math/tex">-y_m</script> 对 <script type="math/tex">o_m</script> 求导得 <script type="math/tex">-y_m</script>。因此：</p>
-<p>[<br>\frac{\partial l(\mathbf{y},\hat{\mathbf{y}})}{\partial o_m} = \hat{y}_m - y_m<br>]</p>
-<p>写成向量：</p>
-<p>[<br>\nabla_{\mathbf{o}} l = \hat{\mathbf{y}} - \mathbf{y}<br>]</p>
-<p>这个结果非常干净：交叉熵关于 logits 的梯度，就是预测概率与真实标签之差，与线性回归平方损失关于预测值的梯度形式一致（只是差一个缩放）。当真实类别 <script type="math/tex">k</script> 时，梯度分量就是 <script type="math/tex">\hat{y}_m - \mathbb{1}[m=k]</script>：预测概率偏高为正，偏低为负，零误差时才全为 0。这一结论并非巧合，是指数族分布（分类对应多项分布）加对数似然的一般性质。</p>
+<script type="math/tex; mode=display">
+\frac{\partial l(\mathbf{y},\hat{\mathbf{y}})}{\partial o_m} = \hat{y}_m - y_m</script><p>写成向量：</p>
+<script type="math/tex; mode=display">
+\nabla_{\mathbf{o}} l = \hat{\mathbf{y}} - \mathbf{y}</script><p>这个结果非常干净：交叉熵关于 logits 的梯度，就是预测概率与真实标签之差，与线性回归平方损失关于预测值的梯度形式一致（只是差一个缩放）。当真实类别 <script type="math/tex">k</script> 时，梯度分量就是 <script type="math/tex">\hat{y}_m - \mathbb{1}[m=k]</script>：预测概率偏高为正，偏低为负，零误差时才全为 0。这一结论并非巧合，是指数族分布（分类对应多项分布）加对数似然的一般性质。</p>
 <p>工程实现上，通常把 softmax 和交叉熵合并成一个算子（<code>log_softmax + NLLLoss</code> 或 <code>CrossEntropyLoss</code>），因为先算 softmax 再取 <script type="math/tex">\log</script> 会损失数值精度（概率很小时 log 下溢或变 0），合并公式直接使用 log-sum-exp 计算：</p>
-<p>[<br>\log \hat{y}_k = o_k - \log\sum_j \exp(o_j)<br>]</p>
-<p>在 PyTorch 中 <code>nn.CrossEntropyLoss()</code> 接受 logits（未经过 softmax 的输出）和整数类别标签，内部做 log_softmax 与负对数似然并求均值。不要在外面先手动加 softmax 再送入 <code>CrossEntropyLoss</code>，否则相当于做了两次 softmax，梯度错误。</p>
+<script type="math/tex; mode=display">
+\log \hat{y}_k = o_k - \log\sum_j \exp(o_j)</script><p>在 PyTorch 中 <code>nn.CrossEntropyLoss()</code> 接受 logits（未经过 softmax 的输出）和整数类别标签，内部做 log_softmax 与负对数似然并求均值。不要在外面先手动加 softmax 再送入 <code>CrossEntropyLoss</code>，否则相当于做了两次 softmax，梯度错误。</p>
 <h4 id="交叉熵损失"><a href="#交叉熵损失" class="headerlink" title="交叉熵损失"></a>交叉熵损失</h4><p>一般定义交叉熵为：</p>
-<p>[<br>H(P,Q) = -\sum_j P(j)\log Q(j)<br>]</p>
-<p>其中 <script type="math/tex">P</script> 是真实分布（标签 <script type="math/tex">\mathbf{y}</script>），<script type="math/tex">Q</script> 是模型预测分布 <script type="math/tex">\hat{\mathbf{y}}</script>。对独热标签，退化为 <script type="math/tex">-\log Q(k)</script>，称为交叉熵损失；对软标签，对全部类别加权求和。</p>
+<script type="math/tex; mode=display">
+H(P,Q) = -\sum_j P(j)\log Q(j)</script><p>其中 <script type="math/tex">P</script> 是真实分布（标签 <script type="math/tex">\mathbf{y}</script>），<script type="math/tex">Q</script> 是模型预测分布 <script type="math/tex">\hat{\mathbf{y}}</script>。对独热标签，退化为 <script type="math/tex">-\log Q(k)</script>，称为交叉熵损失；对软标签，对全部类别加权求和。</p>
 <h3 id="3-4-7-信息论基础"><a href="#3-4-7-信息论基础" class="headerlink" title="3.4.7 信息论基础"></a>3.4.7 信息论基础</h3><h4 id="熵"><a href="#熵" class="headerlink" title="熵"></a>熵</h4><p>信息论量化数据的平均信息量或不确定性。离散分布 <script type="math/tex">P</script> 的熵定义为：</p>
-<p>[<br>H[P] = \sum_j -P(j)\log P(j) = -\sum_j P(j)\log P(j)<br>]</p>
-<p>单位取决于对数底：以 <script type="math/tex">e</script> 为底是纳特（nat），以 2 为底是比特（bit）。<script type="math/tex">1\text{ nat} = 1/\log 2 \approx 1.44\text{ bits}</script>。</p>
+<script type="math/tex; mode=display">
+H[P] = \sum_j -P(j)\log P(j) = -\sum_j P(j)\log P(j)</script><p>单位取决于对数底：以 <script type="math/tex">e</script> 为底是纳特（nat），以 2 为底是比特（bit）。<script type="math/tex">1\text{ nat} = 1/\log 2 \approx 1.44\text{ bits}</script>。</p>
 <p>香农编码定理：对从分布 <script type="math/tex">P</script> 中独立抽样得到的数据流，用最优前缀码或算术编码，平均每个符号至少需要 <script type="math/tex">H(P)</script> 纳特。均匀分布 <script type="math/tex">q</script> 类时，<script type="math/tex">H=\log q</script>；确定性分布（某一类概率为 1）熵为 0。</p>
 <h4 id="信息量（自信息）"><a href="#信息量（自信息）" class="headerlink" title="信息量（自信息）"></a>信息量（自信息）</h4><p>单个事件 <script type="math/tex">j</script> 发生时的惊奇程度用自信息度量：</p>
-<p>[<br>I(j) = \log\frac{1}{P(j)} = -\log P(j)<br>]</p>
-<p>概率越小，发生时越“惊奇”，信息量越大；概率为 1 的事件发生毫无信息量。熵是自信息在真实分布下的期望：<script type="math/tex">H[P]=\mathbb{E}_{j\sim P}[-\log P(j)]</script>。</p>
+<script type="math/tex; mode=display">
+I(j) = \log\frac{1}{P(j)} = -\log P(j)</script><p>概率越小，发生时越“惊奇”，信息量越大；概率为 1 的事件发生毫无信息量。熵是自信息在真实分布下的期望：<script type="math/tex">H[P]=\mathbb{E}_{j\sim P}[-\log P(j)]</script>。</p>
 <p>这也解释了压缩与预测的关系：如果下一个符号很容易预测（概率接近 1），信息量小，几乎不花比特就能编码；如果极难预测（接近均匀或概率小），信息量大，需要更多比特。可压缩的数据流一定是存在可预测结构的数据流。</p>
 <h4 id="重新审视交叉熵"><a href="#重新审视交叉熵" class="headerlink" title="重新审视交叉熵"></a>重新审视交叉熵</h4><p><script type="math/tex">H(P)</script> 是“知道真实分布 <script type="math/tex">P</script> 的人观测数据时平均惊奇程度”；交叉熵 <script type="math/tex">H(P,Q)</script> 是“主观以为分布是 <script type="math/tex">Q</script> 的人，观察到真实来自 <script type="math/tex">P</script> 的数据时的平均惊奇程度”：</p>
-<p>[<br>H(P,Q) = \mathbb{E}_{j\sim P}[-\log Q(j)] = -\sum_j P(j)\log Q(j)<br>]</p>
-<p>当 <script type="math/tex">Q=P</script> 时，惊奇程度最小，且等于真实熵：</p>
-<p>[<br>H(P,Q) \ge H(P), \qquad H(P,P)=H(P)<br>]</p>
-<p>差值就是 KL 散度：</p>
-<p>[<br>D_{\text{KL}}(P|Q) = H(P,Q) - H(P) \ge 0<br>]</p>
-<p>因此分类里最小化交叉熵，等价于最小化模型分布 <script type="math/tex">Q</script> 与真实分布 <script type="math/tex">P</script> 之间的 KL 散度（<script type="math/tex">H(P)</script> 是常数），也等价于最大化数据似然，也等价于最小化编码标签所需的冗余惊奇。三种视角是同一个优化目标。</p>
+<script type="math/tex; mode=display">
+H(P,Q) = \mathbb{E}_{j\sim P}[-\log Q(j)] = -\sum_j P(j)\log Q(j)</script><p>当 <script type="math/tex">Q=P</script> 时，惊奇程度最小，且等于真实熵：</p>
+<script type="math/tex; mode=display">
+H(P,Q) \ge H(P), \qquad H(P,P)=H(P)</script><p>差值就是 KL 散度：</p>
+<script type="math/tex; mode=display">
+D_{\text{KL}}(P\|Q) = H(P,Q) - H(P) \ge 0</script><p>因此分类里最小化交叉熵，等价于最小化模型分布 <script type="math/tex">Q</script> 与真实分布 <script type="math/tex">P</script> 之间的 KL 散度（<script type="math/tex">H(P)</script> 是常数），也等价于最大化数据似然，也等价于最小化编码标签所需的冗余惊奇。三种视角是同一个优化目标。</p>
 <h3 id="3-4-8-模型预测和评估"><a href="#3-4-8-模型预测和评估" class="headerlink" title="3.4.8 模型预测和评估"></a>3.4.8 模型预测和评估</h3><p>训练好模型后，对新样本算 logits 和 softmax 概率，取概率最大（即 logit 最大）的类别作为预测类别：</p>
-<p>[<br>\hat{\text{class}} = \arg\max_j \hat{y}_j<br>]</p>
-<p>分类模型评估常用准确率（accuracy）：</p>
-<p>[<br>\text{Accuracy} = \frac{\text{预测正确的样本数}}{\text{总样本数}}<br>]</p>
-<p>注意：</p>
+<script type="math/tex; mode=display">
+\hat{\text{class}} = \arg\max_j \hat{y}_j</script><p>分类模型评估常用准确率（accuracy）：</p>
+<script type="math/tex; mode=display">
+\text{Accuracy} = \frac{\text{预测正确的样本数}}{\text{总样本数}}</script><p>注意：</p>
 <ul>
 <li><p>训练用交叉熵损失（连续可导、有梯度），因为准确率是分段阶跃函数，几乎处处梯度为 0 或不连续，无法直接做梯度优化；</p>
 </li>
@@ -275,60 +293,62 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <li><strong>交叉熵损失对 logits 的二阶导数</strong></li>
 </ol>
 <p>已知一阶导：</p>
-<p>[<br>\frac{\partial l}{\partial o_j} = p_j - y_j, \qquad p_j = \frac{e^{o_j}}{\sum_k e^{o_k}}<br>]</p>
-<p>对 <script type="math/tex">o_k</script> 求二阶偏导：</p>
+<script type="math/tex; mode=display">
+\frac{\partial l}{\partial o_j} = p_j - y_j, \qquad p_j = \frac{e^{o_j}}{\sum_k e^{o_k}}</script><p>对 <script type="math/tex">o_k</script> 求二阶偏导：</p>
 <ul>
-<li>当 <script type="math/tex">j=k</script> 时：<br>[<br>\frac{\partial p_j}{\partial o_j} = p_j - p_j^2 = p_j(1-p_j)<br>]</li>
-<li>当 <script type="math/tex">j\neq k</script> 时：<br>[<br>\frac{\partial p_j}{\partial o_k} = -p_j p_k<br>]</li>
+<li>当 <script type="math/tex">j=k</script> 时：<script type="math/tex; mode=display">
+\frac{\partial p_j}{\partial o_j} = p_j - p_j^2 = p_j(1-p_j)</script></li>
+<li>当 <script type="math/tex">j\neq k</script> 时：<script type="math/tex; mode=display">
+\frac{\partial p_j}{\partial o_k} = -p_j p_k</script></li>
 </ul>
 <p>写成统一形式：</p>
-<p>[<br>\frac{\partial^2 l}{\partial o<em>j \partial o_k} = p_j(\delta</em>{jk} - p_k)<br>]</p>
-<p>矩阵形式（Hessian）：</p>
-<p>[<br>\mathbf{H} = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T<br>]</p>
-<ol>
+<script type="math/tex; mode=display">
+\frac{\partial^2 l}{\partial o_j \partial o_k} = p_j(\delta_{jk} - p_k)</script><p>矩阵形式（Hessian）：</p>
+<script type="math/tex; mode=display">
+\mathbf{H} = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T</script><ol>
 <li><strong>与 softmax 分布的方差匹配</strong></li>
 </ol>
 <p>把类别标签看作从 softmax 分布 <script type="math/tex">\mathbf{p}</script> 中采样的随机 one-hot 向量 <script type="math/tex">\mathbf{E}</script>，即 <script type="math/tex">P(E=e_j)=p_j</script>。其期望为 <script type="math/tex">\mathbb{E}[\mathbf{E}]=\mathbf{p}</script>。协方差矩阵：</p>
-<p>[<br>\operatorname{Cov}(\mathbf{E}) = \mathbb{E}[\mathbf{E}\mathbf{E}^T] - \mathbb{E}[\mathbf{E}]\mathbb{E}[\mathbf{E}]^T<br>]</p>
-<p>因为 <script type="math/tex">\mathbf{E}</script> 是 one-hot，<script type="math/tex">\mathbf{E}\mathbf{E}^T</script> 在真实类别位置为 1，期望就是 <script type="math/tex">\operatorname{diag}(\mathbf{p})</script>，所以：</p>
-<p>[<br>\operatorname{Cov}(\mathbf{E}) = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T = \mathbf{H}<br>]</p>
-<p>结论完全吻合：交叉熵关于自然参数的二阶导数等于对应指数族分布的协方差矩阵。这也说明 Hessian 半正定（协方差矩阵性质），进一步确认交叉熵关于 logits 是凸函数，softmax 回归优化是凸优化，没有坏的局部极小点。</p>
+<script type="math/tex; mode=display">
+\operatorname{Cov}(\mathbf{E}) = \mathbb{E}[\mathbf{E}\mathbf{E}^T] - \mathbb{E}[\mathbf{E}]\mathbb{E}[\mathbf{E}]^T</script><p>因为 <script type="math/tex">\mathbf{E}</script> 是 one-hot，<script type="math/tex">\mathbf{E}\mathbf{E}^T</script> 在真实类别位置为 1，期望就是 <script type="math/tex">\operatorname{diag}(\mathbf{p})</script>，所以：</p>
+<script type="math/tex; mode=display">
+\operatorname{Cov}(\mathbf{E}) = \operatorname{diag}(\mathbf{p}) - \mathbf{p}\mathbf{p}^T = \mathbf{H}</script><p>结论完全吻合：交叉熵关于自然参数的二阶导数等于对应指数族分布的协方差矩阵。这也说明 Hessian 半正定（协方差矩阵性质），进一步确认交叉熵关于 logits 是凸函数，softmax 回归优化是凸优化，没有坏的局部极小点。</p>
 <h4 id="练习-2：三个等概率类别的二进制编码"><a href="#练习-2：三个等概率类别的二进制编码" class="headerlink" title="练习 2：三个等概率类别的二进制编码"></a>练习 2：三个等概率类别的二进制编码</h4><ol>
 <li><strong>直接二进制编码的问题</strong></li>
 </ol>
 <p>类别分布为 <script type="math/tex">(1/3,1/3,1/3)</script>。若每个符号用固定长度二进制码，1 位只能表示 2 个类别不够，2 位有 4 个码字，每个符号需 2 bits，而理论下界熵为：</p>
-<p>[<br>H = -\sum 1/3 \log_2(1/3) = \log_2 3 \approx 1.585\text{ bits}<br>]</p>
-<p>浪费约 0.415 bits/符号。而且用变长前缀码（如霍夫曼码）也无法做到每个码字长度都等于 1.585，前缀码码长必须是整数，平均码长至少为 <script type="math/tex">(1+2+2)/3=5/3\approx1.667</script> bits。单个符号独立编码无法达到熵极限。</p>
+<script type="math/tex; mode=display">
+H = -\sum 1/3 \log_2(1/3) = \log_2 3 \approx 1.585\text{ bits}</script><p>浪费约 0.415 bits/符号。而且用变长前缀码（如霍夫曼码）也无法做到每个码字长度都等于 1.585，前缀码码长必须是整数，平均码长至少为 <script type="math/tex">(1+2+2)/3=5/3\approx1.667</script> bits。单个符号独立编码无法达到熵极限。</p>
 <ol>
 <li><strong>更好的编码：联合编码（块编码）</strong></li>
 </ol>
 <p>把 <script type="math/tex">n</script> 个独立观测结果拼成一个块。一个块共有 <script type="math/tex">3^n</script> 种可能序列，等概率各为 <script type="math/tex">3^{-n}</script>。给这 <script type="math/tex">3^n</script> 个序列分配不同的二进制码字，用固定长度编码需要：</p>
-<p>[<br>\lceil \log_2(3^n) \rceil = \lceil n \log_2 3 \rceil \text{ bits/块}<br>]</p>
-<p>每个符号平均：</p>
-<p>[<br>\frac{\lceil n \log_2 3 \rceil}{n} \to \log_2 3 \approx 1.585 \text{ bits}<br>]</p>
-<p>当 <script type="math/tex">n\to\infty</script> 时无限接近熵下界。这就是香农信源编码定理：把符号分组联合编码，可以突破单符号整数位限制。实际可用算术编码或范围编码直接以接近 <script type="math/tex">-\log_2 P(\text{序列})</script> 的比特数压缩，无需显式枚举 <script type="math/tex">3^n</script> 个块。</p>
+<script type="math/tex; mode=display">
+\lceil \log_2(3^n) \rceil = \lceil n \log_2 3 \rceil \text{ bits/块}</script><p>每个符号平均：</p>
+<script type="math/tex; mode=display">
+\frac{\lceil n \log_2 3 \rceil}{n} \to \log_2 3 \approx 1.585 \text{ bits}</script><p>当 <script type="math/tex">n\to\infty</script> 时无限接近熵下界。这就是香农信源编码定理：把符号分组联合编码，可以突破单符号整数位限制。实际可用算术编码或范围编码直接以接近 <script type="math/tex">-\log_2 P(\text{序列})</script> 的比特数压缩，无需显式枚举 <script type="math/tex">3^n</script> 个块。</p>
 <h4 id="练习-3：RealSoftMax-及其性质"><a href="#练习-3：RealSoftMax-及其性质" class="headerlink" title="练习 3：RealSoftMax 及其性质"></a>练习 3：RealSoftMax 及其性质</h4><p>定义：</p>
-<p>[<br>\operatorname{RealSoftMax}(a,b) = \log(\exp(a)+\exp(b))<br>]</p>
-<ol>
+<script type="math/tex; mode=display">
+\operatorname{RealSoftMax}(a,b) = \log(\exp(a)+\exp(b))</script><ol>
 <li><strong>证明 <script type="math/tex">\operatorname{RealSoftMax}(a,b) > \max(a,b)</script></strong></li>
 </ol>
 <p>不失一般性设 <script type="math/tex">a\ge b</script>，则 <script type="math/tex">\max(a,b)=a</script>。</p>
-<p>[<br>\log(e^a+e^b) = \log\left(e^a(1+e^{b-a})\right) = a + \log(1+e^{b-a})<br>]</p>
-<p>因为 <script type="math/tex">b-a\le 0</script>，所以 <script type="math/tex">e^{b-a}>0</script>，从而 <script type="math/tex">1+e^{b-a}>1</script>，<script type="math/tex">\log(1+e^{b-a})>0</script>。因此：</p>
-<p>[<br>\log(e^a+e^b) &gt; a = \max(a,b)<br>]</p>
-<ol>
+<script type="math/tex; mode=display">
+\log(e^a+e^b) = \log\left(e^a(1+e^{b-a})\right) = a + \log(1+e^{b-a})</script><p>因为 <script type="math/tex">b-a\le 0</script>，所以 <script type="math/tex">e^{b-a}>0</script>，从而 <script type="math/tex">1+e^{b-a}>1</script>，<script type="math/tex">\log(1+e^{b-a})>0</script>。因此：</p>
+<script type="math/tex; mode=display">
+\log(e^a+e^b) > a = \max(a,b)</script><ol>
 <li><strong>证明 <script type="math/tex">\lambda^{-1}\operatorname{RealSoftMax}(\lambda a,\lambda b) > \max(a,b)</script>，<script type="math/tex">\lambda>0</script></strong></li>
 </ol>
 <p>设 <script type="math/tex">a'=\lambda a</script>，<script type="math/tex">b'=\lambda b</script>。由第 1 问：</p>
-<p>[<br>\log(e^{\lambda a}+e^{\lambda b}) &gt; \max(\lambda a,\lambda b) = \lambda \max(a,b)<br>]</p>
-<p>两边同时除以正数 <script type="math/tex">\lambda</script>：</p>
-<p>[<br>\lambda^{-1}\log(e^{\lambda a}+e^{\lambda b}) &gt; \max(a,b)<br>]</p>
-<ol>
+<script type="math/tex; mode=display">
+\log(e^{\lambda a}+e^{\lambda b}) > \max(\lambda a,\lambda b) = \lambda \max(a,b)</script><p>两边同时除以正数 <script type="math/tex">\lambda</script>：</p>
+<script type="math/tex; mode=display">
+\lambda^{-1}\log(e^{\lambda a}+e^{\lambda b}) > \max(a,b)</script><ol>
 <li><strong>证明 <script type="math/tex">\lambda\to\infty</script> 时极限为 <script type="math/tex">\max(a,b)</script></strong></li>
 </ol>
 <p>仍设 <script type="math/tex">a\ge b</script>：</p>
-<p>[<br>\lambda^{-1}\log(e^{\lambda a}+e^{\lambda b}) = \lambda^{-1}\left[\lambda a + \log(1+e^{-\lambda(a-b)})\right] = a + \frac{\log(1+e^{-\lambda(a-b)})}{\lambda}<br>]</p>
-<ul>
+<script type="math/tex; mode=display">
+\lambda^{-1}\log(e^{\lambda a}+e^{\lambda b}) = \lambda^{-1}\left[\lambda a + \log(1+e^{-\lambda(a-b)})\right] = a + \frac{\log(1+e^{-\lambda(a-b)})}{\lambda}</script><ul>
 <li><p>若 <script type="math/tex">a>b</script>，则 <script type="math/tex">a-b>0</script>，<script type="math/tex">e^{-\lambda(a-b)}\to 0</script>，分子 <script type="math/tex">\log(1+0)=0</script>，第二项趋于 0，极限为 <script type="math/tex">a</script>。</p>
 </li>
 <li><p>若 <script type="math/tex">a=b</script>，第二项变为 <script type="math/tex">\frac{\log 2}{\lambda}\to 0</script>，极限仍为 <script type="math/tex">a</script>。</p>
@@ -339,19 +359,19 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <li><strong>soft-min 是什么形式</strong></li>
 </ol>
 <p>把 min 变成“取负后求 max 再取负”：</p>
-<p>[<br>\operatorname{RealSoftMin}(a,b) = -\operatorname{RealSoftMax}(-a,-b) = -\log(e^{-a}+e^{-b})<br>]</p>
-<p>带温度缩放：</p>
-<p>[<br>\operatorname{SoftMin}_\lambda(a,b) = -\lambda^{-1}\log(e^{-\lambda a}+e^{-\lambda b})<br>]</p>
-<p>它满足 <script type="math/tex">\operatorname{SoftMin}_\lambda(a,b) < \min(a,b)</script>，随 <script type="math/tex">\lambda\to\infty</script> 趋近 <script type="math/tex">\min(a,b)</script>。</p>
+<script type="math/tex; mode=display">
+\operatorname{RealSoftMin}(a,b) = -\operatorname{RealSoftMax}(-a,-b) = -\log(e^{-a}+e^{-b})</script><p>带温度缩放：</p>
+<script type="math/tex; mode=display">
+\operatorname{SoftMin}_\lambda(a,b) = -\lambda^{-1}\log(e^{-\lambda a}+e^{-\lambda b})</script><p>它满足 <script type="math/tex">\operatorname{SoftMin}_\lambda(a,b) < \min(a,b)</script>，随 <script type="math/tex">\lambda\to\infty</script> 趋近 <script type="math/tex">\min(a,b)</script>。</p>
 <ol>
 <li><strong>扩展到两个以上数字</strong></li>
 </ol>
 <p>对 <script type="math/tex">n</script> 个数 <script type="math/tex">x_1,\dots,x_n</script>：</p>
-<p>[<br>\operatorname{RealSoftMax}(x<em>1,\dots,x_n) = \log\sum</em>{i=1}^n \exp(x_i) = \operatorname{LogSumExp}(\mathbf{x})<br>]</p>
-<p>缩放版本：<script type="math/tex">\lambda^{-1}\log\sum_i \exp(\lambda x_i)</script>。</p>
+<script type="math/tex; mode=display">
+\operatorname{RealSoftMax}(x_1,\dots,x_n) = \log\sum_{i=1}^n \exp(x_i) = \operatorname{LogSumExp}(\mathbf{x})</script><p>缩放版本：<script type="math/tex">\lambda^{-1}\log\sum_i \exp(\lambda x_i)</script>。</p>
 <p>soft-min：</p>
-<p>[<br>-\log\sum_{i=1}^n \exp(-x_i)<br>]</p>
-<p>同样有 <script type="math/tex">\max_i x_i \le \operatorname{LogSumExp}(\mathbf{x}) \le \max_i x_i + \log n</script>（无缩放时上界最多差 <script type="math/tex">\log n</script>），数值计算时用减去最大值的 log-sum-exp trick 防止溢出。</p>
+<script type="math/tex; mode=display">
+-\log\sum_{i=1}^n \exp(-x_i)</script><p>同样有 <script type="math/tex">\max_i x_i \le \operatorname{LogSumExp}(\mathbf{x}) \le \max_i x_i + \log n</script>（无缩放时上界最多差 <script type="math/tex">\log n</script>），数值计算时用减去最大值的 log-sum-exp trick 防止溢出。</p>
 <h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
 <li><p>独热编码只适合无序类别；存在自然顺序的类别可用序回归或把标签当连续值做回归，但要保证预测截断和损失合理。</p>
 </li>
@@ -377,7 +397,7 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 </ul>
 <h3 id="3-5-图像分类数据集"><a href="#3-5-图像分类数据集" class="headerlink" title="3.5 图像分类数据集"></a>3.5 图像分类数据集</h3><p>Fashion-MNIST 是常用的多分类基准数据集。MNIST（手写数字）对现代模型来说太容易，Fashion-MNIST 保持同样的图像尺寸与数据规模，但类别是服装，区分难度更高，更适合用来验证分类模型。</p>
-<h4 id="读取数据集"><a href="#读取数据集" class="headerlink" title="读取数据集"></a>读取数据集</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-keyword">from</span> torch.utils <span class="hljs-keyword">import</span> data<br><span class="hljs-keyword">from</span> torchvision <span class="hljs-keyword">import</span> transforms<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>d2l.use_svg_display()<br><br>trans = transforms.ToTensor()<br>mnist_train = torchvision.datasets.FashionMNIST(<br>    root=<span class="hljs-string">&quot;../data&quot;</span>, train=<span class="hljs-literal">True</span>, transform=trans, download=<span class="hljs-literal">True</span>)<br>mnist_test = torchvision.datasets.FashionMNIST(<br>    root=<span class="hljs-string">&quot;../data&quot;</span>, train=<span class="hljs-literal">False</span>, transform=trans, download=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<h4 id="读取数据集"><a href="#读取数据集" class="headerlink" title="读取数据集"></a>读取数据集</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torchvision<br><span class="hljs-keyword">from</span> torch.utils <span class="hljs-keyword">import</span> data<br><span class="hljs-keyword">from</span> torchvision <span class="hljs-keyword">import</span> transforms<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>d2l.use_svg_display()<br><br>trans = transforms.ToTensor() <span class="hljs-comment"># 把 PIL Image 转成 PyTorch 张量</span><br>mnist_train = torchvision.datasets.FashionMNIST(<br>    root=<span class="hljs-string">&quot;../data&quot;</span>, train=<span class="hljs-literal">True</span>, transform=trans, download=<span class="hljs-literal">True</span>)<br>mnist_test = torchvision.datasets.FashionMNIST(<br>    root=<span class="hljs-string">&quot;../data&quot;</span>, train=<span class="hljs-literal">False</span>, transform=trans, download=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
 <ul>
 <li><p><code>root=&quot;../data&quot;</code>：下载和缓存目录。</p>
 </li>
@@ -388,7 +408,7 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <li><p><code>transform=trans</code>：对每张图像应用预处理。</p>
 </li>
 </ul>
-<p><code>transforms.ToTensor()</code> 做两件事：</p>
+<p><code>transforms.ToTensor()</code>：</p>
 <ol>
 <li><p>把 PIL Image 转成 PyTorch 张量，并将维度从 <script type="math/tex">(H, W, C)</script> 调整为 <script type="math/tex">(C, H, W)</script>（通道在前，符合卷积网络惯例）；</p>
 </li>
@@ -405,8 +425,8 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">show_images</span>(<span class="hljs-params">imgs, num_rows, num_cols, titles=<span class="hljs-literal">None</span>, scale=<span class="hljs-number">1.5</span></span>):  <span class="hljs-comment">#@save</span><br>    figsize = (num_cols * scale, num_rows * scale)<br>    _, axes = d2l.plt.subplots(num_rows, num_cols, figsize=figsize)<br>    axes = axes.flatten()<br>    <span class="hljs-keyword">for</span> i, (ax, img) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(<span class="hljs-built_in">zip</span>(axes, imgs)):<br>        <span class="hljs-keyword">if</span> torch.is_tensor(img):<br>            ax.imshow(img.numpy())<br>        <span class="hljs-keyword">else</span>:<br>            ax.imshow(img)<br>        ax.axes.get_xaxis().set_visible(<span class="hljs-literal">False</span>)<br>        ax.axes.get_yaxis().set_visible(<span class="hljs-literal">False</span>)<br>        <span class="hljs-keyword">if</span> titles:<br>            ax.set_title(titles[i])<br>    <span class="hljs-keyword">return</span> axes<br></code></pre></td></tr></table></figure>
 <p><code>d2l.plt.subplots</code> 返回的轴对象在二维网格下是数组，用 <code>flatten()</code> 展平后方便按顺序填图。<code>imshow</code> 对单通道张量也可以显示，这里只用于可视化，不参与计算。</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">X, y = <span class="hljs-built_in">next</span>(<span class="hljs-built_in">iter</span>(data.DataLoader(mnist_train, batch_size=<span class="hljs-number">18</span>)))<br>show_images(X.reshape(<span class="hljs-number">18</span>, <span class="hljs-number">28</span>, <span class="hljs-number">28</span>), <span class="hljs-number">2</span>, <span class="hljs-number">9</span>, titles=get_fashion_mnist_labels(y));<br></code></pre></td></tr></table></figure>
-<p>从 DataLoader 取出的 <code>X</code> 形状 <code>(18, 1, 28, 28)</code>，画图时把通道维压掉变成 <code>(18, 28, 28)</code>，每张图一个 28×28 矩阵。</p>
-<h4 id="读取小批量"><a href="#读取小批量" class="headerlink" title="读取小批量"></a>读取小批量</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">256</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_dataloader_workers</span>():  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;使用4个进程来读取数据&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">4</span><br><br>train_iter = data.DataLoader(mnist_train, batch_size, shuffle=<span class="hljs-literal">True</span>,<br>                             num_workers=get_dataloader_workers())<br></code></pre></td></tr></table></figure>
+<p>从 DataLoader 取出的 <code>X</code> 形状 <code>(18, 1, 28, 28)</code>，画图时把通道维压掉变成 <code>(18, 28, 28)</code>，每张图一个 28×28 矩阵。，2 和 9是行列</p>
+<h4 id="读取小批量"><a href="#读取小批量" class="headerlink" title="读取小批量"></a>读取小批量</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">256</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_dataloader_workers</span>():  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;使用4个进程来读取数据&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">4</span><br><br>train_iter = data.DataLoader(mnist_train, batch_size,<br>                             shuffle=<span class="hljs-literal">True</span>,<br>                             num_workers=get_dataloader_workers())<br></code></pre></td></tr></table></figure>
 <ul>
 <li><p><code>batch_size=256</code>：每次取 256 张图和对应标签。小批量不能太小（硬件并行利用率低、梯度噪声大），也不能太大（内存/显存承受不了）。</p>
 </li>
@@ -428,18 +448,30 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">num_inputs = <span class="hljs-number">784</span><br>num_outputs = <span class="hljs-number">10</span><br><br>W = torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">0.01</span>, size=(num_inputs, num_outputs), requires_grad=<span class="hljs-literal">True</span>)<br>b = torch.zeros(num_outputs, requires_grad=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
 <ul>
 <li><p>权重矩阵 <script type="math/tex">W</script> 形状 <script type="math/tex">(784, 10)</script>：每列对应一个输出类别的权重，输入向量乘它得到 10 个 logits。</p>
+<blockquote>
+<p>这里简单地把形状拉成（184，10）</p>
+</blockquote>
 </li>
 <li><p>偏置 <script type="math/tex">b</script> 形状 <script type="math/tex">(10,)</script>：每个类别一个偏置。</p>
+<blockquote>
+<p>对应十个类别</p>
+</blockquote>
 </li>
 <li><p>初始化标准差 0.01 的小随机正态、偏置 0。参数量约 <script type="math/tex">7840+10</script>，相对后续模型很小。</p>
+<blockquote>
+<p>简单实现权重初始化</p>
+</blockquote>
 </li>
 </ul>
 <p>注意与 <code>nn.Linear(784, 10)</code> 的形状差异：<code>nn.Linear</code> 内部权重形状是 <code>(out_features, in_features)</code> 即 <code>(10, 784)</code>，计算时做 <code>X @ W^T + b</code>；这里手写是从零实现，按 <code>X @ W + b</code> 约定，所以是 <code>(784, 10)</code>。两者数学等价，只差转置。</p>
 <h4 id="3-6-2-定义softmax操作"><a href="#3-6-2-定义softmax操作" class="headerlink" title="3.6.2 定义softmax操作"></a>3.6.2 定义softmax操作</h4><p>softmax 对每一行（每个样本的 10 个 logit）操作，不跨样本混算：</p>
-<p>[<br>\operatorname{softmax}(\mathbf{X})<em>{ij} = \frac{\exp(X</em>{ij})}{\sum<em>{k=1}^{10} \exp(X</em>{ik})}<br>]</p>
-<p>分母对第 <script type="math/tex">i</script> 个样本的所有类别求和，是归一化常数，也叫配分函数（统计物理术语）。其对数叫对数-配分函数（log-partition function）。</p>
+<script type="math/tex; mode=display">
+\operatorname{softmax}(\mathbf{X})_{ij} = \frac{\exp(X_{ij})}{\sum_{k=1}^{10} \exp(X_{ik})}</script><p>分母对第 <script type="math/tex">i</script> 个样本的所有类别求和，是归一化常数，也叫配分函数（统计物理术语）。其对数叫对数-配分函数（log-partition function）。</p>
 <p>实现分三步：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">softmax</span>(<span class="hljs-params">X</span>):<br>    X_exp = torch.exp(X)<br>    partition = X_exp.<span class="hljs-built_in">sum</span>(<span class="hljs-number">1</span>, keepdim=<span class="hljs-literal">True</span>)<br>    <span class="hljs-keyword">return</span> X_exp / partition  <span class="hljs-comment"># 这里应用了广播机制</span><br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>这里的X是矩阵</p>
+</blockquote>
 <ul>
 <li><p><code>torch.exp(X)</code>：逐元素指数，结果必为正。</p>
 </li>
@@ -465,9 +497,22 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 </ul>
 <p>注意这里直接用 <code>W.shape[0]</code> 而不是硬编码 784，换输入维度时函数仍然可用。输入 reshape 要用 <code>-1</code> 兼容任意批量大小。</p>
+<h5 id="从预测里抽取数据"><a href="#从预测里抽取数据" class="headerlink" title="从预测里抽取数据"></a>从预测里抽取数据</h5><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br>y = torch.tensor([<span class="hljs-number">0</span>, <span class="hljs-number">2</span>])<br>y_hat = torch.tensor([[<span class="hljs-number">0.1</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0.6</span>], [<span class="hljs-number">0.3</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.5</span>]])<br>result = y_hat[[<span class="hljs-number">0</span>, <span class="hljs-number">1</span>], y]<br><span class="hljs-comment"># 输出: tensor([0.1000, 0.5000])</span><br></code></pre></td></tr></table></figure>
+<h5 id="索引规则解释"><a href="#索引规则解释" class="headerlink" title="索引规则解释"></a>索引规则解释</h5><p>这是 PyTorch 的<strong>高级整数索引（按位置一一对应取值）</strong>，规则如下：</p>
+<ul>
+<li><code>y_hat</code> 形状为 <code>(2, 3)</code>：2 个样本，3 个类别的预测概率。</li>
+<li>第一个维度 <code>[0, 1]</code>：行索引，指定取第 0 行、第 1 行。</li>
+<li>第二个维度 <code>y = [0, 2]</code>：列索引，对应每行分别取第 0 列、第 2 列。</li>
+</ul>
+<p>两个维度的索引按位置一一配对：</p>
+<ul>
+<li>第 0 行 + 第 0 列 → 取值 <code>0.1</code></li>
+<li>第 1 行 + 第 2 列 → 取值 <code>0.5</code></li>
+</ul>
+<p>最终得到长度为 2 的一维张量，每个元素对应<strong>一个样本在其真实类别上的预测概率</strong>。</p>
 <h4 id="3-6-4-定义损失函数"><a href="#3-6-4-定义损失函数" class="headerlink" title="3.6.4 定义损失函数"></a>3.6.4 定义损失函数</h4><p>交叉熵对单个样本计算：</p>
-<p>[<br>l(\mathbf{y},\hat{\mathbf{y}}) = -\log \hat{y}_k<br>]</p>
-<p>其中 <script type="math/tex">k</script> 是真实类别索引。如果用 one-hot 向量做逐元素乘再求和，会比较啰嗦；实际标签存的是整数索引，可以直接从预测概率矩阵里取出对应位置的概率：</p>
+<script type="math/tex; mode=display">
+l(\mathbf{y},\hat{\mathbf{y}}) = -\log \hat{y}_k</script><p>其中 <script type="math/tex">k</script> 是真实类别索引。如果用 one-hot 向量做逐元素乘再求和，会比较啰嗦；实际标签存的是整数索引，可以直接从预测概率矩阵里取出对应位置的概率：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">y = torch.tensor([<span class="hljs-number">0</span>, <span class="hljs-number">2</span>])<br>y_hat = torch.tensor([[<span class="hljs-number">0.1</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0.6</span>], [<span class="hljs-number">0.3</span>, <span class="hljs-number">0.2</span>, <span class="hljs-number">0.5</span>]])<br>y_hat[[<span class="hljs-number">0</span>, <span class="hljs-number">1</span>], y]<br></code></pre></td></tr></table></figure>
 <p>高级索引 <code>y_hat[[0, 1], y]</code> 同时给出行索引 <code>[0, 1]</code> 和列索引 <code>[0, 2]</code>，返回 <code>[y_hat[0,0], y_hat[1,2]]</code>，即第一个样本真实类别 0 的预测概率 0.1，第二个样本真实类别 2 的预测概率 0.5，得到 <code>tensor([0.1000, 0.5000])</code>。这避免了 Python <code>for</code> 循环逐个样本取值。</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">cross_entropy</span>(<span class="hljs-params">y_hat, y</span>):<br>    <span class="hljs-keyword">return</span> - torch.log(y_hat[<span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(y_hat)), y])<br><br>cross_entropy(y_hat, y)<br></code></pre></td></tr></table></figure>
@@ -476,6 +521,9 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <p>另外 <code>torch.log(0)</code> 会得到 <code>-inf</code>。如果 <code>softmax</code> 输出下溢成 0 或人工传入 0 概率，损失变无穷大。这也是实际框架用合并的 <code>CrossEntropyLoss</code>（内部 log_softmax + nll_loss）的原因：先 log 再 exp 的路径用 log-sum-exp 精确计算，数值稳定。</p>
 <h4 id="3-6-5-分类精度"><a href="#3-6-5-分类精度" class="headerlink" title="3.6.5 分类精度"></a>3.6.5 分类精度</h4><p>分类模型输出概率，但评估常看硬类别：概率最大的类别（<code>argmax</code>）作为预测类别。预测类别和真实标签相等就是正确。</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">accuracy</span>(<span class="hljs-params">y_hat, y</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;计算预测正确的数量&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(y_hat.shape) &gt; <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> y_hat.shape[<span class="hljs-number">1</span>] &gt; <span class="hljs-number">1</span>:<br>        y_hat = y_hat.argmax(axis=<span class="hljs-number">1</span>)<br>    cmp = y_hat.<span class="hljs-built_in">type</span>(y.dtype) == y<br>    <span class="hljs-keyword">return</span> <span class="hljs-built_in">float</span>(cmp.<span class="hljs-built_in">type</span>(y.dtype).<span class="hljs-built_in">sum</span>())<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>逻辑是找到预测正确的样本数，去除以样本总数</p>
+</blockquote>
 <ul>
 <li><p><code>y_hat.argmax(axis=1)</code>：沿类别轴取最大概率所在索引，得到长度为批大小的整数向量。当输入本来就是硬预测（一维）时跳过。</p>
 </li>
@@ -487,7 +535,10 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">accuracy(y_hat, y) / <span class="hljs-built_in">len</span>(y)  <span class="hljs-comment"># 0.5</span><br></code></pre></td></tr></table></figure>
 <p>这里两个样本第一个预测为 2（索引 2 概率 0.6），真实 0，错；第二个预测为 2（索引 2 概率 0.5），真实 2，对；准确率 1/2=0.5。</p>
 <p>批量评估：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_accuracy</span>(<span class="hljs-params">net, data_iter</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;计算在指定数据集上模型的精度&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(net, torch.nn.Module):<br>        net.<span class="hljs-built_in">eval</span>()  <span class="hljs-comment"># 将模型设置为评估模式</span><br>    metric = Accumulator(<span class="hljs-number">2</span>)  <span class="hljs-comment"># 正确预测数、预测总数</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter:<br>            metric.add(accuracy(net(X), y), y.numel())<br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>]<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate_accuracy</span>(<span class="hljs-params">net, data_iter</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;计算在指定数据集上模型的精度&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(net, torch.nn.Module):  <span class="hljs-comment"># 如果是torch.nn.Module实现的</span><br>        net.<span class="hljs-built_in">eval</span>()  <span class="hljs-comment"># 将模型设置为评估模式</span><br>    metric = Accumulator(<span class="hljs-number">2</span>)  <span class="hljs-comment"># 正确预测数、预测总数</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> data_iter:<br>            metric.add(accuracy(net(X), y), y.numel())<br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>]<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>这里有一个API，我觉得有必要再介绍一下，<code>isinstance</code> 的核心是<strong>判断「一个对象（实例）」是不是「某个类 / 类型」的实例</strong>，同样，第二个参数可以是包含多个类的元组，此时只要满足其中之一即可True</p>
+</blockquote>
 <ul>
 <li><p><code>net.eval()</code>：把模块切到评估模式。当前纯线性层没有 dropout、batch norm 等训练/评估行为差异的组件，但养成习惯很重要。相反训练前调用 <code>net.train()</code>。</p>
 </li>
@@ -495,14 +546,18 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 <li><p>不能在循环内算 batch 准确率再求平均，因为最后一批可能不满，直接平均各批准确率会给小批更大权重；正确做法是累计所有正确数、累计所有样本数最后相除。<code>y.numel()</code> 返回当前批标签总数。</p>
 </li>
-<li><p><code>Accumulator</code>：</p>
+<li><p><code>Accumulator</code>：是 d2l 封装的累加工具类，这里用来累计两个统计量，返回的是一个元组（metric[0], metric[1]）</p>
 </li>
 </ul>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Accumulator</span>:  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;在n个变量上累加&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, n</span>):<br>        <span class="hljs-variable language_">self</span>.data = [<span class="hljs-number">0.0</span>] * n<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">self, *args</span>):<br>        <span class="hljs-variable language_">self</span>.data = [a + <span class="hljs-built_in">float</span>(b) <span class="hljs-keyword">for</span> a, b <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(<span class="hljs-variable language_">self</span>.data, args)]<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">reset</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-variable language_">self</span>.data = [<span class="hljs-number">0.0</span>] * <span class="hljs-built_in">len</span>(<span class="hljs-variable language_">self</span>.data)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__getitem__</span>(<span class="hljs-params">self, idx</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.data[idx]<br></code></pre></td></tr></table></figure>
+<ul>
+<li>metric[0] 分类正确的样本数</li>
+<li>metric[1] 总样本数</li>
+</ul>
 <p>内部用一个长度为 <code>n</code> 的 Python 浮点列表累加，<code>add</code> 支持一次加多项，<code>__getitem__</code> 支持下标访问。用浮点保存是为了处理大数求和和 <code>a / b</code> 除法统一；要精确大整数可改成 int，但这里无关紧要。</p>
 <p>随机初始化的模型在 10 类均匀数据上准确率应接近 10%（随机猜）。实际输出 <code>0.0625</code>，偏差正常，因为随机权重倾向于某些类别的偏置/输出更大，可能扎堆预测少数类别，与均匀猜测有波动，但量级说明还没有学。</p>
 <h4 id="3-6-6-训练"><a href="#3-6-6-训练" class="headerlink" title="3.6.6 训练"></a>3.6.6 训练</h4><p>定义单 epoch 训练函数：</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_epoch_ch3</span>(<span class="hljs-params">net, train_iter, loss, updater</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;训练模型一个迭代周期（定义见第3章）&quot;&quot;&quot;</span><br>    <span class="hljs-comment"># 将模型设置为训练模式</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(net, torch.nn.Module):<br>        net.train()<br>    <span class="hljs-comment"># 训练损失总和、训练准确度总和、样本数</span><br>    metric = Accumulator(<span class="hljs-number">3</span>)<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>        <span class="hljs-comment"># 计算梯度并更新参数</span><br>        y_hat = net(X)<br>        l = loss(y_hat, y)<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(updater, torch.optim.Optimizer):<br>            <span class="hljs-comment"># 使用PyTorch内置的优化器和损失函数</span><br>            updater.zero_grad()<br>            l.mean().backward()<br>            updater.step()<br>        <span class="hljs-keyword">else</span>:<br>            <span class="hljs-comment"># 使用定制的优化器和损失函数</span><br>            l.<span class="hljs-built_in">sum</span>().backward()<br>            updater(X.shape[<span class="hljs-number">0</span>])<br>        metric.add(<span class="hljs-built_in">float</span>(l.<span class="hljs-built_in">sum</span>()), accuracy(y_hat, y), y.numel())<br>    <span class="hljs-comment"># 返回训练损失和训练精度</span><br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>], metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">2</span>]<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_epoch_ch3</span>(<span class="hljs-params">net, train_iter, loss, updater</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;训练模型一个迭代周期（定义见第3章）&quot;&quot;&quot;</span><br>    <span class="hljs-comment"># 将模型设置为训练模式</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(net, torch.nn.Module):<br>        net.train()<br>    <span class="hljs-comment"># 训练损失总和、训练准确度总和、样本数</span><br>    metric = Accumulator(<span class="hljs-number">3</span>)<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>        <span class="hljs-comment"># 计算梯度并更新参数</span><br>        y_hat = net(X)        <span class="hljs-comment"># X传入模型得到y</span><br>        l = loss(y_hat, y)    <span class="hljs-comment"># 计算损失</span><br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(updater, torch.optim.Optimizer):  <span class="hljs-comment"># 如果updater 是 torch.optim.Optimizer 实例</span><br>            <span class="hljs-comment"># 使用PyTorch内置的优化器和损失函数</span><br>            updater.zero_grad()     <span class="hljs-comment"># 梯度清零</span><br>            l.mean().backward()     <span class="hljs-comment"># 反向传播</span><br>            updater.step()          <span class="hljs-comment"># 参数更新</span><br>        <span class="hljs-keyword">else</span>:<br>            <span class="hljs-comment"># 使用定制的优化器和损失函数</span><br>            l.<span class="hljs-built_in">sum</span>().backward()<br>            updater(X.shape[<span class="hljs-number">0</span>])<br>        metric.add(<span class="hljs-built_in">float</span>(l.<span class="hljs-built_in">sum</span>()), accuracy(y_hat, y), y.numel())<br>    <span class="hljs-comment"># 返回训练损失和训练精度</span><br>    <span class="hljs-keyword">return</span> metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">2</span>], metric[<span class="hljs-number">1</span>] / metric[<span class="hljs-number">2</span>]<br></code></pre></td></tr></table></figure>
 <p>函数同时兼容两种更新方式：</p>
 <ul>
 <li><p>内置优化器：损失已经由框架的 <code>CrossEntropyLoss</code> 返回均值标量，或自定义 loss 返回向量时调 <code>.mean().backward()</code>；然后 <code>updater.zero_grad()</code> 清零、<code>updater.step()</code> 更新。内置优化器内部已处理梯度平均，不需要传批量大小。</p>
@@ -514,7 +569,50 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <p>训练损失记录的是 <code>l.sum()</code> 的平均，如果自定义 loss 返回的是每个样本交叉熵，则 <code>metric[0]</code> 是真实平均交叉熵（不带 1/2 等系数）。</p>
 <p><code>Animator</code> 类把每轮指标动态画出来，核心是维护多条曲线数据列表、每次 <code>add</code> 时清空旧绘图、重画所有点并 <code>display.display</code> + <code>display.clear_output(wait=True)</code> 形成动画。它的 <code>xlim</code>、<code>ylim</code>、<code>legend</code> 等参数控制坐标范围和标签。绘图逻辑不参与梯度计算，只用于监控训练。</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_ch3</span>(<span class="hljs-params">net, train_iter, test_iter, loss, num_epochs, updater</span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;训练模型（定义见第3章）&quot;&quot;&quot;</span><br>    animator = Animator(xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs], ylim=[<span class="hljs-number">0.3</span>, <span class="hljs-number">0.9</span>],<br>                        legend=[<span class="hljs-string">&#x27;train loss&#x27;</span>, <span class="hljs-string">&#x27;train acc&#x27;</span>, <span class="hljs-string">&#x27;test acc&#x27;</span>])<br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        train_metrics = train_epoch_ch3(net, train_iter, loss, updater)<br>        test_acc = evaluate_accuracy(net, test_iter)<br>        animator.add(epoch + <span class="hljs-number">1</span>, train_metrics + (test_acc,))<br>    train_loss, train_acc = train_metrics<br>    <span class="hljs-keyword">assert</span> train_loss &lt; <span class="hljs-number">0.5</span>, train_loss<br>    <span class="hljs-keyword">assert</span> train_acc &lt;= <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> train_acc &gt; <span class="hljs-number">0.7</span>, train_acc<br>    <span class="hljs-keyword">assert</span> test_acc &lt;= <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> test_acc &gt; <span class="hljs-number">0.7</span>, test_acc<br></code></pre></td></tr></table></figure>
+<p>流程：“训练一轮 → 测试验证 → 实时绘图 → 校验”</p>
+<p>输入参数：</p>
+<ul>
+<li><code>net</code>：待训练的模型</li>
+<li><code>train_iter</code> / <code>test_iter</code>：训练集 / 测试集的数据迭代器</li>
+<li><code>loss</code>：损失函数（如交叉熵损失）</li>
+<li><code>num_epochs</code>：训练总轮数</li>
+<li><code>updater</code>：参数优化器（如 SGD）</li>
+</ul>
+<h5 id="1-初始化动画绘图器"><a href="#1-初始化动画绘图器" class="headerlink" title="1. 初始化动画绘图器"></a>1. 初始化动画绘图器</h5><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">animator = Animator(xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs], ylim=[<span class="hljs-number">0.3</span>, <span class="hljs-number">0.9</span>],<br>                    legend=[<span class="hljs-string">&#x27;train loss&#x27;</span>, <span class="hljs-string">&#x27;train acc&#x27;</span>, <span class="hljs-string">&#x27;test acc&#x27;</span>])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>Animator</code> 是 d2l 封装的实时可视化工具，训练过程中动态绘制曲线。</p>
+</li>
+<li><p>x 轴为训练轮次 epoch，y 轴范围固定在 0.3~0.9，同时展示三条曲线：训练损失、训练准确率、测试准确率。</p>
+</li>
+<li><p>作用：直观观察损失下降、准确率上升的趋势，快速判断收敛速度与过拟合倾向。</p>
+</li>
+</ul>
+<h5 id="2-训练主循环"><a href="#2-训练主循环" class="headerlink" title="2. 训练主循环"></a>2. 训练主循环</h5><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>    train_metrics = train_epoch_ch3(net, train_iter, loss, updater)<br>    test_acc = evaluate_accuracy(net, test_iter)<br>    animator.add(epoch + <span class="hljs-number">1</span>, train_metrics + (test_acc,))<br></code></pre></td></tr></table></figure>
+<p>每一轮 epoch 执行三步：</p>
+<ol>
+<li><p><strong>训练一轮</strong>：调用 <code>train_epoch_ch3</code> 遍历整个训练集，内部完成前向传播、损失计算、梯度清零、反向传播、参数更新，最终返回 <code>(平均训练损失, 平均训练准确率)</code>。</p>
+</li>
+<li><p><strong>测试验证</strong>：调用 <code>evaluate_accuracy</code> 在测试集上计算分类准确率，评估模型泛化能力。</p>
+</li>
+<li><p><strong>更新绘图</strong>：把当前轮的训练损失、训练准确率、测试准确率三个值加入动画，刷新曲线。</p>
+</li>
+</ol>
+<h5 id="3-指标解包与断言"><a href="#3-指标解包与断言" class="headerlink" title="3. 指标解包与断言"></a>3. 指标解包与断言</h5><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">train_loss, train_acc = train_metrics<br><span class="hljs-keyword">assert</span> train_loss &lt; <span class="hljs-number">0.5</span>, train_loss<br><span class="hljs-keyword">assert</span> train_acc &lt;= <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> train_acc &gt; <span class="hljs-number">0.7</span>, train_acc<br><span class="hljs-keyword">assert</span> test_acc &lt;= <span class="hljs-number">1</span> <span class="hljs-keyword">and</span> test_acc &gt; <span class="hljs-number">0.7</span>, test_acc<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>先把训练指标解包为单独的损失和准确率。</p>
+</li>
+<li><p>三个 <code>assert</code> 是<strong>断言检查</strong>，属于防御式编程：</p>
+<ul>
+<li>训练损失必须低于 0.5：损失过高说明模型没学好、训练发散或代码逻辑有误。</li>
+<li>训练/测试准确率必须在 <code>(0.7, 1]</code> 区间：准确率本身是 0~1 的比值，超出范围必然是计算错误；低于 0.7 说明训练效果不达标。</li>
+</ul>
+</li>
+<li><p>一旦不满足条件，程序直接报错并打印对应数值，强制终止，避免无意义的继续训练。</p>
+</li>
+</ul>
+<blockquote>
 <p>每轮结束在测试集评估一次，把训练损失、训练准确率、测试准确率画在同张图上。<code>assert</code> 检查训练是否确实收敛到合理水平；如果超参设置不对或实现有 bug，断言会抛出异常提醒，而不是看着图以为正常。</p>
+</blockquote>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">lr = <span class="hljs-number">0.1</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">updater</span>(<span class="hljs-params">batch_size</span>):<br>    <span class="hljs-keyword">return</span> d2l.sgd([W, b], lr, batch_size)<br><br>num_epochs = <span class="hljs-number">10</span><br>train_ch3(net, train_iter, test_iter, cross_entropy, num_epochs, updater)<br></code></pre></td></tr></table></figure>
 <p><code>d2l.sgd</code> 内部：在 <code>torch.no_grad()</code> 中对每个参数做 <code>param -= lr * param.grad / batch_size</code> 然后 <code>param.grad.zero_()</code>。注意这里 <code>cross_entropy</code> 返回逐样本向量，所以 <code>train_epoch_ch3</code> 的 else 分支走 <code>l.sum().backward()</code>，和 <code>d2l.sgd</code> 里除以 <code>batch_size</code> 正好组成平均梯度下降。</p>
 <p>10 轮训练后，训练损失降到约 0.4 左右，训练准确率和测试准确率都在 0.8 以上（一般约 0.83～0.85 之间）。注意：</p>
@@ -526,6 +624,8 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <li><p>学习率 0.1 对于这个规模数据加批量 256 属于合适范围，学习率太小收敛慢，太大可能震荡或发散。</p>
 </li>
 </ul>
+<img src="/2026/12/18/d2l-8/Snipaste_2026-12-20_10-42-13.png" class="" title="渐进式图像
+（当然静态的图片表示不了）">
 <h4 id="3-6-7-预测"><a href="#3-6-7-预测" class="headerlink" title="3.6.7 预测"></a>3.6.7 预测</h4><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">predict_ch3</span>(<span class="hljs-params">net, test_iter, n=<span class="hljs-number">6</span></span>):  <span class="hljs-comment">#@save</span><br>    <span class="hljs-string">&quot;&quot;&quot;预测标签（定义见第3章）&quot;&quot;&quot;</span><br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> test_iter:<br>        <span class="hljs-keyword">break</span><br>    trues = d2l.get_fashion_mnist_labels(y)<br>    preds = d2l.get_fashion_mnist_labels(net(X).argmax(axis=<span class="hljs-number">1</span>))<br>    titles = [true + <span class="hljs-string">&#x27;\n&#x27;</span> + pred <span class="hljs-keyword">for</span> true, pred <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(trues, preds)]<br>    d2l.show_images(<br>        X[<span class="hljs-number">0</span>:n].reshape((n, <span class="hljs-number">28</span>, <span class="hljs-number">28</span>)), <span class="hljs-number">1</span>, n, titles=titles[<span class="hljs-number">0</span>:n])<br><br>predict_ch3(net, test_iter)<br></code></pre></td></tr></table></figure>
 <p>取测试集第一批，对前 6 张图分别显示真实标签和预测标签。<code>net(X)</code> 返回概率矩阵，<code>argmax(axis=1)</code> 取预测类别索引，转成文本标签对比。前 6 张大多是常见且形状清晰的类别，基本都能预测对；若把 n 设大或挑易混类别（如 shirt 和 t-shirt、pullover 和 coat），简单线性模型会分错，因为只看像素线性加权，不看空间结构。</p>
 <h3 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h3><p>图像分类数据集读取流程：<code>torchvision.datasets</code> 下载/加载，<code>transforms</code> 做预处理，<code>DataLoader</code> 批量迭代并多进程加速。分类训练循环与线性回归几乎一致，区别只在模型输出加 softmax、损失换交叉熵、评估加准确率。</p>
@@ -567,7 +667,9 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 <li><p><strong><code>cross_entropy</code> 函数直接按定义实现可能有什么问题？</strong><br>代码 <code>-torch.log(y_hat[range(len(y_hat)), y])</code>。<code>y_hat</code> 来自 softmax，理论上 <script type="math/tex">>0</script>，但浮点下溢可能变 0（比如 logit 差距极大或数值误差），<code>torch.log(0)=-inf</code>，损失无穷，梯度 <code>nan</code>。另外如果输入概率有微小负值（手动构造或数值误差）<code>log</code> 变 <code>nan</code>。定义域要求输入严格正，直接实现没有保护。解决：不先算 softmax 再 log，而是用 log-sum-exp 合并计算；或对概率加极小 <code>eps</code> 截断（但会改变梯度精度，正规做法用 <code>F.log_softmax</code> 配合 <code>NLLLoss</code>，即框架 <code>CrossEntropyLoss</code>）。</p>
 </li>
-<li><p><strong>如何同时解决上述两个问题？</strong><br>合并 softmax 与交叉熵计算，使用 log-sum-exp 技巧：<br>[<br>\log\operatorname{softmax}(\mathbf{o})_k = o_k - \log\sum_j \exp(o_j) = o_k - \left(m + \log\sum_j \exp(o_j - m)\right), \quad m=\max_j o_j<br>]<br>指数参数都不超过 0，不会上溢；分母和至少为 1，不会下溢；全程不先构造接近 0 的概率再做 log，避免 <code>-inf</code>。PyTorch 用 <code>torch.nn.functional.cross_entropy(logits, y)</code> 或 <code>nn.CrossEntropyLoss()</code> 接收原始 logits 和整数标签，内部已实现稳定计算。手写时可用 <code>torch.logsumexp</code> 或 <code>F.log_softmax</code> + <code>F.nll_loss</code>，不要在外面先手动 softmax 再传给它们。</p>
+<li><p><strong>如何同时解决上述两个问题？</strong><br>合并 softmax 与交叉熵计算，使用 log-sum-exp 技巧：</p>
+<script type="math/tex; mode=display">
+\log\operatorname{softmax}(\mathbf{o})_k = o_k - \log\sum_j \exp(o_j) = o_k - \left(m + \log\sum_j \exp(o_j - m)\right), \quad m=\max_j o_j</script><p>指数参数都不超过 0，不会上溢；分母和至少为 1，不会下溢；全程不先构造接近 0 的概率再做 log，避免 <code>-inf</code>。PyTorch 用 <code>torch.nn.functional.cross_entropy(logits, y)</code> 或 <code>nn.CrossEntropyLoss()</code> 接收原始 logits 和整数标签，内部已实现稳定计算。手写时可用 <code>torch.logsumexp</code> 或 <code>F.log_softmax</code> + <code>F.nll_loss</code>，不要在外面先手动 softmax 再传给它们。</p>
 </li>
 <li><p><strong>返回概率最大的分类标签总是最优吗？医疗诊断场景可以这样吗？</strong><br>不一定。argmax 最大化的是正确率，前提是各类错误代价相等。医疗诊断中漏诊和误诊代价极不对称：漏掉真正癌症可能致命，把健康人误判为阳性只是多一次复查。此时最优决策不是取最大概率类，而是按期望损失/代价矩阵决策：比较 <script type="math/tex">P(\text{病}|x)\cdot L_{\text{漏诊}}</script> 与 <script type="math/tex">P(\text{健康}|x)\cdot L_{\text{误诊}}</script>，取期望损失小的一类；设代价比后可把阈值从 0.5 调到更低，宁多报不漏报。另外医疗场景还要看模型不确定性，概率接近 0.5 的样本交给医生复核，而不是强行给硬决策。多分类中同样有类别不平衡问题，argmax 可能总猜多数类准确率虚高，需要调整先验、重加权损失或用 F1/召回率等指标选择阈值。所以 argmax 只是“假设误分类代价相同且追求总体准确率”下的最优硬决策，不普适。</p>
 </li>
@@ -642,10 +744,10 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </ul>
 <p>注意这里只重写了 <code>weight</code>，没有显式把 <code>bias</code> 设成 0。<code>nn.Linear</code> 构造时默认会对权重和偏置做 Kaiming 均匀初始化，偏置落在很小的范围内，和 3.6 从零实现里 <code>b=torch.zeros</code> 不完全相同。对线性分类器来说，偏置初值小，影响可忽略，训练中会很快调整；如果追求严格对齐，可以加一行 <code>nn.init.zeros_(m.bias)</code>。</p>
 <h3 id="3-7-2-重新审视Softmax的实现"><a href="#3-7-2-重新审视Softmax的实现" class="headerlink" title="3.7.2 重新审视Softmax的实现"></a>3.7.2 重新审视Softmax的实现</h3><p>数学上，softmax 回归的前向是：</p>
-<p>[<br>\hat{y}<em>j = \frac{\exp(o_j)}{\sum</em>{k=1}^{q}\exp(o_k)}<br>]</p>
-<p>交叉熵损失是：</p>
-<p>[<br>l(\mathbf{y},\hat{\mathbf{y}}) = -\sum_j y_j \log \hat{y}_j<br>]</p>
-<p>但直接按公式算并不可靠：</p>
+<script type="math/tex; mode=display">
+\hat{y}_j = \frac{\exp(o_j)}{\sum_{k=1}^{q}\exp(o_k)}</script><p>交叉熵损失是：</p>
+<script type="math/tex; mode=display">
+l(\mathbf{y},\hat{\mathbf{y}}) = -\sum_j y_j \log \hat{y}_j</script><p>但直接按公式算并不可靠：</p>
 <ol>
 <li><p><strong>上溢（overflow）</strong>：如果某个 <script type="math/tex">o_k</script> 很大，例如 100、1000，<script type="math/tex">\exp(o_k)</script> 在 float32（最大值约 <script type="math/tex">3.4\times 10^{38}</script>）下会变成 <code>inf</code>。分母变 <code>inf</code>，分子也可能是 <code>inf</code>，相除得到 <code>nan</code>。</p>
 </li>
@@ -653,15 +755,23 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 </li>
 </ol>
 <p>解决上溢的方法是利用 softmax 的平移不变性。所有 logit 同时减去最大值 <script type="math/tex">m=\max_k o_k</script>：</p>
-<p>[<br>\hat{y}_j<br>= \frac{\exp(o_j)}{\sum_k \exp(o_k)}<br>= \frac{\exp(o_j-m)\exp(m)}{\sum_k \exp(o_k-m)\exp(m)}<br>= \frac{\exp(o_j-m)}{\sum_k \exp(o_k-m)}<br>]</p>
-<p>这样最大指数项是 <script type="math/tex">\exp(0)=1</script>，不会超过 1，分母至少为 1，不会再出现 <code>inf/inf</code>。</p>
+<script type="math/tex; mode=display">
+\hat{y}_j
+= \frac{\exp(o_j)}{\sum_k \exp(o_k)}
+= \frac{\exp(o_j-m)\exp(m)}{\sum_k \exp(o_k-m)\exp(m)}
+= \frac{\exp(o_j-m)}{\sum_k \exp(o_k-m)}</script><p>这样最大指数项是 <script type="math/tex">\exp(0)=1</script>，不会超过 1，分母至少为 1，不会再出现 <code>inf/inf</code>。</p>
 <p>但即便减了最大值，仍可能有极小的概率值，取 <script type="math/tex">\log</script> 会下溢。交叉熵损失最终要的是 <script type="math/tex">\log\hat{y}_j</script>，不是概率 <script type="math/tex">\hat{y}_j</script> 本身。把 softmax 和 log 合并计算：</p>
-<p>[<br>\begin{aligned}<br>\log(\hat{y}_j)<br>&amp;= \log\left(\frac{\exp(o_j-m)}{\sum_k \exp(o_k-m)}\right) \<br>&amp;= \log(\exp(o_j-m)) - \log\left(\sum_k \exp(o_k-m)\right) \<br>&amp;= o_j - m - \log\left(\sum_k \exp(o_k-m)\right)<br>\end{aligned}<br>]</p>
-<p>最后一步 <script type="math/tex">\log(\exp(o_j-m))=o_j-m</script> 直接成立，完全避开了先求指数再取对数的过程。整个表达式只需要算 <script type="math/tex">\exp(o_k-m)</script>（参数 <script type="math/tex">\le 0</script>，最大为 1，不会上溢），求和后再取一次对数，结果数值稳定。这个模式叫 LogSumExp 技巧。</p>
+<script type="math/tex; mode=display">
+\begin{aligned}
+\log(\hat{y}_j)
+&= \log\left(\frac{\exp(o_j-m)}{\sum_k \exp(o_k-m)}\right) \\
+&= \log(\exp(o_j-m)) - \log\left(\sum_k \exp(o_k-m)\right) \\
+&= o_j - m - \log\left(\sum_k \exp(o_k-m)\right)
+\end{aligned}</script><p>最后一步 <script type="math/tex">\log(\exp(o_j-m))=o_j-m</script> 直接成立，完全避开了先求指数再取对数的过程。整个表达式只需要算 <script type="math/tex">\exp(o_k-m)</script>（参数 <script type="math/tex">\le 0</script>，最大为 1，不会上溢），求和后再取一次对数，结果数值稳定。这个模式叫 LogSumExp 技巧。</p>
 <p>因此框架的 <code>CrossEntropyLoss</code> 不接收 softmax 之后的概率，而是<strong>直接接收未规范化的 logits</strong>，在内部用稳定的 log_softmax + 负对数似然计算。把前向和损失拆开看是：</p>
-<p>[<br>\text{logits}= \mathbf{X}\mathbf{W}^T+\mathbf{b}<br>]</p>
-<p>[<br>\text{loss} = \mathrm{NLLLoss}(\mathrm{LogSoftmax}(\text{logits}), \mathbf{y})<br>]</p>
-<p><code>nn.CrossEntropyLoss</code> 就是把这两步融在一起的算子。</p>
+<script type="math/tex; mode=display">
+\text{logits}= \mathbf{X}\mathbf{W}^T+\mathbf{b}</script><script type="math/tex; mode=display">
+\text{loss} = \mathrm{NLLLoss}(\mathrm{LogSoftmax}(\text{logits}), \mathbf{y})</script><p><code>nn.CrossEntropyLoss</code> 就是把这两步融在一起的算子。</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = nn.CrossEntropyLoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br></code></pre></td></tr></table></figure>
 <p><code>reduction=&#39;none&#39;</code> 表示返回每个样本的交叉熵损失组成的向量，形状 <script type="math/tex">(B,)</script>，不求和也不平均。为什么不直接用默认的 <code>reduction=&#39;mean&#39;</code>？因为后面调用的是 <code>d2l.train_ch3</code>，它内部的 <code>train_epoch_ch3</code> 会按：</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">l = loss(y_hat, y)<br>...<br>l.mean().backward()<br>...<br>metric.add(<span class="hljs-built_in">float</span>(l.<span class="hljs-built_in">sum</span>()), accuracy(y_hat, y), y.numel())<br></code></pre></td></tr></table></figure>
@@ -895,9 +1005,11 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <p>似然函数，他的似然函数就是一个高斯分布的形状了</p>
 <h3 id="特性"><a href="#特性" class="headerlink" title="特性"></a>特性</h3><ul>
 <li>优点：求导简单、优化稳定、有理论支撑，是回归任务的默认基础损失。</li>
-<li>缺点：对异常值非常敏感，数据噪声大、离群点多时，效果不如 MAE（L1 损失）或 Huber 损失。</li>
 </ul>
 </blockquote>
+<ul>
+<li>缺点：对异常值非常敏感，数据噪声大、离群点多时，效果不如 MAE（L1 损失）或 Huber 损失。</li>
+</ul>
 <hr class='item-img' data-src='/2026/12/18/d2l-8/Snipaste_2026-12-19_10-16-41.png'><img src="/2026/12/18/d2l-8/Snipaste_2026-12-19_10-16-41.png" class="" title="L1loss">
 <img src="/2026/12/18/d2l-8/Snipaste_2026-12-19_10-17-02.png" class="" title="L1loss">
 <p><strong>L1 损失（平均绝对误差 MAE 的单样本形式）</strong></p>
@@ -910,20 +1022,26 @@ document.addEventListener("pjax:complete", reset);document.addEventListener('pja
 <h3 id="三条线-1"><a href="#三条线-1" class="headerlink" title="三条线"></a>三条线</h3><ol>
 <li><p><strong>蓝色 V 形线：L1 损失函数本身</strong></p>
 <ul>
-<li>偏差为 0 时损失最小（等于 0）；偏差增大时，损失<strong>线性增长</strong>，左右两侧斜率分别为 -1 和 +1。</li>
-<li>特性：误差每增加 1 单位，损失就增加 1 单位，不会像 L2 那样平方放大惩罚。因此对离群点、大误差不敏感，模型更不容易被少数异常值带偏。</li>
+<li><p>偏差为 0 时损失最小（等于 0）；偏差增大时，损失<strong>线性增长</strong>，左右两侧斜率分别为 -1 和 +1。</p>
+</li>
+<li><p>特性：误差每增加 1 单位，损失就增加 1 单位，不会像 L2 那样平方放大惩罚。因此对离群点、大误差不敏感，模型更不容易被少数异常值带偏。</p>
+</li>
 </ul>
 </li>
 <li><p><strong>橙色阶梯线：L1 损失对预测值的梯度（一阶导数）</strong></p>
 <ul>
-<li>偏差小于 0 时，梯度恒为 -1；偏差大于 0 时，梯度恒为 +1。</li>
-<li>在偏差 = 0 的位置<strong>不可导</strong>，梯度发生跳变。这也是 L1 优化不如 L2 平滑的根源：梯度大小始终恒定，不会随误差增大而变强，接近最优点时也不会自然减速。</li>
+<li><p>偏差小于 0 时，梯度恒为 -1；偏差大于 0 时，梯度恒为 +1。</p>
+</li>
+<li><p>在偏差 = 0 的位置<strong>不可导</strong>，梯度发生跳变。这也是 L1 优化不如 L2 平滑的根源：梯度大小始终恒定，不会随误差增大而变强，接近最优点时也不会自然减速。</p>
+</li>
 </ul>
 </li>
 <li><p><strong>绿色尖峰形曲线：对应拉普拉斯概率密度</strong></p>
 <ul>
-<li>最小化 L1 损失，等价于<strong>假设数据噪声服从拉普拉斯分布时的极大似然估计</strong>。</li>
-<li>相比高斯分布，拉普拉斯分布“尖峰、厚尾”：中心更集中，同时极端值出现的概率更高，因此天然更容忍离群点。</li>
+<li><p>最小化 L1 损失，等价于<strong>假设数据噪声服从拉普拉斯分布时的极大似然估计</strong>。</p>
+</li>
+<li><p>相比高斯分布，拉普拉斯分布“尖峰、厚尾”：中心更集中，同时极端值出现的概率更高，因此天然更容忍离群点。</p>
+</li>
 </ul>
 </li>
 </ol>
@@ -940,34 +1058,441 @@ l(y,y') =
 |y-y'| - \dfrac{1}{2} & \text{if } |y-y'| > 1 \\
 \dfrac{1}{2}(y-y')^2 & \text{otherwise}
 \end{cases}</script><ul>
-<li>偏差绝对值 ≤ 1：使用 L2 形式的二次损失；</li>
-<li>偏差绝对值 &gt; 1：切换为 L1 形式的线性损失；</li>
-<li>减去 $\frac12$ 是为了让两段函数在分界点 $|y-y’|=1$ 处<strong>函数值、导数值都连续平滑衔接</strong>，没有突变。</li>
+<li><p>偏差绝对值 ≤ 1：使用 L2 形式的二次损失；</p>
+</li>
+<li><p>偏差绝对值 &gt; 1：切换为 L1 形式的线性损失；</p>
+</li>
+<li><p>减去 $\frac12$ 是为了让两段函数在分界点 $|y-y’|=1$ 处<strong>函数值、导数值都连续平滑衔接</strong>，没有突变。</p>
+</li>
 </ul>
 <h4 id="三条线-2"><a href="#三条线-2" class="headerlink" title="三条线"></a>三条线</h4><ol>
 <li><p><strong>蓝色曲线：Huber 损失函数本身</strong></p>
 <ul>
-<li>原点附近是抛物线，和 L2 损失一致；两侧超出阈值后变为直线，和 L1 损失一致。</li>
-<li>整体没有 L1 那样的尖角，也没有 L2 那样的二次加速增长，过渡平滑。</li>
+<li><p>原点附近是抛物线，和 L2 损失一致；两侧超出阈值后变为直线，和 L1 损失一致。</p>
+</li>
+<li><p>整体没有 L1 那样的尖角，也没有 L2 那样的二次加速增长，过渡平滑。</p>
+</li>
 </ul>
 </li>
 <li><p><strong>橙色折线：损失对预测值的梯度</strong></p>
 <ul>
-<li>小偏差区间：梯度随偏差线性增长，和 L2 一致，接近最优点时梯度自然变小，更新步长自动收敛。</li>
-<li>大偏差区间：梯度稳定为 ±1，和 L1 一致，误差再大梯度也不会爆炸，不会被离群点带偏。</li>
-<li>分界点处梯度连续，没有 L1 那种跳变，优化过程更平稳。</li>
+<li><p>小偏差区间：梯度随偏差线性增长，和 L2 一致，接近最优点时梯度自然变小，更新步长自动收敛。</p>
+</li>
+<li><p>大偏差区间：梯度稳定为 ±1，和 L1 一致，误差再大梯度也不会爆炸，不会被离群点带偏。</p>
+</li>
+<li><p>分界点处梯度连续，没有 L1 那种跳变，优化过程更平稳。</p>
+</li>
 </ul>
 </li>
 <li><p><strong>绿色钟形曲线：对应概率密度视角</strong></p>
 <ul>
-<li>最小化 Huber 损失等价于假设噪声服从<strong>中间高斯、尾部拉普拉斯</strong>的分布。</li>
-<li>中心区域和高斯一样平滑集中，尾部比高斯更厚，天然容忍离群点。</li>
+<li><p>最小化 Huber 损失等价于假设噪声服从<strong>中间高斯、尾部拉普拉斯</strong>的分布。</p>
+</li>
+<li><p>中心区域和高斯一样平滑集中，尾部比高斯更厚，天然容忍离群点。</p>
+</li>
 </ul>
 </li>
 </ol>
 <h4 id="特性-2"><a href="#特性-2" class="headerlink" title="特性"></a>特性</h4><ul>
-<li>优点：兼具 L2 的优化平滑性和 L1 的离群点鲁棒性；处处可导，训练收敛更稳定。</li>
-<li>可调性：阈值 δ 是超参数，δ 越小越偏向 L1 的鲁棒性，δ 越大越偏向 L2 的平滑性。</li>
-<li>适用场景：数据存在少量异常值、又希望优化过程平稳的回归任务。</li>
+<li><p>优点：兼具 L2 的优化平滑性和 L1 的离群点鲁棒性；处处可导，训练收敛更稳定。</p>
+</li>
+<li><p>可调性：阈值 δ 是超参数，δ 越小越偏向 L1 的鲁棒性，δ 越大越偏向 L2 的平滑性。</p>
+</li>
+<li><p>适用场景：数据存在少量异常值、又希望优化过程平稳的回归任务。</p>
+</li>
 </ul>
-<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-9/">← Next d2l_9</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-7/">线性回归 Prev →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="To Top" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="To Catalog"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="Change Theme"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>Catalog</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-softmax%E5%9B%9E%E5%BD%92"><span class="toc-number">1.</span> <span class="toc-text">3.4 softmax回归</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-1-%E5%88%86%E7%B1%BB%E9%97%AE%E9%A2%98"><span class="toc-number">2.</span> <span class="toc-text">3.4.1 分类问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-2-%E7%BD%91%E7%BB%9C%E6%9E%B6%E6%9E%84"><span class="toc-number">3.</span> <span class="toc-text">3.4.2 网络架构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-3-%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E7%9A%84%E5%8F%82%E6%95%B0%E5%BC%80%E9%94%80"><span class="toc-number">4.</span> <span class="toc-text">3.4.3 全连接层的参数开销</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-4-softmax%E8%BF%90%E7%AE%97"><span class="toc-number">5.</span> <span class="toc-text">3.4.4 softmax运算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-5-%E5%B0%8F%E6%89%B9%E9%87%8F%E6%A0%B7%E6%9C%AC%E7%9A%84%E7%9F%A2%E9%87%8F%E5%8C%96"><span class="toc-number">6.</span> <span class="toc-text">3.4.5 小批量样本的矢量化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-6-%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">7.</span> <span class="toc-text">3.4.6 损失函数</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#softmax-%E5%8F%8A%E5%85%B6%E5%AF%BC%E6%95%B0"><span class="toc-number">7.1.</span> <span class="toc-text">softmax 及其导数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%86%B5%E6%8D%9F%E5%A4%B1"><span class="toc-number">7.2.</span> <span class="toc-text">交叉熵损失</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-7-%E4%BF%A1%E6%81%AF%E8%AE%BA%E5%9F%BA%E7%A1%80"><span class="toc-number">8.</span> <span class="toc-text">3.4.7 信息论基础</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%86%B5"><span class="toc-number">8.1.</span> <span class="toc-text">熵</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BF%A1%E6%81%AF%E9%87%8F%EF%BC%88%E8%87%AA%E4%BF%A1%E6%81%AF%EF%BC%89"><span class="toc-number">8.2.</span> <span class="toc-text">信息量（自信息）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%87%8D%E6%96%B0%E5%AE%A1%E8%A7%86%E4%BA%A4%E5%8F%89%E7%86%B5"><span class="toc-number">8.3.</span> <span class="toc-text">重新审视交叉熵</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-8-%E6%A8%A1%E5%9E%8B%E9%A2%84%E6%B5%8B%E5%92%8C%E8%AF%84%E4%BC%B0"><span class="toc-number">9.</span> <span class="toc-text">3.4.8 模型预测和评估</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90"><span class="toc-number">10.</span> <span class="toc-text">练习解析</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%8C%87%E6%95%B0%E6%97%8F%E4%B8%8E-softmax-%E7%9A%84%E8%81%94%E7%B3%BB"><span class="toc-number">10.1.</span> <span class="toc-text">练习 1：指数族与 softmax 的联系</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%89%E4%B8%AA%E7%AD%89%E6%A6%82%E7%8E%87%E7%B1%BB%E5%88%AB%E7%9A%84%E4%BA%8C%E8%BF%9B%E5%88%B6%E7%BC%96%E7%A0%81"><span class="toc-number">10.2.</span> <span class="toc-text">练习 2：三个等概率类别的二进制编码</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9ARealSoftMax-%E5%8F%8A%E5%85%B6%E6%80%A7%E8%B4%A8"><span class="toc-number">10.3.</span> <span class="toc-text">练习 3：RealSoftMax 及其性质</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">11.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">12.</span> <span class="toc-text">3.5 图像分类数据集</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">12.1.</span> <span class="toc-text">读取数据集</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%BB%E5%8F%96%E5%B0%8F%E6%89%B9%E9%87%8F"><span class="toc-number">12.2.</span> <span class="toc-text">读取小批量</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%95%B4%E5%90%88%E7%BB%84%E4%BB%B6"><span class="toc-number">12.3.</span> <span class="toc-text">整合组件</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-6-softmax%E5%9B%9E%E5%BD%92%E7%9A%84%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0"><span class="toc-number">13.</span> <span class="toc-text">3.6 softmax回归的从零实现</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-1-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">13.1.</span> <span class="toc-text">3.6.1 初始化模型参数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-2-%E5%AE%9A%E4%B9%89softmax%E6%93%8D%E4%BD%9C"><span class="toc-number">13.2.</span> <span class="toc-text">3.6.2 定义softmax操作</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-3-%E5%AE%9A%E4%B9%89%E6%A8%A1%E5%9E%8B"><span class="toc-number">13.3.</span> <span class="toc-text">3.6.3 定义模型</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-4-%E5%AE%9A%E4%B9%89%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">13.4.</span> <span class="toc-text">3.6.4 定义损失函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-5-%E5%88%86%E7%B1%BB%E7%B2%BE%E5%BA%A6"><span class="toc-number">13.5.</span> <span class="toc-text">3.6.5 分类精度</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-6-%E8%AE%AD%E7%BB%83"><span class="toc-number">13.6.</span> <span class="toc-text">3.6.6 训练</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-7-%E9%A2%84%E6%B5%8B"><span class="toc-number">13.7.</span> <span class="toc-text">3.6.7 预测</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">14.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-1"><span class="toc-number">15.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">16.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-softmax%E5%9B%9E%E5%BD%92%E7%9A%84%E7%AE%80%E6%B4%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">17.</span> <span class="toc-text">3.7 softmax回归的简洁实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-1-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">18.</span> <span class="toc-text">3.7.1 初始化模型参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-2-%E9%87%8D%E6%96%B0%E5%AE%A1%E8%A7%86Softmax%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-number">19.</span> <span class="toc-text">3.7.2 重新审视Softmax的实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-3-%E4%BC%98%E5%8C%96%E7%AE%97%E6%B3%95"><span class="toc-number">20.</span> <span class="toc-text">3.7.3 优化算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-4-%E8%AE%AD%E7%BB%83"><span class="toc-number">21.</span> <span class="toc-text">3.7.4 训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">22.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-2"><span class="toc-number">23.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">24.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E8%A7%A3%E9%87%8A"><span class="toc-number">25.</span> <span class="toc-text">课件解释</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#sotfmax"><span class="toc-number">25.1.</span> <span class="toc-text">sotfmax</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%80%9D%E8%B7%AF"><span class="toc-number">25.1.1.</span> <span class="toc-text">核心思路</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB"><span class="toc-number">25.1.2.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%B3%E4%BE%A7%E7%BD%91%E7%BB%9C%E7%BB%93%E6%9E%84"><span class="toc-number">25.1.3.</span> <span class="toc-text">右侧网络结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85"><span class="toc-number">25.1.4.</span> <span class="toc-text">补充</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB-1"><span class="toc-number">25.1.5.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%91%E7%BB%9C%E7%BB%93%E6%9E%84%E8%AF%B4%E6%98%8E"><span class="toc-number">25.1.6.</span> <span class="toc-text">网络结构说明</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85%E7%89%B9"><span class="toc-number">25.1.7.</span> <span class="toc-text">补充特</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB-2"><span class="toc-number">25.1.8.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85-1"><span class="toc-number">25.1.9.</span> <span class="toc-text">补充</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">25.2.</span> <span class="toc-text">损失函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AC%E5%BC%8F%E4%B8%8E%E5%9F%BA%E6%9C%AC%E5%AE%9A%E4%B9%89"><span class="toc-number">25.2.1.</span> <span class="toc-text">公式与基本定义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF"><span class="toc-number">25.2.2.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E6%80%A7"><span class="toc-number">25.2.3.</span> <span class="toc-text">特性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AC%E5%BC%8F%E4%B8%8E%E5%9F%BA%E6%9C%AC%E5%AE%9A%E4%B9%89-1"><span class="toc-number">25.2.4.</span> <span class="toc-text">公式与基本定义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF-1"><span class="toc-number">25.2.5.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E6%80%A7-1"><span class="toc-number">25.2.6.</span> <span class="toc-text">特性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Huber-%E9%B2%81%E6%A3%92%E6%8D%9F%E5%A4%B1%EF%BC%88Huber%E2%80%99s-Robust-Loss%EF%BC%89"><span class="toc-number">25.2.7.</span> <span class="toc-text">Huber 鲁棒损失（Huber’s Robust Loss）</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%88%86%E6%AE%B5%E5%85%AC%E5%BC%8F%EF%BC%88%E9%98%88%E5%80%BC-%CE%B4-1%EF%BC%89"><span class="toc-number">25.2.7.1.</span> <span class="toc-text">分段公式（阈值 δ&#x3D;1）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF-2"><span class="toc-number">25.2.7.2.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%89%B9%E6%80%A7-2"><span class="toc-number">25.2.7.3.</span> <span class="toc-text">特性</span></a></li></ol></li></ol></li></ol></li></ol></div></div><footer><nobr>Published with <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> Theme <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> by <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
+<h1 id="QA环节（一定要看哦）"><a href="#QA环节（一定要看哦）" class="headerlink" title="QA环节（一定要看哦）"></a>QA环节（一定要看哦）</h1><h3 id="问题1：soft-label-训练策略是什么？为什么有效？"><a href="#问题1：soft-label-训练策略是什么？为什么有效？" class="headerlink" title="问题1：soft label 训练策略是什么？为什么有效？"></a>问题1：soft label 训练策略是什么？为什么有效？</h3><p>soft label（软标签）是和 one‑hot 硬标签相对的训练方式：真实标签不再是“非 0 即 1”的绝对分布，而是带有概率平滑的分布，最典型的实现是<strong>标签平滑（Label Smoothing）</strong>。</p>
+<h4 id="常见做法"><a href="#常见做法" class="headerlink" title="常见做法"></a>常见做法</h4><ul>
+<li><p>标准硬标签：正确类别为 1，其余类别为 0，例如 <code>[1, 0, 0]</code>。</p>
+</li>
+<li><p>软标签：把正确类别概率设为 $1-\epsilon$，剩余的 $\epsilon$ 均匀分给所有错误类别，例如 <code>[0.9, 0.05, 0.05]</code>；知识蒸馏场景下，则直接用教师模型的输出概率作为软标签。</p>
+</li>
+</ul>
+<h4 id="为什么有效"><a href="#为什么有效" class="headerlink" title="为什么有效"></a>为什么有效</h4><ol>
+<li><p><strong>抑制过拟合，防止模型过度自信</strong><br>硬标签会强迫模型把正确类的概率逼近到 1，容易学到训练数据里的噪声和细节，泛化变差。软标签给模型留有余地，不会过度拟合标注的绝对确定性。</p>
+</li>
+<li><p><strong>提供更丰富的梯度信号</strong><br>硬标签下只有正确类别有损失梯度；软标签下错误类别也参与损失计算，每个类别都有监督方向，训练信号更稠密。</p>
+</li>
+<li><p><strong>传递类别间的相似关系</strong><br>比如猫和狗的视觉相似度更高，软标签可以体现“猫的样本，分给狗的概率比分给汽车的更高”这类关联信息，让模型学到更合理的类间关系，知识蒸馏就是典型应用。</p>
+</li>
+<li><p><strong>对标注噪声更鲁棒</strong><br>真实数据里标注可能有错，软标签不会强制模型完全相信有问题的标注，训练更稳定。</p>
+</li>
+</ol>
+<hr>
+<h3 id="问题2：softmax-回归和-logistic-回归分析是一样的吗？哪些地方不同？"><a href="#问题2：softmax-回归和-logistic-回归分析是一样的吗？哪些地方不同？" class="headerlink" title="问题2：softmax 回归和 logistic 回归分析是一样的吗？哪些地方不同？"></a>问题2：softmax 回归和 logistic 回归分析是一样的吗？哪些地方不同？</h3><p>核心结论：<strong>逻辑回归是 softmax 回归的二分类特例，softmax 回归是逻辑回归的多分类推广</strong>，底层思想一致，形式和场景有明确区别。</p>
+<h4 id="相同点"><a href="#相同点" class="headerlink" title="相同点"></a>相同点</h4><ul>
+<li>都属于广义线性分类模型，先做线性变换，再用激活函数映射成概率。</li>
+<li>训练都基于极大似然思想，用交叉熵损失优化。</li>
+<li>本质都是学习线性分类边界。</li>
+</ul>
+<h4 id="不同点"><a href="#不同点" class="headerlink" title="不同点"></a>不同点</h4><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Logistic 回归</th>
+<th>Softmax 回归</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>适用场景</td>
+<td>二分类</td>
+<td>多分类（≥2 类）</td>
+</tr>
+<tr>
+<td>激活函数</td>
+<td>Sigmoid，输出 1 个概率值</td>
+<td>Softmax，输出每个类别的概率，总和为 1</td>
+</tr>
+<tr>
+<td>标签形式</td>
+<td>标量 0/1</td>
+<td>独热编码向量</td>
+</tr>
+<tr>
+<td>损失函数</td>
+<td>二元交叉熵（BCE）</td>
+<td>多分类交叉熵（CE）</td>
+</tr>
+<tr>
+<td>决策边界</td>
+<td>1 条分界线</td>
+<td>每两类之间都有分界</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>补充：当类别数 = 2 时，softmax 回归在数学上等价于逻辑回归。</p>
+<hr>
+<h3 id="问题3：softmax-回归和逻辑回归有很大的区别吗？"><a href="#问题3：softmax-回归和逻辑回归有很大的区别吗？" class="headerlink" title="问题3：softmax 回归和逻辑回归有很大的区别吗？"></a>问题3：softmax 回归和逻辑回归有很大的区别吗？</h3><p>不算本质上的巨大区别，更像是<strong>同一套方法在二分类和多分类上的不同形态</strong>。</p>
+<ul>
+<li><p>底层原理一致：都是线性模型 + 概率归一化 + 极大似然/交叉熵训练。</p>
+</li>
+<li><p>复杂度差异：softmax 多了类别之间的归一化竞争，输出是联合分布；逻辑回归只输出单个概率。</p>
+</li>
+<li><p>可以理解为：逻辑回归是 softmax 回归的简化特例，softmax 回归是逻辑回归的通用推广。</p>
+</li>
+</ul>
+<hr>
+<h3 id="问题4：为什么用交叉熵，不用相对熵、互信息等其他信息量度量？"><a href="#问题4：为什么用交叉熵，不用相对熵、互信息等其他信息量度量？" class="headerlink" title="问题4：为什么用交叉熵，不用相对熵、互信息等其他信息量度量？"></a>问题4：为什么用交叉熵，不用相对熵、互信息等其他信息量度量？</h3><p>核心原因：<strong>不是其他度量不能用，而是交叉熵在分类任务里最简洁、最高效、等价性最好</strong>。</p>
+<h4 id="1-交叉熵和相对熵（KL-散度）本质等价"><a href="#1-交叉熵和相对熵（KL-散度）本质等价" class="headerlink" title="1. 交叉熵和相对熵（KL 散度）本质等价"></a>1. 交叉熵和相对熵（KL 散度）本质等价</h4><p>交叉熵和 KL 散度的关系：</p>
+<script type="math/tex; mode=display">H(p,q) = \text{KL}(p||q) + \(H(p)\)</script><p>训练分类时，真实分布 $p$（标签）是固定不变的，真实分布的信息熵 $(H(p))$ 是一个常数。<br>所以<strong>最小化交叉熵，完全等价于最小化 KL 散度</strong>，但交叉熵计算步骤更少、更直接，没必要额外再算 KL。</p>
+<h4 id="2-互信息不适合做分类损失"><a href="#2-互信息不适合做分类损失" class="headerlink" title="2. 互信息不适合做分类损失"></a>2. 互信息不适合做分类损失</h4><p>互信息衡量的是“两个随机变量的依赖程度”，是统计关联度量，不是用来衡量“预测分布和真实分布差多少”的损失函数。<br>它计算复杂、梯度性质差，和分类训练的目标不匹配，因此不会作为损失函数使用。</p>
+<h4 id="3-交叉熵的工程优势"><a href="#3-交叉熵的工程优势" class="headerlink" title="3. 交叉熵的工程优势"></a>3. 交叉熵的工程优势</h4><ul>
+<li>和 softmax 搭配后求导形式极其简洁：梯度 = 预测概率 − 真实概率，反向传播计算量极小。</li>
+<li>物理意义直观：对应极大似然估计，数学上有清晰的统计解释。</li>
+<li>其他分布度量（JS 散度、Wasserstein 距离等）在普通分类任务里没有明显收益，反而计算更复杂，因此交叉熵成为标配。</li>
+</ul>
+<hr>
+<h3 id="问题5：-y-log-hat-y-只关心正确类，不关心不正确类吗？关心不正确类效果会不会更好？"><a href="#问题5：-y-log-hat-y-只关心正确类，不关心不正确类吗？关心不正确类效果会不会更好？" class="headerlink" title="问题5：$y\log\hat y$ 只关心正确类，不关心不正确类吗？关心不正确类效果会不会更好？"></a>问题5：$y\log\hat y$ 只关心正确类，不关心不正确类吗？关心不正确类效果会不会更好？</h3><h4 id="先纠正一个直观误解"><a href="#先纠正一个直观误解" class="headerlink" title="先纠正一个直观误解"></a>先纠正一个直观误解</h4><p>交叉熵公式是对所有类别求和：</p>
+<script type="math/tex; mode=display">l = -\sum_i y_i \log\hat y_i</script><p>硬标签下错误类别的 $y_i=0$，所以这一项数值为 0，看起来“只算正确类”；但<strong>错误类别并不是没有作用</strong>：<br>softmax 是所有类别一起归一化的，错误类的输出得分越高，正确类的概率就会被压低，损失自然变大。错误类别通过归一化间接影响损失和梯度，不是完全不参与。</p>
+<h4 id="主动关心不正确类，通常效果会更好"><a href="#主动关心不正确类，通常效果会更好" class="headerlink" title="主动关心不正确类，通常效果会更好"></a>主动关心不正确类，通常效果会更好</h4><p>主动给错误类别加入监督信号，是非常经典的优化手段，典型场景：</p>
+<ol>
+<li><p><strong>标签平滑</strong><br>给错误类别分配一个很小的概率，相当于明确要求“错误类概率不能太高”。能抑制模型过度自信，减轻过拟合，几乎是主流分类模型的标配 trick。</p>
+</li>
+<li><p><strong>知识蒸馏</strong><br>用教师模型的软标签训练学生，错误类别的概率也作为监督。能传递类别之间的相似关系，学生模型泛化能力通常比硬标签训练更好。</p>
+</li>
+</ol>
+<ul>
+<li>硬标签是最强的监督信号，保证模型向正确方向收敛。</li>
+<li>软标签权重太大、错误类监督过强，会稀释正确类的监督，反而导致模型学不准。<br>通常用很小的平滑系数（比如 ε=0.1），在硬监督和软正则之间做平衡。</li>
+</ul>
+<h3 id="问题6：n分类对每个类别来说，是不是可以认为只有1个正类、n-1个负类？会不会类别不平衡？"><a href="#问题6：n分类对每个类别来说，是不是可以认为只有1个正类、n-1个负类？会不会类别不平衡？" class="headerlink" title="问题6：n分类对每个类别来说，是不是可以认为只有1个正类、n-1个负类？会不会类别不平衡？"></a>问题6：n分类对每个类别来说，是不是可以认为只有1个正类、n-1个负类？会不会类别不平衡？</h3><p>答：从“一对多”的视角可以这么理解，但 softma(\boldsymbol x) 多分类和“独立训练 n 个二分类”不是一回事，不平衡的影响也不同。</p>
+<ul>
+<li><p>视角上可以拆分：对第 k 类来说，任务可以看成“区分第 k 类和剩下所有类”，也就是 1 个正类、n-1 个负类。</p>
+</li>
+<li><p>但 softma(\boldsymbol x) 多分类不是 n 个独立二分类：所有类别共享同一个归一化分母，输出概率相互竞争、总和为 1，梯度也是全局联动的，不会像 n 个独立二分类那样出现“负类样本远多于正类”的极端失衡。</p>
+</li>
+<li><p>会不会类别不平衡：<strong>模型结构本身不会制造不平衡，但数据本身的样本数量不均会带来不平衡</strong>。如果某类样本远少于其他类，模型会偏向样本多的类别，这是数据分布问题，不是 softma(\boldsymbol x) 结构导致的。</p>
+</li>
+<li><p>常见解决方式：类别加权损失、重采样（欠采样/过采样）、Focal Loss 等。</p>
+</li>
+</ul>
+<blockquote>
+<p>也就是说其实我们更应该关心每个类的样本数平衡与否</p>
+</blockquote>
+<h3 id="问题7：损失函数图里红色箭头与橙色线的关系"><a href="#问题7：损失函数图里红色箭头与橙色线的关系" class="headerlink" title="问题7：损失函数图里红色箭头与橙色线的关系"></a>问题7：损失函数图里红色箭头与橙色线的关系</h3><p>答：红色箭头是<strong>某一个具体点处的梯度方向（切线方向）</strong>，橙色线是<strong>整个定义域上的导函数（梯度随偏差变化的完整曲线）</strong>，两者是“点和整体”的关系。</p>
+<ul>
+<li><p>损失曲线上任意一点的切线斜率，就等于橙色导函数在该横坐标位置的取值。</p>
+</li>
+<li><p>红色箭头的斜率，对应该点的梯度大小；箭头指向损失上升的方向，梯度下降就沿着箭头的反方向更新参数。</p>
+</li>
+<li><p>直观理解：橙色线给出了“任何位置的梯度有多大”，红色箭头演示了“某个具体位置梯度长什么样”。梯度下降每走一步，都会走到新的位置，对应新的箭头斜率，始终由橙色线给出数值。</p>
+</li>
+</ul>
+<blockquote>
+<p>损失函数怎么样把远的一个值拉向最优解。L1是平缓地拉，L2是急剧</p>
+</blockquote>
+<h3 id="问题8：MSE-的最大似然估计"><a href="#问题8：MSE-的最大似然估计" class="headerlink" title="问题8：MSE 的最大似然估计"></a>问题8：MSE 的最大似然估计</h3><p>答：最小化均方误差 MSE，本质上等价于<strong>假设数据噪声服从高斯分布时的极大似然估计</strong>。</p>
+<p>推导逻辑：<br>假设回归模型的真实关系为 $y = f(\boldsymbol (\boldsymbol x);\boldsymbol (\boldsymbol w)) + \epsilon$，其中噪声 $\epsilon$ 服从均值为 0 的高斯分布 $\mathcal N(0,\sigma^2)$。</p>
+<p>那么给定 $\boldsymbol (\boldsymbol x)$ 和参数 $\boldsymbol (\boldsymbol w)$ 时，观测到 $y$ 的概率服从高斯分布。把所有样本的概率相乘得到似然函数，取对数后化简会发现：</p>
+<p><strong>最大化对数似然 = 最小化预测值与真实值的平方误差和</strong>。<br>这就是 MSE 作为回归损失的统计理论依据：当噪声是正态分布时，最小化 MSE 就是在找最有可能产生观测数据的参数。</p>
+<h3 id="问题9：似然函数曲线是怎么得出来的？有什么参考意义？其他次优解是不是似然值也很高？"><a href="#问题9：似然函数曲线是怎么得出来的？有什么参考意义？其他次优解是不是似然值也很高？" class="headerlink" title="问题9：似然函数曲线是怎么得出来的？有什么参考意义？其他次优解是不是似然值也很高？"></a>问题9：似然函数曲线是怎么得出来的？有什么参考意义？其他次优解是不是似然值也很高？</h3><p>答：</p>
+<ol>
+<li><p><strong>曲线怎么来的</strong><br>似然函数的定义是：<strong>给定参数，观测到当前全部数据的概率</strong>。<br>把参数作为横轴，对应的似然值作为纵轴，参数变化时似然值跟着变化，绘制出来就是似然函数曲线。本质是“不同参数对数据的解释能力”的可视化。</p>
+</li>
+<li><p><strong>参考意义</strong><br>极大似然估计的目标，就是找到这条曲线最高点对应的参数——也就是最有可能生成我们观测数据的那组参数。曲线越高的位置，参数和数据的契合度越好。</p>
+</li>
+<li><p><strong>次优解的似然值</strong></p>
+</li>
+</ol>
+<ul>
+<li><p>凸问题（比如线性回归 + MSE）：似然函数只有一个全局峰值，局部次优点的似然值明显更低，不存在“次优解也很高”的情况。</p>
+</li>
+<li><p>非凸问题（比如深度神经网络）：似然曲面非常复杂，存在大量局部峰值，很多局部最优的似然值可能和全局最优非常接近。这也是深度学习里经常“找到不错的局部最优就够用”的原因。</p>
+</li>
+</ul>
+<p>补充：似然值高只代表对训练数据拟合好，不代表泛化能力好；过拟合时训练似然很高，但测试效果很差。</p>
+<blockquote>
+<p>任何已经发生的事件都有其最大概率，这里一个事件指的是所有的softmax函数取值，将softmax的所有取值乘起来就是这个时间的概率，那么去最大化这个概率，就是极大似然 </p>
+</blockquote>
+<h3 id="问题10：不同损失函数梯度下降的速度和学习率的关系？学习率是步长吗？步长和速度有什么区别？"><a href="#问题10：不同损失函数梯度下降的速度和学习率的关系？学习率是步长吗？步长和速度有什么区别？" class="headerlink" title="问题10：不同损失函数梯度下降的速度和学习率的关系？学习率是步长吗？步长和速度有什么区别？"></a>问题10：不同损失函数梯度下降的速度和学习率的关系？学习率是步长吗？步长和速度有什么区别？</h3><p>答：三者不是一回事，核心关系可以拆解为：<strong>学习率是梯度的缩放系数，步长是参数实际更新的幅度，下降速度是损失下降的快慢</strong>。</p>
+<h4 id="1-基本定义"><a href="#1-基本定义" class="headerlink" title="1. 基本定义"></a>1. 基本定义</h4><ul>
+<li><strong>学习率 $\eta$</strong>：是一个固定的超参数，作用是把梯度等比例缩放，不是步长本身。</li>
+<li><strong>步长</strong>：参数每一轮的实际变化量，公式为：<script type="math/tex; mode=display">\text{步长} = \eta \times \|\nabla l\|</script>步长同时由<strong>学习率</strong>和<strong>当前点的梯度大小</strong>共同决定。学习率相同的情况下，梯度越大，实际步长就越大。</li>
+<li><strong>下降速度</strong>：指单位迭代内损失函数下降的幅度，由步长和损失曲面的曲率共同决定。步长大不一定下降就快，如果曲面很平缓，大步长也只能让损失缓慢下降。</li>
+</ul>
+<h4 id="2-不同损失函数的差异"><a href="#2-不同损失函数的差异" class="headerlink" title="2. 不同损失函数的差异"></a>2. 不同损失函数的差异</h4><blockquote>
+<p>不同的损失函数计算出来的梯度不一样，这个和学习率一起影响梯度下降的速度</p>
+</blockquote>
+<ul>
+<li><strong>L2 损失</strong>：梯度随误差线性增大。误差大的阶段梯度大，实际步长自动变大，损失下降很快；接近最优点时梯度变小，步长自动缩小，天然减速。</li>
+<li><strong>L1 损失</strong>：梯度是恒定值。只要学习率不变，全程步长基本固定，下降速度均匀；但接近最优点时不会自动减速，容易来回震荡，收敛速度反而更慢。</li>
+</ul>
+<p>学习率是“总闸门”，统一缩放所有梯度；步长是每一步实际走多远，由学习率和当前梯度共同决定；下降速度是损失下降的快慢，还和损失曲面的形状有关。</p>
+<hr>
+<h3 id="问题11：有序回归问题当成-softmax-多分类问题，效果会差很多吗？"><a href="#问题11：有序回归问题当成-softmax-多分类问题，效果会差很多吗？" class="headerlink" title="问题11：有序回归问题当成 softmax 多分类问题，效果会差很多吗？"></a>问题11：有序回归问题当成 softmax 多分类问题，效果会差很多吗？</h3><p>答：<strong>效果差异取决于场景，不是一定会差很多，但会丢失顺序先验，在强顺序场景下差距明显</strong>。</p>
+<h4 id="1-核心区别"><a href="#1-核心区别" class="headerlink" title="1. 核心区别"></a>1. 核心区别</h4><p>有序回归的类别之间有<strong>天然的先后/高低顺序</strong>（比如评分 1→2→3→4→5、病情轻重分级），相邻类别语义接近；普通 softmax 多分类把所有类别当成完全独立的平级类别，不利用顺序信息。</p>
+<h4 id="2-效果差异分场景"><a href="#2-效果差异分场景" class="headerlink" title="2. 效果差异分场景"></a>2. 效果差异分场景</h4><ul>
+<li><p><strong>差距不大的场景</strong>：类别数量少、数据量非常充足、类别间区分度本身很高。此时即使不用顺序信息，softmax 也能靠大量数据学到大致的类别顺序，工程上很多场景为了简单会直接这么用。</p>
+</li>
+<li><p><strong>差距明显的场景</strong>：类别顺序性强、类别多、样本量少。<br>普通 softmax 容易出现“跳级预测”，比如真实等级是 3，模型预测 1 和 5 的概率都比 4 高，不符合现实逻辑；同时样本利用效率低，无法借助“相邻类别更相似”的规律辅助学习，泛化能力会弱于专门的有序回归方法。</p>
+</li>
+</ul>
+<h4 id="3-补充"><a href="#3-补充" class="headerlink" title="3. 补充"></a>3. 补充</h4><p>如果追求简单可用，直接用 softmax 通常是可行的；如果对排序一致性、小样本泛化要求高，用专门的有序回归方法（序数逻辑回归、排序损失等）效果会更好。</p>
+<h3 id="问题12：执行下载指令后显示-HTTP-error，怎么解决？"><a href="#问题12：执行下载指令后显示-HTTP-error，怎么解决？" class="headerlink" title="问题12：执行下载指令后显示 HTTP error，怎么解决？"></a>问题12：执行下载指令后显示 HTTP error，怎么解决？</h3><p>答：这是 D2L 课程里很常见的问题，根源基本是<strong>网络访问受限</strong>，数据集默认源在境外，国内直连容易失败。<br>常见解决方法按优先级：</p>
+<ol>
+<li><p>换国内镜像源：D2L 官方提供了国内镜像地址，把下载链接替换成华为云/清华源的对应地址即可。</p>
+</li>
+<li><p>手动下载：浏览器里找到对应数据集的国内镜像，下载后放到代码指定的缓存目录，再运行代码会自动识别本地文件，不会重复下载。</p>
+</li>
+<li><p>配置代理：如果有可用代理，在终端配置环境变量后再运行下载命令。</p>
+</li>
+<li><p>检查链接有效性：少数情况是课程版本更新，旧链接失效，对照最新版 D2L 官网的数据集地址更新即可。</p>
+</li>
+</ol>
+<h3 id="问题13：DataLoader-的-num-workers-是并行吗？"><a href="#问题13：DataLoader-的-num-workers-是并行吗？" class="headerlink" title="问题13：DataLoader 的 num_workers 是并行吗？"></a>问题13：DataLoader 的 num_workers 是并行吗？</h3><p>答：是，<strong>多进程并行加载数据</strong>。</p>
+<ul>
+<li><p><code>num_workers</code> 指定启动多少个 worker 子进程，每个进程独立负责“读取样本 → 数据增强 → 整理成 batch”的全套预处理工作。</p>
+</li>
+<li><p>主训练进程只负责取已经处理好的批次数据，不用等加载，实现“训练一步的同时，下一批数据已经在后台准备好”，掩盖数据加载的耗时。</p>
+</li>
+<li><p>注意两点：①并行的是<strong>数据加载</strong>，不是模型计算，模型计算仍在主进程/GPU 上执行；②Windows 系统下建议设为 0，否则容易出现多进程启动报错，Linux 下可以正常开多进程。</p>
+</li>
+</ul>
+<h3 id="问题14：进程数这种简单函数有必要定义吗？直接写是不是不好？"><a href="#问题14：进程数这种简单函数有必要定义吗？直接写是不是不好？" class="headerlink" title="问题14：进程数这种简单函数有必要定义吗？直接写是不是不好？"></a>问题14：进程数这种简单函数有必要定义吗？直接写是不是不好？</h3><p>答：没有绝对的对错，取决于使用场景。</p>
+<ul>
+<li><p>如果只是一次性的小脚本、只调用一次：直接写没问题，更简洁，不算错误。</p>
+</li>
+<li><p>如果是项目代码、会反复调用、多人协作：定义成函数更好。好处是：逻辑只写一份，修改时统一改一处；可以加参数校验、异常处理；可读性和可维护性更强。<br>简单说：<strong>练习和小脚本直接写没问题，工程化代码建议封装成函数</strong>。</p>
+</li>
+</ul>
+<blockquote>
+<p>早期windows的原因，属于历史遗留问题</p>
+</blockquote>
+<h3 id="问题15：w-的方差-0-01-有什么讲究？"><a href="#问题15：w-的方差-0-01-有什么讲究？" class="headerlink" title="问题15：w 的方差 0.01 有什么讲究？"></a>问题15：w 的方差 0.01 有什么讲究？</h3><p>答：这是权重初始化的经验值，核心目的是<strong>控制初始权重的量级，保证训练初期数值稳定</strong>。</p>
+<ul>
+<li><p>权重初始值太大：前向传播时输出数值容易爆炸，反向传播梯度也会过大，出现梯度爆炸，训练直接发散。</p>
+</li>
+<li><p>权重初始值太小：输出都接近 0，反向传播梯度也很小，出现梯度消失，模型学不动。</p>
+</li>
+<li><p>0.01 是一个常用的小方差经验值，适合浅层简单网络；但深层网络一般不会固定用 0.01，而是用更科学的初始化策略（比如 Xavier、Kaiming 初始化），根据输入输出维度自动计算合适的方差，保证每一层输出的方差都在合理范围。</p>
+</li>
+</ul>
+<h3 id="问题16"><a href="#问题16" class="headerlink" title="问题16"></a>问题16</h3><h3 id="问题17：测试时-batch-size-设-1-和-4-总时间差不多，为什么？"><a href="#问题17：测试时-batch-size-设-1-和-4-总时间差不多，为什么？" class="headerlink" title="问题17：测试时 batch size 设 1 和 4 总时间差不多，为什么？"></a>问题17：测试时 batch size 设 1 和 4 总时间差不多，为什么？</h3><p>答：这种现象很常见，核心原因是<strong>测试的总耗时里，纯计算占比不高，固定开销占了主导</strong>，批量带来的计算加速被掩盖了。</p>
+<p>常见原因：</p>
+<ol>
+<li><p><strong>固定开销占比大</strong>：数据加载、CPU 和 GPU 之间的数据拷贝、模型推理的启动开销、结果后处理这些操作，和 batch size 关系不大，batch 从 1 变 4，这部分时间几乎不变。</p>
+</li>
+<li><p><strong>GPU 算力没吃满</strong>：GPU 是高度并行的计算设备，小 batch 下计算单元远没占满。batch 翻倍后，纯计算时间增加很少，整体时间自然差别不大。</p>
+</li>
+<li><p><strong>模型本身很小</strong>：简单模型计算量极低，推理时间本来就短，批量提升的效果不明显。</p>
+</li>
+<li><p><strong>代码瓶颈不在计算</strong>：如果测试代码里有频繁的 IO、打印、数据搬运，也会掩盖批量计算的速度优势。</p>
+</li>
+</ol>
+<h3 id="问题18：这两个-相连起到了什么作用？"><a href="#问题18：这两个-相连起到了什么作用？" class="headerlink" title="问题18：这两个 == 相连起到了什么作用？"></a>问题18：这两个 <code>==</code> 相连起到了什么作用？</h3><p>答：<code>==</code> 是<strong>逐元素相等比较运算符</strong>，输入两个形状相同的张量，输出一个同形状的布尔张量：对应位置元素相等为 <code>True</code>，不相等为 <code>False</code>。</p>
+<p>在计算分类准确率的场景中，典型写法是 <code>pred == y</code>：</p>
+<ul>
+<li><code>pred</code> 是模型输出的预测类别索引（每个样本对应一个预测类别）</li>
+<li><code>y</code> 是真实类别标签</li>
+</ul>
+<p>比较得到的布尔张量，后续可以通过 <code>.sum()</code> 统计出当前批次“预测正确的样本总数”，是计算准确率的核心步骤。</p>
+<hr>
+<h3 id="问题19：为什么不在-accuracy-函数中把除以-len-y-做完呢？cmp-type-y-dtype-是必要的吗？"><a href="#问题19：为什么不在-accuracy-函数中把除以-len-y-做完呢？cmp-type-y-dtype-是必要的吗？" class="headerlink" title="问题19：为什么不在 accuracy 函数中把除以 len(y) 做完呢？cmp.type(y.dtype) 是必要的吗？"></a>问题19：为什么不在 accuracy 函数中把除以 <code>len(y)</code> 做完呢？<code>cmp.type(y.dtype)</code> 是必要的吗？</h3><p>答：</p>
+<h4 id="为什么不直接除以样本数"><a href="#为什么不直接除以样本数" class="headerlink" title="为什么不直接除以样本数"></a>为什么不直接除以样本数</h4><p>D2L 里的 <code>accuracy</code> 函数返回的是<strong>当前批次的正确样本数</strong>，而不是准确率，是为了适配分批累加的设计：</p>
+<ul>
+<li><p>数据集很大时需要分批遍历，每批只累加“正确样本数”和“总样本数”，全部遍历完成后再统一做一次除法，得到整体准确率。</p>
+</li>
+<li><p>如果每批都先除以本批样本数，最后汇总时还要按每批样本数加权平均，逻辑更繁琐，也更容易引入浮点误差。</p>
+</li>
+</ul>
+<h4 id="类型转换是否必要"><a href="#类型转换是否必要" class="headerlink" title="类型转换是否必要"></a>类型转换是否必要</h4><ul>
+<li>是必要的。<br>预测结果和标签张量的 <code>dtype</code> 可能不一致（比如预测是 <code>float32</code>、标签是 <code>long</code>），直接用 <code>==</code> 比较可能触发类型不匹配错误，或者出现不符合预期的比较结果。统一转换成和标签一致的类型再比较，能保证比较的正确性和稳定性。</li>
+</ul>
+<hr>
+<h3 id="问题20：accuracy-函数可以再讲一下吗？"><a href="#问题20：accuracy-函数可以再讲一下吗？" class="headerlink" title="问题20：accuracy 函数可以再讲一下吗？"></a>问题20：accuracy 函数可以再讲一下吗？</h3><p>答：以 D2L 标准实现为例，核心逻辑分四步：</p>
+<ol>
+<li><p><strong>取预测类别</strong>：对模型输出的各类别得分/概率，沿类别维度做 <code>argmax(axis=1)</code>，得到每个样本预测的类别索引。</p>
+</li>
+<li><p><strong>类型对齐</strong>：把预测结果转换成和真实标签相同的数据类型，避免比较出错。</p>
+</li>
+<li><p><strong>逐元素比较</strong>：用 <code>==</code> 和真实标签按位置比较，得到布尔张量。</p>
+</li>
+<li><p><strong>统计正确数</strong>：对布尔张量求和，得到当前批次中预测正确的样本总数。</p>
+</li>
+</ol>
+<p>注意：这个函数输出的是<strong>正确样本的数量</strong>，不是百分比准确率；整体准确率需要用“所有批次正确数之和 ÷ 所有样本总数”计算。</p>
+<hr>
+<h3 id="问题21：计算精度的时候，为什么需要用-net-eval-将模型设置成评估模式？"><a href="#问题21：计算精度的时候，为什么需要用-net-eval-将模型设置成评估模式？" class="headerlink" title="问题21：计算精度的时候，为什么需要用 net.eval() 将模型设置成评估模式？"></a>问题21：计算精度的时候，为什么需要用 <code>net.eval()</code> 将模型设置成评估模式？</h3><p>答：因为神经网络中有很多层，<strong>训练模式和评估模式的计算逻辑不一样</strong>，如果不切换到评估模式，测试结果会不准确、波动大。<br>最典型的两类层：</p>
+<ul>
+<li><p><strong>Dropout</strong>：训练时随机失活一部分神经元，起到正则化作用；评估时全部神经元都参与计算，输出稳定。</p>
+</li>
+<li><p><strong>BatchNorm</strong>：训练时用当前批次的均值、方差做归一化；评估时用训练阶段统计好的全局均值和方差，结果固定可复现。</p>
+</li>
+</ul>
+<p><code>eval()</code> 的作用就是把所有这类层统一切换到推理行为，保证测试/评估的输出稳定一致，能真实反映模型的泛化能力。对应地，训练开始前需要切回 <code>net.train()</code>。</p>
+<blockquote>
+<p>不用计算梯度呀，性能肯定要更好</p>
+</blockquote>
+<h3 id="问题22：W和b是怎么从网络模型中抽出来，放进updater的？"><a href="#问题22：W和b是怎么从网络模型中抽出来，放进updater的？" class="headerlink" title="问题22：W和b是怎么从网络模型中抽出来，放进updater的？"></a>问题22：W和b是怎么从网络模型中抽出来，放进updater的？</h3><p>答：本质是<strong>把参数张量的引用传给优化器</strong>，不是“抽出来复制一份”，优化器直接持有原参数的引用，更新时就地修改模型里的参数。<br>分两种常见实现场景：</p>
+<ol>
+<li><strong>PyTorch 标准 <code>nn.Module</code> 模型</strong><br>网络层（比如 <code>nn.Linear</code>）内部会自动创建权重 <code>W</code> 和偏置 <code>b</code>，并注册为模型的可学习参数。<br>创建优化器时，直接传入 <code>net.parameters()</code>：<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">optimizer = torch.optim.SGD(net.parameters(), lr=<span class="hljs-number">0.01</span>)<br></code></pre></td></tr></table></figure>
+</li>
+</ol>
+<p><code>net.parameters()</code> 会遍历模型所有层，返回所有 <code>requires_grad=True</code> 的参数张量。优化器内部保存这些参数的引用，调用 <code>optimizer.step()</code> 时，就利用每个参数的 <code>.grad</code> 就地更新参数值，不需要再“放回”模型。</p>
+<ol>
+<li><strong>从零手动实现的场景（第三章手写版本）</strong><br><code>W</code>、<code>b</code> 是手动定义的可训练张量，自定义的 SGD 更新函数直接接收这些参数作为输入，函数内部遍历参数，执行 <code>param -= lr * param.grad</code> 完成就地更新。</li>
+</ol>
+<hr>
+<h3 id="问题23：多次迭代后测试精度先升后降，是过拟合了吗？可以提前终止吗？"><a href="#问题23：多次迭代后测试精度先升后降，是过拟合了吗？可以提前终止吗？" class="headerlink" title="问题23：多次迭代后测试精度先升后降，是过拟合了吗？可以提前终止吗？"></a>问题23：多次迭代后测试精度先升后降，是过拟合了吗？可以提前终止吗？</h3><p>答：<strong>这是非常典型的过拟合信号</strong>，并且可以用<strong>早停（Early Stopping）</strong>提前终止训练。</p>
+<ol>
+<li>为什么是过拟合<br>训练过程分为两个阶段：</li>
+</ol>
+<ul>
+<li>前期：模型学习数据的真实规律，训练精度和测试精度同步上升。</li>
+<li>后期：模型开始拟合训练集特有的噪声和细节，训练精度继续走高，但泛化能力下降，测试精度不再提升反而持续回落。</li>
+</ul>
+<p>这就是标准的过拟合曲线特征。<br>注意：单轮小幅波动不一定是过拟合，可能是小批量采样带来的噪声；连续多轮稳定下降才是过拟合。</p>
+<ol>
+<li>可以提前终止<br>早停是工业界抑制过拟合的标准手段：</li>
+</ol>
+<ul>
+<li>训练中持续监控验证集的精度或损失。</li>
+<li>设置“耐心值”，比如连续 5 轮验证集指标没有提升、甚至下降，就提前停止训练。</li>
+<li>一般会同时保存验证集效果最好的那一轮的模型参数，作为最终模型，而不是用最后一轮的结果。</li>
+</ul>
+<p>好处是不用精确预设总 epoch 数，自动在泛化能力的最高点停下，避免继续训练加重过拟合。</p>
+<h3 id="问题24：CNN网络学习到的到底是什么信息？是纹理还是轮廓还是综合？"><a href="#问题24：CNN网络学习到的到底是什么信息？是纹理还是轮廓还是综合？" class="headerlink" title="问题24：CNN网络学习到的到底是什么信息？是纹理还是轮廓还是综合？"></a>问题24：CNN网络学习到的到底是什么信息？是纹理还是轮廓还是综合？</h3><p>答：CNN学到的是<strong>分层递进的视觉特征，是从纹理到结构再到语义的综合表达</strong>，不同层级侧重的信息不一样，不是单一的纹理或轮廓。</p>
+<ul>
+<li><p><strong>浅层卷积</strong>：主要学习低层级像素级特征，比如边缘、线条、颜色梯度、基础纹理（斑点、条纹、材质纹理），对应图像的局部细节信息。</p>
+</li>
+<li><p><strong>中层卷积</strong>：组合底层特征，学习中级的视觉模式，比如纹理块、简单形状、物体部件片段。</p>
+</li>
+<li><p><strong>深层卷积与全连接层</strong>：学习高层抽象特征，比如物体的整体轮廓、部件组合关系，甚至是语义级别的概念（比如“人脸”“车轮”），更偏向结构和语义，不再是原始像素纹理。</p>
+</li>
+</ul>
+<p>整体来看，CNN是自动从数据中学习“局部基元→组合模式→整体语义”的层级化表示，最终提取的是服务于任务的综合特征。具体侧重纹理还是轮廓，也和任务有关：纹理分类任务会更侧重纹理，目标检测、形状分类会更侧重轮廓结构。</p>
+<hr>
+<h3 id="问题25：对全连接层的输出特征做L2归一化，对损失和精度有什么影响？"><a href="#问题25：对全连接层的输出特征做L2归一化，对损失和精度有什么影响？" class="headerlink" title="问题25：对全连接层的输出特征做L2归一化，对损失和精度有什么影响？"></a>问题25：对全连接层的输出特征做L2归一化，对损失和精度有什么影响？</h3><p>答：L2归一化是把特征向量除以自身的L2范数，压缩到单位长度，对损失和精度的影响可以分开看。</p>
+<h4 id="对损失的影响"><a href="#对损失的影响" class="headerlink" title="对损失的影响"></a>对损失的影响</h4><ol>
+<li><p><strong>解耦尺度与方向</strong>：特征的数值尺度被固定，损失不再受特征绝对大小的影响，只和特征的方向（向量夹角）有关。后续分类层的权重模长决定响应强度，训练更稳定。</p>
+</li>
+<li><p><strong>损失量级压缩</strong>：特征被限制在单位超球面上，输出数值范围可控，损失的波动会变小，一定程度避免数值爆炸。</p>
+</li>
+<li><p><strong>梯度变化</strong>：归一化引入了分母对输入的依赖，梯度形式和普通全连接不同，反向传播的梯度会被重新缩放，学习率需要对应调整。</p>
+</li>
+</ol>
+<h4 id="对精度的影响"><a href="#对精度的影响" class="headerlink" title="对精度的影响"></a>对精度的影响</h4><ul>
+<li><p><strong>有利的一面</strong>：<br>特征尺度统一，可比性更强，在人脸识别、图像检索这类依赖相似度的任务中效果提升明显；同时能抑制特征数值过大带来的过拟合，提升泛化能力。</p>
+</li>
+<li><p><strong>不利的一面</strong>：<br>丢失了特征模长携带的信息（比如响应强度、置信度），如果任务本身依赖特征的幅度信息，归一化会损失有效信号，反而导致精度下降。<br>另外如果调参不当，归一化后的梯度可能让收敛变慢，也会影响最终精度。</p>
+</li>
+</ul>
+<h3 id="问题26：自己实现的softmax和PyTorch高层API实现的，哪个速度快？"><a href="#问题26：自己实现的softmax和PyTorch高层API实现的，哪个速度快？" class="headerlink" title="问题26：自己实现的softmax和PyTorch高层API实现的，哪个速度快？"></a>问题26：自己实现的softmax和PyTorch高层API实现的，哪个速度快？</h3><p>答：<strong>PyTorch 内置的高层实现速度更快，差距非常明显</strong>，核心差异在底层优化和算子融合。</p>
+<ol>
+<li><p><strong>自己手写实现的版本</strong><br>在 Python 层分步做指数、求和、归一化运算，会产生大量中间张量，内存占用高；运算调度在 Python 层完成，没有针对硬件做深度优化，GPU 并行效率偏低，同时分步计算还更容易出现数值溢出问题。</p>
+</li>
+<li><p><strong>PyTorch 内置实现</strong></p>
+</li>
+</ol>
+<ul>
+<li><p>单独的 <code>nn.Softmax</code> 底层是 C++/CUDA 优化算子，在内存排布、并行度上都做了针对性优化，执行效率远高于纯 Python 实现。</p>
+</li>
+<li><p>更常用的 <code>nn.CrossEntropyLoss</code> 是 <strong>Softmax + 交叉熵的融合算子</strong>：不会单独计算完整的 softmax 概率矩阵，而是直接合并计算损失和梯度，中间步骤大幅减少，内存开销更低，速度进一步提升，数值稳定性也更好。</p>
+</li>
+</ul>
+<p>实际训练中推荐直接使用内置的交叉熵损失，既快又稳定；自己实现 softmax 仅适合学习理解原理。</p>
+<hr>
+<h3 id="问题27：自己的图片数据集怎么用于训练？怎么创建训练-测试迭代器？"><a href="#问题27：自己的图片数据集怎么用于训练？怎么创建训练-测试迭代器？" class="headerlink" title="问题27：自己的图片数据集怎么用于训练？怎么创建训练/测试迭代器？"></a>问题27：自己的图片数据集怎么用于训练？怎么创建训练/测试迭代器？</h3><p>答：最通用的方案是「文件夹分类结构 + ImageFolder + DataLoader」，标准流程如下：</p>
+<ol>
+<li><strong>整理数据集目录结构</strong></li>
+</ol>
+<p>按类别分文件夹存放图片，结构如下：<br><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">dataset/<br>├── train/<br>│   ├── 类别1/<br>│   │   ├── 001.jpg<br>│   │   └── ...<br>│   └── 类别2/<br>└── test/<br>    ├── 类别1/<br>    └── 类别2/<br></code></pre></td></tr></table></figure><br><code>ImageFolder</code> 会自动将子文件夹名作为类别标签，自动建立样本索引。</p>
+<ol>
+<li><p><strong>定义图像预处理流水线</strong><br>用 <code>torchvision.transforms</code> 定义统一的变换：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision <span class="hljs-keyword">import</span> transforms<br>transform = transforms.Compose([<br>    transforms.Resize((<span class="hljs-number">224</span>, <span class="hljs-number">224</span>)),  <span class="hljs-comment"># 统一图像尺寸</span><br>    transforms.ToTensor(),         <span class="hljs-comment"># 转为张量、像素值归一化到[0,1]</span><br>    transforms.Normalize(mean=[<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>], std=[<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>])<br>])<br></code></pre></td></tr></table></figure>
+</li>
+<li><p><strong>创建 Dataset 数据集对象</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torchvision.datasets <span class="hljs-keyword">import</span> ImageFolder<br>train_dataset = ImageFolder(root=<span class="hljs-string">&#x27;dataset/train&#x27;</span>, transform=transform)<br>test_dataset = ImageFolder(root=<span class="hljs-string">&#x27;dataset/test&#x27;</span>, transform=transform)<br></code></pre></td></tr></table></figure>
+</li>
+<li><p><strong>创建 DataLoader 批量迭代器</strong></p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> DataLoader<br>train_iter = DataLoader(train_dataset, batch_size=<span class="hljs-number">32</span>, shuffle=<span class="hljs-literal">True</span>, num_workers=<span class="hljs-number">2</span>)<br>test_iter = DataLoader(test_dataset, batch_size=<span class="hljs-number">32</span>, shuffle=<span class="hljs-literal">False</span>, num_workers=<span class="hljs-number">2</span>)<br></code></pre></td></tr></table></figure>
+</li>
+</ol>
+<p>训练集开启 <code>shuffle=True</code> 打乱样本顺序，保证训练随机性；测试集不打乱，保证评估可复现；<code>num_workers</code> 开启多进程预加载，掩盖数据读取耗时。</p>
+<p>如果目录结构不标准、或者有自定义读取逻辑，可以<strong>继承 <code>torch.utils.data.Dataset</code> 自定义数据集类</strong>，重写 <code>__len__</code>（返回样本总数）和 <code>__getitem__</code>（根据索引返回单张图片和对应标签），之后同样用 DataLoader 包装即可。</p>
+<h3 id="问题28：课程后续内容和英文版《动手学深度学习》一样吗？"><a href="#问题28：课程后续内容和英文版《动手学深度学习》一样吗？" class="headerlink" title="问题28：课程后续内容和英文版《动手学深度学习》一样吗？"></a>问题28：课程后续内容和英文版《动手学深度学习》一样吗？</h3><p>答：<strong>核心知识体系一致，但内容覆盖的广度和深度不一样</strong>，课程是教学导向的精简版，原书是完整的参考手册。</p>
+<ul>
+<li><p>对应关系：课程就是基于《动手学深度学习》这本书设计的，核心主线（线性回归、多层感知机、CNN、RNN、Transformer、优化算法等）完全对应，核心公式、代码实现、实验思路也和书中一致。</p>
+</li>
+<li><p>差异点：</p>
+<ol>
+<li>英文版全书内容非常全，除了核心章节还有大量进阶主题、扩展应用、数学附录、更多习题与拓展实验，所以篇幅很厚。</li>
+<li>课程是教学精选版，会聚焦最核心、最常用的知识点，做更细致的原理拆解和代码演示，不会覆盖书中所有边角扩展内容。</li>
+</ol>
+</li>
+<li><p>补充：国内常用的是中文 v2 版，和英文版主体内容对应，课程也是跟随中文 v2 的章节节奏展开。</p>
+</li>
+</ul>
+<hr>
+<h3 id="问题29：softmax学到了什么？它的解释性怎么理解？有什么指标衡量神经网络的解释性？"><a href="#问题29：softmax学到了什么？它的解释性怎么理解？有什么指标衡量神经网络的解释性？" class="headerlink" title="问题29：softmax学到了什么？它的解释性怎么理解？有什么指标衡量神经网络的解释性？"></a>问题29：softmax学到了什么？它的解释性怎么理解？有什么指标衡量神经网络的解释性？</h3><p>答：<strong>softmax 本身不“学习”任何知识，它只是一个归一化激活函数</strong>，真正学习参数、提取特征的是它前面的线性层或深层网络。</p>
+<h4 id="1-softmax-的作用与定位"><a href="#1-softmax-的作用与定位" class="headerlink" title="1. softmax 的作用与定位"></a>1. softmax 的作用与定位</h4><p>softmax 只做一件事：把网络输出的原始得分（logits）转换成“非负、总和为 1”的概率分布。</p>
+<ul>
+<li><p>前面的网络学到的是：从输入到各类别得分的映射关系（特征提取、分类边界）。</p>
+</li>
+<li><p>softmax 的价值是：把无约束的数值得分变成有概率语义的输出，让输出可以解释为“模型认为输入属于每个类的置信度”。</p>
+</li>
+</ul>
+<h4 id="2-softmax-的可解释性怎么理解"><a href="#2-softmax-的可解释性怎么理解" class="headerlink" title="2. softmax 的可解释性怎么理解"></a>2. softmax 的可解释性怎么理解</h4><p>softmax 带来的是<strong>输出层面的可解释性</strong>，不是模型整体的可解释性：</p>
+<ul>
+<li><p>好处：输出有明确的概率含义，可以说“模型以 85% 的概率判断这是猫”，而不只是一个无物理意义的数值；同时不同类别之间的概率大小关系，可以反映模型的判断倾向。</p>
+</li>
+<li><p>局限：它只负责把输出包装成概率形式，不解决“模型为什么这么判断”的问题，网络内部的决策逻辑依然是黑箱。</p>
+</li>
+<li><p>注意：softmax 会放大概率差距，高得分的类别概率会被抬得很高，容易给人“过度自信”的错觉，并不代表模型真的理解了输入。</p>
+</li>
+</ul>
+<h4 id="3-衡量可解释性的常见指标-方法"><a href="#3-衡量可解释性的常见指标-方法" class="headerlink" title="3. 衡量可解释性的常见指标/方法"></a>3. 衡量可解释性的常见指标/方法</h4><p>可解释性分多个维度，没有单一的万能指标，常用的有：</p>
+<ul>
+<li><p><strong>校准度指标（ECE 期望校准误差）</strong>：衡量模型输出的概率和真实准确率是否匹配。比如预测概率 0.9 的样本，是不是真的有 90% 是对的。校准越好，softmax 概率的可解释性越强。</p>
+</li>
+<li><p><strong>输出置信度与熵</strong>：预测最大概率值、输出分布的熵，反映模型对自己判断的“确定程度”。</p>
+</li>
+<li><p><strong>特征归因方法</strong>：比如 Grad-CAM（视觉任务）、LIME、SHAP，用来量化每个输入特征对最终预测的贡献大小，解释“模型是看了哪里才做出判断”。</p>
+</li>
+<li><p><strong>鲁棒性指标</strong>：输入微小扰动下输出的变化程度，变化越小说明决策逻辑越稳定，可解释性越强。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/18/d2l-9/">← 下一篇 感知机</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/18/d2l-7/">线性回归 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-softmax%E5%9B%9E%E5%BD%92"><span class="toc-number">1.</span> <span class="toc-text">3.4 softmax回归</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-1-%E5%88%86%E7%B1%BB%E9%97%AE%E9%A2%98"><span class="toc-number">2.</span> <span class="toc-text">3.4.1 分类问题</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-2-%E7%BD%91%E7%BB%9C%E6%9E%B6%E6%9E%84"><span class="toc-number">3.</span> <span class="toc-text">3.4.2 网络架构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-3-%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E7%9A%84%E5%8F%82%E6%95%B0%E5%BC%80%E9%94%80"><span class="toc-number">4.</span> <span class="toc-text">3.4.3 全连接层的参数开销</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-4-softmax%E8%BF%90%E7%AE%97"><span class="toc-number">5.</span> <span class="toc-text">3.4.4 softmax运算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-5-%E5%B0%8F%E6%89%B9%E9%87%8F%E6%A0%B7%E6%9C%AC%E7%9A%84%E7%9F%A2%E9%87%8F%E5%8C%96"><span class="toc-number">6.</span> <span class="toc-text">3.4.5 小批量样本的矢量化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-6-%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">7.</span> <span class="toc-text">3.4.6 损失函数</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#softmax-%E5%8F%8A%E5%85%B6%E5%AF%BC%E6%95%B0"><span class="toc-number">7.1.</span> <span class="toc-text">softmax 及其导数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BA%A4%E5%8F%89%E7%86%B5%E6%8D%9F%E5%A4%B1"><span class="toc-number">7.2.</span> <span class="toc-text">交叉熵损失</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-7-%E4%BF%A1%E6%81%AF%E8%AE%BA%E5%9F%BA%E7%A1%80"><span class="toc-number">8.</span> <span class="toc-text">3.4.7 信息论基础</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%86%B5"><span class="toc-number">8.1.</span> <span class="toc-text">熵</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BF%A1%E6%81%AF%E9%87%8F%EF%BC%88%E8%87%AA%E4%BF%A1%E6%81%AF%EF%BC%89"><span class="toc-number">8.2.</span> <span class="toc-text">信息量（自信息）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E9%87%8D%E6%96%B0%E5%AE%A1%E8%A7%86%E4%BA%A4%E5%8F%89%E7%86%B5"><span class="toc-number">8.3.</span> <span class="toc-text">重新审视交叉熵</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-8-%E6%A8%A1%E5%9E%8B%E9%A2%84%E6%B5%8B%E5%92%8C%E8%AF%84%E4%BC%B0"><span class="toc-number">9.</span> <span class="toc-text">3.4.8 模型预测和评估</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90"><span class="toc-number">10.</span> <span class="toc-text">练习解析</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%8C%87%E6%95%B0%E6%97%8F%E4%B8%8E-softmax-%E7%9A%84%E8%81%94%E7%B3%BB"><span class="toc-number">10.1.</span> <span class="toc-text">练习 1：指数族与 softmax 的联系</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E4%B8%89%E4%B8%AA%E7%AD%89%E6%A6%82%E7%8E%87%E7%B1%BB%E5%88%AB%E7%9A%84%E4%BA%8C%E8%BF%9B%E5%88%B6%E7%BC%96%E7%A0%81"><span class="toc-number">10.2.</span> <span class="toc-text">练习 2：三个等概率类别的二进制编码</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9ARealSoftMax-%E5%8F%8A%E5%85%B6%E6%80%A7%E8%B4%A8"><span class="toc-number">10.3.</span> <span class="toc-text">练习 3：RealSoftMax 及其性质</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">11.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E5%9B%BE%E5%83%8F%E5%88%86%E7%B1%BB%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">12.</span> <span class="toc-text">3.5 图像分类数据集</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">12.1.</span> <span class="toc-text">读取数据集</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%AF%BB%E5%8F%96%E5%B0%8F%E6%89%B9%E9%87%8F"><span class="toc-number">12.2.</span> <span class="toc-text">读取小批量</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%95%B4%E5%90%88%E7%BB%84%E4%BB%B6"><span class="toc-number">12.3.</span> <span class="toc-text">整合组件</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-6-softmax%E5%9B%9E%E5%BD%92%E7%9A%84%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0"><span class="toc-number">13.</span> <span class="toc-text">3.6 softmax回归的从零实现</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-1-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">13.1.</span> <span class="toc-text">3.6.1 初始化模型参数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-2-%E5%AE%9A%E4%B9%89softmax%E6%93%8D%E4%BD%9C"><span class="toc-number">13.2.</span> <span class="toc-text">3.6.2 定义softmax操作</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-3-%E5%AE%9A%E4%B9%89%E6%A8%A1%E5%9E%8B"><span class="toc-number">13.3.</span> <span class="toc-text">3.6.3 定义模型</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#%E4%BB%8E%E9%A2%84%E6%B5%8B%E9%87%8C%E6%8A%BD%E5%8F%96%E6%95%B0%E6%8D%AE"><span class="toc-number">13.3.1.</span> <span class="toc-text">从预测里抽取数据</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#%E7%B4%A2%E5%BC%95%E8%A7%84%E5%88%99%E8%A7%A3%E9%87%8A"><span class="toc-number">13.3.2.</span> <span class="toc-text">索引规则解释</span></a></li></ol></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-4-%E5%AE%9A%E4%B9%89%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">13.4.</span> <span class="toc-text">3.6.4 定义损失函数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-5-%E5%88%86%E7%B1%BB%E7%B2%BE%E5%BA%A6"><span class="toc-number">13.5.</span> <span class="toc-text">3.6.5 分类精度</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-6-%E8%AE%AD%E7%BB%83"><span class="toc-number">13.6.</span> <span class="toc-text">3.6.6 训练</span></a><ol class="toc-child"><li class="toc-item toc-level-5"><a class="toc-link" href="#1-%E5%88%9D%E5%A7%8B%E5%8C%96%E5%8A%A8%E7%94%BB%E7%BB%98%E5%9B%BE%E5%99%A8"><span class="toc-number">13.6.1.</span> <span class="toc-text">1. 初始化动画绘图器</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#2-%E8%AE%AD%E7%BB%83%E4%B8%BB%E5%BE%AA%E7%8E%AF"><span class="toc-number">13.6.2.</span> <span class="toc-text">2. 训练主循环</span></a></li><li class="toc-item toc-level-5"><a class="toc-link" href="#3-%E6%8C%87%E6%A0%87%E8%A7%A3%E5%8C%85%E4%B8%8E%E6%96%AD%E8%A8%80"><span class="toc-number">13.6.3.</span> <span class="toc-text">3. 指标解包与断言</span></a></li></ol></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-6-7-%E9%A2%84%E6%B5%8B"><span class="toc-number">13.7.</span> <span class="toc-text">3.6.7 预测</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">14.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-1"><span class="toc-number">15.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">16.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-softmax%E5%9B%9E%E5%BD%92%E7%9A%84%E7%AE%80%E6%B4%81%E5%AE%9E%E7%8E%B0"><span class="toc-number">17.</span> <span class="toc-text">3.7 softmax回归的简洁实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-1-%E5%88%9D%E5%A7%8B%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8F%82%E6%95%B0"><span class="toc-number">18.</span> <span class="toc-text">3.7.1 初始化模型参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-2-%E9%87%8D%E6%96%B0%E5%AE%A1%E8%A7%86Softmax%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-number">19.</span> <span class="toc-text">3.7.2 重新审视Softmax的实现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-3-%E4%BC%98%E5%8C%96%E7%AE%97%E6%B3%95"><span class="toc-number">20.</span> <span class="toc-text">3.7.3 优化算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-7-4-%E8%AE%AD%E7%BB%83"><span class="toc-number">21.</span> <span class="toc-text">3.7.4 训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">22.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0%E8%A7%A3%E6%9E%90-2"><span class="toc-number">23.</span> <span class="toc-text">练习解析</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">24.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6%E8%A7%A3%E9%87%8A"><span class="toc-number">25.</span> <span class="toc-text">课件解释</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#sotfmax"><span class="toc-number">25.1.</span> <span class="toc-text">sotfmax</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%80%9D%E8%B7%AF"><span class="toc-number">25.1.1.</span> <span class="toc-text">核心思路</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB"><span class="toc-number">25.1.2.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%B3%E4%BE%A7%E7%BD%91%E7%BB%9C%E7%BB%93%E6%9E%84"><span class="toc-number">25.1.3.</span> <span class="toc-text">右侧网络结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85"><span class="toc-number">25.1.4.</span> <span class="toc-text">补充</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB-1"><span class="toc-number">25.1.5.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%91%E7%BB%9C%E7%BB%93%E6%9E%84%E8%AF%B4%E6%98%8E"><span class="toc-number">25.1.6.</span> <span class="toc-text">网络结构说明</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85%E7%89%B9"><span class="toc-number">25.1.7.</span> <span class="toc-text">补充特</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%A3%E8%AF%BB-2"><span class="toc-number">25.1.8.</span> <span class="toc-text">解读</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A5%E5%85%85-1"><span class="toc-number">25.1.9.</span> <span class="toc-text">补充</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0"><span class="toc-number">25.2.</span> <span class="toc-text">损失函数</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AC%E5%BC%8F%E4%B8%8E%E5%9F%BA%E6%9C%AC%E5%AE%9A%E4%B9%89"><span class="toc-number">25.2.1.</span> <span class="toc-text">公式与基本定义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF"><span class="toc-number">25.2.2.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E6%80%A7"><span class="toc-number">25.2.3.</span> <span class="toc-text">特性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AC%E5%BC%8F%E4%B8%8E%E5%9F%BA%E6%9C%AC%E5%AE%9A%E4%B9%89-1"><span class="toc-number">25.2.4.</span> <span class="toc-text">公式与基本定义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF-1"><span class="toc-number">25.2.5.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%B9%E6%80%A7-1"><span class="toc-number">25.2.6.</span> <span class="toc-text">特性</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Huber-%E9%B2%81%E6%A3%92%E6%8D%9F%E5%A4%B1%EF%BC%88Huber%E2%80%99s-Robust-Loss%EF%BC%89"><span class="toc-number">25.2.7.</span> <span class="toc-text">Huber 鲁棒损失（Huber’s Robust Loss）</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%88%86%E6%AE%B5%E5%85%AC%E5%BC%8F%EF%BC%88%E9%98%88%E5%80%BC-%CE%B4-1%EF%BC%89"><span class="toc-number">25.2.7.1.</span> <span class="toc-text">分段公式（阈值 δ&#x3D;1）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E7%BA%BF-2"><span class="toc-number">25.2.7.2.</span> <span class="toc-text">三条线</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%89%B9%E6%80%A7-2"><span class="toc-number">25.2.7.3.</span> <span class="toc-text">特性</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82%EF%BC%88%E4%B8%80%E5%AE%9A%E8%A6%81%E7%9C%8B%E5%93%A6%EF%BC%89"><span class="toc-number">26.</span> <span class="toc-text">QA环节（一定要看哦）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%981%EF%BC%9Asoft-label-%E8%AE%AD%E7%BB%83%E7%AD%96%E7%95%A5%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E6%95%88%EF%BC%9F"><span class="toc-number">26.1.</span> <span class="toc-text">问题1：soft label 训练策略是什么？为什么有效？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E5%81%9A%E6%B3%95"><span class="toc-number">26.1.1.</span> <span class="toc-text">常见做法</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E6%95%88"><span class="toc-number">26.1.2.</span> <span class="toc-text">为什么有效</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%982%EF%BC%9Asoftmax-%E5%9B%9E%E5%BD%92%E5%92%8C-logistic-%E5%9B%9E%E5%BD%92%E5%88%86%E6%9E%90%E6%98%AF%E4%B8%80%E6%A0%B7%E7%9A%84%E5%90%97%EF%BC%9F%E5%93%AA%E4%BA%9B%E5%9C%B0%E6%96%B9%E4%B8%8D%E5%90%8C%EF%BC%9F"><span class="toc-number">26.2.</span> <span class="toc-text">问题2：softmax 回归和 logistic 回归分析是一样的吗？哪些地方不同？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%9B%B8%E5%90%8C%E7%82%B9"><span class="toc-number">26.2.1.</span> <span class="toc-text">相同点</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%8D%E5%90%8C%E7%82%B9"><span class="toc-number">26.2.2.</span> <span class="toc-text">不同点</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%983%EF%BC%9Asoftmax-%E5%9B%9E%E5%BD%92%E5%92%8C%E9%80%BB%E8%BE%91%E5%9B%9E%E5%BD%92%E6%9C%89%E5%BE%88%E5%A4%A7%E7%9A%84%E5%8C%BA%E5%88%AB%E5%90%97%EF%BC%9F"><span class="toc-number">26.3.</span> <span class="toc-text">问题3：softmax 回归和逻辑回归有很大的区别吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%984%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E7%94%A8%E4%BA%A4%E5%8F%89%E7%86%B5%EF%BC%8C%E4%B8%8D%E7%94%A8%E7%9B%B8%E5%AF%B9%E7%86%B5%E3%80%81%E4%BA%92%E4%BF%A1%E6%81%AF%E7%AD%89%E5%85%B6%E4%BB%96%E4%BF%A1%E6%81%AF%E9%87%8F%E5%BA%A6%E9%87%8F%EF%BC%9F"><span class="toc-number">26.4.</span> <span class="toc-text">问题4：为什么用交叉熵，不用相对熵、互信息等其他信息量度量？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E4%BA%A4%E5%8F%89%E7%86%B5%E5%92%8C%E7%9B%B8%E5%AF%B9%E7%86%B5%EF%BC%88KL-%E6%95%A3%E5%BA%A6%EF%BC%89%E6%9C%AC%E8%B4%A8%E7%AD%89%E4%BB%B7"><span class="toc-number">26.4.1.</span> <span class="toc-text">1. 交叉熵和相对熵（KL 散度）本质等价</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E4%BA%92%E4%BF%A1%E6%81%AF%E4%B8%8D%E9%80%82%E5%90%88%E5%81%9A%E5%88%86%E7%B1%BB%E6%8D%9F%E5%A4%B1"><span class="toc-number">26.4.2.</span> <span class="toc-text">2. 互信息不适合做分类损失</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E4%BA%A4%E5%8F%89%E7%86%B5%E7%9A%84%E5%B7%A5%E7%A8%8B%E4%BC%98%E5%8A%BF"><span class="toc-number">26.4.3.</span> <span class="toc-text">3. 交叉熵的工程优势</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%985%EF%BC%9A-y-log-hat-y-%E5%8F%AA%E5%85%B3%E5%BF%83%E6%AD%A3%E7%A1%AE%E7%B1%BB%EF%BC%8C%E4%B8%8D%E5%85%B3%E5%BF%83%E4%B8%8D%E6%AD%A3%E7%A1%AE%E7%B1%BB%E5%90%97%EF%BC%9F%E5%85%B3%E5%BF%83%E4%B8%8D%E6%AD%A3%E7%A1%AE%E7%B1%BB%E6%95%88%E6%9E%9C%E4%BC%9A%E4%B8%8D%E4%BC%9A%E6%9B%B4%E5%A5%BD%EF%BC%9F"><span class="toc-number">26.5.</span> <span class="toc-text">问题5：$y\log\hat y$ 只关心正确类，不关心不正确类吗？关心不正确类效果会不会更好？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%85%88%E7%BA%A0%E6%AD%A3%E4%B8%80%E4%B8%AA%E7%9B%B4%E8%A7%82%E8%AF%AF%E8%A7%A3"><span class="toc-number">26.5.1.</span> <span class="toc-text">先纠正一个直观误解</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BB%E5%8A%A8%E5%85%B3%E5%BF%83%E4%B8%8D%E6%AD%A3%E7%A1%AE%E7%B1%BB%EF%BC%8C%E9%80%9A%E5%B8%B8%E6%95%88%E6%9E%9C%E4%BC%9A%E6%9B%B4%E5%A5%BD"><span class="toc-number">26.5.2.</span> <span class="toc-text">主动关心不正确类，通常效果会更好</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%986%EF%BC%9An%E5%88%86%E7%B1%BB%E5%AF%B9%E6%AF%8F%E4%B8%AA%E7%B1%BB%E5%88%AB%E6%9D%A5%E8%AF%B4%EF%BC%8C%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AF%E4%BB%A5%E8%AE%A4%E4%B8%BA%E5%8F%AA%E6%9C%891%E4%B8%AA%E6%AD%A3%E7%B1%BB%E3%80%81n-1%E4%B8%AA%E8%B4%9F%E7%B1%BB%EF%BC%9F%E4%BC%9A%E4%B8%8D%E4%BC%9A%E7%B1%BB%E5%88%AB%E4%B8%8D%E5%B9%B3%E8%A1%A1%EF%BC%9F"><span class="toc-number">26.6.</span> <span class="toc-text">问题6：n分类对每个类别来说，是不是可以认为只有1个正类、n-1个负类？会不会类别不平衡？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%987%EF%BC%9A%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E5%9B%BE%E9%87%8C%E7%BA%A2%E8%89%B2%E7%AE%AD%E5%A4%B4%E4%B8%8E%E6%A9%99%E8%89%B2%E7%BA%BF%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">26.7.</span> <span class="toc-text">问题7：损失函数图里红色箭头与橙色线的关系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%988%EF%BC%9AMSE-%E7%9A%84%E6%9C%80%E5%A4%A7%E4%BC%BC%E7%84%B6%E4%BC%B0%E8%AE%A1"><span class="toc-number">26.8.</span> <span class="toc-text">问题8：MSE 的最大似然估计</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%989%EF%BC%9A%E4%BC%BC%E7%84%B6%E5%87%BD%E6%95%B0%E6%9B%B2%E7%BA%BF%E6%98%AF%E6%80%8E%E4%B9%88%E5%BE%97%E5%87%BA%E6%9D%A5%E7%9A%84%EF%BC%9F%E6%9C%89%E4%BB%80%E4%B9%88%E5%8F%82%E8%80%83%E6%84%8F%E4%B9%89%EF%BC%9F%E5%85%B6%E4%BB%96%E6%AC%A1%E4%BC%98%E8%A7%A3%E6%98%AF%E4%B8%8D%E6%98%AF%E4%BC%BC%E7%84%B6%E5%80%BC%E4%B9%9F%E5%BE%88%E9%AB%98%EF%BC%9F"><span class="toc-number">26.9.</span> <span class="toc-text">问题9：似然函数曲线是怎么得出来的？有什么参考意义？其他次优解是不是似然值也很高？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9810%EF%BC%9A%E4%B8%8D%E5%90%8C%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E6%A2%AF%E5%BA%A6%E4%B8%8B%E9%99%8D%E7%9A%84%E9%80%9F%E5%BA%A6%E5%92%8C%E5%AD%A6%E4%B9%A0%E7%8E%87%E7%9A%84%E5%85%B3%E7%B3%BB%EF%BC%9F%E5%AD%A6%E4%B9%A0%E7%8E%87%E6%98%AF%E6%AD%A5%E9%95%BF%E5%90%97%EF%BC%9F%E6%AD%A5%E9%95%BF%E5%92%8C%E9%80%9F%E5%BA%A6%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="toc-number">26.10.</span> <span class="toc-text">问题10：不同损失函数梯度下降的速度和学习率的关系？学习率是步长吗？步长和速度有什么区别？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%9F%BA%E6%9C%AC%E5%AE%9A%E4%B9%89"><span class="toc-number">26.10.1.</span> <span class="toc-text">1. 基本定义</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E4%B8%8D%E5%90%8C%E6%8D%9F%E5%A4%B1%E5%87%BD%E6%95%B0%E7%9A%84%E5%B7%AE%E5%BC%82"><span class="toc-number">26.10.2.</span> <span class="toc-text">2. 不同损失函数的差异</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9811%EF%BC%9A%E6%9C%89%E5%BA%8F%E5%9B%9E%E5%BD%92%E9%97%AE%E9%A2%98%E5%BD%93%E6%88%90-softmax-%E5%A4%9A%E5%88%86%E7%B1%BB%E9%97%AE%E9%A2%98%EF%BC%8C%E6%95%88%E6%9E%9C%E4%BC%9A%E5%B7%AE%E5%BE%88%E5%A4%9A%E5%90%97%EF%BC%9F"><span class="toc-number">26.11.</span> <span class="toc-text">问题11：有序回归问题当成 softmax 多分类问题，效果会差很多吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E6%A0%B8%E5%BF%83%E5%8C%BA%E5%88%AB"><span class="toc-number">26.11.1.</span> <span class="toc-text">1. 核心区别</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E6%95%88%E6%9E%9C%E5%B7%AE%E5%BC%82%E5%88%86%E5%9C%BA%E6%99%AF"><span class="toc-number">26.11.2.</span> <span class="toc-text">2. 效果差异分场景</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E8%A1%A5%E5%85%85"><span class="toc-number">26.11.3.</span> <span class="toc-text">3. 补充</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9812%EF%BC%9A%E6%89%A7%E8%A1%8C%E4%B8%8B%E8%BD%BD%E6%8C%87%E4%BB%A4%E5%90%8E%E6%98%BE%E7%A4%BA-HTTP-error%EF%BC%8C%E6%80%8E%E4%B9%88%E8%A7%A3%E5%86%B3%EF%BC%9F"><span class="toc-number">26.12.</span> <span class="toc-text">问题12：执行下载指令后显示 HTTP error，怎么解决？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9813%EF%BC%9ADataLoader-%E7%9A%84-num-workers-%E6%98%AF%E5%B9%B6%E8%A1%8C%E5%90%97%EF%BC%9F"><span class="toc-number">26.13.</span> <span class="toc-text">问题13：DataLoader 的 num_workers 是并行吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9814%EF%BC%9A%E8%BF%9B%E7%A8%8B%E6%95%B0%E8%BF%99%E7%A7%8D%E7%AE%80%E5%8D%95%E5%87%BD%E6%95%B0%E6%9C%89%E5%BF%85%E8%A6%81%E5%AE%9A%E4%B9%89%E5%90%97%EF%BC%9F%E7%9B%B4%E6%8E%A5%E5%86%99%E6%98%AF%E4%B8%8D%E6%98%AF%E4%B8%8D%E5%A5%BD%EF%BC%9F"><span class="toc-number">26.14.</span> <span class="toc-text">问题14：进程数这种简单函数有必要定义吗？直接写是不是不好？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9815%EF%BC%9Aw-%E7%9A%84%E6%96%B9%E5%B7%AE-0-01-%E6%9C%89%E4%BB%80%E4%B9%88%E8%AE%B2%E7%A9%B6%EF%BC%9F"><span class="toc-number">26.15.</span> <span class="toc-text">问题15：w 的方差 0.01 有什么讲究？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9816"><span class="toc-number">26.16.</span> <span class="toc-text">问题16</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9817%EF%BC%9A%E6%B5%8B%E8%AF%95%E6%97%B6-batch-size-%E8%AE%BE-1-%E5%92%8C-4-%E6%80%BB%E6%97%B6%E9%97%B4%E5%B7%AE%E4%B8%8D%E5%A4%9A%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">26.17.</span> <span class="toc-text">问题17：测试时 batch size 设 1 和 4 总时间差不多，为什么？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9818%EF%BC%9A%E8%BF%99%E4%B8%A4%E4%B8%AA-%E7%9B%B8%E8%BF%9E%E8%B5%B7%E5%88%B0%E4%BA%86%E4%BB%80%E4%B9%88%E4%BD%9C%E7%94%A8%EF%BC%9F"><span class="toc-number">26.18.</span> <span class="toc-text">问题18：这两个 &#x3D;&#x3D; 相连起到了什么作用？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9819%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E5%9C%A8-accuracy-%E5%87%BD%E6%95%B0%E4%B8%AD%E6%8A%8A%E9%99%A4%E4%BB%A5-len-y-%E5%81%9A%E5%AE%8C%E5%91%A2%EF%BC%9Fcmp-type-y-dtype-%E6%98%AF%E5%BF%85%E8%A6%81%E7%9A%84%E5%90%97%EF%BC%9F"><span class="toc-number">26.19.</span> <span class="toc-text">问题19：为什么不在 accuracy 函数中把除以 len(y) 做完呢？cmp.type(y.dtype) 是必要的吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E7%9B%B4%E6%8E%A5%E9%99%A4%E4%BB%A5%E6%A0%B7%E6%9C%AC%E6%95%B0"><span class="toc-number">26.19.1.</span> <span class="toc-text">为什么不直接除以样本数</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%B1%BB%E5%9E%8B%E8%BD%AC%E6%8D%A2%E6%98%AF%E5%90%A6%E5%BF%85%E8%A6%81"><span class="toc-number">26.19.2.</span> <span class="toc-text">类型转换是否必要</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9820%EF%BC%9Aaccuracy-%E5%87%BD%E6%95%B0%E5%8F%AF%E4%BB%A5%E5%86%8D%E8%AE%B2%E4%B8%80%E4%B8%8B%E5%90%97%EF%BC%9F"><span class="toc-number">26.20.</span> <span class="toc-text">问题20：accuracy 函数可以再讲一下吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9821%EF%BC%9A%E8%AE%A1%E7%AE%97%E7%B2%BE%E5%BA%A6%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81%E7%94%A8-net-eval-%E5%B0%86%E6%A8%A1%E5%9E%8B%E8%AE%BE%E7%BD%AE%E6%88%90%E8%AF%84%E4%BC%B0%E6%A8%A1%E5%BC%8F%EF%BC%9F"><span class="toc-number">26.21.</span> <span class="toc-text">问题21：计算精度的时候，为什么需要用 net.eval() 将模型设置成评估模式？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9822%EF%BC%9AW%E5%92%8Cb%E6%98%AF%E6%80%8E%E4%B9%88%E4%BB%8E%E7%BD%91%E7%BB%9C%E6%A8%A1%E5%9E%8B%E4%B8%AD%E6%8A%BD%E5%87%BA%E6%9D%A5%EF%BC%8C%E6%94%BE%E8%BF%9Bupdater%E7%9A%84%EF%BC%9F"><span class="toc-number">26.22.</span> <span class="toc-text">问题22：W和b是怎么从网络模型中抽出来，放进updater的？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9823%EF%BC%9A%E5%A4%9A%E6%AC%A1%E8%BF%AD%E4%BB%A3%E5%90%8E%E6%B5%8B%E8%AF%95%E7%B2%BE%E5%BA%A6%E5%85%88%E5%8D%87%E5%90%8E%E9%99%8D%EF%BC%8C%E6%98%AF%E8%BF%87%E6%8B%9F%E5%90%88%E4%BA%86%E5%90%97%EF%BC%9F%E5%8F%AF%E4%BB%A5%E6%8F%90%E5%89%8D%E7%BB%88%E6%AD%A2%E5%90%97%EF%BC%9F"><span class="toc-number">26.23.</span> <span class="toc-text">问题23：多次迭代后测试精度先升后降，是过拟合了吗？可以提前终止吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9824%EF%BC%9ACNN%E7%BD%91%E7%BB%9C%E5%AD%A6%E4%B9%A0%E5%88%B0%E7%9A%84%E5%88%B0%E5%BA%95%E6%98%AF%E4%BB%80%E4%B9%88%E4%BF%A1%E6%81%AF%EF%BC%9F%E6%98%AF%E7%BA%B9%E7%90%86%E8%BF%98%E6%98%AF%E8%BD%AE%E5%BB%93%E8%BF%98%E6%98%AF%E7%BB%BC%E5%90%88%EF%BC%9F"><span class="toc-number">26.24.</span> <span class="toc-text">问题24：CNN网络学习到的到底是什么信息？是纹理还是轮廓还是综合？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9825%EF%BC%9A%E5%AF%B9%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E7%9A%84%E8%BE%93%E5%87%BA%E7%89%B9%E5%BE%81%E5%81%9AL2%E5%BD%92%E4%B8%80%E5%8C%96%EF%BC%8C%E5%AF%B9%E6%8D%9F%E5%A4%B1%E5%92%8C%E7%B2%BE%E5%BA%A6%E6%9C%89%E4%BB%80%E4%B9%88%E5%BD%B1%E5%93%8D%EF%BC%9F"><span class="toc-number">26.25.</span> <span class="toc-text">问题25：对全连接层的输出特征做L2归一化，对损失和精度有什么影响？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9%E6%8D%9F%E5%A4%B1%E7%9A%84%E5%BD%B1%E5%93%8D"><span class="toc-number">26.25.1.</span> <span class="toc-text">对损失的影响</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AF%B9%E7%B2%BE%E5%BA%A6%E7%9A%84%E5%BD%B1%E5%93%8D"><span class="toc-number">26.25.2.</span> <span class="toc-text">对精度的影响</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9826%EF%BC%9A%E8%87%AA%E5%B7%B1%E5%AE%9E%E7%8E%B0%E7%9A%84softmax%E5%92%8CPyTorch%E9%AB%98%E5%B1%82API%E5%AE%9E%E7%8E%B0%E7%9A%84%EF%BC%8C%E5%93%AA%E4%B8%AA%E9%80%9F%E5%BA%A6%E5%BF%AB%EF%BC%9F"><span class="toc-number">26.26.</span> <span class="toc-text">问题26：自己实现的softmax和PyTorch高层API实现的，哪个速度快？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9827%EF%BC%9A%E8%87%AA%E5%B7%B1%E7%9A%84%E5%9B%BE%E7%89%87%E6%95%B0%E6%8D%AE%E9%9B%86%E6%80%8E%E4%B9%88%E7%94%A8%E4%BA%8E%E8%AE%AD%E7%BB%83%EF%BC%9F%E6%80%8E%E4%B9%88%E5%88%9B%E5%BB%BA%E8%AE%AD%E7%BB%83-%E6%B5%8B%E8%AF%95%E8%BF%AD%E4%BB%A3%E5%99%A8%EF%BC%9F"><span class="toc-number">26.27.</span> <span class="toc-text">问题27：自己的图片数据集怎么用于训练？怎么创建训练&#x2F;测试迭代器？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9828%EF%BC%9A%E8%AF%BE%E7%A8%8B%E5%90%8E%E7%BB%AD%E5%86%85%E5%AE%B9%E5%92%8C%E8%8B%B1%E6%96%87%E7%89%88%E3%80%8A%E5%8A%A8%E6%89%8B%E5%AD%A6%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E3%80%8B%E4%B8%80%E6%A0%B7%E5%90%97%EF%BC%9F"><span class="toc-number">26.28.</span> <span class="toc-text">问题28：课程后续内容和英文版《动手学深度学习》一样吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%97%AE%E9%A2%9829%EF%BC%9Asoftmax%E5%AD%A6%E5%88%B0%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9F%E5%AE%83%E7%9A%84%E8%A7%A3%E9%87%8A%E6%80%A7%E6%80%8E%E4%B9%88%E7%90%86%E8%A7%A3%EF%BC%9F%E6%9C%89%E4%BB%80%E4%B9%88%E6%8C%87%E6%A0%87%E8%A1%A1%E9%87%8F%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E7%9A%84%E8%A7%A3%E9%87%8A%E6%80%A7%EF%BC%9F"><span class="toc-number">26.29.</span> <span class="toc-text">问题29：softmax学到了什么？它的解释性怎么理解？有什么指标衡量神经网络的解释性？</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-softmax-%E7%9A%84%E4%BD%9C%E7%94%A8%E4%B8%8E%E5%AE%9A%E4%BD%8D"><span class="toc-number">26.29.1.</span> <span class="toc-text">1. softmax 的作用与定位</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-softmax-%E7%9A%84%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7%E6%80%8E%E4%B9%88%E7%90%86%E8%A7%A3"><span class="toc-number">26.29.2.</span> <span class="toc-text">2. softmax 的可解释性怎么理解</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E8%A1%A1%E9%87%8F%E5%8F%AF%E8%A7%A3%E9%87%8A%E6%80%A7%E7%9A%84%E5%B8%B8%E8%A7%81%E6%8C%87%E6%A0%87-%E6%96%B9%E6%B3%95"><span class="toc-number">26.29.3.</span> <span class="toc-text">3. 衡量可解释性的常见指标&#x2F;方法</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

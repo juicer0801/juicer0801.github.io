@@ -1,0 +1,923 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>序列模型 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="8.1 序列模型原文摘录（节选） 电影评分并不是固定不变的，而会随时间变化。例如：  锚定效应：受他人意见影响；奥斯卡颁奖后相关电影评分会上升。 享乐适应：人们会迅速把更好或更坏的情况接受为新常态；看过很多好电影后，普通电影也可能被认为糟糕。 季节性：八月看圣诞老人题材电影并不受欢迎。 电影可能因导演或演员的负面行为而变得不受欢迎。 有些电影因极度糟糕而成为小众电影。  因此，利用时间动力学可以得">
+<meta property="og:type" content="article">
+<meta property="og:title" content="序列模型">
+<meta property="og:url" content="http://example.com/2026/12/30/d2l-50/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="8.1 序列模型原文摘录（节选） 电影评分并不是固定不变的，而会随时间变化。例如：  锚定效应：受他人意见影响；奥斯卡颁奖后相关电影评分会上升。 享乐适应：人们会迅速把更好或更坏的情况接受为新常态；看过很多好电影后，普通电影也可能被认为糟糕。 季节性：八月看圣诞老人题材电影并不受欢迎。 电影可能因导演或演员的负面行为而变得不受欢迎。 有些电影因极度糟糕而成为小众电影。  因此，利用时间动力学可以得">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-30T08:23:00.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:49:14.349Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/30/d2l-50/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>序列模型</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-30T08:23:00.000Z" id="date"> 2026-12-30</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:49:14.349Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">5.6k</div></span><br><span>预计阅读时间: <div class="control">22 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="8-1-序列模型"><a href="#8-1-序列模型" class="headerlink" title="8.1 序列模型"></a>8.1 序列模型</h1><h2 id="原文摘录（节选）"><a href="#原文摘录（节选）" class="headerlink" title="原文摘录（节选）"></a>原文摘录（节选）</h2><blockquote>
+<p>电影评分并不是固定不变的，而会随时间变化。例如：</p>
+<ul>
+<li>锚定效应：受他人意见影响；奥斯卡颁奖后相关电影评分会上升。</li>
+<li>享乐适应：人们会迅速把更好或更坏的情况接受为新常态；看过很多好电影后，普通电影也可能被认为糟糕。</li>
+<li>季节性：八月看圣诞老人题材电影并不受欢迎。</li>
+<li>电影可能因导演或演员的负面行为而变得不受欢迎。</li>
+<li>有些电影因极度糟糕而成为小众电影。</li>
+</ul>
+<p>因此，利用时间动力学可以得到更准确的电影推荐。序列数据也不只出现在电影评分中：</p>
+<ul>
+<li>用户使用软件的习惯：放学后社交媒体更活跃，开盘时交易软件更常用；</li>
+<li>预测明天股价比估计过去股价更难：对已知范围外预测叫外推（extrapolation），在已有观测之间估计叫内插（interpolation）；</li>
+<li>音乐、语音、文本、视频本质上是连续的；重排会失去意义；</li>
+<li>地震有时间/空间相关性：大地震后余震更可能发生；</li>
+<li>人类互动也是连续的，例如社交媒体上的争论。</li>
+</ul>
+<p><strong>8.1.1 统计工具</strong></p>
+<p>用 <script type="math/tex">x_t</script> 表示时间步 <script type="math/tex">t</script> 观测到的价格。交易员想预测：</p>
+<script type="math/tex; mode=display">
+x_t \sim P(x_t\mid x_{t-1},\dots,x_1).</script><p>自回归模型：假设不需要全部历史，只需要长度 <script type="math/tex">\tau</script> 的窗口 <script type="math/tex">x_{t-1},\dots,x_{t-\tau}</script>；参数数量固定，可以训练深度网络。</p>
+<p>隐变量自回归模型：保留过去观测的总结 <script type="math/tex">h_t</script>，同时更新预测和总结：</p>
+<script type="math/tex; mode=display">
+\hat x_t=P(x_t\mid h_t),\qquad h_t=g(h_{t-1},x_{t-1}).</script><p>因为 <script type="math/tex">h_t</script> 从未被观测到，所以叫隐变量自回归模型。</p>
+<p>训练数据通常用历史观测预测下一个观测；假设序列动力学不变，即平稳（stationary）：</p>
+<script type="math/tex; mode=display">
+P(x_1,\dots,x_T)=\prod_{t=1}^T P(x_t\mid x_{t-1},\dots,x_1).</script><p><strong>马尔可夫模型</strong></p>
+<p>如果只用最近 <script type="math/tex">\tau</script> 个观测就足以近似未来，则序列满足马尔可夫条件。<script type="math/tex">\tau=1</script> 时是一阶马尔可夫模型：</p>
+<script type="math/tex; mode=display">
+P(x_1,\dots,x_T)=\prod_{t=1}^T P(x_t\mid x_{t-1}).</script><p><strong>因果关系</strong></p>
+<p>原则上可以反向展开概率，但数据有时间方向：未来不能影响过去。改变 <script type="math/tex">x_t</script> 可以影响 <script type="math/tex">x_{t+1}</script>，反过来不行。因此解释 <script type="math/tex">P(x_{t+1}\mid x_t)</script> 通常比解释 <script type="math/tex">P(x_t\mid x_{t+1})</script> 更容易。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>内插和外推难度不同；训练序列数据要尊重时间顺序，最好不要用未来数据训练。</li>
+<li>序列模型常用两类：自回归模型、隐变量自回归模型。</li>
+<li>对时间向前的因果模型，正向估计通常比反向估计容易。</li>
+<li>对直到时间步 <script type="math/tex">t</script> 的观测，<script type="math/tex">t+k</script> 的预测叫 <script type="math/tex">k</script> 步预测；<script type="math/tex">k</script> 增大时误差快速累积，预测质量急剧下降。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-自回归、隐变量自回归、马尔可夫"><a href="#1-自回归、隐变量自回归、马尔可夫" class="headerlink" title="1. 自回归、隐变量自回归、马尔可夫"></a>1. 自回归、隐变量自回归、马尔可夫</h2><h3 id="1-1-自回归模型"><a href="#1-1-自回归模型" class="headerlink" title="1.1 自回归模型"></a>1.1 自回归模型</h3><p>用最近 <script type="math/tex">\tau</script> 个观测预测下一个：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x_&#123;t-1&#125;, x_&#123;t-2&#125;, ..., x_&#123;t-τ&#125;  →  x_t<br></code></pre></td></tr></table></figure>
+<p>特点：</p>
+<ul>
+<li><p>输入数量固定；</p>
+</li>
+<li><p>参数数量固定；</p>
+</li>
+<li><p>可用 MLP/线性回归/CNN 等；</p>
+</li>
+<li><p>本节 MLP 使用 <script type="math/tex">\tau=4</script>；</p>
+</li>
+<li><p>本质是“用有限历史窗口做回归”。</p>
+</li>
+</ul>
+<h3 id="1-2-隐变量自回归模型"><a href="#1-2-隐变量自回归模型" class="headerlink" title="1.2 隐变量自回归模型"></a>1.2 隐变量自回归模型</h3><p>用隐藏状态总结历史：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">h_t = g(h_&#123;t-1&#125;, x_&#123;t-1&#125;)<br>x_t ~ P(x_t | h_t)<br></code></pre></td></tr></table></figure>
+<p>特点：</p>
+<ul>
+<li><p><script type="math/tex">h_t</script> 是隐状态；</p>
+</li>
+<li><p>不直接使用所有历史；</p>
+</li>
+<li><p>参数数量固定；</p>
+</li>
+<li><p>RNN/LSTM/GRU 属于这一类；</p>
+</li>
+<li><p>HMM 也是隐变量模型（9.4 节）。</p>
+</li>
+</ul>
+<h3 id="1-3-马尔可夫模型"><a href="#1-3-马尔可夫模型" class="headerlink" title="1.3 马尔可夫模型"></a>1.3 马尔可夫模型</h3><ul>
+<li><p>若 <script type="math/tex">P(x_t\mid x_{t-1},\dots,x_1)=P(x_t\mid x_{t-1},\dots,x_{t-\tau})</script>，则满足 <script type="math/tex">\tau</script> 阶马尔可夫；</p>
+</li>
+<li><p>一阶马尔可夫只用 <script type="math/tex">x_{t-1}</script>；</p>
+</li>
+<li><p>有限阶马尔可夫 = 有限历史自回归；</p>
+</li>
+<li><p>高阶马尔可夫需要更多历史；</p>
+</li>
+<li><p>隐马尔可夫模型还要推断隐状态。</p>
+</li>
+</ul>
+<h3 id="1-4-因果方向"><a href="#1-4-因果方向" class="headerlink" title="1.4 因果方向"></a>1.4 因果方向</h3><p>时间序列有自然方向：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">过去 → 现在 → 未来<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>未来不能影响过去；</p>
+</li>
+<li><p>所以预测未来通常比“用未来反推过去”更自然；</p>
+</li>
+<li><p>文本也类似：生成时只能看前文；理解时可以用双向上下文；</p>
+</li>
+<li><p>训练/验证不能把未来数据泄漏到过去；</p>
+</li>
+<li><p>时间序列划分应按时间，不随机打乱。</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-生成合成序列数据"><a href="#2-生成合成序列数据" class="headerlink" title="2. 生成合成序列数据"></a>2. 生成合成序列数据</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">%matplotlib inline<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-comment"># PyTorch</span><br><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-comment"># 神经网络层</span><br><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><span class="hljs-comment"># 本书工具</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">T = <span class="hljs-number">1000</span><br><span class="hljs-comment"># 总点数 1000</span><br><br>time = torch.arange(<span class="hljs-number">1</span>, T + <span class="hljs-number">1</span>, dtype=torch.float32)<br><span class="hljs-comment"># 时间步 1,2,...,1000</span><br><br>x = torch.sin(<span class="hljs-number">0.01</span> * time) + torch.normal(<span class="hljs-number">0</span>, <span class="hljs-number">0.2</span>, (T,))<br><span class="hljs-comment"># 正弦信号 + 高斯噪声</span><br><span class="hljs-comment"># sin 的角频率 0.01；周期 2π/0.01 ≈ 628.3</span><br><span class="hljs-comment"># 噪声均值 0，标准差 0.2，长度 T</span><br><br>d2l.plot(<br>    time, [x], <span class="hljs-string">&#x27;time&#x27;</span>, <span class="hljs-string">&#x27;x&#x27;</span>,<br>    xlim=[<span class="hljs-number">1</span>, <span class="hljs-number">1000</span>], figsize=(<span class="hljs-number">6</span>, <span class="hljs-number">3</span>)<br>)<br><span class="hljs-comment"># 画出时间序列</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><script type="math/tex">x_t=\sin(0.01t)+\epsilon_t</script>；</p>
+</li>
+<li><p><script type="math/tex">\epsilon_t\sim N(0,0.2^2)</script>；</p>
+</li>
+<li><p>1000 个点约覆盖 1.6 个周期；</p>
+</li>
+<li><p>噪声使序列不是完全确定；</p>
+</li>
+<li><p>任务：用过去预测未来；</p>
+</li>
+<li><p>没有归一化、没有去噪。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-构造特征-标签对"><a href="#3-构造特征-标签对" class="headerlink" title="3. 构造特征-标签对"></a>3. 构造特征-标签对</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python">tau = <span class="hljs-number">4</span><br><span class="hljs-comment"># 用过去 4 个时间步</span><br><br>features = torch.zeros((T - tau, tau))<br><span class="hljs-comment"># 特征矩阵：(996,4)</span><br><span class="hljs-comment"># 第 j 行是 [x_j, x_&#123;j+1&#125;, x_&#123;j+2&#125;, x_&#123;j+3&#125;]</span><br><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(tau):<br>    features[:, i] = x[i: T - tau + i]<br>    <span class="hljs-comment"># i=0: features[:,0] = x[0:996] = x1..x996</span><br>    <span class="hljs-comment"># i=1: features[:,1] = x[1:997] = x2..x997</span><br>    <span class="hljs-comment"># ...</span><br>    <span class="hljs-comment"># 行 j 的第 i 列 = x[j+i]</span><br><br>labels = x[tau:].reshape((-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>))<br><span class="hljs-comment"># 标签：x[4:] = x5..x1000</span><br><span class="hljs-comment"># 形状 (996,1)</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>T-tau=996</code> 条样本；</p>
+</li>
+<li><p>第 <script type="math/tex">j</script> 行特征：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[x_j, x_&#123;j+1&#125;, x_&#123;j+2&#125;, x_&#123;j+3&#125;]<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>第 <script type="math/tex">j</script> 行标签：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x_&#123;j+4&#125;<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>即用 4 个连续观测预测下一个；</p>
+</li>
+<li><p>前 4 个点没有足够历史，被丢弃；</p>
+</li>
+<li><p>没有零填充；</p>
+</li>
+<li><p>特征和标签都是 torch 张量；</p>
+</li>
+<li><p>没有 batch 维；</p>
+</li>
+<li><p><code>reshape((-1,1))</code> 让标签为列向量。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>如果时间序列 <script type="math/tex">x</script> 是 1D，<code>features[:, i]</code> 形状 <code>(996,)</code>；</p>
+</li>
+<li><p>行 j 的窗口连续；</p>
+</li>
+<li><p>训练时若只看前 600 个样本，标签最大到 <script type="math/tex">x_{604}</script>，没有用未来标签；</p>
+</li>
+<li><p>评估/预测时用更长序列；要区分训练范围和评估范围。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-训练集"><a href="#4-训练集" class="headerlink" title="4. 训练集"></a>4. 训练集</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size, n_train = <span class="hljs-number">16</span>, <span class="hljs-number">600</span><br><span class="hljs-comment"># batch 16；只用前 600 个样本训练</span><br><br>train_iter = d2l.load_array(<br>    (features[:n_train], labels[:n_train]),<br>    batch_size, is_train=<span class="hljs-literal">True</span><br>)<br><span class="hljs-comment"># 前 600 个特征/标签</span><br><span class="hljs-comment"># 训练集打乱</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>总样本 996；</p>
+</li>
+<li><p>训练只用前 600；</p>
+</li>
+<li><p>训练标签覆盖 <script type="math/tex">x_5\sim x_{604}</script>；</p>
+</li>
+<li><p>后面样本用于评估/预测；</p>
+</li>
+<li><p><code>n_train + tau = 604</code>；</p>
+</li>
+<li><p><code>is_train=True</code> 通常建 DataLoader 并打乱；</p>
+</li>
+<li><p>打乱训练窗口不会引入未来标签，但时间序列的训练/测试划分必须按时间；</p>
+</li>
+<li><p>没有验证集；</p>
+</li>
+<li><p>没有标准化；</p>
+</li>
+<li><p>没有 weight decay。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-模型与损失"><a href="#5-模型与损失" class="headerlink" title="5. 模型与损失"></a>5. 模型与损失</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 初始化网络权重的函数</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_weights</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        nn.init.xavier_uniform_(m.weight)<br>        <span class="hljs-comment"># 对线性层权重做 Xavier 均匀初始化</span><br>        <span class="hljs-comment"># 不初始化 bias</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 一个简单的多层感知机</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_net</span>():<br>    net = nn.Sequential(<br>        nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">10</span>),<br>        nn.ReLU(),<br>        nn.Linear(<span class="hljs-number">10</span>, <span class="hljs-number">1</span>)<br>    )<br>    <span class="hljs-comment"># 输入 4：4 个历史观测</span><br>    <span class="hljs-comment"># 隐藏层 10，ReLU</span><br>    <span class="hljs-comment"># 输出 1：预测下一个值</span><br><br>    net.apply(init_weights)<br>    <span class="hljs-comment"># 对每层递归应用初始化</span><br><br>    <span class="hljs-keyword">return</span> net<br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 平方损失。注意：MSELoss计算平方误差时不带系数1/2</span><br>loss = nn.MSELoss(reduction=<span class="hljs-string">&#x27;none&#x27;</span>)<br><span class="hljs-comment"># 逐样本 MSE</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>输入维度 4，对应 <script type="math/tex">\tau=4</script>；</p>
+</li>
+<li><p>隐藏层 10；</p>
+</li>
+<li><p>输出 1；</p>
+</li>
+<li><p>这是非线性 AR(4) 模型；</p>
+</li>
+<li><p>没有循环结构、没有隐状态；</p>
+</li>
+<li><p>参数固定，输入窗口固定；</p>
+</li>
+<li><p><code>net.apply(init_weights)</code> 递归初始化；</p>
+</li>
+<li><p><code>MSELoss(reduction=&#39;none&#39;)</code> 返回逐样本平方误差；</p>
+</li>
+<li><p>没有 1/2，与公式中的 <script type="math/tex">\frac12</script> 不同；</p>
+</li>
+<li><p>后续 <code>.sum().backward()</code>；</p>
+</li>
+<li><p>损失尺度会影响梯度/学习率。</p>
+</li>
+</ul>
+<hr>
+<h2 id="6-训练"><a href="#6-训练" class="headerlink" title="6. 训练"></a>6. 训练</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">net, train_iter, loss, epochs, lr</span>):<br>    trainer = torch.optim.Adam(<br>        net.parameters(), lr<br>    )<br>    <span class="hljs-comment"># Adam；lr=0.01</span><br><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(epochs):<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>            trainer.zero_grad()<br>            <span class="hljs-comment"># 清空梯度</span><br><br>            l = loss(net(X), y)<br>            <span class="hljs-comment"># 前向；逐样本 MSE</span><br><br>            l.<span class="hljs-built_in">sum</span>().backward()<br>            <span class="hljs-comment"># 求和后反向</span><br><br>            trainer.step()<br>            <span class="hljs-comment"># 更新</span><br><br>        <span class="hljs-built_in">print</span>(<br>            <span class="hljs-string">f&#x27;epoch <span class="hljs-subst">&#123;epoch + <span class="hljs-number">1</span>&#125;</span>, &#x27;</span><br>            <span class="hljs-string">f&#x27;loss: <span class="hljs-subst">&#123;d2l.evaluate_loss(net, train_iter, loss):f&#125;</span>&#x27;</span><br>        )<br>        <span class="hljs-comment"># 每个 epoch 后打印训练平均 loss</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">net = get_net()<br>train(net, train_iter, loss, <span class="hljs-number">5</span>, <span class="hljs-number">0.01</span>)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">epoch 1, loss: 0.076846<br>epoch 2, loss: 0.056340<br>epoch 3, loss: 0.053779<br>epoch 4, loss: 0.056320<br>epoch 5, loss: 0.051650<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>Adam、5 epoch、lr 0.01；</p>
+</li>
+<li><p>每 batch 前向/反向；</p>
+</li>
+<li><p><code>l.sum().backward()</code>：逐样本 MSE 求和；</p>
+</li>
+<li><p>训练 loss 下降；</p>
+</li>
+<li><p>第 4 epoch 略回升；</p>
+</li>
+<li><p>损失约 0.05，噪声方差 0.04；看起来可以；</p>
+</li>
+<li><p>模型只有 4→10→1，参数少；</p>
+</li>
+<li><p>没有验证/早停；</p>
+</li>
+<li><p>没有 <code>torch.no_grad</code> 评估；</p>
+</li>
+<li><p>没有保存模型；</p>
+</li>
+<li><p>没有归一化输入；</p>
+</li>
+<li><p>没有 teacher forcing；本节不是 RNN。</p>
+</li>
+</ul>
+<hr>
+<h2 id="7-单步预测"><a href="#7-单步预测" class="headerlink" title="7. 单步预测"></a>7. 单步预测</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python">onestep_preds = net(features)<br><span class="hljs-comment"># 对全部 996 个特征窗口做预测</span><br><span class="hljs-comment"># 输出 (996,1)</span><br><br>d2l.plot(<br>    [time, time[tau:]],<br>    [x.detach().numpy(),<br>     onestep_preds.detach().numpy()],<br>    <span class="hljs-string">&#x27;time&#x27;</span>, <span class="hljs-string">&#x27;x&#x27;</span>,<br>    legend=[<span class="hljs-string">&#x27;data&#x27;</span>, <span class="hljs-string">&#x27;1-step preds&#x27;</span>],<br>    xlim=[<span class="hljs-number">1</span>, <span class="hljs-number">1000</span>],<br>    figsize=(<span class="hljs-number">6</span>, <span class="hljs-number">3</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>features</code> 来自全部真实序列，包括未来；</p>
+</li>
+<li><p><code>net(features)</code> 对每个窗口做一次预测；</p>
+</li>
+<li><p>预测目标是对应窗口的下一个值；</p>
+</li>
+<li><p>单步预测使用的是<strong>真实历史</strong>：</p>
+<ul>
+<li><p>预测 <script type="math/tex">x_{605}</script> 时用真实的 <script type="math/tex">x_{601}\sim x_{604}</script>；</p>
+</li>
+<li><p>预测 <script type="math/tex">x_{606}</script> 时用真实的 <script type="math/tex">x_{602}\sim x_{605}</script>；</p>
+</li>
+<li><p>不是用模型自己预测的值；</p>
+</li>
+</ul>
+</li>
+<li><p>图中预测曲线与真实曲线接近；</p>
+</li>
+<li><p>即使训练只用了前 600 个样本，后面的单步预测看起来仍好，因为它仍然喂真实历史；</p>
+</li>
+<li><p>这不等于“真正预测未来”；</p>
+</li>
+<li><p>真正部署时，未来值不可用。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p>单步预测是 one-step-ahead；</p>
+</li>
+<li><p>输入包含真实观测；</p>
+</li>
+<li><p>评估时可以用真实过去，预测未来一步；</p>
+</li>
+<li><p>多步预测则不能用未来真实值。</p>
+</li>
+</ul>
+<hr>
+<h2 id="8-多步预测"><a href="#8-多步预测" class="headerlink" title="8. 多步预测"></a>8. 多步预测</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python">multistep_preds = torch.zeros(T)<br><span class="hljs-comment"># 长度 T 的预测序列</span><br><br>multistep_preds[:n_train + tau] = x[:n_train + tau]<br><span class="hljs-comment"># 前 604 个点直接用真实数据</span><br><span class="hljs-comment"># n_train + tau = 600 + 4 = 604</span><br><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n_train + tau, T):<br>    <span class="hljs-comment"># i=604 对应 x[604]，即时间步 605</span><br>    <span class="hljs-comment"># 需要预测 x[604]</span><br><br>    multistep_preds[i] = net(<br>        multistep_preds[i - tau:i].reshape((<span class="hljs-number">1</span>, -<span class="hljs-number">1</span>))<br>    )<br>    <span class="hljs-comment"># 输入过去 4 个值</span><br>    <span class="hljs-comment"># 之前的值中可能包含模型预测</span><br>    <span class="hljs-comment"># 输出 (1,1) 赋给第 i 个位置</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">d2l.plot(<br>    [time, time[tau:], time[n_train + tau:]],<br>    [x.detach().numpy(),<br>     onestep_preds.detach().numpy(),<br>     multistep_preds[n_train + tau:].detach().numpy()],<br>    <span class="hljs-string">&#x27;time&#x27;</span>, <span class="hljs-string">&#x27;x&#x27;</span>,<br>    legend=[<span class="hljs-string">&#x27;data&#x27;</span>, <span class="hljs-string">&#x27;1-step preds&#x27;</span>, <span class="hljs-string">&#x27;multistep preds&#x27;</span>],<br>    xlim=[<span class="hljs-number">1</span>, <span class="hljs-number">1000</span>],<br>    figsize=(<span class="hljs-number">6</span>, <span class="hljs-number">3</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>前 604 个点（时间 1~604）为真实值；</p>
+</li>
+<li><p>从时间 605 开始，用模型预测；</p>
+</li>
+<li><p>第 1 步：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x̂605 = f(x601,x602,x603,x604)<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>第 2 步：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x̂606 = f(x602,x603,x604,x̂605)<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>第 3 步：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x̂607 = f(x603,x604,x̂605,x̂606)<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>第 4 步：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">x̂608 = f(x604,x̂605,x̂606,x̂607)<br></code></pre></td></tr></table></figure>
+</li>
+<li><p>第 5 步之后，输入全部是模型预测；</p>
+</li>
+<li><p>误差会反馈到输入，逐步放大；</p>
+</li>
+<li><p>绿线很快衰减到常数/失真；</p>
+</li>
+<li><p>原因：</p>
+<ul>
+<li><p>训练时只见到真实历史；</p>
+</li>
+<li><p>多步时输入分布发生变化；</p>
+</li>
+<li><p>模型误差累积；</p>
+</li>
+<li><p>4 阶自回归模型没有隐状态/纠错能力；</p>
+</li>
+<li><p>数据有噪声；</p>
+</li>
+<li><p>递归预测不稳定；</p>
+</li>
+</ul>
+</li>
+<li><p>单步预测使用真实历史，不能代表长期预测能力；</p>
+</li>
+<li><p>多步预测才是真正的未来预测。</p>
+</li>
+</ul>
+<hr>
+<h2 id="9-k-步预测"><a href="#9-k-步预测" class="headerlink" title="9. k 步预测"></a>9. k 步预测</h2><h3 id="9-1-构造-k-步特征矩阵"><a href="#9-1-构造-k-步特征矩阵" class="headerlink" title="9.1 构造 k 步特征矩阵"></a>9.1 构造 k 步特征矩阵</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python">max_steps = <span class="hljs-number">64</span><br><span class="hljs-comment"># 最长预测 64 步</span><br><br>features = torch.zeros(<br>    (T - tau - max_steps + <span class="hljs-number">1</span>, tau + max_steps)<br>)<br><span class="hljs-comment"># 行数：1000-4-64+1 = 933</span><br><span class="hljs-comment"># 列数：4 + 64 = 68</span><br><span class="hljs-comment"># 每行包含：</span><br><span class="hljs-comment">#   前 4 列：真实历史</span><br><span class="hljs-comment">#   后 64 列：1..64 步预测</span><br><br><span class="hljs-comment"># 列 i (i&lt;tau) 来自真实观测</span><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(tau):<br>    features[:, i] = x[<br>        i: i + T - tau - max_steps + <span class="hljs-number">1</span><br>    ]<br>    <span class="hljs-comment"># 真实列；长度为 933</span><br><br><span class="hljs-comment"># 列 i (i&gt;=tau) 来自预测</span><br><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(tau, tau + max_steps):<br>    features[:, i] = net(<br>        features[:, i - tau:i]<br>    ).reshape(-<span class="hljs-number">1</span>)<br>    <span class="hljs-comment"># 用前 4 列预测这一列</span><br>    <span class="hljs-comment"># 一次对所有 933 行预测</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>每行代表一个起始窗口；</p>
+</li>
+<li><p>前 4 列是真实 <script type="math/tex">x_j,\dots,x_{j+3}</script>；</p>
+</li>
+<li><p>第 4 列（索引 4）是 1 步预测；</p>
+</li>
+<li><p>第 5 列（索引 5）是 2 步预测；</p>
+</li>
+<li><p>…</p>
+</li>
+<li><p>第 67 列是 64 步预测；</p>
+</li>
+<li><p>第 5 列输入是 <code>features[:,1:5]</code>：</p>
+<ul>
+<li>3 个真实值 + 第 4 列预测；</li>
+</ul>
+</li>
+<li><p>第 6 列输入是 <code>features[:,2:6]</code>：</p>
+<ul>
+<li>2 个真实值 + 2 个预测；</li>
+</ul>
+</li>
+<li><p>第 8 列之后输入全部是预测；</p>
+</li>
+<li><p>对所有行一次前向，形状 <code>(933,4)</code> → <code>(933,)</code>；</p>
+</li>
+<li><p>这里没有训练，只是用训练好的模型递归生成；</p>
+</li>
+<li><p>因为用真实 4 列初始化，不同列对应不同预测步长；</p>
+</li>
+<li><p>没有 <code>torch.no_grad</code>；会建图；</p>
+</li>
+<li><p>没有把预测值 detach；计算图会跨列累积，显存可能大；</p>
+</li>
+<li><p>现代应 <code>with torch.no_grad()</code> 并 detach 每步。</p>
+</li>
+</ul>
+<h3 id="9-2-绘制-1-4-16-64-步"><a href="#9-2-绘制-1-4-16-64-步" class="headerlink" title="9.2 绘制 1/4/16/64 步"></a>9.2 绘制 1/4/16/64 步</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><code class="hljs python">steps = (<span class="hljs-number">1</span>, <span class="hljs-number">4</span>, <span class="hljs-number">16</span>, <span class="hljs-number">64</span>)<br><br>d2l.plot(<br>    [<br>        time[tau + i - <span class="hljs-number">1</span>: T - max_steps + i]<br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> steps<br>    ],<br>    [<br>        features[:, (tau + i - <span class="hljs-number">1</span>)].detach().numpy()<br>        <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> steps<br>    ],<br>    <span class="hljs-string">&#x27;time&#x27;</span>, <span class="hljs-string">&#x27;x&#x27;</span>,<br>    legend=[<span class="hljs-string">f&#x27;<span class="hljs-subst">&#123;i&#125;</span>-step preds&#x27;</span> <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> steps],<br>    xlim=[<span class="hljs-number">5</span>, <span class="hljs-number">1000</span>],<br>    figsize=(<span class="hljs-number">6</span>, <span class="hljs-number">3</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>tau=4</code>；</p>
+</li>
+<li><p>1-step 取列 <code>tau+1-1=4</code>；</p>
+</li>
+<li><p>4-step 取列 <code>tau+4-1=7</code>；</p>
+</li>
+<li><p>16-step 取列 <code>tau+16-1=19</code>；</p>
+</li>
+<li><p>64-step 取列 <code>tau+64-1=67</code>；</p>
+</li>
+<li><p>时间切片：</p>
+<ul>
+<li><p>1-step：<code>time[4:T-64+1]</code></p>
+</li>
+<li><p>4-step：<code>time[7:T-64+4]</code></p>
+</li>
+<li><p>16-step：<code>time[19:T-64+16]</code></p>
+</li>
+<li><p>64-step：<code>time[67:T]</code></p>
+</li>
+</ul>
+</li>
+<li><p>时间轴对齐预测时刻；</p>
+</li>
+<li><p>1-step 好；</p>
+</li>
+<li><p>4-step 还行；</p>
+</li>
+<li><p>16-step 开始明显偏差；</p>
+</li>
+<li><p>64-step 几乎无用；</p>
+</li>
+<li><p>误差随步数累积；</p>
+</li>
+<li><p>这个模型只能可靠地做很短步数预测。</p>
+</li>
+</ul>
+<hr>
+<h2 id="10-注意"><a href="#10-注意" class="headerlink" title="10. 注意"></a>10. 注意</h2><ol>
+<li><p><strong>序列数据不能随机划分 train/test。</strong> 应按时间切分，否则未来数据泄漏到过去。</p>
+</li>
+<li><p><strong>单步预测不等于真正预测未来。</strong> 它使用真实历史；多步预测才用模型自己的预测。</p>
+</li>
+<li><p><strong>训练窗口固定 <script type="math/tex">\tau</script>。</strong> 本节 <script type="math/tex">\tau=4</script>；固定输入维度；参数数量固定。</p>
+</li>
+<li><p><strong>丢弃前 <script type="math/tex">\tau</script> 个点。</strong> 没有足够历史；也可零填充，但会引入偏差。</p>
+</li>
+<li><p><strong><code>n_train=600</code> 只用于训练。</strong> 训练标签最大到 <script type="math/tex">x_{604}</script>；后面用于评估/预测。</p>
+</li>
+<li><p><strong><code>n_train+tau=604</code> 是多步起点。</strong> 从 <script type="math/tex">x_{605}</script> 开始递归预测。</p>
+</li>
+<li><p><strong>多步预测误差累积。</strong> 每步误差进入下一步输入；模型没有纠错机制。</p>
+</li>
+<li><p><strong>单步预测曲线会“骗人”。</strong> 它用真实值作为输入；长期预测能力要独立看。</p>
+</li>
+<li><p><strong>递归预测输入分布漂移。</strong> 训练时输入真实序列；多步时输入预测序列；分布不一致。</p>
+</li>
+<li><p><strong>模型没有隐状态。</strong> MLP 只看固定 4 个值；无法记住更早历史。</p>
+</li>
+<li><p><strong>隐变量自回归模型</strong>可以保留 <script type="math/tex">h_t</script>；RNN/LSTM/GRU 是实际实现。</p>
+</li>
+<li><p><strong>马尔可夫假设是近似。</strong> 只用最近 <script type="math/tex">\tau</script> 个观测；<script type="math/tex">\tau</script> 选择影响性能。</p>
+</li>
+<li><p><strong>一阶马尔可夫</strong>需要 <script type="math/tex">x_t</script> 只依赖 <script type="math/tex">x_{t-1}</script>；不适用于所有任务。</p>
+</li>
+<li><p><strong>外推比内插难。</strong> 预测未来超出训练分布；误差/不确定性更大。</p>
+</li>
+<li><p><strong>平稳性假设。</strong> 假设序列动力学不变；实际可能有趋势、季节、结构变化。</p>
+</li>
+<li><p><strong>训练/验证应按时间顺序。</strong> 本节没有验证；现代用滚动验证/时间切分。</p>
+</li>
+<li><p><strong>MSE 没有 1/2。</strong> <code>nn.MSELoss</code> 是平方误差均值；代码 <code>.sum().backward</code> 后梯度尺度与 mean 不同。</p>
+</li>
+<li><p><strong>Adam 5 epoch。</strong> 小模型；结果依赖初始化/噪声；没有早停。</p>
+</li>
+<li><p><strong>Xavier 初始化。</strong> 仅 Linear 权重；bias 未初始化；默认。</p>
+</li>
+<li><p><strong>模型简单。</strong> 4→10→1 MLP；不是 RNN；只是固定窗口自回归。</p>
+</li>
+<li><p><strong>数据没有归一化。</strong> 正弦值约 [-1.2,1.2]；MSE 尺度；噪声 0.2。</p>
+</li>
+<li><p><strong>噪声会限制单步预测。</strong> 条件均值预测；不能预测不可预测的随机噪声。</p>
+</li>
+<li><p><strong>多步递归可能衰减到常数。</strong> 因为非线性映射、输入漂移、误差累积；不是“模型训练失败”而是递归预测特性。</p>
+</li>
+<li><p><strong><code>features</code> k-step 的列</strong>：前 4 列真实，后面 1..64 步预测；列索引 4 是 1 步。</p>
+</li>
+<li><p><strong>k-step 预测没有 <code>no_grad</code>。</strong> 计算图随列累积；现代应加。</p>
+</li>
+<li><p><strong><code>multistep_preds</code> 赋值 <code>(1,1)</code> 到标量。</strong> 现代用 <code>[0,0].item()</code> 更清晰。</p>
+</li>
+<li><p><strong><code>multistep_preds</code> 没有 detach。</strong> 图会跨步骤增长；评估用 no_grad。</p>
+</li>
+<li><p><strong><code>features</code> k-step 用 933 行。</strong> 不是 1000；因为需要 64 步窗口。</p>
+</li>
+<li><p><strong>k-step 绘制时间索引要对齐。</strong> <code>time[tau+i-1:...]</code>；错位会误判。</p>
+</li>
+<li><p><strong>本节没有测试/验证集。</strong> 训练 loss 小不代表长期外推好。</p>
+</li>
+<li><p><strong>序列建模需要专门模型。</strong> 本节只是入门；RNN/Transformer 更合适。</p>
+</li>
+<li><p><strong>文本不是严格时间因果。</strong> 生成时从左到右；理解时可用双向上下文；见练习 3。</p>
+</li>
+<li><p><strong>股票预测要小心。</strong> 过去收益不能保证未来；幸存者偏差、数据窥探、交易成本、非平稳。</p>
+</li>
+<li><p><strong>多步预测的误差模型。</strong> <script type="math/tex">e_k</script> 会累积放大；<script type="math/tex">k</script> 越大越不可靠；天气/金融典型。</p>
+</li>
+<li><p><strong>单步/多步训练目标不同。</strong> 只优化单步，不代表多步好；可多步训练/teacher forcing/scheduled sampling。</p>
+</li>
+<li><p><strong>现代：</strong> RNN、LSTM、GRU、TCN、Transformer、Mamba/状态空间模型；自回归/隐变量；teacher forcing；概率预测；时间序列专用模型。</p>
+</li>
+<li><p><strong>本节用正弦 + 噪声。</strong> 有周期、平稳；真实序列更复杂。</p>
+</li>
+<li><p><strong>没有隐状态。</strong> 不是 RNN；不要误以为 MLP 自动记住历史。</p>
+</li>
+<li><p><strong><code>features</code> 的窗口是连续的。</strong> 行 j 是 <script type="math/tex">x_j..x_{j+3}</script>；标签 <script type="math/tex">x_{j+4}</script>。</p>
+</li>
+<li><p><strong><code>labels=x[tau:]</code>。</strong> 长度 996；与 features 对齐；第 j 行标签 <script type="math/tex">x_{j+4}</script>。</p>
+</li>
+</ol>
+<hr>
+<h2 id="11-练习解答"><a href="#11-练习解答" class="headerlink" title="11. 练习解答"></a>11. 练习解答</h2><h3 id="练习-1：改进模型"><a href="#练习-1：改进模型" class="headerlink" title="练习 1：改进模型"></a>练习 1：改进模型</h3><h4 id="1-1-用超过-4-个过去观测"><a href="#1-1-用超过-4-个过去观测" class="headerlink" title="1.1 用超过 4 个过去观测"></a>1.1 用超过 4 个过去观测</h4><ul>
+<li><p>增大 <code>tau</code>；</p>
+</li>
+<li><p>输入维度变 <code>tau</code>；</p>
+</li>
+<li><p>可能需要更多隐藏单元；</p>
+</li>
+<li><p>噪声下更多历史可平均噪声；</p>
+</li>
+<li><p>但参数/计算增加；</p>
+</li>
+<li><p>无噪声正弦理论上只需 2 个历史（二阶递推）；</p>
+</li>
+<li><p>可以用过去 8/16 个；</p>
+</li>
+<li><p>比较单步/多步误差；</p>
+</li>
+<li><p>不要用未来。</p>
+</li>
+</ul>
+<h4 id="1-2-无噪声时需要多少历史？"><a href="#1-2-无噪声时需要多少历史？" class="headerlink" title="1.2 无噪声时需要多少历史？"></a>1.2 无噪声时需要多少历史？</h4><p>正弦序列：</p>
+<script type="math/tex; mode=display">
+x_t=\sin(\omega t)</script><p>满足：</p>
+<script type="math/tex; mode=display">
+x_{t+1}=2\cos(\omega)x_t-x_{t-1}</script><p>这是二阶线性递推，所以无噪声、已知频率时，<strong>2 个过去观测</strong>足够预测下一个。等价地，状态是 <script type="math/tex">\sin,\cos</script> 二维；二阶系统。</p>
+<p>但有噪声时：</p>
+<ul>
+<li><p>2 个历史可能不够；</p>
+</li>
+<li><p>需要更多历史/滤波/状态估计；</p>
+</li>
+<li><p>用 4 个是折中。</p>
+</li>
+</ul>
+<h4 id="1-3-合并旧观测"><a href="#1-3-合并旧观测" class="headerlink" title="1.3 合并旧观测"></a>1.3 合并旧观测</h4><ul>
+<li><p>可以用加权平均/指数移动平均/卷积/线性组合；</p>
+</li>
+<li><p>保持特征总数不变；</p>
+</li>
+<li><p>例如把更早的值压缩成几个统计量；</p>
+</li>
+<li><p>可能降低噪声、保留长期信息；</p>
+</li>
+<li><p>也可能丢失细节/相位；</p>
+</li>
+<li><p>正确度是否提高取决于数据；</p>
+</li>
+<li><p>可用可学习卷积/RNN 自动聚合；</p>
+</li>
+<li><p>这接近隐变量自回归。</p>
+</li>
+</ul>
+<h4 id="1-4-改变网络架构"><a href="#1-4-改变网络架构" class="headerlink" title="1.4 改变网络架构"></a>1.4 改变网络架构</h4><p>可试：</p>
+<ul>
+<li><p>更深/更宽 MLP；</p>
+</li>
+<li><p>线性 AR；</p>
+</li>
+<li><p>CNN（TCN）；</p>
+</li>
+<li><p>RNN/LSTM/GRU；</p>
+</li>
+<li><p>Transformer；</p>
+</li>
+<li><p>状态空间模型；</p>
+</li>
+<li><p>不同激活/初始化/优化器；</p>
+</li>
+<li><p>多步训练目标。</p>
+</li>
+</ul>
+<p>评价：</p>
+<ul>
+<li><p>单步 MSE；</p>
+</li>
+<li><p>多步 MSE；</p>
+</li>
+<li><p>预测曲线；</p>
+</li>
+<li><p>泛化/外推；</p>
+</li>
+<li><p>参数量/训练时间。</p>
+</li>
+</ul>
+<h3 id="练习-2：投资者看过去回报选证券"><a href="#练习-2：投资者看过去回报选证券" class="headerlink" title="练习 2：投资者看过去回报选证券"></a>练习 2：投资者看过去回报选证券</h3><p>可能问题：</p>
+<ul>
+<li><p>幸存者偏差（survivorship bias）；</p>
+</li>
+<li><p>数据窥探/多重比较；</p>
+</li>
+<li><p>过拟合历史；</p>
+</li>
+<li><p>非平稳（市场结构变化）；</p>
+</li>
+<li><p>样本选择偏差；</p>
+</li>
+<li><p>忽略交易成本/税费/流动性；</p>
+</li>
+<li><p>未来函数/前视偏差；</p>
+</li>
+<li><p>均值回归 vs 动量不一定持续；</p>
+</li>
+<li><p>小样本；</p>
+</li>
+<li><p>极端值；</p>
+</li>
+<li><p>不能保证未来；</p>
+</li>
+<li><p>有效市场假说（争议）；</p>
+</li>
+<li><p>需要样本外/滚动回测；</p>
+</li>
+<li><p>风险控制。</p>
+</li>
+</ul>
+<h3 id="练习-3：时间因果模型对文本的适用程度"><a href="#练习-3：时间因果模型对文本的适用程度" class="headerlink" title="练习 3：时间因果模型对文本的适用程度"></a>练习 3：时间因果模型对文本的适用程度</h3><ul>
+<li><p>文本是序列，词序重要；</p>
+</li>
+<li><p>自回归语言模型从左到右，每个词只依赖前文；</p>
+</li>
+<li><p>生成是因果的；</p>
+</li>
+<li><p>但理解/表示可以双向（BERT）或用未来上下文；</p>
+</li>
+<li><p>文本的“未来”词可能影响当前词的解释，但不是物理因果；</p>
+</li>
+<li><p>训练时不能泄漏目标词；</p>
+</li>
+<li><p>语言模型需要 mask/因果 mask；</p>
+</li>
+<li><p>适用程度取决于任务：生成 vs 理解；</p>
+</li>
+<li><p>对话/翻译有源序列/目标序列；</p>
+</li>
+<li><p>文档级、双向上下文。</p>
+</li>
+</ul>
+<h3 id="练习-4：何时需要隐变量自回归模型"><a href="#练习-4：何时需要隐变量自回归模型" class="headerlink" title="练习 4：何时需要隐变量自回归模型"></a>练习 4：何时需要隐变量自回归模型</h3><ul>
+<li><p>观测不完全/有隐状态；</p>
+</li>
+<li><p>系统有长期记忆；</p>
+</li>
+<li><p>需要压缩历史；</p>
+</li>
+<li><p>状态空间模型/HMM；</p>
+</li>
+<li><p>语言建模有隐语义/话题；</p>
+</li>
+<li><p>机器人/控制隐藏状态；</p>
+</li>
+<li><p>金融波动率不可观测；</p>
+</li>
+<li><p>语音/视频状态；</p>
+</li>
+<li><p>需要用 <script type="math/tex">h_t</script> 捕获 dynamics；</p>
+</li>
+<li><p>当固定窗口 <script type="math/tex">\tau</script> 不足以表示历史时；</p>
+</li>
+<li><p>RNN 的 hidden state 是隐变量；</p>
+</li>
+<li><p>但隐变量更难训练/解释。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-现代视角"><a href="#12-现代视角" class="headerlink" title="12. 现代视角"></a>12. 现代视角</h2><h3 id="12-1-序列模型"><a href="#12-1-序列模型" class="headerlink" title="12.1 序列模型"></a>12.1 序列模型</h3><ul>
+<li><p>自回归：</p>
+<ul>
+<li><p>ARIMA；</p>
+</li>
+<li><p>线性自回归；</p>
+</li>
+<li><p>MLP/CNN/TCN；</p>
+</li>
+<li><p>Transformer decoder；</p>
+</li>
+<li><p>语言模型。</p>
+</li>
+</ul>
+</li>
+<li><p>隐变量：</p>
+<ul>
+<li><p>HMM；</p>
+</li>
+<li><p>RNN/LSTM/GRU；</p>
+</li>
+<li><p>状态空间模型（SSM）；</p>
+</li>
+<li><p>变分自编码器；</p>
+</li>
+<li><p>Mamba。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="12-2-序列训练"><a href="#12-2-序列训练" class="headerlink" title="12.2 序列训练"></a>12.2 序列训练</h3><ul>
+<li><p>Teacher forcing；</p>
+</li>
+<li><p>多步训练；</p>
+</li>
+<li><p>Scheduled sampling；</p>
+</li>
+<li><p>自回归生成；</p>
+</li>
+<li><p>双向/双向 mask；</p>
+</li>
+<li><p>时间序列滚动验证；</p>
+</li>
+<li><p>不使用未来数据。</p>
+</li>
+</ul>
+<h3 id="12-3-时间序列"><a href="#12-3-时间序列" class="headerlink" title="12.3 时间序列"></a>12.3 时间序列</h3><ul>
+<li><p>非平稳、趋势、季节、结构变化；</p>
+</li>
+<li><p>差分/归一化；</p>
+</li>
+<li><p>滚动预测；</p>
+</li>
+<li><p>概率预测/区间；</p>
+</li>
+<li><p>多变量；</p>
+</li>
+<li><p>长序列；</p>
+</li>
+<li><p>缺失值；</p>
+</li>
+<li><p>频率/不规则采样；</p>
+</li>
+<li><p>评估：MAE/MSE/CRPS；</p>
+</li>
+<li><p>不要只看单步；</p>
+</li>
+<li><p>长期预测误差累积。</p>
+</li>
+</ul>
+<h3 id="12-4-语言模型"><a href="#12-4-语言模型" class="headerlink" title="12.4 语言模型"></a>12.4 语言模型</h3><ul>
+<li><p>自回归：GPT 类；</p>
+</li>
+<li><p>双向：BERT 类；</p>
+</li>
+<li><p>因果 mask；</p>
+</li>
+<li><p>位置编码；</p>
+</li>
+<li><p>长上下文；</p>
+</li>
+<li><p>Transformer；</p>
+</li>
+<li><p>训练目标；</p>
+</li>
+<li><p>生成时使用自己的预测。</p>
+</li>
+</ul>
+<h3 id="12-5-本节代码的局限"><a href="#12-5-本节代码的局限" class="headerlink" title="12.5 本节代码的局限"></a>12.5 本节代码的局限</h3><ul>
+<li><p>仅正弦 + 噪声；</p>
+</li>
+<li><p>固定 AR(4)；</p>
+</li>
+<li><p>无隐状态；</p>
+</li>
+<li><p>无验证；</p>
+</li>
+<li><p>无多步训练；</p>
+</li>
+<li><p>无 teacher forcing；</p>
+</li>
+<li><p>结果只说明单步好、多步差；</p>
+</li>
+<li><p>现代应用要用专用模型；</p>
+</li>
+<li><p>但仍适合理解自回归、马尔可夫、误差累积。</p>
+</li>
+</ul>
+<hr>
+<h2 id="13-小结"><a href="#13-小结" class="headerlink" title="13. 小结"></a>13. 小结</h2><ul>
+<li><p>序列数据具有时间依赖：电影评分、股票、音频、文本、视频、地震、用户行为。</p>
+</li>
+<li><p>自回归模型用最近 <script type="math/tex">\tau</script> 个观测预测下一个；隐变量自回归用 <script type="math/tex">h_t</script> 总结历史；马尔可夫假设限制历史依赖。</p>
+</li>
+<li><p>时间有因果方向：过去影响未来，未来不影响过去；训练不能用未来数据。</p>
+</li>
+<li><p>本节生成 <script type="math/tex">x_t=\sin(0.01t)+N(0,0.2)</script>，用过去 4 个值预测下一个；MLP 4→10→1；MSE；Adam。</p>
+</li>
+<li><p>特征 <script type="math/tex">x_j..x_{j+3}</script>，标签 <script type="math/tex">x_{j+4}</script>；前 600 个样本训练；996 个窗口总。</p>
+</li>
+<li><p>单步预测用真实历史；多步从 <script type="math/tex">x_{605}</script> 开始用模型自己的预测；误差累积，迅速衰减。</p>
+</li>
+<li><p>k-step 特征矩阵包含真实 4 列 + 64 预测列；1/4 步尚可，16/64 步差。</p>
+</li>
+<li><p>改进：多步训练、teacher forcing、RNN/LSTM/GRU、Transformer、TCN、状态空间模型；时间序列专用验证。</p>
+</li>
+<li><p>核心难点不是拟合训练集，而是外推、误差累积、非平稳、因果与长期依赖。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages" style="justify-content: flex-end"><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/30/d2l-49/">实战Kaggle比赛：狗的品种识别（ImageNet Dogs） 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#8-1-%E5%BA%8F%E5%88%97%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.</span> <span class="toc-text">8.1 序列模型</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95%EF%BC%88%E8%8A%82%E9%80%89%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录（节选）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E8%87%AA%E5%9B%9E%E5%BD%92%E3%80%81%E9%9A%90%E5%8F%98%E9%87%8F%E8%87%AA%E5%9B%9E%E5%BD%92%E3%80%81%E9%A9%AC%E5%B0%94%E5%8F%AF%E5%A4%AB"><span class="toc-number">1.2.</span> <span class="toc-text">1. 自回归、隐变量自回归、马尔可夫</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E8%87%AA%E5%9B%9E%E5%BD%92%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.2.1.</span> <span class="toc-text">1.1 自回归模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E9%9A%90%E5%8F%98%E9%87%8F%E8%87%AA%E5%9B%9E%E5%BD%92%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.2.2.</span> <span class="toc-text">1.2 隐变量自回归模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E9%A9%AC%E5%B0%94%E5%8F%AF%E5%A4%AB%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.2.3.</span> <span class="toc-text">1.3 马尔可夫模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E5%9B%A0%E6%9E%9C%E6%96%B9%E5%90%91"><span class="toc-number">1.2.4.</span> <span class="toc-text">1.4 因果方向</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%94%9F%E6%88%90%E5%90%88%E6%88%90%E5%BA%8F%E5%88%97%E6%95%B0%E6%8D%AE"><span class="toc-number">1.3.</span> <span class="toc-text">2. 生成合成序列数据</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E6%9E%84%E9%80%A0%E7%89%B9%E5%BE%81-%E6%A0%87%E7%AD%BE%E5%AF%B9"><span class="toc-number">1.4.</span> <span class="toc-text">3. 构造特征-标签对</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E8%AE%AD%E7%BB%83%E9%9B%86"><span class="toc-number">1.5.</span> <span class="toc-text">4. 训练集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%A8%A1%E5%9E%8B%E4%B8%8E%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.6.</span> <span class="toc-text">5. 模型与损失</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.7.</span> <span class="toc-text">6. 训练</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E5%8D%95%E6%AD%A5%E9%A2%84%E6%B5%8B"><span class="toc-number">1.8.</span> <span class="toc-text">7. 单步预测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%A4%9A%E6%AD%A5%E9%A2%84%E6%B5%8B"><span class="toc-number">1.9.</span> <span class="toc-text">8. 多步预测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-k-%E6%AD%A5%E9%A2%84%E6%B5%8B"><span class="toc-number">1.10.</span> <span class="toc-text">9. k 步预测</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E6%9E%84%E9%80%A0-k-%E6%AD%A5%E7%89%B9%E5%BE%81%E7%9F%A9%E9%98%B5"><span class="toc-number">1.10.1.</span> <span class="toc-text">9.1 构造 k 步特征矩阵</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E7%BB%98%E5%88%B6-1-4-16-64-%E6%AD%A5"><span class="toc-number">1.10.2.</span> <span class="toc-text">9.2 绘制 1&#x2F;4&#x2F;16&#x2F;64 步</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.11.</span> <span class="toc-text">10. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.12.</span> <span class="toc-text">11. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%94%B9%E8%BF%9B%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.12.1.</span> <span class="toc-text">练习 1：改进模型</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-1-%E7%94%A8%E8%B6%85%E8%BF%87-4-%E4%B8%AA%E8%BF%87%E5%8E%BB%E8%A7%82%E6%B5%8B"><span class="toc-number">1.12.1.1.</span> <span class="toc-text">1.1 用超过 4 个过去观测</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#1-2-%E6%97%A0%E5%99%AA%E5%A3%B0%E6%97%B6%E9%9C%80%E8%A6%81%E5%A4%9A%E5%B0%91%E5%8E%86%E5%8F%B2%EF%BC%9F"><span class="toc-number">1.12.1.2.</span> <span class="toc-text">1.2 无噪声时需要多少历史？</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#1-3-%E5%90%88%E5%B9%B6%E6%97%A7%E8%A7%82%E6%B5%8B"><span class="toc-number">1.12.1.3.</span> <span class="toc-text">1.3 合并旧观测</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#1-4-%E6%94%B9%E5%8F%98%E7%BD%91%E7%BB%9C%E6%9E%B6%E6%9E%84"><span class="toc-number">1.12.1.4.</span> <span class="toc-text">1.4 改变网络架构</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E6%8A%95%E8%B5%84%E8%80%85%E7%9C%8B%E8%BF%87%E5%8E%BB%E5%9B%9E%E6%8A%A5%E9%80%89%E8%AF%81%E5%88%B8"><span class="toc-number">1.12.2.</span> <span class="toc-text">练习 2：投资者看过去回报选证券</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E6%97%B6%E9%97%B4%E5%9B%A0%E6%9E%9C%E6%A8%A1%E5%9E%8B%E5%AF%B9%E6%96%87%E6%9C%AC%E7%9A%84%E9%80%82%E7%94%A8%E7%A8%8B%E5%BA%A6"><span class="toc-number">1.12.3.</span> <span class="toc-text">练习 3：时间因果模型对文本的适用程度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E4%BD%95%E6%97%B6%E9%9C%80%E8%A6%81%E9%9A%90%E5%8F%98%E9%87%8F%E8%87%AA%E5%9B%9E%E5%BD%92%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.12.4.</span> <span class="toc-text">练习 4：何时需要隐变量自回归模型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.13.</span> <span class="toc-text">12. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#12-1-%E5%BA%8F%E5%88%97%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.13.1.</span> <span class="toc-text">12.1 序列模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-2-%E5%BA%8F%E5%88%97%E8%AE%AD%E7%BB%83"><span class="toc-number">1.13.2.</span> <span class="toc-text">12.2 序列训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-3-%E6%97%B6%E9%97%B4%E5%BA%8F%E5%88%97"><span class="toc-number">1.13.3.</span> <span class="toc-text">12.3 时间序列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-4-%E8%AF%AD%E8%A8%80%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.13.4.</span> <span class="toc-text">12.4 语言模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#12-5-%E6%9C%AC%E8%8A%82%E4%BB%A3%E7%A0%81%E7%9A%84%E5%B1%80%E9%99%90"><span class="toc-number">1.13.5.</span> <span class="toc-text">12.5 本节代码的局限</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.14.</span> <span class="toc-text">13. 小结</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

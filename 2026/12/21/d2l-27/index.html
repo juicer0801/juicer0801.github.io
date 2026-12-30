@@ -1,0 +1,1671 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>GoogLeNet | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="7.4 含并行连结的网络（GoogLeNet）GoogLeNet 在 2014 年 ImageNet 竞赛中提出，核心是 Inception 块。它继承了 NiN 的 1\times1 卷积和全局平均汇聚思想，并让不同大小的卷积核在同一层并行提取特征。GoogLeNet 通常也被称为 Inception v1；它比 AlexNet 更深（22 层），参数更少（约 6.8M），并取得了当时最好的 I">
+<meta property="og:type" content="article">
+<meta property="og:title" content="GoogLeNet">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-27/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="7.4 含并行连结的网络（GoogLeNet）GoogLeNet 在 2014 年 ImageNet 竞赛中提出，核心是 Inception 块。它继承了 NiN 的 1\times1 卷积和全局平均汇聚思想，并让不同大小的卷积核在同一层并行提取特征。GoogLeNet 通常也被称为 Inception v1；它比 AlexNet 更深（22 层），参数更少（约 6.8M），并取得了当时最好的 I">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-49-45.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-50-17.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-51-05.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-57-01.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-57-42.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-58-24.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-58-24.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-59-42.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-59-42.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-28-54.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-28-54.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-31-03.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-33-17.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-34-16.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_16-35-13.png">
+<meta property="article:published_time" content="2026-12-21T13:18:35.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:08.841Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-27/Snipaste_2026-12-24_15-49-45.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-27/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>GoogLeNet</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:35.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:08.841Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">16.1k</div></span><br><span>预计阅读时间: <div class="control">70 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h2 id="7-4-含并行连结的网络（GoogLeNet）"><a href="#7-4-含并行连结的网络（GoogLeNet）" class="headerlink" title="7.4 含并行连结的网络（GoogLeNet）"></a>7.4 含并行连结的网络（GoogLeNet）</h2><p>GoogLeNet 在 2014 年 ImageNet 竞赛中提出，核心是 Inception 块。它继承了 NiN 的 <script type="math/tex">1\times1</script> 卷积和全局平均汇聚思想，并让不同大小的卷积核在同一层并行提取特征。GoogLeNet 通常也被称为 Inception v1；它比 AlexNet 更深（22 层），参数更少（约 6.8M），并取得了当时最好的 ImageNet 精度之一。</p>
+<p>GoogLeNet 的设计动机：</p>
+<ul>
+<li>图像中不同物体的尺寸差异很大，单一尺度的卷积核很难同时覆盖所有尺度；Inception 用 <script type="math/tex">1\times1</script>、<script type="math/tex">3\times3</script>、<script type="math/tex">5\times5</script> 和池化并行提取多尺度特征。</li>
+</ul>
+<ul>
+<li>直接使用大卷积核（如 <script type="math/tex">5\times5</script>）参数/计算大；先用 <script type="math/tex">1\times1</script> 卷积降通道，再做 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script>，可显著减少参数。</li>
+</ul>
+<ul>
+<li>不需要在最后用巨大的全连接层；全局平均汇聚 + 一个小分类层即可，减少参数/过拟合。</li>
+</ul>
+<ul>
+<li>多分支并行 + 通道拼接，让网络在同一层同时看到多个感受野。</li>
+</ul>
+<h3 id="Inception-块"><a href="#Inception-块" class="headerlink" title="Inception 块"></a>Inception 块</h3><p>Inception 块包含四条并行路径：</p>
+<ol>
+<li><p><strong>路径 1</strong>：<script type="math/tex">1\times1</script> 卷积。</p>
+</li>
+<li><p><strong>路径 2</strong>：<script type="math/tex">1\times1</script> 卷积降通道，再 <script type="math/tex">3\times3</script> 卷积。</p>
+</li>
+<li><p><strong>路径 3</strong>：<script type="math/tex">1\times1</script> 卷积降通道，再 <script type="math/tex">5\times5</script> 卷积。</p>
+</li>
+<li><p><strong>路径 4</strong>：<script type="math/tex">3\times3</script> 最大池化，再 <script type="math/tex">1\times1</script> 卷积调整通道。</p>
+</li>
+</ol>
+<p>四条路径的输出高/宽相同，最后沿通道维拼接。每个路径都带 ReLU。所有卷积/池化的步幅为 1，padding 分别取 0/1/2/1，保持空间尺寸。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">Inception</span>(nn.Module):<br>    <span class="hljs-comment"># c1--c4 是每条路径的输出通道数</span><br>    <span class="hljs-comment"># c2、c3 是二元组：(1x1 降维后的通道数, 3x3/5x5 输出的通道数)</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, in_channels, c1, c2, c3, c4, **kwargs</span>):<br>        <span class="hljs-comment"># 旧式写法；现代等价于 super().__init__(**kwargs)</span><br>        <span class="hljs-built_in">super</span>(Inception, <span class="hljs-variable language_">self</span>).__init__(**kwargs)<br><br>        <span class="hljs-comment"># 路径 1：直接 1x1 卷积</span><br>        <span class="hljs-variable language_">self</span>.p1_1 = nn.Conv2d(in_channels, c1, kernel_size=<span class="hljs-number">1</span>)<br><br>        <span class="hljs-comment"># 路径 2：1x1 降维，再 3x3 卷积</span><br>        <span class="hljs-variable language_">self</span>.p2_1 = nn.Conv2d(in_channels, c2[<span class="hljs-number">0</span>], kernel_size=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p2_2 = nn.Conv2d(c2[<span class="hljs-number">0</span>], c2[<span class="hljs-number">1</span>], kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br><br>        <span class="hljs-comment"># 路径 3：1x1 降维，再 5x5 卷积</span><br>        <span class="hljs-variable language_">self</span>.p3_1 = nn.Conv2d(in_channels, c3[<span class="hljs-number">0</span>], kernel_size=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p3_2 = nn.Conv2d(c3[<span class="hljs-number">0</span>], c3[<span class="hljs-number">1</span>], kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>)<br><br>        <span class="hljs-comment"># 路径 4：3x3 最大池化（stride=1、padding=1），再 1x1 卷积</span><br>        <span class="hljs-variable language_">self</span>.p4_1 = nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">1</span>, padding=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p4_2 = nn.Conv2d(in_channels, c4, kernel_size=<span class="hljs-number">1</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        <span class="hljs-comment"># 路径 1</span><br>        p1 = F.relu(<span class="hljs-variable language_">self</span>.p1_1(x))<br><br>        <span class="hljs-comment"># 路径 2：先 1x1，再 3x3；每层后 ReLU</span><br>        p2 = F.relu(<span class="hljs-variable language_">self</span>.p2_2(F.relu(<span class="hljs-variable language_">self</span>.p2_1(x))))<br><br>        <span class="hljs-comment"># 路径 3：先 1x1，再 5x5</span><br>        p3 = F.relu(<span class="hljs-variable language_">self</span>.p3_2(F.relu(<span class="hljs-variable language_">self</span>.p3_1(x))))<br><br>        <span class="hljs-comment"># 路径 4：先最大池化，再 1x1</span><br>        p4 = F.relu(<span class="hljs-variable language_">self</span>.p4_2(<span class="hljs-variable language_">self</span>.p4_1(x)))<br><br>        <span class="hljs-comment"># 沿通道维拼接：总通道 = c1 + c2[1] + c3[1] + c4</span><br>        <span class="hljs-keyword">return</span> torch.cat((p1, p2, p3, p4), dim=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>Inception(nn.Module)</code>：自定义块。</p>
+</li>
+<li><p><code>__init__(in_channels,c1,c2,c3,c4,**kwargs)</code>：</p>
+<ul>
+<li><p><code>in_channels</code> 是输入通道。</p>
+</li>
+<li><p><code>c1</code>：路径 1 的输出通道。</p>
+</li>
+<li><p><code>c2=(c2[0],c2[1])</code>：路径 2 先 <script type="math/tex">1\times1</script> 到 <code>c2[0]</code>，再 <script type="math/tex">3\times3</script> 到 <code>c2[1]</code>。</p>
+</li>
+<li><p><code>c3=(c3[0],c3[1])</code>：路径 3 先 <script type="math/tex">1\times1</script> 到 <code>c3[0]</code>，再 <script type="math/tex">5\times5</script> 到 <code>c3[1]</code>。</p>
+</li>
+<li><p><code>c4</code>：路径 4 的 <script type="math/tex">1\times1</script> 输出通道。</p>
+</li>
+<li><p><code>**kwargs</code> 原样传给父类；旧式 <code>super(Inception,self).__init__(**kwargs)</code> 等价于现代 <code>super().__init__(**kwargs)</code>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>self.p1_1</code>：输入 <code>in_channels</code> → <code>c1</code>，<script type="math/tex">1\times1</script> 卷积；空间不变。</p>
+</li>
+<li><p><code>self.p2_1</code>：输入 <code>in_channels</code> → <code>c2[0]</code>，<script type="math/tex">1\times1</script> 降维；<strong>瓶颈</strong>。</p>
+</li>
+<li><p><code>self.p2_2</code>：输入 <code>c2[0]</code> → <code>c2[1]</code>，<script type="math/tex">3\times3</script>、padding=1；空间不变。</p>
+</li>
+<li><p><code>self.p3_1</code>：输入 <code>in_channels</code> → <code>c3[0]</code>，<script type="math/tex">1\times1</script> 降维。</p>
+</li>
+<li><p><code>self.p3_2</code>：输入 <code>c3[0]</code> → <code>c3[1]</code>，<script type="math/tex">5\times5</script>、padding=2；空间不变。</p>
+</li>
+<li><p><code>self.p4_1</code>：最大池化 <script type="math/tex">3\times3</script>、步幅 1、padding=1；输出空间不变；通道不变（仍 <code>in_channels</code>）。</p>
+</li>
+<li><p><code>self.p4_2</code>：输入 <code>in_channels</code> → <code>c4</code>，<script type="math/tex">1\times1</script>；通道调整。</p>
+</li>
+<li><p><code>forward(x)</code>：分别计算四条路径。</p>
+</li>
+<li><p><code>p1 = F.relu(...)</code>：路径 1 输出。</p>
+</li>
+<li><p><code>p2 = F.relu(self.p2_2(F.relu(self.p2_1(x))))</code>：路径 2，先 <script type="math/tex">1\times1</script>+ReLU，再 <script type="math/tex">3\times3</script>+ReLU。</p>
+</li>
+<li><p><code>p3</code>：路径 3，先 <script type="math/tex">1\times1</script>+ReLU，再 <script type="math/tex">5\times5</script>+ReLU。</p>
+</li>
+<li><p><code>p4</code>：路径 4，先池化，再 <script type="math/tex">1\times1</script>+ReLU。</p>
+</li>
+<li><p><code>torch.cat((p1,p2,p3,p4),dim=1)</code>：沿通道拼接；不是逐元素相加。</p>
+</li>
+<li><p>四路输出空间一致，才能拼接；路径 1/2/3 的卷积 padding、路径 4 的池化 stride/padding 都保证高/宽不变。</p>
+</li>
+<li><p>输出通道 = <code>c1 + c2[1] + c3[1] + c4</code>；<code>c2[0]</code>、<code>c3[0]</code> 只是内部瓶颈通道，不是最终输出。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积在 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 之前降低通道数，减少后者的参数/计算；<script type="math/tex">5\times5</script> 直接从大通道做会非常贵。</p>
+</li>
+<li><p>路径 4 的池化不降采样；<code>stride=1</code> 保持空间；池化后的 <script type="math/tex">1\times1</script> 用于降通道。</p>
+</li>
+<li><p>块内没有 BN、dropout、残差；原始 GoogLeNet 没有 BN；后续 Inception v2/v3 加 BN。</p>
+</li>
+<li><p>块内没有最终 <script type="math/tex">1\times1</script>；路径 2/3 直接输出 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 的结果；通道数由 <code>c2[1]</code>/<code>c3[1]</code> 控制。</p>
+</li>
+<li><p>块内没有 <code>bias=False</code>；卷积默认带偏置。</p>
+</li>
+<li><p>代码用 <code>F.relu</code> 而不是 <code>nn.ReLU</code> 模块；功能相同；ReLU 无参数。</p>
+</li>
+<li><p>所有路径并行计算；输出拼接；参数/计算由各路径通道决定。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积没有空间上下文；它只做通道混合/降维；空间特征来自 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script>/池化。</p>
+</li>
+<li><p>多分支让不同路径学习不同尺度/模式；拼接后总通道增加，后续层可混合。</p>
+</li>
+<li><p>通道拼接比相加保留更多信息；但通道数/计算增加；参数由后续层处理。</p>
+</li>
+<li><p>如果各路径高/宽不一致，<code>cat</code> 报错；padding/stride 必须匹配。</p>
+</li>
+<li><p><code>self.p2_1</code> 等名称只是属性名；<code>p2</code> 的计算顺序与名称对应。</p>
+</li>
+<li><p>该块是 GoogLeNet 的核心；原始 GoogLeNet 有 9 个这样的块（书中 b3 2 个、b4 5 个、b5 2 个）。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：<script type="math/tex">1\times1</script> 卷积放在 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 之前是“瓶颈”设计：先把通道从几百降到几十，再做昂贵的大核卷积。若直接做 <script type="math/tex">5\times5</script>，参数和计算会大很多。例：192→32 的 <script type="math/tex">5\times5</script> 直接卷积约 <script type="math/tex">32\cdot192\cdot25=153,600</script> 个权重；先用 <script type="math/tex">1\times1</script> 从 192 降到 16，再 <script type="math/tex">5\times5</script> 到 32，约 <script type="math/tex">192\cdot16+16\cdot32\cdot25=15,872</script>，约少一个数量级。具体数字含偏置略有差异，但量级关系成立。</p>
+</blockquote>
+<h3 id="GoogLeNet-模型"><a href="#GoogLeNet-模型" class="headerlink" title="GoogLeNet 模型"></a>GoogLeNet 模型</h3><p>GoogLeNet 由 5 个阶段组成：</p>
+<ul>
+<li><p><strong>b1</strong>：<script type="math/tex">7\times7</script> 卷积、步幅 2、padding=3，64 通道；ReLU；<script type="math/tex">3\times3</script> 最大池化、步幅 2、padding=1。</p>
+</li>
+<li><p><strong>b2</strong>：<script type="math/tex">1\times1</script> 卷积 64；ReLU；<script type="math/tex">3\times3</script> 卷积 192、padding=1；ReLU；<script type="math/tex">3\times3</script> 最大池化、步幅 2、padding=1。</p>
+</li>
+<li><p><strong>b3</strong>：两个 Inception 块 + 最大池化。</p>
+</li>
+<li><p><strong>b4</strong>：五个 Inception 块 + 最大池化。</p>
+</li>
+<li><p><strong>b5</strong>：两个 Inception 块 + 全局平均汇聚 + Flatten。</p>
+</li>
+<li><p>最后 Linear 1024→10。</p>
+</li>
+</ul>
+<p>共 9 个 Inception 块。通道变化：b1 64 → b2 192 → b3 480 → b4 832 → b5 1024。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># b1：7x7 卷积 + 3x3 maxpool</span><br><span class="hljs-comment"># 96x96 输入：96 -&gt; 48 -&gt; 24</span><br>b1 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">7</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">3</span>),<br>    nn.ReLU(),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b2：1x1 -&gt; 3x3 -&gt; maxpool</span><br><span class="hljs-comment"># 24x24 -&gt; 24 -&gt; 24 -&gt; 12</span><br>b2 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br>    nn.Conv2d(<span class="hljs-number">64</span>, <span class="hljs-number">192</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b3：两个 Inception + maxpool</span><br><span class="hljs-comment"># 192 -&gt; 256 -&gt; 480；12 -&gt; 6</span><br>b3 = nn.Sequential(<br>    Inception(<span class="hljs-number">192</span>, <span class="hljs-number">64</span>, (<span class="hljs-number">96</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">32</span>), <span class="hljs-number">32</span>),<br>    Inception(<span class="hljs-number">256</span>, <span class="hljs-number">128</span>, (<span class="hljs-number">128</span>, <span class="hljs-number">192</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">96</span>), <span class="hljs-number">64</span>),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b4：五个 Inception + maxpool</span><br><span class="hljs-comment"># 480 -&gt; 512 -&gt; 512 -&gt; 512 -&gt; 528 -&gt; 832；6 -&gt; 3</span><br>b4 = nn.Sequential(<br>    Inception(<span class="hljs-number">480</span>, <span class="hljs-number">192</span>, (<span class="hljs-number">96</span>, <span class="hljs-number">208</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">48</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">160</span>, (<span class="hljs-number">112</span>, <span class="hljs-number">224</span>), (<span class="hljs-number">24</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">128</span>, (<span class="hljs-number">128</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">24</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">112</span>, (<span class="hljs-number">144</span>, <span class="hljs-number">288</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">528</span>, <span class="hljs-number">256</span>, (<span class="hljs-number">160</span>, <span class="hljs-number">320</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b5：两个 Inception + GAP + Flatten</span><br><span class="hljs-comment"># 832 -&gt; 832 -&gt; 1024；3x3 -&gt; 1x1 -&gt; 1024 维</span><br>b5 = nn.Sequential(<br>    Inception(<span class="hljs-number">832</span>, <span class="hljs-number">256</span>, (<span class="hljs-number">160</span>, <span class="hljs-number">320</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    Inception(<span class="hljs-number">832</span>, <span class="hljs-number">384</span>, (<span class="hljs-number">192</span>, <span class="hljs-number">384</span>), (<span class="hljs-number">48</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    nn.AdaptiveAvgPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),<br>    nn.Flatten(),<br>)<br><br><span class="hljs-comment"># 最终分类层：1024 -&gt; 10</span><br>net = nn.Sequential(b1, b2, b3, b4, b5, nn.Linear(<span class="hljs-number">1024</span>, <span class="hljs-number">10</span>))<br></code></pre></td></tr></table></figure>
+<p>逐层说明：</p>
+<ol>
+<li><p><code>b1</code>：</p>
+<ul>
+<li><p><code>Conv2d(1,64,7,stride=2,padding=3)</code>：96 输入 → 48；64 通道。</p>
+</li>
+<li><p><code>MaxPool2d(3,stride=2,padding=1)</code>：48 → 24。</p>
+</li>
+<li><p>大核 <script type="math/tex">7\times7</script> 快速降采样；这是 GoogLeNet 的 stem。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b2</code>：</p>
+<ul>
+<li><p><script type="math/tex">1\times1</script> 64 通道；ReLU。</p>
+</li>
+<li><p><script type="math/tex">3\times3</script> 64→192；padding=1 保持。</p>
+</li>
+<li><p>最大池化 24→12。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b3</code>：</p>
+<ul>
+<li><p>第一个 Inception：输入 192；输出通道 <script type="math/tex">64+128+32+32=256</script>。</p>
+</li>
+<li><p>第二个 Inception：输入 256；输出 <script type="math/tex">128+192+96+64=480</script>。</p>
+</li>
+<li><p>最大池化 12→6。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b4</code>：</p>
+<ul>
+<li><p>五个 Inception：输出通道依次 512、512、512、528、832。</p>
+</li>
+<li><p>最大池化 6→3。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b5</code>：</p>
+<ul>
+<li><p>两个 Inception：832→832、832→1024。</p>
+</li>
+<li><p><code>AdaptiveAvgPool2d((1,1))</code>：每个通道在 <script type="math/tex">3\times3</script> 上平均；输出 <script type="math/tex">1024\times1\times1</script>。</p>
+</li>
+<li><p><code>Flatten</code>：1024 维。</p>
+</li>
+</ul>
+</li>
+<li><p><code>net</code>：b1→b2→b3→b4→b5→Linear；输出 10。</p>
+</li>
+<li><p>没有最终 softmax；<code>CrossEntropyLoss</code> 内部处理。</p>
+</li>
+<li><p>没有辅助分类器（原 GoogLeNet 有两个 aux classifier；本书简化省略）。</p>
+</li>
+<li><p>没有 dropout（原版在分类前有 dropout；本书简化省略）。</p>
+</li>
+<li><p>没有 BN；原始 GoogLeNet 也没有 BN；Inception-v2/v3 后续加入。</p>
+</li>
+<li><p>没有全连接大层；只有最后 1024→10 的线性层；GAP 替代大 FC。</p>
+</li>
+<li><p>参数约 5.98M（10 类）；原版 6.8M（1000 类/aux）；AlexNet 约 47M、VGG-11 约 129M（小 VGG 约 43M）。</p>
+</li>
+<li><p>9 个 Inception 块；通道数 b1 64、b2 192、b3 480、b4 832、b5 1024。</p>
+</li>
+<li><p>96 输入：b1 24、b2 12、b3 6、b4 3、b5 3；GAP 1。</p>
+</li>
+<li><p>如果 224 输入：b1 56、b2 28、b3 14、b4 7、b5 7；GAP 1；原始 GoogLeNet 用 224。</p>
+</li>
+<li><p>96 输入是为了 Fashion-MNIST 降低计算；224 更慢；28 原图太小，训练 5 级下采样后空间会很小。</p>
+</li>
+<li><p>最小输入：按 5 次下采样（b1 卷积/池化、b2/b3/b4 各池化）共默认缩小 32 倍；若要求每级整除且最终至少 <script type="math/tex">1\times1</script>，最小 <script type="math/tex">32\times32</script>。技术细节见练习 2。</p>
+</li>
+<li><p>全局平均汇聚使网络不依赖固定输入大小；但 b5 之前空间太小会丢信息；96 是折中。</p>
+</li>
+<li><p>通道输出：</p>
+<ul>
+<li><p>b3 第一 Inception：<script type="math/tex">64+128+32+32=256</script>；第二：<script type="math/tex">128+192+96+64=480</script>。</p>
+</li>
+<li><p>b4 第一：<script type="math/tex">192+208+48+64=512</script>；第二：<script type="math/tex">160+224+64+64=512</script>；第三：<script type="math/tex">128+256+64+64=512</script>；第四：<script type="math/tex">112+288+64+64=528</script>；第五：<script type="math/tex">256+320+128+128=832</script>。</p>
+</li>
+<li><p>b5 第一：<script type="math/tex">256+320+128+128=832</script>；第二：<script type="math/tex">384+384+128+128=1024</script>。</p>
+</li>
+</ul>
+</li>
+<li><p>每条 Inception 的 <script type="math/tex">c2</script>/<script type="math/tex">c3</script> 的第一项是瓶颈通道，不是最终输出；不要误加进输出通道。</p>
+</li>
+<li><p>原版 GoogLeNet 1000 类；本书 10 类；最后一层 1024→10；原版 1024→1000。</p>
+</li>
+<li><p>原版输入 3×224×224；本书 1×96×96；第一层输入通道/高宽不同。</p>
+</li>
+<li><p>原版 top-5 error 约 6.67%；2014 冠军；22 层；9 Inception；6.8M。</p>
+</li>
+<li><p>原版两个辅助分类器用于缓解梯度消失/增加正则；书中没有。</p>
+</li>
+<li><p>原版 dropout；书中没有。</p>
+</li>
+<li><p>原版没有 BN；后续 Inception v2/v3 加入 BN、factorized conv、label smoothing。</p>
+</li>
+<li><p>多分支并行是 GoogLeNet 核心；后续 Inception v3/v4、Inception-ResNet 沿用；ResNeXt 也使用分支。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积/GAP 来自 NiN；GoogLeNet 将其扩展到多尺度分支。</p>
+</li>
+<li><p>没有残差；后续 Inception-ResNet/ResNet 引入。</p>
+</li>
+<li><p>训练：lr=0.1、10 epoch、batch=128、resize=96；SGD 无 momentum/weight decay；图中代码简化。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：Inception 的并行输出是<strong>通道拼接</strong>，不是相加；每个路径的空间尺寸必须一致；通道数相加。<script type="math/tex">1\times1</script> 瓶颈是为了减少 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 的输入通道，不是增加感受野。GoogLeNet 原版有辅助分类器和 dropout；书中代码省略。</p>
+</blockquote>
+<h3 id="打印每层形状"><a href="#打印每层形状" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">96</span>, <span class="hljs-number">96</span>))<br><br><span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> net:<br>    X = layer(X)<br>    <span class="hljs-built_in">print</span>(layer.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<p>输出（b1/b2/b3/b4/b5 都是 <code>Sequential</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:    torch.Size([1, 64, 24, 24])<br>Sequential output shape:    torch.Size([1, 192, 12, 12])<br>Sequential output shape:    torch.Size([1, 480, 6, 6])<br>Sequential output shape:    torch.Size([1, 832, 3, 3])<br>Sequential output shape:    torch.Size([1, 1024])<br>Linear output shape:        torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>b1：96→24；64 通道。</p>
+</li>
+<li><p>b2：24→12；192。</p>
+</li>
+<li><p>b3：12→6；480。</p>
+</li>
+<li><p>b4：6→3；832。</p>
+</li>
+<li><p>b5：3→1；1024；展平。</p>
+</li>
+<li><p>最后 Linear 10。</p>
+</li>
+<li><p>每个 <code>Sequential</code> 内部包含 Inception/卷积/池化；打印只看到阶段输出。</p>
+</li>
+<li><p>9 个 Inception 块分布在 b3（2）、b4（5）、b5（2）；b5 最后没有池化，只有 GAP。</p>
+</li>
+<li><p>输入 96 下 b5 的最后一个 Inception 输出 1024×3×3；GAP →1024×1×1；Flatten →1024。</p>
+</li>
+<li><p>若输入 224，b5 输出 1024×7×7；GAP 后仍 1024；这就是 GAP 的尺寸灵活性。</p>
+</li>
+<li><p>若输入 28，b5 输出可能 1×1 或更小；需要检查；书中用 96。</p>
+</li>
+<li><p>GoogLeNet 参数约 5.98M；输出 10。</p>
+</li>
+<li><p>没有最终 softmax。</p>
+</li>
+<li><p>训练输出见下。</p>
+</li>
+</ul>
+<h3 id="训练模型"><a href="#训练模型" class="headerlink" title="训练模型"></a>训练模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">96</span>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.262, train acc 0.900, test acc 0.886<br>3265.5 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>lr=0.1；10 epoch；batch=128；Fashion-MNIST 96 输入；GPU。</p>
+</li>
+<li><p>训练损失 0.262；训练 0.900；测试 0.886；gap 0.014；泛化较好。</p>
+</li>
+<li><p>比 AlexNet 0.883 略高；比 VGG 0.920 低；NiN 0.790。</p>
+</li>
+<li><p>参数约 5.98M；比 AlexNet 47M 小很多，比 VGG 43M/129M 小更多；精度/参数效率好。</p>
+</li>
+<li><p>吞吐 3265.5 examples/sec；比 VGG 2463.7 快；比 AlexNet 3941.8 慢；比 NiN 3087.6 快。</p>
+</li>
+<li><p>10 epoch 仍可能提升；BN/更多 epoch/数据增强/标签平滑/残差可提高。</p>
+</li>
+<li><p>没有辅助分类器/原版 dropout；书中简化；没有 BN。</p>
+</li>
+<li><p>96 输入降低计算；224 原始会更慢；GAP 对 3×3/7×7 都能处理。</p>
+</li>
+<li><p>GoogLeNet 原版 224 输入、1000 类、双辅助分类器、6.8M；本书 96 输入、10 类、单输出、5.98M。</p>
+</li>
+<li><p>原版 GoogLeNet 2014 ImageNet 冠军；22 层；9 Inception；top-5 6.67%。</p>
+</li>
+<li><p>训练没有数据增强；原版/后续有；10 epoch 在 Fashion-MNIST 上。</p>
+</li>
+<li><p>为什么 GoogLeNet 精度不如 VGG 小版本？VGG 较宽/FC 重，Fashion-MNIST 上可能更强；GoogLeNet 多分支/1×1/GAP 参数少；各有取舍。</p>
+</li>
+<li><p>为什么 GoogLeNet 比 AlexNet 高、参数少？多分支多尺度、1×1 瓶颈、GAP、深度；但训练/结构复杂。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/多分支/GAP 是设计亮点；不是参数越多越好。</p>
+</li>
+<li><p>训练输出与书中一致（本 notebook）。</p>
+</li>
+<li><p>测试 0.886、训练 0.900、loss 0.262、吞吐 3265.5。</p>
+</li>
+<li><p>训练时间/吞吐：不如 AlexNet 快，但参数少；多分支并行可能有开销。</p>
+</li>
+<li><p>96 输入；b5 GAP；10 logits；无 softmax。</p>
+</li>
+<li><p>若用 224 输入，训练成本/时间更大；书中 96 降低计算。</p>
+</li>
+<li><p>若用 28 输入，5 级下采样后空间极小；96 更好。</p>
+</li>
+<li><p>最小输入见练习 2。</p>
+</li>
+<li><p>训练代码与 AlexNet/VGG 相同 <code>d2l.train_ch6</code>；SGD。</p>
+</li>
+<li><p>GoogLeNet 原始使用 momentum/weight decay/data augmentation/aux/dropout；书中简化。</p>
+</li>
+<li><p>现代 Inception v3/ResNet 等更好；GoogLeNet 仍有历史/设计价值。</p>
+</li>
+</ul>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="GoogLeNet-的历史意义"><a href="#GoogLeNet-的历史意义" class="headerlink" title="GoogLeNet 的历史意义"></a>GoogLeNet 的历史意义</h3><ul>
+<li><p>2014 年 ImageNet 冠军；22 层；9 个 Inception 块；6.8M 参数；top-5 error 约 6.67%。</p>
+</li>
+<li><p>首次大规模使用多分支并行、<script type="math/tex">1\times1</script> 瓶颈、GAP（受 NiN 启发）；参数效率高。</p>
+</li>
+<li><p>原版两个辅助分类器（auxiliary classifiers）和 dropout；书中简化省略。</p>
+</li>
+<li><p>原版 224×224 RGB、1000 类；本书 96×96 灰度、10 类。</p>
+</li>
+<li><p>Inception 是电影《盗梦空间》的梗“We need to go deeper”；GoogLeNet 是 Google 的早期深度网络。</p>
+</li>
+<li><p>后续 Inception v2/v3：</p>
+<ul>
+<li><p>BatchNorm（2015）加速/稳定训练。</p>
+</li>
+<li><p>卷积分解：<script type="math/tex">7\times7</script> → <script type="math/tex">1\times7</script> + <script type="math/tex">7\times1</script>；<script type="math/tex">5\times5</script> → <script type="math/tex">1\times5</script> + <script type="math/tex">5\times1</script>；<script type="math/tex">3\times3</script> → <script type="math/tex">1\times3</script> + <script type="math/tex">3\times1</script>，减少参数/计算。</p>
+</li>
+<li><p>标签平滑（label smoothing）、辅助分类器、更深的模块化。</p>
+</li>
+<li><p>Inception-v3 42 层；top-5 约 5.6%。</p>
+</li>
+</ul>
+</li>
+<li><p>Inception v4 / Inception-ResNet：结合残差连接，训练更深。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/GAP 影响 ResNet、MobileNet、EfficientNet、ConvNeXt；多分支影响 Inception、ResNeXt、Inception-ResNet。</p>
+</li>
+<li><p>GoogLeNet 不是当前最佳；现代 CNN/ViT 更高；但它是多分支/瓶颈设计的里程碑。</p>
+</li>
+<li><p>现代训练：BN、AdamW、数据增强、label smoothing、混合精度、预训练；书中简化。</p>
+</li>
+<li><p>GoogLeNet 原版没有 BN/残差；后续加入。</p>
+</li>
+<li><p>参数/计算：5.98M（书中）vs AlexNet 47M/VGG 129M；精度 0.886；效率好。</p>
+</li>
+<li><p>VGG 0.920 更高但 43M；GoogLeNet 5.98M；NiN 2M/0.790；AlexNet 47M/0.883。</p>
+</li>
+<li><p>GoogLeNet 的 1×1 瓶颈参数效率；多尺度；GAP。</p>
+</li>
+<li><p>1×1 卷积/多分支/通道拼接；与 ResNeXt 分组/分支相似。</p>
+</li>
+<li><p>GoogLeNet 的 1×1 卷积在高分辨率上计算；多分支激活；训练/显存；不是越深越快。</p>
+</li>
+<li><p>训练结果 3265.5 examples/sec；VGG 2463.7；AlexNet 3941.8；NiN 3087.6。</p>
+</li>
+<li><p>输入 96；原版 224；GAP 允许可变输入；最小 32；技术细节见练习 2。</p>
+</li>
+<li><p>No free lunch；VGG/GoogLeNet/NiN/AlexNet 不同 tradeoff。</p>
+</li>
+<li><p>GoogLeNet 的 9 个 Inception 块；b3/b4/b5。</p>
+</li>
+<li><p>5 个阶段；b1/b2 stem；b5 GAP。</p>
+</li>
+<li><p>没有 FC 大层；最后线性 1024→10；原版 1024→1000。</p>
+</li>
+<li><p>没有 softmax；CrossEntropy。</p>
+</li>
+<li><p>参数 5.98M；训练 0.900/0.886；loss 0.262。</p>
+</li>
+<li><p>原版 top-5 6.67；22 层。</p>
+</li>
+<li><p>后续 Inception-v3/4/ResNet。</p>
+</li>
+<li><p>GoogLeNet 的辅助分类器：训练时额外损失；推理可去掉；帮助梯度/正则；书中无。</p>
+</li>
+<li><p>GoogLeNet 原版 dropout；书中无；现代 dropout/BN/weight decay。</p>
+</li>
+<li><p>GoogLeNet 1×1/GAP 与 NiN 的关系。</p>
+</li>
+<li><p>多分支不是相加；concat；通道数相加；后续 1×1 混合。</p>
+</li>
+<li><p>1×1 瓶颈的参数量示例：192→32 5x5 direct 153.6k vs bottleneck 15.9k；约10x。</p>
+</li>
+<li><p>3x3 path: 192→128 direct 221k vs 1x1 192→96 + 96→128 3x3 129k；约1.7x; 5x5 path bigger savings.</p>
+</li>
+<li><p>GoogLeNet 的 1x1 path c1; maxpool path 1x1 c4; </p>
+</li>
+<li><p>4条路径; 1x1/3x3/5x5/池化; multi-scale.</p>
+</li>
+<li><p>每条路径 ReLU.</p>
+</li>
+<li><p>输出通道 sums; b3 256/480; b4 512/512/512/528/832; b5 832/1024.</p>
+</li>
+<li><p>GoogLeNet 96 shape; </p>
+</li>
+<li><p>Minimum input.</p>
+</li>
+<li><p>Modern variants.<br>Good.</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：Inception块相当于一个有4条路径的子网络。它通过不同窗口形状的卷积层和最大汇聚层来并行抽取信息，并使用<script type="math/tex">1\times1</script>卷积层减少每像素级别上的通道维数从而降低模型复杂度。</p>
+<p>原文：GoogLeNet将多个设计精细的Inception块与其他层（卷积层、全连接层）串联起来。其中Inception块的通道数分配之比是在ImageNet数据集上通过大量的实验得来的。</p>
+<p>原文：GoogLeNet和它的后继者们一度是ImageNet上最有效的模型之一：以较低的计算复杂度提供了类似的测试精度。</p>
+</blockquote>
+<ul>
+<li><p>GoogLeNet 用 5 个阶段：b1/b2 stem、b3/b4/b5 Inception；共 9 个 Inception 块。</p>
+</li>
+<li><p>每个 Inception 四条并行路径：<script type="math/tex">1\times1</script>、<script type="math/tex">1\times1</script>→<script type="math/tex">3\times3</script>、<script type="math/tex">1\times1</script>→<script type="math/tex">5\times5</script>、maxpool→<script type="math/tex">1\times1</script>；输出通道拼接。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 瓶颈减少 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 的输入通道；多尺度；GAP 替代大 FC；参数 5.98M。</p>
+</li>
+<li><p>书中输入 96、10 类、1 通道；结果 0.262/0.900/0.886；3265.5 examples/sec。</p>
+</li>
+<li><p>原版 224、1000 类、3 通道、22 层、6.8M、top-5 6.67%、辅助分类器/dropout；书中简化。</p>
+</li>
+<li><p>后续 Inception v2/v3（BN、卷积分解、label smoothing）、Inception v4/Inception-ResNet（残差）。</p>
+</li>
+<li><p>GoogLeNet 参数效率好：比 AlexNet 少很多参数且精度略高；VGG 精度更高但参数多；NiN 参数更少但精度低。</p>
+</li>
+<li><p>多分支/1×1/GAP 深刻影响后续 CNN；现代 ResNet/MobileNet/EfficientNet/ConvNeXt 等。</p>
+</li>
+<li><p>输入最小/5 次下采样/32 倍；96/224 的选择；GAP 的尺寸灵活性。</p>
+</li>
+<li><p>训练简化：无 BN/辅助分类器/dropout/数据增强；SGD lr0.1、10 epoch；可进一步改进。</p>
+</li>
+</ul>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>GoogLeNet 有 9 个 Inception 块，分布在 b3（2）、b4（5）、b5（2）；b1/b2 是 stem；不是 9 个普通卷积层。</p>
+</li>
+<li><p>Inception 的四条路径输出是沿通道维<strong>拼接</strong>，不是相加；空间尺寸必须一致。</p>
+</li>
+<li><p>路径 2/3 的 <script type="math/tex">1\times1</script> 是瓶颈，降到 <code>c2[0]</code>/<code>c3[0]</code>，再 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 输出 <code>c2[1]</code>/<code>c3[1]</code>；最终输出通道只加 <code>c2[1]</code>/<code>c3[1]</code>。</p>
+</li>
+<li><p>路径 4 先 <script type="math/tex">3\times3</script> 最大池化（stride=1、padding=1）保持空间，再 <script type="math/tex">1\times1</script> 卷积降通道；池化不是降采样。</p>
+</li>
+<li><p>所有路径 ReLU；块内没有 BN/dropout；原始 GoogLeNet 没有 BN；书中没有 dropout/辅助分类器。</p>
+</li>
+<li><p>GoogLeNet 没有大 FC；最后 GAP→1024→Linear；没有最终 softmax；CrossEntropyLoss。</p>
+</li>
+<li><p>书中 5.98M 参数（10 类）；原版 6.8M（1000 类/aux）；AlexNet 约 47M；VGG-11 约 129M（小 VGG 43M）；NiN 约 2M。</p>
+</li>
+<li><p>书中输入 96、1 通道、10 类；原版 224、3 通道、1000 类；GoogLeNet 结果不能直接与 ImageNet 比较。</p>
+</li>
+<li><p>原版有两个辅助分类器、dropout；书中简化；现代 BN/标签平滑/残差是后续改进。</p>
+</li>
+<li><p>96 输入：b1 24→b2 12→b3 6→b4 3→b5 3→GAP；224：56→28→14→7→7→GAP；28 原图经过 5 级下采样后空间很小。</p>
+</li>
+<li><p>最小图像：5 次下采样默认 /32；要求每级整除、最终至少 1×1 时最小 32×32；因 padding + floor + GAP，技术上更小也能前向，但表示会退化；书中选 96。</p>
+</li>
+<li><p>1×1 瓶颈减少参数量，但高分辨率 <script type="math/tex">1\times1</script> 卷积仍有计算/激活；GoogLeNet 比 AlexNet 慢（3265 vs 3941 examples/sec），但参数少/精度略高。</p>
+</li>
+<li><p>GoogLeNet 没有 BN；原始 GoogLeNet 也没有 BN；Inception-v2/v3 才加入 BN；不要误以为 2014 版有 BN。</p>
+</li>
+<li><p>GoogLeNet 原版 22 层、9 Inception、6.8M；top-5 6.67%；2014 ImageNet 冠军；GoogLeNet 是 Inception v1。</p>
+</li>
+<li><p>后续 Inception-v3 用卷积分解、BN、label smoothing；Inception-v4/Inception-ResNet 用残差；GoogLeNet 本身无残差。</p>
+</li>
+<li><p>GoogLeNet 参数效率好：6M 参数、0.886 测试；VGG 小版本 43M、0.920；NiN 2M、0.790；AlexNet 47M、0.883。</p>
+</li>
+<li><p>没有数据增强/BN/aux/dropout 的书中结果 0.886；现代改进可提高；但训练配置简单。</p>
+</li>
+<li><p>GoogLeNet 多分支并行增加实现/显存/调参复杂度；不是所有任务都用多分支；ResNet 的残差更简洁。</p>
+</li>
+<li><p>GAP 允许不同输入尺寸，但空间太小会丢信息；96 是计算/精度的折中；224 原始。</p>
+</li>
+<li><p>GoogLeNet 原版使用辅助分类器帮助训练；书中不用；复现原版需要两个 aux 输出/损失。</p>
+</li>
+<li><p>Inception 的 <script type="math/tex">5\times5</script> 路径在输入通道大时参数很多；<script type="math/tex">1\times1</script> 瓶颈是必需的；<script type="math/tex">5\times5</script> 路径的 c3[0] 通常较小。</p>
+</li>
+<li><p>GoogLeNet 训练 lr=0.1、10 epoch、batch=128、96；SGD 无 momentum/weight decay；原版/现代训练不同。</p>
+</li>
+<li><p>GoogLeNet 原版 6.8M 含辅助分类器/1000 类；书中 5.98M 10 类；参数比较要同一任务/类别。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/多尺度/通道拼接/ GAP 影响后续；现代 Inception/ResNet/MobileNet 等。</p>
+</li>
+<li><p>5 个阶段；b1 7x7 stride2/pool；b2 1x1/3x3/pool；b3/b4/b5 Inception；b5 GAP。</p>
+</li>
+<li><p>b3 输出 480、b4 832、b5 1024；b4 最后 528→832；b5 832→1024；通道/空间 shape.</p>
+</li>
+<li><p>训练结果 0.262/0.900/0.886；3265.5；与 AlexNet/VGG/NiN 比较；GoogLeNet 参数效率最好。</p>
+</li>
+<li><p>没有最终 softmax；分类 argmax；CrossEntropyLoss。</p>
+</li>
+<li><p>原版 GoogLeNet 的 224 输入/7x7 in b5；书中 96/3x3；GAP 后均 1024。</p>
+</li>
+<li><p>GoogLeNet 不是当前最佳；现代 CNN/ViT；但设计思想重要。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-GoogLeNet-变体（BN、Inception-v3、标签平滑、残差）会怎样？"><a href="#1-GoogLeNet-变体（BN、Inception-v3、标签平滑、残差）会怎样？" class="headerlink" title="1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？"></a>1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？</h3><ul>
+<li><p><strong>Batch normalization</strong>：对层输入做归一化，允许更大学习率、训练更稳定、收敛更快；通常提高精度。GoogLeNet 原版没有 BN；Inception-v2/v3 加入 BN。加入 BN 后可能需要调整学习率/权重初始化；BatchNorm 有可学习缩放/平移参数。</p>
+</li>
+<li><p><strong>Inception-v3</strong>：</p>
+<ul>
+<li><p>用卷积分解：<script type="math/tex">7\times7</script> → <script type="math/tex">1\times7</script> + <script type="math/tex">7\times1</script>，<script type="math/tex">5\times5</script> → <script type="math/tex">1\times5</script> + <script type="math/tex">5\times1</script>，<script type="math/tex">3\times3</script> → <script type="math/tex">1\times3</script> + <script type="math/tex">3\times1</script>；减少参数/计算。</p>
+</li>
+<li><p>加入 BN、辅助分类器、label smoothing；更深（42 层）；ImageNet top-5 更好。</p>
+</li>
+<li><p>分解卷积增加非线性/深度；但并非所有层都分解；需要实验。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Label smoothing</strong>：把 one-hot 标签变成 <script type="math/tex">1-\epsilon</script> 的真实类 + <script type="math/tex">\epsilon/(K-1)</script> 的均匀分布；减少过自信，改善泛化/校准；Inception-v3 使用；可能降低训练准确率但提高测试/校准。</p>
+</li>
+<li><p><strong>残差连接</strong>：<script type="math/tex">y=x+F(x)</script>；允许训练更深；Inception-ResNet 把 Inception 与残差结合；比纯 GoogLeNet 更深/更易优化；ResNet 也使用。</p>
+</li>
+<li><p><strong>观察</strong>：</p>
+<ul>
+<li><p>BN/Inception-v3/标签平滑通常提高 ImageNet 精度/训练稳定性；在 Fashion-MNIST 这种小数据上提升可能有限。</p>
+</li>
+<li><p>残差使更深网络可训练；可能提高；但结构变化大。</p>
+</li>
+<li><p>辅助分类器（原版）增加训练信号/正则；推理可去掉；书中省略。</p>
+</li>
+<li><p>这些变体增加计算/实现复杂度；要控制变量/验证集。</p>
+</li>
+<li><p>GoogLeNet v1 的 0.886 是简化版；现代 Inception/ResNet 更高；但参数/计算也变化。</p>
+</li>
+<li><p>4 个变体可分别/组合实验：BN、Inception-v3、label smoothing、residual；比较训练速度/精度/参数。</p>
+</li>
+<li><p>标签平滑是损失函数/目标处理，不是网络结构；BN 是层；残差是连接；Inception-v3 是架构。</p>
+</li>
+<li><p>现代：BN + label smoothing + residual 是常见组合；Inception-v3/ResNet 是里程碑。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-GoogLeNet-的最小图像大小"><a href="#2-GoogLeNet-的最小图像大小" class="headerlink" title="2. GoogLeNet 的最小图像大小"></a>2. GoogLeNet 的最小图像大小</h3><ul>
+<li><p>GoogLeNet 有 5 次空间下采样：b1 卷积 stride2 + b1 maxpool、b2 maxpool、b3 maxpool、b4 maxpool；总下采样倍数约 <script type="math/tex">2^5=32</script>。</p>
+</li>
+<li><p>如果要求每级下采样都按整数倍进行、最终至少保留 <script type="math/tex">1\times1</script> 空间，最小输入约 <script type="math/tex">32\times32</script>：<script type="math/tex">32\to16\to8\to4\to2\to1</script>。</p>
+</li>
+<li><p>因此常见答案：<script type="math/tex">32\times32</script>。输入 32 时 b1 16→8、b2 8→4、b3 4→2、b4 2→1、b5 1×1；GAP 后仍 1024 维；可以分类。</p>
+</li>
+<li><p>但严格说，代码中所有卷积/池化都有 padding，最后又有 GAP，因此更小输入（甚至 1×1）也能前向；只是特征图很快变成 1×1，空间信息几乎丢失，训练/精度会很差。所以“最小”取决于是否要求有意义的空间分辨率。</p>
+</li>
+<li><p>书中用 <script type="math/tex">96\times96</script>：<script type="math/tex">96\to48\to24\to12\to6\to3</script>，最后 <script type="math/tex">3\times3</script>；保留一些空间信息，计算比 224 小。</p>
+</li>
+<li><p>原版用 <script type="math/tex">224\times224</script>：<script type="math/tex">224\to112\to56\to28\to14\to7</script>，最后 <script type="math/tex">7\times7</script>。</p>
+</li>
+<li><p>28（Fashion-MNIST 原图）经过 5 次下采样后也会变成 1×1，能跑但空间信息太少；96 更合理。</p>
+</li>
+<li><p>若用 96，b5 的 Inception 在 3×3 上做 <script type="math/tex">5\times5</script> padding2 等；GAP 得到 1024。</p>
+</li>
+<li><p>结论：按 32 倍下采样/每级整数倍，最小 32×32；技术上可更小；实际用 96/224。</p>
+</li>
+</ul>
+<h3 id="3-比较-AlexNet、VGG、NiN、GoogLeNet-的参数-精度"><a href="#3-比较-AlexNet、VGG、NiN、GoogLeNet-的参数-精度" class="headerlink" title="3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数/精度"></a>3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数/精度</h3><p>书中结果汇总：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">参数量（10 类/书中）</th>
+<th style="text-align:right">Fashion-MNIST 测试精度</th>
+<th style="text-align:right">吞吐（examples/sec）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AlexNet</td>
+<td style="text-align:right">约 46.8M</td>
+<td style="text-align:right">0.883</td>
+<td style="text-align:right">3941.8</td>
+</tr>
+<tr>
+<td>VGG-11（小通道，ratio=4）</td>
+<td style="text-align:right">约 43M</td>
+<td style="text-align:right">0.920</td>
+<td style="text-align:right">2463.7</td>
+</tr>
+<tr>
+<td>NiN</td>
+<td style="text-align:right">约 1.99M</td>
+<td style="text-align:right">0.790</td>
+<td style="text-align:right">3087.6</td>
+</tr>
+<tr>
+<td>GoogLeNet</td>
+<td style="text-align:right">约 5.98M</td>
+<td style="text-align:right">0.886</td>
+<td style="text-align:right">3265.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><p><strong>参数量最小</strong>：NiN（约 2M）；但测试 0.790，低于其他。</p>
+</li>
+<li><p><strong>测试精度最高</strong>：VGG-11 小通道（0.920）；但参数约 43M，吞吐最低。</p>
+</li>
+<li><p><strong>参数效率/精度平衡最好</strong>：GoogLeNet（约 6M，0.886）；比 AlexNet 参数少很多、精度略高；比 VGG 参数少很多、精度低 3.4 个点；比 NiN 参数多 3 倍、精度高近 10 个点。</p>
+</li>
+<li><p><strong>AlexNet</strong>：约 47M，0.883；参数多、精度与 GoogLeNet 相近，效率低。</p>
+</li>
+<li><p><strong>原始模型规模</strong>：AlexNet 60M、VGG 138M、NiN 2M、GoogLeNet 6.8M；GoogLeNet 用约 1/20 的 VGG 参数达到接近/更好的 ImageNet 精度（原版 top-5 6.67% vs VGG 7.3%）。</p>
+</li>
+<li><p>GoogLeNet 的优势：多分支多尺度、<script type="math/tex">1\times1</script> 瓶颈、GAP、9 个 Inception、22 层；参数效率高。</p>
+</li>
+<li><p>GoogLeNet 的代价：多分支实现复杂；吞吐不是最快；精度在 Fashion-MNIST 上不如 VGG 小版本；训练 96 输入。</p>
+</li>
+<li><p>最佳选择取决于目标：最小参数选 NiN；最高精度选 VGG；最佳精度/参数/速度折中选 GoogLeNet；AlexNet 是历史基线。</p>
+</li>
+<li><p>注意不同模型训练配置/输入尺寸/通道缩减不同；表中是书中特定实验，不能直接推导通用排名。</p>
+</li>
+<li><p>现代：ResNet/MobileNet/EfficientNet/ConvNeXt/ViT 更高效；GoogLeNet 仍是多分支/瓶颈设计的里程碑。</p>
+</li>
+<li><p>GoogLeNet 原版 6.8M/1000 类/224/辅助分类器；书中 5.98M/10 类/96/无辅助；比较参数时注意任务/输入/类别。</p>
+</li>
+<li><p>若只按“参数规模/精度”比值，GoogLeNet 最好；但训练/推理速度还受多分支/1×1 高分辨率影响；AlexNet 最快但参数多。</p>
+</li>
+<li><p>结论：GoogLeNet 是这几者中大小/精度权衡最好的；VGG 精度最高但过大；NiN 最小但欠拟合；AlexNet 参数最多之一。</p>
+</li>
+</ul>
+<h2 id="现代补充-1"><a href="#现代补充-1" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="从-GoogLeNet-到-Inception-系列"><a href="#从-GoogLeNet-到-Inception-系列" class="headerlink" title="从 GoogLeNet 到 Inception 系列"></a>从 GoogLeNet 到 Inception 系列</h3><ul>
+<li><p>GoogLeNet/Inception v1（2014）：22 层、9 Inception、6.8M、辅助分类器、dropout、224/1000。</p>
+</li>
+<li><p>Inception v2/v3（2015）：</p>
+<ul>
+<li><p>BatchNorm；更高效训练。</p>
+</li>
+<li><p>卷积分解（<script type="math/tex">7\times7</script>、<script type="math/tex">5\times5</script>、<script type="math/tex">3\times3</script> 分解为 1D）；减少参数/计算。</p>
+</li>
+<li><p>辅助分类器/标签平滑；更深的 Inception 模块。</p>
+</li>
+<li><p>Inception-v3 42 层；top-5 约 5.6%。</p>
+</li>
+</ul>
+</li>
+<li><p>Inception v4 / Inception-ResNet（2016）：残差连接；更深的 Inception；训练更快/精度更高。</p>
+</li>
+<li><p>NN 设计：1×1 瓶颈、GAP、多分支并行、辅助分类器、标签平滑；影响 ResNet、MobileNet、EfficientNet、ConvNeXt。</p>
+</li>
+<li><p>GoogLeNet 没有 BN/残差；后续加入；GoogLeNet 原版的两个辅助分类器（auxiliary classifiers）用于提供额外梯度/正则；书中省略。</p>
+</li>
+<li><p>现代 CNN 分类头：GAP + Linear；GoogLeNet 是早期代表；NiN 先驱。</p>
+</li>
+<li><p>多分支/并行：Inception、ResNeXt、Inception-ResNet、DenseNet（密集连接）等；ResNet 用残差更简洁。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 瓶颈：GoogLeNet 用于降维；ResNet bottleneck 1×1→3×3→1×1；MobileNet pointwise；SENet 通道注意力。</p>
+</li>
+<li><p>GAP：GoogLeNet、ResNet、DenseNet、MobileNet、EfficientNet、ConvNeXt；分类/表示学习。</p>
+</li>
+<li><p>标签平滑：Inception-v3、现代；交叉熵正则；减少过自信；可能提高校准。</p>
+</li>
+<li><p>BN/LayerNorm：现代；GoogLeNet 原版无 BN；Inception-v2/v3 加。</p>
+</li>
+<li><p>残差：ResNet/Inception-ResNet；GoogLeNet 没有；深度训练更易。</p>
+</li>
+<li><p>现代网络：EfficientNet（复合缩放）、MobileNet（深度可分离）、ConvNeXt（7×7 depthwise/MLP）、ViT（patch/attention）；GoogLeNet 已过时但思想基础。</p>
+</li>
+<li><p>多分支计算/显存：并行路径增加激活/实现复杂度；GoogLeNet 参数少但吞吐不如 AlexNet；多分支不一定最快。</p>
+</li>
+<li><p>GoogLeNet 的 1×1 瓶颈参数示例：192→32 5×5 direct 153.6k vs bottleneck 15.9k；约 10 倍节省；3×3 path similar; 这是 Inception 效率关键。</p>
+</li>
+<li><p>GoogLeNet 的 96 输入/3×3 final；224/7×7；GAP 1024；原始 1000 类；书 10。</p>
+</li>
+<li><p>训练结果 0.262/0.900/0.886；3265.5 examples/sec；参数 5.98M；与 VGG/AlexNet/NiN 比较。</p>
+</li>
+<li><p>GoogLeNet 的 1x1/GAP/多分支/多尺度/通道拼接；现代很多网络借鉴。</p>
+</li>
+<li><p>5 阶段/9 Inception/22 层/6.8M；原版 top-5 6.67；2014 冠军。</p>
+</li>
+<li><p>原版 224/1000/3 通道/辅助/ dropout；书中 96/10/1/无辅助/无 dropout；书中无 BN。</p>
+</li>
+<li><p>现代训练：BN/AdamW/数据增强/label smoothing/mixed precision/预训练；GoogLeNet 原版 SGD+momentum/weight decay/数据增强。</p>
+</li>
+<li><p>No free lunch；VGG/GoogLeNet/NiN/AlexNet 不同 tradeoff；Fashion-MNIST 上 VGG 最高、GoogLeNet 效率最好、NiN 最小、AlexNet 基线。</p>
+</li>
+<li><p>最小输入：32（下采样 /32）；技术上更小；96/224 实际。</p>
+</li>
+<li><p>GoogLeNet 的 <code>b1/b2</code> stem; <code>b3/b4/b5</code> Inception; <code>b5</code> GAP/flatten; <code>Linear</code>.</p>
+</li>
+<li><p>代码中 <code>F.relu</code>/<code>torch.cat</code>; no BN/dropout; old <code>super</code>; no auxiliary.</p>
+</li>
+<li><p>参数 5.98M/10 类; original 6.8M/1000/aux; </p>
+</li>
+<li><p>训练 0.1/10/128/96; result.</p>
+</li>
+<li><p>GoogLeNet 原版 22 层; 9 Inception; 2 aux; dropout; </p>
+</li>
+<li><p>现代 Inception-v3/4/ResNet; </p>
+</li>
+<li><p>1x1 bottleneck; GAP; multi-scale; </p>
+</li>
+<li><p>Inception block 4 paths; 1x1/3x3/5x5/maxpool; concatenation; </p>
+</li>
+<li><p>1x1 bottleneck parameter savings; </p>
+</li>
+<li><p>每个路径 ReLU; all same spatial; </p>
+</li>
+<li><p>output channel sums; </p>
+</li>
+<li><p>b3 256/480; b4 512/512/512/528/832; b5 832/1024; </p>
+</li>
+<li><p>b5 GAP; 1024; </p>
+</li>
+<li><p>no FC large; </p>
+</li>
+<li><p>output 10.</p>
+</li>
+<li><p>后续：Inception v2/v3 (BN/factorized), v4/Inception-ResNet (residual), label smoothing.</p>
+</li>
+<li><p>GoogLeNet 原版 6.8M; Inception v3 23.8M? maybe; no need.</p>
+</li>
+<li><p>EfficientNet/MobileNet/ConvNeXt/ViT.</p>
+</li>
+<li><p>No final transition.</p>
+</li>
+</ul>
+<p>Good.## 7.4 含并行连结的网络（GoogLeNet）</p>
+<p>GoogLeNet 于 2014 年提出，使用由三条卷积路径和一条池化路径组成的 Inception 块。它继承了 NiN 的 <script type="math/tex">1\times1</script> 卷积和全局平均汇聚思想，同时让不同大小的卷积核在同一层并行提取特征。GoogLeNet 通常也称为 Inception v1；它有 22 层、约 6.8M 参数，并以较低的计算复杂度取得了当时领先的 ImageNet 精度。</p>
+<p>设计动机：</p>
+<ul>
+<li><p>图像目标尺寸差异大；<script type="math/tex">1\times1</script>、<script type="math/tex">3\times3</script>、<script type="math/tex">5\times5</script> 和池化并行，可以同时看到多种尺度、感受野。</p>
+</li>
+<li><p>直接用 <script type="math/tex">5\times5</script> 卷积参数/计算很大；先用 <script type="math/tex">1\times1</script> 降通道，再做 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script>，可显著减少参数。</p>
+</li>
+<li><p>最后不必使用巨大的全连接层；全局平均汇聚 + 小分类层，减少参数/过拟合。</p>
+</li>
+<li><p>多分支并联 + 通道拼接，让网络在同一层保留多种模式。</p>
+</li>
+</ul>
+<h3 id="Inception-块-1"><a href="#Inception-块-1" class="headerlink" title="Inception 块"></a>Inception 块</h3><p>四条并行路径：</p>
+<ol>
+<li><p><script type="math/tex">1\times1</script> 卷积。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积降通道，再 <script type="math/tex">3\times3</script> 卷积。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积降通道，再 <script type="math/tex">5\times5</script> 卷积。</p>
+</li>
+<li><p><script type="math/tex">3\times3</script> 最大池化，再 <script type="math/tex">1\times1</script> 卷积。</p>
+</li>
+</ol>
+<p>四条路径的输出高/宽相同，最后沿通道维拼接。每路都接 ReLU。所有卷积/池化步幅为 1；padding 分别取 0/1/2/1，保持空间尺寸。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">Inception</span>(nn.Module):<br>    <span class="hljs-comment"># c1--c4 是四条路径的输出通道数</span><br>    <span class="hljs-comment"># c2、c3 是二元组：(1x1 降维后的通道数, 3x3/5x5 输出的通道数)</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, in_channels, c1, c2, c3, c4, **kwargs</span>):<br>        <span class="hljs-comment"># 旧式写法；现代等价于 super().__init__(**kwargs)</span><br>        <span class="hljs-built_in">super</span>(Inception, <span class="hljs-variable language_">self</span>).__init__(**kwargs)<br><br>        <span class="hljs-comment"># 路径 1：直接 1x1 卷积</span><br>        <span class="hljs-variable language_">self</span>.p1_1 = nn.Conv2d(in_channels, c1, kernel_size=<span class="hljs-number">1</span>)<br><br>        <span class="hljs-comment"># 路径 2：1x1 降维，再 3x3 卷积</span><br>        <span class="hljs-variable language_">self</span>.p2_1 = nn.Conv2d(in_channels, c2[<span class="hljs-number">0</span>], kernel_size=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p2_2 = nn.Conv2d(c2[<span class="hljs-number">0</span>], c2[<span class="hljs-number">1</span>], kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br><br>        <span class="hljs-comment"># 路径 3：1x1 降维，再 5x5 卷积</span><br>        <span class="hljs-variable language_">self</span>.p3_1 = nn.Conv2d(in_channels, c3[<span class="hljs-number">0</span>], kernel_size=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p3_2 = nn.Conv2d(c3[<span class="hljs-number">0</span>], c3[<span class="hljs-number">1</span>], kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>)<br><br>        <span class="hljs-comment"># 路径 4：3x3 最大池化（stride=1、padding=1），再 1x1 卷积</span><br>        <span class="hljs-variable language_">self</span>.p4_1 = nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">1</span>, padding=<span class="hljs-number">1</span>)<br>        <span class="hljs-variable language_">self</span>.p4_2 = nn.Conv2d(in_channels, c4, kernel_size=<span class="hljs-number">1</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        <span class="hljs-comment"># 路径 1</span><br>        p1 = F.relu(<span class="hljs-variable language_">self</span>.p1_1(x))<br><br>        <span class="hljs-comment"># 路径 2：先 1x1，再 3x3；每个卷积后 ReLU</span><br>        p2 = F.relu(<span class="hljs-variable language_">self</span>.p2_2(F.relu(<span class="hljs-variable language_">self</span>.p2_1(x))))<br><br>        <span class="hljs-comment"># 路径 3：先 1x1，再 5x5</span><br>        p3 = F.relu(<span class="hljs-variable language_">self</span>.p3_2(F.relu(<span class="hljs-variable language_">self</span>.p3_1(x))))<br><br>        <span class="hljs-comment"># 路径 4：先最大池化，再 1x1</span><br>        p4 = F.relu(<span class="hljs-variable language_">self</span>.p4_2(<span class="hljs-variable language_">self</span>.p4_1(x)))<br><br>        <span class="hljs-comment"># 沿通道维拼接：总通道 = c1 + c2[1] + c3[1] + c4</span><br>        <span class="hljs-keyword">return</span> torch.cat((p1, p2, p3, p4), dim=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>逐行说明：</p>
+<ol>
+<li><p><code>Inception(nn.Module)</code>：自定义块。</p>
+</li>
+<li><p><code>__init__(in_channels,c1,c2,c3,c4,**kwargs)</code>：</p>
+<ul>
+<li><p><code>in_channels</code>：输入通道。</p>
+</li>
+<li><p><code>c1</code>：路径 1 输出通道。</p>
+</li>
+<li><p><code>c2=(c2[0],c2[1])</code>：路径 2 先 <script type="math/tex">1\times1</script> 到 <code>c2[0]</code>，再 <script type="math/tex">3\times3</script> 到 <code>c2[1]</code>。</p>
+</li>
+<li><p><code>c3=(c3[0],c3[1])</code>：路径 3 先 <script type="math/tex">1\times1</script> 到 <code>c3[0]</code>，再 <script type="math/tex">5\times5</script> 到 <code>c3[1]</code>。</p>
+</li>
+<li><p><code>c4</code>：路径 4 的 <script type="math/tex">1\times1</script> 输出通道。</p>
+</li>
+<li><p><code>**kwargs</code> 原样传给父类；旧式 <code>super(Inception,self).__init__(**kwargs)</code> 等价于现代 <code>super().__init__(**kwargs)</code>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>self.p1_1</code>：<code>in_channels</code> → <code>c1</code>，<script type="math/tex">1\times1</script>；空间不变。</p>
+</li>
+<li><p><code>self.p2_1</code>：<code>in_channels</code> → <code>c2[0]</code>，<script type="math/tex">1\times1</script> 降维；瓶颈。</p>
+</li>
+<li><p><code>self.p2_2</code>：<code>c2[0]</code> → <code>c2[1]</code>，<script type="math/tex">3\times3</script>、padding=1；空间不变。</p>
+</li>
+<li><p><code>self.p3_1</code>：<code>in_channels</code> → <code>c3[0]</code>，<script type="math/tex">1\times1</script> 降维。</p>
+</li>
+<li><p><code>self.p3_2</code>：<code>c3[0]</code> → <code>c3[1]</code>，<script type="math/tex">5\times5</script>、padding=2；空间不变。</p>
+</li>
+<li><p><code>self.p4_1</code>：最大池化 <script type="math/tex">3\times3</script>、步幅 1、padding=1；空间不变；通道不变。</p>
+</li>
+<li><p><code>self.p4_2</code>：<code>in_channels</code> → <code>c4</code>，<script type="math/tex">1\times1</script>；通道调整。</p>
+</li>
+<li><p><code>forward(x)</code>：分别计算四条路径。</p>
+</li>
+<li><p><code>p1</code>：路径 1 输出。</p>
+</li>
+<li><p><code>p2</code>：先 <script type="math/tex">1\times1</script>+ReLU，再 <script type="math/tex">3\times3</script>+ReLU。</p>
+</li>
+<li><p><code>p3</code>：先 <script type="math/tex">1\times1</script>+ReLU，再 <script type="math/tex">5\times5</script>+ReLU。</p>
+</li>
+<li><p><code>p4</code>：先池化，再 <script type="math/tex">1\times1</script>+ReLU。</p>
+</li>
+<li><p><code>torch.cat((p1,p2,p3,p4),dim=1)</code>：沿通道拼接，不是相加。</p>
+</li>
+<li><p>四路空间必须一致；路径 1/2/3 的 padding 和路径 4 的池化 stride/padding 都保证高/宽不变。</p>
+</li>
+<li><p>输出通道 = <code>c1+c2[1]+c3[1]+c4</code>；<code>c2[0]</code>、<code>c3[0]</code> 只是内部瓶颈通道。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 在 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 之前降低通道，减少后者的参数/计算。</p>
+</li>
+<li><p>路径 4 的池化不降采样（stride=1），保持空间后，<script type="math/tex">1\times1</script> 卷积降低通道。</p>
+</li>
+<li><p>块内没有 BN、dropout、残差；原始 GoogLeNet 没有 BN；后续 Inception v2/v3 加入。</p>
+</li>
+<li><p>块内没有最终 <script type="math/tex">1\times1</script>；路径 2/3 直接输出 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 结果；通道由 <code>c2[1]</code>/<code>c3[1]</code> 控制。</p>
+</li>
+<li><p>卷积默认带偏置。</p>
+</li>
+<li><p>用 <code>F.relu</code> 而非 <code>nn.ReLU</code> 模块；功能相同；ReLU 无参数。</p>
+</li>
+<li><p>所有路径并行；输出拼接；参数/计算由各路径通道决定。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积只混合通道，不提供空间上下文；空间特征来自 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script>/池化。</p>
+</li>
+<li><p>多分支让不同路径学习不同尺度的模式；拼接后通道数增加，后续层混合。</p>
+</li>
+<li><p>通道拼接保留更多信息；相加可能丢失分支信息；但拼接会增加通道/计算。</p>
+</li>
+<li><p>如果各路径高/宽不一致，<code>cat</code> 会报错；padding/stride 必须匹配。</p>
+</li>
+<li><p><code>p2_1</code>、<code>p2_2</code> 等是属性名；与路径对应。</p>
+</li>
+<li><p>原始 GoogLeNet 有 9 个 Inception 块（书中 b3 2 个、b4 5 个、b5 2 个）。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：<script type="math/tex">1\times1</script> 卷积放在 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 前是“瓶颈”设计：先把通道从几百降到几十，再做昂贵大核卷积。例如 <script type="math/tex">192\to32</script> 的 <script type="math/tex">5\times5</script> 直接卷积约 <script type="math/tex">32\cdot192\cdot25=153,600</script> 个权重；先用 <script type="math/tex">1\times1</script> 从 192 降到 16，再 <script type="math/tex">5\times5</script> 到 32，约 <script type="math/tex">192\cdot16+16\cdot32\cdot25=15,872</script>，约少一个数量级。具体数字含偏置略有差异，但量级关系成立。</p>
+</blockquote>
+<h3 id="GoogLeNet-模型-1"><a href="#GoogLeNet-模型-1" class="headerlink" title="GoogLeNet 模型"></a>GoogLeNet 模型</h3><p>GoogLeNet 由 5 个阶段组成：</p>
+<ul>
+<li><p><strong>b1</strong>：<script type="math/tex">7\times7</script> 卷积、步幅 2、padding=3，64 通道；ReLU；<script type="math/tex">3\times3</script> 最大池化、步幅 2、padding=1。</p>
+</li>
+<li><p><strong>b2</strong>：<script type="math/tex">1\times1</script> 卷积 64；ReLU；<script type="math/tex">3\times3</script> 卷积 192、padding=1；ReLU；<script type="math/tex">3\times3</script> 最大池化、步幅 2、padding=1。</p>
+</li>
+<li><p><strong>b3</strong>：两个 Inception 块 + 最大池化。</p>
+</li>
+<li><p><strong>b4</strong>：五个 Inception 块 + 最大池化。</p>
+</li>
+<li><p><strong>b5</strong>：两个 Inception 块 + 全局平均汇聚 + Flatten。</p>
+</li>
+<li><p>最后 Linear 1024→10。</p>
+</li>
+</ul>
+<p>共 9 个 Inception 块。通道变化：b1 64 → b2 192 → b3 480 → b4 832 → b5 1024。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># b1：7x7 卷积 + 3x3 maxpool</span><br><span class="hljs-comment"># 96x96 输入：96 -&gt; 48 -&gt; 24</span><br>b1 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">7</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">3</span>),<br>    nn.ReLU(),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b2：1x1 -&gt; 3x3 -&gt; maxpool</span><br><span class="hljs-comment"># 24x24 -&gt; 24 -&gt; 24 -&gt; 12</span><br>b2 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br>    nn.Conv2d(<span class="hljs-number">64</span>, <span class="hljs-number">192</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b3：两个 Inception + maxpool</span><br><span class="hljs-comment"># 192 -&gt; 256 -&gt; 480；12 -&gt; 6</span><br>b3 = nn.Sequential(<br>    Inception(<span class="hljs-number">192</span>, <span class="hljs-number">64</span>, (<span class="hljs-number">96</span>, <span class="hljs-number">128</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">32</span>), <span class="hljs-number">32</span>),<br>    Inception(<span class="hljs-number">256</span>, <span class="hljs-number">128</span>, (<span class="hljs-number">128</span>, <span class="hljs-number">192</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">96</span>), <span class="hljs-number">64</span>),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b4：五个 Inception + maxpool</span><br><span class="hljs-comment"># 480 -&gt; 512 -&gt; 512 -&gt; 512 -&gt; 528 -&gt; 832；6 -&gt; 3</span><br>b4 = nn.Sequential(<br>    Inception(<span class="hljs-number">480</span>, <span class="hljs-number">192</span>, (<span class="hljs-number">96</span>, <span class="hljs-number">208</span>), (<span class="hljs-number">16</span>, <span class="hljs-number">48</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">160</span>, (<span class="hljs-number">112</span>, <span class="hljs-number">224</span>), (<span class="hljs-number">24</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">128</span>, (<span class="hljs-number">128</span>, <span class="hljs-number">256</span>), (<span class="hljs-number">24</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">512</span>, <span class="hljs-number">112</span>, (<span class="hljs-number">144</span>, <span class="hljs-number">288</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">64</span>), <span class="hljs-number">64</span>),<br>    Inception(<span class="hljs-number">528</span>, <span class="hljs-number">256</span>, (<span class="hljs-number">160</span>, <span class="hljs-number">320</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># b5：两个 Inception + GAP + Flatten</span><br><span class="hljs-comment"># 832 -&gt; 832 -&gt; 1024；3x3 -&gt; 1x1 -&gt; 1024 维</span><br>b5 = nn.Sequential(<br>    Inception(<span class="hljs-number">832</span>, <span class="hljs-number">256</span>, (<span class="hljs-number">160</span>, <span class="hljs-number">320</span>), (<span class="hljs-number">32</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    Inception(<span class="hljs-number">832</span>, <span class="hljs-number">384</span>, (<span class="hljs-number">192</span>, <span class="hljs-number">384</span>), (<span class="hljs-number">48</span>, <span class="hljs-number">128</span>), <span class="hljs-number">128</span>),<br>    nn.AdaptiveAvgPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),<br>    nn.Flatten(),<br>)<br><br><span class="hljs-comment"># 最终分类层：1024 -&gt; 10</span><br>net = nn.Sequential(b1, b2, b3, b4, b5, nn.Linear(<span class="hljs-number">1024</span>, <span class="hljs-number">10</span>))<br></code></pre></td></tr></table></figure>
+<p>逐层说明：</p>
+<ol>
+<li><p><code>b1</code>：</p>
+<ul>
+<li><p><code>Conv2d(1,64,7,stride=2,padding=3)</code>：96 输入 → 48；64 通道。</p>
+</li>
+<li><p><code>MaxPool2d(3,stride=2,padding=1)</code>：48 → 24。</p>
+</li>
+<li><p>大核 <script type="math/tex">7\times7</script> 快速降采样；这是 GoogLeNet 的 stem。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b2</code>：</p>
+<ul>
+<li><p><script type="math/tex">1\times1</script> 64 通道；ReLU。</p>
+</li>
+<li><p><script type="math/tex">3\times3</script> 64→192；padding=1 保持。</p>
+</li>
+<li><p>最大池化 24→12。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b3</code>：</p>
+<ul>
+<li><p>第一个 Inception：输入 192；输出通道 <script type="math/tex">64+128+32+32=256</script>。</p>
+</li>
+<li><p>第二个 Inception：输入 256；输出 <script type="math/tex">128+192+96+64=480</script>。</p>
+</li>
+<li><p>最大池化 12→6。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b4</code>：</p>
+<ul>
+<li><p>五个 Inception：输出通道依次 512、512、512、528、832。</p>
+</li>
+<li><p>最大池化 6→3。</p>
+</li>
+</ul>
+</li>
+<li><p><code>b5</code>：</p>
+<ul>
+<li><p>两个 Inception：832→832、832→1024。</p>
+</li>
+<li><p><code>AdaptiveAvgPool2d((1,1))</code>：每个通道在 <script type="math/tex">3\times3</script> 上平均；输出 <script type="math/tex">1024\times1\times1</script>。</p>
+</li>
+<li><p><code>Flatten</code>：1024 维。</p>
+</li>
+</ul>
+</li>
+<li><p><code>net</code>：b1→b2→b3→b4→b5→Linear；输出 10。</p>
+</li>
+<li><p>没有最终 softmax；<code>CrossEntropyLoss</code> 内部处理。</p>
+</li>
+<li><p>没有辅助分类器（原 GoogLeNet 有两个 aux classifier；本书简化省略）。</p>
+</li>
+<li><p>没有 dropout（原版在分类前有 dropout；本书简化省略）。</p>
+</li>
+<li><p>没有 BN；原始 GoogLeNet 也没有 BN；Inception-v2/v3 后续加入。</p>
+</li>
+<li><p>没有全连接大层；只有最后 1024→10 的线性层；GAP 替代大 FC。</p>
+</li>
+<li><p>参数约 5.98M（10 类）；原版 6.8M（1000 类/aux）；AlexNet 约 47M、VGG-11 约 129M（小 VGG 约 43M）。</p>
+</li>
+<li><p>9 个 Inception 块；通道数 b1 64、b2 192、b3 480、b4 832、b5 1024。</p>
+</li>
+<li><p>96 输入：b1 24、b2 12、b3 6、b4 3、b5 3；GAP 1。</p>
+</li>
+<li><p>如果 224 输入：b1 56、b2 28、b3 14、b4 7、b5 7；GAP 1；原始 GoogLeNet 用 224。</p>
+</li>
+<li><p>96 输入是为了 Fashion-MNIST 降低计算；224 更慢；28 原图太小，训练 5 级下采样后空间会很小。</p>
+</li>
+<li><p>最小输入：按 5 次下采样（b1 卷积/池化、b2/b3/b4 各池化）共默认缩小 32 倍；若要求每级整除且最终至少 <script type="math/tex">1\times1</script>，最小 <script type="math/tex">32\times32</script>。技术细节见练习 2。</p>
+</li>
+<li><p>全局平均汇聚使网络不依赖固定输入大小；但 b5 之前空间太小会丢信息；96 是折中。</p>
+</li>
+<li><p>通道输出：</p>
+<ul>
+<li><p>b3 第一 Inception：<script type="math/tex">64+128+32+32=256</script>；第二：<script type="math/tex">128+192+96+64=480</script>。</p>
+</li>
+<li><p>b4 第一：<script type="math/tex">192+208+48+64=512</script>；第二：<script type="math/tex">160+224+64+64=512</script>；第三：<script type="math/tex">128+256+64+64=512</script>；第四：<script type="math/tex">112+288+64+64=528</script>；第五：<script type="math/tex">256+320+128+128=832</script>。</p>
+</li>
+<li><p>b5 第一：<script type="math/tex">256+320+128+128=832</script>；第二：<script type="math/tex">384+384+128+128=1024</script>。</p>
+</li>
+</ul>
+</li>
+<li><p>每条 Inception 的 <script type="math/tex">c2</script>/<script type="math/tex">c3</script> 的第一项是瓶颈通道，不是最终输出；不要误加进输出通道。</p>
+</li>
+<li><p>原版 GoogLeNet 1000 类；本书 10 类；最后一层 1024→10；原版 1024→1000。</p>
+</li>
+<li><p>原版输入 3×224×224；本书 1×96×96；第一层输入通道/高宽不同。</p>
+</li>
+<li><p>原版 top-5 error 约 6.67%；2014 冠军；22 层；9 Inception；6.8M。</p>
+</li>
+<li><p>原版两个辅助分类器用于缓解梯度消失/增加正则；书中没有。</p>
+</li>
+<li><p>原版 dropout；书中没有。</p>
+</li>
+<li><p>原版没有 BN；后续 Inception v2/v3 加入 BN、factorized conv、label smoothing。</p>
+</li>
+<li><p>多分支并行是 GoogLeNet 核心；后续 Inception v3/v4、Inception-ResNet 沿用；ResNeXt 也使用分支。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积/GAP 来自 NiN；GoogLeNet 将其扩展到多尺度分支。</p>
+</li>
+<li><p>没有残差；后续 Inception-ResNet/ResNet 引入。</p>
+</li>
+<li><p>训练：lr=0.1、10 epoch、batch=128、resize=96；SGD 无 momentum/weight decay；图中代码简化。</p>
+</li>
+</ol>
+<blockquote>
+<p>注意：Inception 的并行输出是<strong>通道拼接</strong>，不是相加；每个路径的空间尺寸必须一致；通道数相加。<script type="math/tex">1\times1</script> 瓶颈是为了减少 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 的输入通道，不是增加感受野。GoogLeNet 原版有辅助分类器和 dropout；书中代码省略。</p>
+</blockquote>
+<h3 id="打印每层形状-1"><a href="#打印每层形状-1" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(size=(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">96</span>, <span class="hljs-number">96</span>))<br><br><span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> net:<br>    X = layer(X)<br>    <span class="hljs-built_in">print</span>(layer.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<p>输出（b1/b2/b3/b4/b5 都是 <code>Sequential</code>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:    torch.Size([1, 64, 24, 24])<br>Sequential output shape:    torch.Size([1, 192, 12, 12])<br>Sequential output shape:    torch.Size([1, 480, 6, 6])<br>Sequential output shape:    torch.Size([1, 832, 3, 3])<br>Sequential output shape:    torch.Size([1, 1024])<br>Linear output shape:        torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>b1：96→24；64 通道。</p>
+</li>
+<li><p>b2：24→12；192。</p>
+</li>
+<li><p>b3：12→6；480。</p>
+</li>
+<li><p>b4：6→3；832。</p>
+</li>
+<li><p>b5：3→1；1024；展平。</p>
+</li>
+<li><p>最后 Linear 10。</p>
+</li>
+<li><p>每个 <code>Sequential</code> 内部包含 Inception/卷积/池化；打印只看到阶段输出。</p>
+</li>
+<li><p>9 个 Inception 块分布在 b3（2）、b4（5）、b5（2）；b5 最后没有池化，只有 GAP。</p>
+</li>
+<li><p>输入 96 下 b5 的最后一个 Inception 输出 1024×3×3；GAP →1024×1×1；Flatten →1024。</p>
+</li>
+<li><p>若输入 224，b5 输出 1024×7×7；GAP 后仍 1024；这就是 GAP 的尺寸灵活性。</p>
+</li>
+<li><p>若输入 28，b5 输出可能 1×1 或更小；需要检查；书中用 96。</p>
+</li>
+<li><p>GoogLeNet 参数约 5.98M；输出 10。</p>
+</li>
+<li><p>没有最终 softmax。</p>
+</li>
+<li><p>训练输出见下。</p>
+</li>
+</ul>
+<h3 id="训练模型-1"><a href="#训练模型-1" class="headerlink" title="训练模型"></a>训练模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">96</span>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.262, train acc 0.900, test acc 0.886<br>3265.5 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>lr=0.1；10 epoch；batch=128；Fashion-MNIST 96 输入；GPU。</p>
+</li>
+<li><p>训练损失 0.262；训练 0.900；测试 0.886；gap 0.014；泛化较好。</p>
+</li>
+<li><p>比 AlexNet 0.883 略高；比 VGG 0.920 低；NiN 0.790。</p>
+</li>
+<li><p>参数约 5.98M；比 AlexNet 47M 小很多，比 VGG 43M/129M 小更多；精度/参数效率好。</p>
+</li>
+<li><p>吞吐 3265.5 examples/sec；比 VGG 2463.7 快；比 AlexNet 3941.8 慢；比 NiN 3087.6 快。</p>
+</li>
+<li><p>10 epoch 仍可能提升；BN/更多 epoch/数据增强/标签平滑/残差可提高。</p>
+</li>
+<li><p>没有辅助分类器/原版 dropout；书中简化；没有 BN。</p>
+</li>
+<li><p>96 输入降低计算；224 原始会更慢；GAP 对 3×3/7×7 都能处理。</p>
+</li>
+<li><p>GoogLeNet 原版 224 输入、1000 类、双辅助分类器、6.8M；本书 96 输入、10 类、单输出、5.98M。</p>
+</li>
+<li><p>原版 GoogLeNet 2014 ImageNet 冠军；22 层；9 Inception；top-5 6.67%。</p>
+</li>
+<li><p>训练没有数据增强；原版/后续有；10 epoch 在 Fashion-MNIST 上。</p>
+</li>
+<li><p>为什么 GoogLeNet 精度不如 VGG 小版本？VGG 较宽/FC 重，Fashion-MNIST 上可能更强；GoogLeNet 多分支/1×1/GAP 参数少；各有取舍。</p>
+</li>
+<li><p>为什么 GoogLeNet 比 AlexNet 高、参数少？多分支多尺度、1×1 瓶颈、GAP、深度；但训练/结构复杂。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/多分支/GAP 是设计亮点；不是参数越多越好。</p>
+</li>
+<li><p>训练输出与书中一致（notebook）。</p>
+</li>
+<li><p>测试 0.886、训练 0.900、loss 0.262、吞吐 3265.5。</p>
+</li>
+<li><p>训练时间/吞吐：不如 AlexNet 快，但参数少；多分支并行可能有开销。</p>
+</li>
+<li><p>96 输入；b5 GAP；10 logits；无 softmax。</p>
+</li>
+<li><p>若用 224 输入，训练成本/时间更大；书中 96 降低计算。</p>
+</li>
+<li><p>若用 28 输入，5 级下采样后空间极小；96 更好。</p>
+</li>
+<li><p>最小输入见练习 2。</p>
+</li>
+<li><p>训练代码与 AlexNet/VGG 相同 <code>d2l.train_ch6</code>；SGD。</p>
+</li>
+<li><p>GoogLeNet 原始使用 momentum/weight decay/data augmentation/aux/dropout；书中简化。</p>
+</li>
+<li><p>现代 Inception v3/ResNet 等更好；GoogLeNet 仍有历史/设计价值。</p>
+</li>
+</ul>
+<h2 id="现代补充-2"><a href="#现代补充-2" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="GoogLeNet-的历史意义-1"><a href="#GoogLeNet-的历史意义-1" class="headerlink" title="GoogLeNet 的历史意义"></a>GoogLeNet 的历史意义</h3><ul>
+<li><p>2014 年 ImageNet 冠军；22 层；9 个 Inception 块；6.8M 参数；top-5 error 约 6.67%。</p>
+</li>
+<li><p>首次大规模使用多分支并行、<script type="math/tex">1\times1</script> 瓶颈、GAP（受 NiN 启发）；参数效率高。</p>
+</li>
+<li><p>原版两个辅助分类器（auxiliary classifiers）和 dropout；书中简化省略。</p>
+</li>
+<li><p>原版 224×224 RGB、1000 类；本书 96×96 灰度、10 类。</p>
+</li>
+<li><p>Inception 是电影《盗梦空间》的梗“We need to go deeper”；GoogLeNet 是 Google 的早期深度网络。</p>
+</li>
+<li><p>后续 Inception v2/v3：</p>
+<ul>
+<li><p>BatchNorm（2015）加速/稳定训练。</p>
+</li>
+<li><p>卷积分解：<script type="math/tex">7\times7</script> → <script type="math/tex">1\times7</script> + <script type="math/tex">7\times1</script>；<script type="math/tex">5\times5</script> → <script type="math/tex">1\times5</script> + <script type="math/tex">5\times1</script>；<script type="math/tex">3\times3</script> → <script type="math/tex">1\times3</script> + <script type="math/tex">3\times1</script>，减少参数/计算。</p>
+</li>
+<li><p>标签平滑（label smoothing）、辅助分类器、更深的模块化。</p>
+</li>
+<li><p>Inception-v3 42 层；top-5 约 5.6%。</p>
+</li>
+</ul>
+</li>
+<li><p>Inception v4 / Inception-ResNet：结合残差连接，训练更深。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/GAP 影响 ResNet、MobileNet、EfficientNet、ConvNeXt；多分支影响 Inception、ResNeXt、Inception-ResNet。</p>
+</li>
+<li><p>GoogLeNet 不是当前最佳；现代 CNN/ViT 更高；但它是多分支/瓶颈设计的里程碑。</p>
+</li>
+<li><p>现代训练：BN、AdamW、数据增强、label smoothing、混合精度、预训练；书中简化。</p>
+</li>
+<li><p>GoogLeNet 原版没有 BN/残差；后续加入。</p>
+</li>
+<li><p>参数/计算：5.98M（书中）vs AlexNet 47M/VGG 129M；精度 0.886；效率好。</p>
+</li>
+<li><p>VGG 0.920 更高但 43M；GoogLeNet 5.98M；NiN 2M/0.790；AlexNet 47M/0.883。</p>
+</li>
+<li><p>GoogLeNet 的 1×1 瓶颈参数效率；多尺度；GAP。</p>
+</li>
+<li><p>1×1 卷积/多分支/通道拼接；与 ResNeXt 分组/分支相似。</p>
+</li>
+<li><p>GoogLeNet 的 1×1 卷积在高分辨率上计算；多分支激活；训练/显存；不是越深越快。</p>
+</li>
+<li><p>训练结果 3265.5 examples/sec；VGG 2463.7；AlexNet 3941.8；NiN 3087.6。</p>
+</li>
+<li><p>输入 96；原版 224；GAP 允许可变输入；最小 32；技术细节见练习 2。</p>
+</li>
+<li><p>No free lunch；VGG/GoogLeNet/NiN/AlexNet 不同 tradeoff。</p>
+</li>
+<li><p>GoogLeNet 的 9 个 Inception 块；b3/b4/b5。</p>
+</li>
+<li><p>5 个阶段；b1/b2 stem；b5 GAP。</p>
+</li>
+<li><p>没有 FC 大层；最后线性 1024→10；原版 1024→1000。</p>
+</li>
+<li><p>没有 softmax；CrossEntropy。</p>
+</li>
+<li><p>参数 5.98M；训练 0.900/0.886；loss 0.262。</p>
+</li>
+<li><p>原版 top-5 6.67；22 层。</p>
+</li>
+<li><p>后续 Inception-v3/4/ResNet。</p>
+</li>
+<li><p>GoogLeNet 的辅助分类器：训练时额外损失；推理可去掉；帮助梯度/正则；书中无。</p>
+</li>
+<li><p>GoogLeNet 原版 dropout；书中无；现代 dropout/BN/weight decay。</p>
+</li>
+<li><p>GoogLeNet 1×1/GAP 与 NiN 的关系。</p>
+</li>
+<li><p>多分支不是相加；concat；通道数相加；后续 1×1 混合。</p>
+</li>
+<li><p>1×1 瓶颈的参数量示例：192→32 5x5 direct 153.6k vs bottleneck 15.9k；约10x。</p>
+</li>
+<li><p>3x3 path: 192→128 direct 221k vs 1x1 192→96 + 96→128 3x3 129k；约1.7x; 5x5 path bigger savings.</p>
+</li>
+<li><p>GoogLeNet 的 1x1 path c1; maxpool path 1x1 c4; </p>
+</li>
+<li><p>4条路径; 1x1/3x3/5x5/池化; multi-scale.</p>
+</li>
+<li><p>每条路径 ReLU.</p>
+</li>
+<li><p>输出通道 sums; b3 256/480; b4 512/512/512/528/832; b5 832/1024.</p>
+</li>
+<li><p>GoogLeNet 96 shape; </p>
+</li>
+<li><p>Minimum input.</p>
+</li>
+<li><p>Modern variants.<br>Good.</p>
+</li>
+</ul>
+<h2 id="小结-1"><a href="#小结-1" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：Inception块相当于一个有4条路径的子网络。它通过不同窗口形状的卷积层和最大汇聚层来并行抽取信息，并使用<script type="math/tex">1\times1</script>卷积层减少每像素级别上的通道维数从而降低模型复杂度。</p>
+<p>原文：GoogLeNet将多个设计精细的Inception块与其他层（卷积层、全连接层）串联起来。其中Inception块的通道数分配之比是在ImageNet数据集上通过大量的实验得来的。</p>
+<p>原文：GoogLeNet和它的后继者们一度是ImageNet上最有效的模型之一：以较低的计算复杂度提供了类似的测试精度。</p>
+</blockquote>
+<ul>
+<li><p>GoogLeNet 用 5 个阶段：b1/b2 stem、b3/b4/b5 Inception；共 9 个 Inception 块。</p>
+</li>
+<li><p>每个 Inception 四条并行路径：<script type="math/tex">1\times1</script>、<script type="math/tex">1\times1</script>→<script type="math/tex">3\times3</script>、<script type="math/tex">1\times1</script>→<script type="math/tex">5\times5</script>、maxpool→<script type="math/tex">1\times1</script>；输出通道拼接。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 瓶颈减少 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 的输入通道；多尺度；GAP 替代大 FC；参数 5.98M。</p>
+</li>
+<li><p>书中输入 96、10 类、1 通道；结果 0.262/0.900/0.886；3265.5 examples/sec。</p>
+</li>
+<li><p>原版 224、1000 类、3 通道、22 层、6.8M、top-5 6.67%、辅助分类器/dropout；书中简化。</p>
+</li>
+<li><p>后续 Inception v2/v3（BN、卷积分解、label smoothing）、Inception v4/Inception-ResNet（残差）。</p>
+</li>
+<li><p>GoogLeNet 参数效率好：比 AlexNet 少很多参数且精度略高；VGG 精度更高但参数多；NiN 参数更少但精度低。</p>
+</li>
+<li><p>多分支/1×1/GAP 深刻影响后续 CNN；现代 ResNet/MobileNet/EfficientNet/ConvNeXt 等。</p>
+</li>
+<li><p>输入最小/5 次下采样/32 倍；96/224 的选择；GAP 的尺寸灵活性。</p>
+</li>
+<li><p>训练简化：无 BN/辅助分类器/dropout/数据增强；SGD lr0.1、10 epoch；可进一步改进。</p>
+</li>
+</ul>
+<h2 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>GoogLeNet 有 9 个 Inception 块，分布在 b3（2）、b4（5）、b5（2）；b1/b2 是 stem；不是 9 个普通卷积层。</p>
+</li>
+<li><p>Inception 的四条路径输出是沿通道维<strong>拼接</strong>，不是相加；空间尺寸必须一致。</p>
+</li>
+<li><p>路径 2/3 的 <script type="math/tex">1\times1</script> 是瓶颈，降到 <code>c2[0]</code>/<code>c3[0]</code>，再 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> 输出 <code>c2[1]</code>/<code>c3[1]</code>；最终输出通道只加 <code>c2[1]</code>/<code>c3[1]</code>。</p>
+</li>
+<li><p>路径 4 先 <script type="math/tex">3\times3</script> 最大池化（stride=1、padding=1）保持空间，再 <script type="math/tex">1\times1</script> 卷积降通道；池化不是降采样。</p>
+</li>
+<li><p>所有路径 ReLU；块内没有 BN/dropout；原始 GoogLeNet 没有 BN；书中没有 dropout/辅助分类器。</p>
+</li>
+<li><p>GoogLeNet 没有大 FC；最后 GAP→1024→Linear；没有最终 softmax；CrossEntropyLoss。</p>
+</li>
+<li><p>书中 5.98M 参数（10 类）；原版 6.8M（1000 类/aux）；AlexNet 约 47M；VGG-11 约 129M（小 VGG 43M）；NiN 约 2M。</p>
+</li>
+<li><p>书中输入 96、1 通道、10 类；原版 224、3 通道、1000 类；GoogLeNet 结果不能直接与 ImageNet 比较。</p>
+</li>
+<li><p>原版有两个辅助分类器、dropout；书中简化；现代 BN/标签平滑/残差是后续改进。</p>
+</li>
+<li><p>96 输入：b1 24→b2 12→b3 6→b4 3→b5 3→GAP；224：56→28→14→7→7→GAP；28 原图经过 5 级下采样后空间很小。</p>
+</li>
+<li><p>最小图像：5 次下采样默认 /32；要求每级整除、最终至少 1×1 时最小 32×32；因 padding + floor + GAP，技术上更小也能前向，但表示会退化；书中选 96。</p>
+</li>
+<li><p>1×1 瓶颈减少参数量，但高分辨率 <script type="math/tex">1\times1</script> 卷积仍有计算/激活；GoogLeNet 比 AlexNet 慢（3265 vs 3941 examples/sec），但参数少/精度略高。</p>
+</li>
+<li><p>GoogLeNet 没有 BN；原始 GoogLeNet 也没有 BN；Inception-v2/v3 才加入 BN；不要误以为 2014 版有 BN。</p>
+</li>
+<li><p>GoogLeNet 原版 22 层、9 Inception、6.8M；top-5 6.67%；2014 ImageNet 冠军；GoogLeNet 是 Inception v1。</p>
+</li>
+<li><p>后续 Inception-v3 用卷积分解、BN、label smoothing；Inception-v4/Inception-ResNet 用残差；GoogLeNet 本身无残差。</p>
+</li>
+<li><p>GoogLeNet 参数效率好：6M 参数、0.886 测试；VGG 小版本 43M、0.920；NiN 2M、0.790；AlexNet 47M、0.883。</p>
+</li>
+<li><p>没有数据增强/BN/aux/dropout 的书中结果 0.886；现代改进可提高；但训练配置简单。</p>
+</li>
+<li><p>GoogLeNet 多分支并行增加实现/显存/调参复杂度；不是所有任务都用多分支；ResNet 的残差更简洁。</p>
+</li>
+<li><p>GAP 允许不同输入尺寸，但空间太小会丢信息；96 是计算/精度的折中；224 原始。</p>
+</li>
+<li><p>GoogLeNet 原版使用辅助分类器帮助训练；书中不用；复现原版需要两个 aux 输出/损失。</p>
+</li>
+<li><p>Inception 的 <script type="math/tex">5\times5</script> 路径在输入通道大时参数很多；<script type="math/tex">1\times1</script> 瓶颈是必需的；<script type="math/tex">5\times5</script> 路径的 c3[0] 通常较小。</p>
+</li>
+<li><p>GoogLeNet 训练 lr=0.1、10 epoch、batch=128、96；SGD 无 momentum/weight decay；原版/现代训练不同。</p>
+</li>
+<li><p>GoogLeNet 原版 6.8M 含辅助分类器/1000 类；书中 5.98M 10 类；参数比较要同一任务/类别。</p>
+</li>
+<li><p>GoogLeNet 的 1×1/多尺度/通道拼接/ GAP 影响后续；现代 Inception/ResNet/MobileNet 等。</p>
+</li>
+<li><p>5 个阶段；b1 7x7 stride2/pool；b2 1x1/3x3/pool；b3/b4/b5 Inception；b5 GAP。</p>
+</li>
+<li><p>b3 输出 480、b4 832、b5 1024；b4 最后 528→832；b5 832→1024；通道/空间 shape.</p>
+</li>
+<li><p>训练结果 0.262/0.900/0.886；3265.5；与 AlexNet/VGG/NiN 比较；GoogLeNet 参数效率最好。</p>
+</li>
+<li><p>没有最终 softmax；分类 argmax；CrossEntropyLoss。</p>
+</li>
+<li><p>原版 GoogLeNet 的 224 输入/7x7 in b5；书中 96/3x3；GAP 后均 1024。</p>
+</li>
+<li><p>GoogLeNet 不是当前最佳；现代 CNN/ViT；但设计思想重要。</p>
+</li>
+</ol>
+<h2 id="练习-1"><a href="#练习-1" class="headerlink" title="练习"></a>练习</h2><h3 id="1-GoogLeNet-变体（BN、Inception-v3、标签平滑、残差）会怎样？-1"><a href="#1-GoogLeNet-变体（BN、Inception-v3、标签平滑、残差）会怎样？-1" class="headerlink" title="1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？"></a>1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？</h3><ul>
+<li><p><strong>Batch normalization</strong>：对层输入做归一化，允许更大学习率、训练更稳定、收敛更快；通常提高精度。GoogLeNet 原版没有 BN；Inception-v2/v3 加入 BN。加入 BN 后可能需要调整学习率/权重初始化；BatchNorm 有可学习缩放/平移参数。</p>
+</li>
+<li><p><strong>Inception-v3</strong>：</p>
+<ul>
+<li><p>用卷积分解：<script type="math/tex">7\times7</script> → <script type="math/tex">1\times7</script> + <script type="math/tex">7\times1</script>，<script type="math/tex">5\times5</script> → <script type="math/tex">1\times5</script> + <script type="math/tex">5\times1</script>，<script type="math/tex">3\times3</script> → <script type="math/tex">1\times3</script> + <script type="math/tex">3\times1</script>；减少参数/计算。</p>
+</li>
+<li><p>加入 BN、辅助分类器、label smoothing；更深（42 层）；ImageNet top-5 更好。</p>
+</li>
+<li><p>分解卷积增加非线性/深度；但并非所有层都分解；需要实验。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Label smoothing</strong>：把 one-hot 标签变成 <script type="math/tex">1-\epsilon</script> 的真实类 + <script type="math/tex">\epsilon/(K-1)</script> 的均匀分布；减少过自信，改善泛化/校准；Inception-v3 使用；可能降低训练准确率但提高测试/校准。</p>
+</li>
+<li><p><strong>残差连接</strong>：<script type="math/tex">y=x+F(x)</script>；允许训练更深；Inception-ResNet 把 Inception 与残差结合；比纯 GoogLeNet 更深/更易优化；ResNet 也使用。</p>
+</li>
+<li><p><strong>观察</strong>：</p>
+<ul>
+<li><p>BN/Inception-v3/标签平滑通常提高 ImageNet 精度/训练稳定性；在 Fashion-MNIST 这种小数据上提升可能有限。</p>
+</li>
+<li><p>残差使更深网络可训练；可能提高；但结构变化大。</p>
+</li>
+<li><p>辅助分类器（原版）增加训练信号/正则；推理可去掉；书中省略。</p>
+</li>
+<li><p>这些变体增加计算/实现复杂度；要控制变量/验证集。</p>
+</li>
+<li><p>GoogLeNet v1 的 0.886 是简化版；现代 Inception/ResNet 更高；但参数/计算也变化。</p>
+</li>
+<li><p>4 个变体可分别/组合实验：BN、Inception-v3、label smoothing、residual；比较训练速度/精度/参数。</p>
+</li>
+<li><p>标签平滑是损失函数/目标处理，不是网络结构；BN 是层；残差是连接；Inception-v3 是架构。</p>
+</li>
+<li><p>现代：BN + label smoothing + residual 是常见组合；Inception-v3/ResNet 是里程碑。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-GoogLeNet-的最小图像大小-1"><a href="#2-GoogLeNet-的最小图像大小-1" class="headerlink" title="2. GoogLeNet 的最小图像大小"></a>2. GoogLeNet 的最小图像大小</h3><ul>
+<li><p>GoogLeNet 有 5 次空间下采样：b1 卷积 stride2 + b1 maxpool、b2 maxpool、b3 maxpool、b4 maxpool；总下采样倍数约 <script type="math/tex">2^5=32</script>。</p>
+</li>
+<li><p>如果要求每级下采样都按整数倍进行、最终至少保留 <script type="math/tex">1\times1</script> 空间，最小输入约 <script type="math/tex">32\times32</script>：<script type="math/tex">32\to16\to8\to4\to2\to1</script>。</p>
+</li>
+<li><p>因此常见答案：<script type="math/tex">32\times32</script>。输入 32 时 b1 16→8、b2 8→4、b3 4→2、b4 2→1、b5 1×1；GAP 后仍 1024 维；可以分类。</p>
+</li>
+<li><p>但严格说，代码中所有卷积/池化都有 padding，最后又有 GAP，因此更小输入（甚至 1×1）也能前向；只是特征图很快变成 1×1，空间信息几乎丢失，训练/精度会很差。所以“最小”取决于是否要求有意义的空间分辨率。</p>
+</li>
+<li><p>书中用 <script type="math/tex">96\times96</script>：<script type="math/tex">96\to48\to24\to12\to6\to3</script>，最后 <script type="math/tex">3\times3</script>；保留一些空间信息，计算比 224 小。</p>
+</li>
+<li><p>原版用 <script type="math/tex">224\times224</script>：<script type="math/tex">224\to112\to56\to28\to14\to7</script>，最后 <script type="math/tex">7\times7</script>。</p>
+</li>
+<li><p>28（Fashion-MNIST 原图）经过 5 次下采样后也会变成 1×1，能跑但空间信息太少；96 更合理。</p>
+</li>
+<li><p>若用 96，b5 的 Inception 在 3×3 上做 <script type="math/tex">5\times5</script> padding2 等；GAP 得到 1024。</p>
+</li>
+<li><p>结论：按 32 倍下采样/每级整数倍，最小 32×32；技术上可更小；实际用 96/224。</p>
+</li>
+</ul>
+<h3 id="3-比较-AlexNet、VGG、NiN、GoogLeNet-的参数-精度-1"><a href="#3-比较-AlexNet、VGG、NiN、GoogLeNet-的参数-精度-1" class="headerlink" title="3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数/精度"></a>3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数/精度</h3><p>书中结果汇总：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">参数量（10 类/书中）</th>
+<th style="text-align:right">Fashion-MNIST 测试精度</th>
+<th style="text-align:right">吞吐（examples/sec）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AlexNet</td>
+<td style="text-align:right">约 46.8M</td>
+<td style="text-align:right">0.883</td>
+<td style="text-align:right">3941.8</td>
+</tr>
+<tr>
+<td>VGG-11（小通道，ratio=4）</td>
+<td style="text-align:right">约 43M</td>
+<td style="text-align:right">0.920</td>
+<td style="text-align:right">2463.7</td>
+</tr>
+<tr>
+<td>NiN</td>
+<td style="text-align:right">约 1.99M</td>
+<td style="text-align:right">0.790</td>
+<td style="text-align:right">3087.6</td>
+</tr>
+<tr>
+<td>GoogLeNet</td>
+<td style="text-align:right">约 5.98M</td>
+<td style="text-align:right">0.886</td>
+<td style="text-align:right">3265.5</td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><p><strong>参数量最小</strong>：NiN（约 2M）；但测试 0.790，低于其他。</p>
+</li>
+<li><p><strong>测试精度最高</strong>：VGG-11 小通道（0.920）；但参数约 43M，吞吐最低。</p>
+</li>
+<li><p><strong>参数效率/精度平衡最好</strong>：GoogLeNet（约 6M，0.886）；比 AlexNet 参数少很多、精度略高；比 VGG 参数少很多、精度低 3.4 个点；比 NiN 参数多 3 倍、精度高近 10 个点。</p>
+</li>
+<li><p><strong>AlexNet</strong>：约 47M，0.883；参数多、精度与 GoogLeNet 相近，效率低。</p>
+</li>
+<li><p><strong>原始模型规模</strong>：AlexNet 60M、VGG 138M、NiN 2M、GoogLeNet 6.8M；GoogLeNet 用约 1/20 的 VGG 参数达到接近/更好的 ImageNet 精度（原版 top-5 6.67% vs VGG 7.3%）。</p>
+</li>
+<li><p>GoogLeNet 的优势：多分支多尺度、<script type="math/tex">1\times1</script> 瓶颈、GAP、9 个 Inception、22 层；参数效率高。</p>
+</li>
+<li><p>GoogLeNet 的代价：多分支实现复杂；吞吐不是最快；精度在 Fashion-MNIST 上不如 VGG 小版本；训练 96 输入。</p>
+</li>
+<li><p>最佳选择取决于目标：最小参数选 NiN；最高精度选 VGG；最佳精度/参数/速度折中选 GoogLeNet；AlexNet 是历史基线。</p>
+</li>
+<li><p>注意不同模型训练配置/输入尺寸/通道缩减不同；表中是书中特定实验，不能直接推导通用排名。</p>
+</li>
+<li><p>现代：ResNet/MobileNet/EfficientNet/ConvNeXt/ViT 更高效；GoogLeNet 仍是多分支/瓶颈设计的里程碑。</p>
+</li>
+<li><p>GoogLeNet 原版 6.8M/1000 类/224/辅助分类器；书中 5.98M/10 类/96/无辅助；比较参数时注意任务/输入/类别。</p>
+</li>
+<li><p>若只按“参数规模/精度”比值，GoogLeNet 最好；但训练/推理速度还受多分支/1×1 高分辨率影响；AlexNet 最快但参数多。</p>
+</li>
+<li><p>结论：GoogLeNet 是这几者中大小/精度权衡最好的；VGG 精度最高但过大；NiN 最小但欠拟合；AlexNet 参数最多之一。</p>
+</li>
+</ul>
+<h1 id="课件-——-GoogLeNet"><a href="#课件-——-GoogLeNet" class="headerlink" title="课件 ——  GoogLeNet"></a>课件 ——  GoogLeNet</h1 class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_15-49-45.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-49-45.png" class="" title="含并行连接的网络">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-50-17.png" class="" title="最好的卷积层超参数">
+<h3 id="一、图里的符号与记号"><a href="#一、图里的符号与记号" class="headerlink" title="一、图里的符号与记号"></a>一、图里的符号与记号</h3><p><code>image (...)</code>：输入图像尺寸，比如 <code>image (32x32)</code> 是灰度或单通道示例，<code>image (3x224x224)</code> 是 3 通道彩色图，高宽都是 224。</p>
+<p><code>k x k Conv (c)</code>：卷积核大小为 <script type="math/tex">k\times k</script>，输出通道数为 <script type="math/tex">c</script>。比如 <code>5x5 Conv (16)</code> 表示用 <script type="math/tex">5\times5</script> 卷积核，输出 16 个通道。</p>
+<p><code>pad p</code>：填充参数，和前面讲的 <script type="math/tex">p_h、p_w</script> 对应，通常是对称填充。<code>pad 1</code> 表示上下左右各补 1 圈零。</p>
+<p><code>stride s</code>：步幅。比如 <code>stride 2</code> 表示每次滑动跳 2 格；<code>stride 4</code> 表示跳 4 格。</p>
+<p><code>MaxPool</code> / <code>AvgPool</code>：最大池化 / 平均池化。<code>2x2 AvgPool, stride 2</code> 表示窗口 <script type="math/tex">2\times2</script>、步幅 2，尺寸减半。</p>
+<p><code>Dense (120)</code>：全连接层，输出 120 维。</p>
+<p>最上面五个橙色块对应各网络用到的关键组件：<code>1x1</code>、<code>3x3</code>、<code>5x5</code>、<code>Max pooling</code>、<code>Multiple 1x1</code>。</p>
+<hr>
+<h3 id="二、四个网络"><a href="#二、四个网络" class="headerlink" title="二、四个网络"></a>二、四个网络</h3><h4 id="1-LeNet"><a href="#1-LeNet" class="headerlink" title="1. LeNet"></a>1. LeNet</h4><p>结构从下到上：</p>
+<p>输入 <script type="math/tex">32\times32</script>。</p>
+<p>第一层：<code>5x5 Conv (6), pad 2</code>。输入高宽 32，核 5，总填充 <script type="math/tex">p=4</script>，输出尺寸：</p>
+<script type="math/tex; mode=display">
+32 - 5 + 4 + 1 = 32</script><p>尺寸不变，通道变成 6。</p>
+<p>第二层：<code>2x2 AvgPool, stride 2</code>。高宽各减半，变成 <script type="math/tex">16\times16</script>。</p>
+<p>第三层：<code>5x5 Conv (16)</code>，没有标 pad，输出：</p>
+<script type="math/tex; mode=display">
+16 - 5 + 1 = 12</script><p>变成 <script type="math/tex">12\times12</script>，通道 16。</p>
+<p>第四层：<code>2x2 AvgPool, stride 2</code>，变成 <script type="math/tex">6\times6</script>。</p>
+<p>最后展平接 <code>Dense (120)</code>。</p>
+<p>LeNet 的典型特征：用 <script type="math/tex">5\times5</script> 中等核，池化用的是平均池化。</p>
+<h4 id="2-AlexNet"><a href="#2-AlexNet" class="headerlink" title="2. AlexNet"></a>2. AlexNet</h4><p>从下到上：</p>
+<p>输入 <script type="math/tex">3\times224\times224</script>。</p>
+<p>第一层：<code>11x11 Conv (96), stride 4</code>。用很大的 <script type="math/tex">11\times11</script> 核，配大步幅 4，快速降分辨率并提取粗特征。</p>
+<p>第二层：<code>3x3 MaxPool, stride 2</code>。换成最大池化，尺寸继续减半。</p>
+<p>第三层：<code>5x5 Conv (256), pad 2</code>。</p>
+<p>第四层：<code>3x3 MaxPool, stride 2</code>。</p>
+<p>第五、六层：两个连续的 <code>3x3 Conv (384), pad 1</code>。这里 <script type="math/tex">p=2</script>（每边 1），核 3，所以尺寸保持不变。</p>
+<p>AlexNet 的核大小是混合的：<script type="math/tex">11\times11 \to 5\times5 \to 3\times3</script>，池化从 AvgPool 变成了 MaxPool。</p>
+<h4 id="3-VGG"><a href="#3-VGG" class="headerlink" title="3. VGG"></a>3. VGG</h4><p>图中 VGG 列下半部分和 AlexNet 长得几乎一样（这是课件展示时的简化或复用），核心想表达的趋势是：</p>
+<p>VGG 后期彻底抛弃 <script type="math/tex">11\times11</script>、<script type="math/tex">5\times5</script> 这种大核，全部改用 <script type="math/tex">3\times3</script> 卷积配 <code>pad 1</code>，再加上 <script type="math/tex">3\times3</script> 或 <script type="math/tex">2\times2</script> 的 <code>MaxPool, stride 2</code>。</p>
+<p>原因在于感受野和参数量的换算：两个连续的 <script type="math/tex">3\times3</script> 卷积叠起来，感受野等价于一个 <script type="math/tex">5\times5</script>；三个 <script type="math/tex">3\times3</script> 等价于 <script type="math/tex">7\times7</script>。</p>
+<p>但参数量更少：</p>
+<script type="math/tex; mode=display">
+2 \times (3\times3) = 18 < 5\times5 = 25</script><p>而且中间多了一次激活函数，非线性更强。所以“最好的核大小”逐渐收敛到 <script type="math/tex">3\times3</script>。</p>
+<h4 id="4-NiN"><a href="#4-NiN" class="headerlink" title="4. NiN"></a>4. NiN</h4><p>先用普通 <code>Convolution</code> 提取空间特征，后面紧跟多个 <code>1x1 Convolution</code>。</p>
+<p>对应顶部橙色块里的 <code>Multiple 1x1</code>。</p>
+<p>前面讲过，<script type="math/tex">1\times1</script> 卷积不改变高宽，只在通道维上做线性组合。NiN 用两个连续的 <script type="math/tex">1\times1</script> 卷积替代传统网络最后的全连接层，相当于在每个像素位置上放一个小型多层感知机（MLP），跨通道做非线性融合，同时避免全连接层参数爆炸。</p>
+<hr>
+<h3 id="三、设计规律"><a href="#三、设计规律" class="headerlink" title="三、设计规律"></a>三、设计规律</h3><ol>
+<li><p>核大小从大变小：早期用 <script type="math/tex">11\times11、5\times5</script> 一步到位抓大范围，后来发现堆小核 <script type="math/tex">3\times3</script> 更省参数、非线性更多、表达更强。</p>
+</li>
+<li><p>池化主流变成 MaxPool + stride 2：比 AvgPool 更突出强响应，同时用步幅 2 稳定降采样。</p>
+</li>
+<li><p>填充配齐保持尺寸：<script type="math/tex">3\times3</script> 核配 <code>pad 1</code>，输出尺寸不变，适合堆深网络。</p>
+</li>
+<li><p><script type="math/tex">1\times1</script> 卷积后来变成标配：用于通道升降维、跨通道融合和增加非线性，NiN 把它单独提出来做成结构模块。</p>
+</li>
+</ol class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_15-51-05.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-51-05.png" class="" title="小学生才做选择题">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-57-01.png" class="" title="Inception块">
+<p>心思想是：同一个输入同时送入四条不同处理路径，最后把结果按通道拼起来。图里橙色字写的 64、96、16 等都是<strong>通道数</strong>（channel），底部的 <script type="math/tex">192 \times 28 \times 28</script> 是输入张量（通道数 × 高 × 宽）。</p>
+<p>下面按输入、四条路径、拼接的顺序，把通道数每次怎么变、为什么这么变讲清楚。</p>
+<h3 id="一、输入规格"><a href="#一、输入规格" class="headerlink" title="一、输入规格"></a>一、输入规格</h3><p>输入 <script type="math/tex">\mathbf{X}</script> 的形状是：</p>
+<script type="math/tex; mode=display">
+192 \times 28 \times 28</script><p>也就是 <script type="math/tex">c_i = 192</script> 个通道，每个通道是一张 <script type="math/tex">28 \times 28</script> 的特征图。</p>
+<p>下面每条路径拿到的都是这同一份 <script type="math/tex">192 \times 28 \times 28</script> 输入，彼此并行、互不干扰。</p>
+<h3 id="二、卷积改变通道数的基本规则"><a href="#二、卷积改变通道数的基本规则" class="headerlink" title="二、卷积改变通道数的基本规则"></a>二、卷积改变通道数的基本规则</h3><p>前面讲过多输出通道时，一个卷积层输出多少通道，完全由它准备了多少个卷积核决定：</p>
+<ul>
+<li>输入通道数 <script type="math/tex">c_i</script>：必须等于卷积核的第三维，也就是每个核都要覆盖全部输入通道。</li>
+<li>输出通道数 <script type="math/tex">c_o</script>：等于这一层用了多少组独立的卷积核。</li>
+</ul>
+<p>所以只要看框里有没有写输出通道数，就能知道通道怎么变。池化层例外：池化逐通道做，不改变通道数。</p>
+<h3 id="三、四条路径的通道变化"><a href="#三、四条路径的通道变化" class="headerlink" title="三、四条路径的通道变化"></a>三、四条路径的通道变化</h3><h4 id="路径-1（最左边）"><a href="#路径-1（最左边）" class="headerlink" title="路径 1（最左边）"></a>路径 1（最左边）</h4><p>输入 <script type="math/tex">192</script> 通道，经过一个：</p>
+<p><code>1 × 1 Conv</code>，输出通道标着 <script type="math/tex">64</script>。</p>
+<p>所以通道变化：</p>
+<script type="math/tex; mode=display">
+192 \longrightarrow 64</script><p>空间尺寸不变，因为 <script type="math/tex">1\times1</script> 核只在同一个像素位置跨通道加权，不跨邻居。输出是 <script type="math/tex">64 \times 28 \times 28</script>。</p>
+<p>左下角橙色标注“降低通道数来控制模型复杂度”指的正是这条路径，以及后面两条路径里的第一个 <script type="math/tex">1\times1</script> 卷积。输入 192 通道比较宽，先用 <script type="math/tex">1\times1</script> 压窄，后面计算就便宜。</p>
+<h4 id="路径-2（左中）"><a href="#路径-2（左中）" class="headerlink" title="路径 2（左中）"></a>路径 2（左中）</h4><p>输入 <script type="math/tex">192</script> 通道，先经过一个 <script type="math/tex">1\times1</script> 卷积，输出通道标 <script type="math/tex">96</script>：</p>
+<script type="math/tex; mode=display">
+192 \longrightarrow 96</script><p>相当于先做一次通道压缩。然后接一个 <script type="math/tex">3\times3</script> 卷积：</p>
+<p><code>3 × 3 Conv, pad 1</code>，输出通道标 <script type="math/tex">128</script>。</p>
+<p>这一层输入是 96 通道，输出是 128 通道：</p>
+<script type="math/tex; mode=display">
+96 \longrightarrow 128</script><p>两个变化合起来：</p>
+<script type="math/tex; mode=display">
+192 \xrightarrow{1\times1} 96 \xrightarrow{3\times3} 128</script><p><code>pad 1</code> 是为了让 <script type="math/tex">3\times3</script> 卷积前后空间尺寸保持 <script type="math/tex">28\times28</script>。最终这条路径输出 <script type="math/tex">128 \times 28 \times 28</script>。</p>
+<h4 id="路径-3（右中）"><a href="#路径-3（右中）" class="headerlink" title="路径 3（右中）"></a>路径 3（右中）</h4><p>输入 <script type="math/tex">192</script> 通道，先过一个 <script type="math/tex">1\times1</script> 卷积，输出通道标 <script type="math/tex">16</script>：</p>
+<script type="math/tex; mode=display">
+192 \longrightarrow 16</script><p>压缩得更狠。然后接 <script type="math/tex">5\times5</script> 卷积：</p>
+<p><code>5 × 5 Conv, pad 2</code>，输出通道标 <script type="math/tex">32</script>。</p>
+<p>通道变化：</p>
+<script type="math/tex; mode=display">
+16 \longrightarrow 32</script><p>合起来：</p>
+<script type="math/tex; mode=display">
+192 \xrightarrow{1\times1} 16 \xrightarrow{5\times5} 32</script><p><script type="math/tex">5\times5</script> 核比 <script type="math/tex">3\times3</script> 大、参数多，所以先用 <script type="math/tex">1\times1</script> 把 192 压到 16，能省掉大量计算。<code>pad 2</code> 保证空间尺寸还是 <script type="math/tex">28\times28</script>，输出 <script type="math/tex">32 \times 28 \times 28</script>。</p>
+<h4 id="路径-4（最右边）"><a href="#路径-4（最右边）" class="headerlink" title="路径 4（最右边）"></a>路径 4（最右边）</h4><p>输入 <script type="math/tex">192</script> 通道，先过最大池化：</p>
+<p><code>3 × 3 MaxPool, pad 1</code>。</p>
+<p>池化只做空间下采样或平滑，不改通道，所以经过池化后仍然是 192 通道。这里 <code>pad 1</code> 加 <script type="math/tex">3\times3</script> 窗口，步幅默认 1，空间尺寸保持 <script type="math/tex">28\times28</script>。</p>
+<p>然后接一个 <script type="math/tex">1\times1</script> 卷积，输出通道标 <script type="math/tex">32</script>：</p>
+<script type="math/tex; mode=display">
+192 \longrightarrow 32</script><p>合起来：</p>
+<script type="math/tex; mode=display">
+192 \xrightarrow{\text{MaxPool}} 192 \xrightarrow{1\times1} 32</script><p>最终输出 <script type="math/tex">32 \times 28 \times 28</script>。池化路径本身不学参数，但加上后面的 <script type="math/tex">1\times1</script> 卷积，就能把池化后的 192 通道压成 32 通道，和别的路径输出规模对齐。</p>
+<h3 id="四、拼接（Concatenation）之后通道数怎么算"><a href="#四、拼接（Concatenation）之后通道数怎么算" class="headerlink" title="四、拼接（Concatenation）之后通道数怎么算"></a>四、拼接（Concatenation）之后通道数怎么算</h3><p>四条路径都输出 <script type="math/tex">28\times28</script> 的空间尺寸，因为每条路径的 pad 都是专门配好的。现在把四份特征图沿通道维摞在一起。</p>
+<p>Concatenation 只是通道拼接，不做加权求和：</p>
+<script type="math/tex; mode=display">
+64 + 128 + 32 + 32 = 256</script><p>所以整个 Inception 块的最终输出是：</p>
+<script type="math/tex; mode=display">
+256 \times 28 \times 28</script><p>橙色标注“每条路上通道数可能不同”，指的就是四条路径输出分别是 64、128、32、32，不要求相同。拼接时只要高和宽一致，通道维直接接上即可。</p>
+<h3 id="五、为什么中间要插-1-times1-卷积"><a href="#五、为什么中间要插-1-times1-卷积" class="headerlink" title="五、为什么中间要插 1\times1 卷积"></a>五、为什么中间要插 <script type="math/tex">1\times1</script> 卷积</h3><p>这就是左下角标注“降低通道数来控制模型复杂度”的含义。</p>
+<p>以路径 2 的 <script type="math/tex">3\times3</script> 卷积为例：</p>
+<p>如果没有前面的 <script type="math/tex">1\times1</script> 压缩，直接对 192 通道做 <script type="math/tex">3\times3</script> 卷积输出 128 通道，权重参数量是：</p>
+<script type="math/tex; mode=display">
+192 \times 128 \times 3 \times 3 = 221{,}184</script><p>加了 <script type="math/tex">1\times1</script> 压到 96 通道后：</p>
+<p>先算 <script type="math/tex">1\times1</script>：<script type="math/tex">192 \times 96 \times 1 \times 1 = 18{,}432</script></p>
+<p>再算 <script type="math/tex">3\times3</script>：<script type="math/tex">96 \times 128 \times 3 \times 3 = 110{,}592</script></p>
+<p>合计 <script type="math/tex">129{,}024</script>，比原来少了很多。</p>
+<p>路径 3 的 <script type="math/tex">5\times5</script> 更明显：</p>
+<p>不做压缩：<script type="math/tex">192 \times 32 \times 5 \times 5 = 153{,}600</script></p>
+<p>先压到 16：<script type="math/tex">192 \times 16 + 16 \times 32 \times 5 \times 5 = 3{,}072 + 12{,}800 = 15{,}872</script></p>
+<p>参数量降到大约十分之一。</p>
+<p>所以 <script type="math/tex">1\times1</script> 卷积在这里的角色是“瓶颈层”：先降通道，做昂贵的 <script type="math/tex">3\times3</script> 或 <script type="math/tex">5\times5</script> 卷积时计算量大幅下降，最后再按需要升到目标通道数。</p>
+<h3 id="六、总结通道变化表"><a href="#六、总结通道变化表" class="headerlink" title="六、总结通道变化表"></a>六、总结通道变化表</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>操作序列</th>
+<th>通道变化</th>
+<th>最终空间尺寸</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><script type="math/tex">1\times1</script> Conv</td>
+<td><script type="math/tex">192 \to 64</script></td>
+<td><script type="math/tex">28\times28</script></td>
+</tr>
+<tr>
+<td>2</td>
+<td><script type="math/tex">1\times1</script> Conv <script type="math/tex">\to</script> <script type="math/tex">3\times3</script> Conv</td>
+<td><script type="math/tex">192 \to 96 \to 128</script></td>
+<td><script type="math/tex">28\times28</script></td>
+</tr>
+<tr>
+<td>3</td>
+<td><script type="math/tex">1\times1</script> Conv <script type="math/tex">\to</script> <script type="math/tex">5\times5</script> Conv</td>
+<td><script type="math/tex">192 \to 16 \to 32</script></td>
+<td><script type="math/tex">28\times28</script></td>
+</tr>
+<tr>
+<td>4</td>
+<td>MaxPool <script type="math/tex">\to</script> <script type="math/tex">1\times1</script> Conv</td>
+<td><script type="math/tex">192 \to 192 \to 32</script></td>
+<td><script type="math/tex">28\times28</script></td>
+</tr>
+<tr>
+<td>拼接</td>
+<td>Concatenation</td>
+<td><script type="math/tex">64+128+32+32=256</script></td>
+<td><script type="math/tex">28\times28</script></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>输入 <script type="math/tex">192 \times 28 \times 28</script>，输出 <script type="math/tex">256 \times 28 \times 28</script>。每个路径的 <script type="math/tex">1\times1</script> 负责压缩通道控制成本，大核负责提取不同尺度空间特征，池化负责保留显著特征，最后拼接把不同尺度特征合成一张更厚的特征图。</p class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_15-57-42.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-57-42.png" class="" title="Inception块解释">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-58-24.png" class="" title="GoogLeNet整体架构" class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_15-58-24.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-58-24.png" class="" title="GoogLeNet整体架构">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-59-42.png" class="" title="段3" class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_15-59-42.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_15-59-42.png" class="" title="段3">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-28-54.png" class="" title="Inception各种后续变体" class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_16-28-54.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-28-54.png" class="" title="Inception各种后续变体">
+<p>中间的5x5改成了两个3x3</p class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_16-31-03.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-31-03.png" class="" title="InceptionV3块 V4段">
+<p>还是换</p class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_16-33-17.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-33-17.png" class="" title="InceptionV3块 V5段">
+<p>依旧换</p class='item-img' data-src='/2026/12/21/d2l-27/Snipaste_2026-12-24_16-34-16.png'><img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-34-16.png" class="" title="图解">
+<img src="/2026/12/21/d2l-27/Snipaste_2026-12-24_16-35-13.png" class="" title="总结">
+<p>基本不是人能实现的感觉</p>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-28/">← 下一篇 批量归一化</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-26/">NiN 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#7-4-%E5%90%AB%E5%B9%B6%E8%A1%8C%E8%BF%9E%E7%BB%93%E7%9A%84%E7%BD%91%E7%BB%9C%EF%BC%88GoogLeNet%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">7.4 含并行连结的网络（GoogLeNet）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Inception-%E5%9D%97"><span class="toc-number">1.1.</span> <span class="toc-text">Inception 块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#GoogLeNet-%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.2.</span> <span class="toc-text">GoogLeNet 模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.3.</span> <span class="toc-text">打印每层形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.4.</span> <span class="toc-text">训练模型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">2.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#GoogLeNet-%E7%9A%84%E5%8E%86%E5%8F%B2%E6%84%8F%E4%B9%89"><span class="toc-number">2.1.</span> <span class="toc-text">GoogLeNet 的历史意义</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">3.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">4.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">5.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-GoogLeNet-%E5%8F%98%E4%BD%93%EF%BC%88BN%E3%80%81Inception-v3%E3%80%81%E6%A0%87%E7%AD%BE%E5%B9%B3%E6%BB%91%E3%80%81%E6%AE%8B%E5%B7%AE%EF%BC%89%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">5.1.</span> <span class="toc-text">1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-GoogLeNet-%E7%9A%84%E6%9C%80%E5%B0%8F%E5%9B%BE%E5%83%8F%E5%A4%A7%E5%B0%8F"><span class="toc-number">5.2.</span> <span class="toc-text">2. GoogLeNet 的最小图像大小</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%AF%94%E8%BE%83-AlexNet%E3%80%81VGG%E3%80%81NiN%E3%80%81GoogLeNet-%E7%9A%84%E5%8F%82%E6%95%B0-%E7%B2%BE%E5%BA%A6"><span class="toc-number">5.3.</span> <span class="toc-text">3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数&#x2F;精度</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85-1"><span class="toc-number">6.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E-GoogLeNet-%E5%88%B0-Inception-%E7%B3%BB%E5%88%97"><span class="toc-number">6.1.</span> <span class="toc-text">从 GoogLeNet 到 Inception 系列</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Inception-%E5%9D%97-1"><span class="toc-number">6.2.</span> <span class="toc-text">Inception 块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#GoogLeNet-%E6%A8%A1%E5%9E%8B-1"><span class="toc-number">6.3.</span> <span class="toc-text">GoogLeNet 模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6-1"><span class="toc-number">6.4.</span> <span class="toc-text">打印每层形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%A8%A1%E5%9E%8B-1"><span class="toc-number">6.5.</span> <span class="toc-text">训练模型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85-2"><span class="toc-number">7.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#GoogLeNet-%E7%9A%84%E5%8E%86%E5%8F%B2%E6%84%8F%E4%B9%89-1"><span class="toc-number">7.1.</span> <span class="toc-text">GoogLeNet 的历史意义</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">8.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">9.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1"><span class="toc-number">10.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-GoogLeNet-%E5%8F%98%E4%BD%93%EF%BC%88BN%E3%80%81Inception-v3%E3%80%81%E6%A0%87%E7%AD%BE%E5%B9%B3%E6%BB%91%E3%80%81%E6%AE%8B%E5%B7%AE%EF%BC%89%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F-1"><span class="toc-number">10.1.</span> <span class="toc-text">1. GoogLeNet 变体（BN、Inception-v3、标签平滑、残差）会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-GoogLeNet-%E7%9A%84%E6%9C%80%E5%B0%8F%E5%9B%BE%E5%83%8F%E5%A4%A7%E5%B0%8F-1"><span class="toc-number">10.2.</span> <span class="toc-text">2. GoogLeNet 的最小图像大小</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%AF%94%E8%BE%83-AlexNet%E3%80%81VGG%E3%80%81NiN%E3%80%81GoogLeNet-%E7%9A%84%E5%8F%82%E6%95%B0-%E7%B2%BE%E5%BA%A6-1"><span class="toc-number">10.3.</span> <span class="toc-text">3. 比较 AlexNet、VGG、NiN、GoogLeNet 的参数&#x2F;精度</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-GoogLeNet"><span class="toc-number">11.</span> <span class="toc-text">课件 ——  GoogLeNet</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%9B%BE%E9%87%8C%E7%9A%84%E7%AC%A6%E5%8F%B7%E4%B8%8E%E8%AE%B0%E5%8F%B7"><span class="toc-number">11.1.</span> <span class="toc-text">一、图里的符号与记号</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E5%9B%9B%E4%B8%AA%E7%BD%91%E7%BB%9C"><span class="toc-number">11.2.</span> <span class="toc-text">二、四个网络</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-LeNet"><span class="toc-number">11.2.1.</span> <span class="toc-text">1. LeNet</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-AlexNet"><span class="toc-number">11.2.2.</span> <span class="toc-text">2. AlexNet</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-VGG"><span class="toc-number">11.2.3.</span> <span class="toc-text">3. VGG</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-NiN"><span class="toc-number">11.2.4.</span> <span class="toc-text">4. NiN</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E8%AE%BE%E8%AE%A1%E8%A7%84%E5%BE%8B"><span class="toc-number">11.3.</span> <span class="toc-text">三、设计规律</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E8%BE%93%E5%85%A5%E8%A7%84%E6%A0%BC"><span class="toc-number">11.4.</span> <span class="toc-text">一、输入规格</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E5%8D%B7%E7%A7%AF%E6%94%B9%E5%8F%98%E9%80%9A%E9%81%93%E6%95%B0%E7%9A%84%E5%9F%BA%E6%9C%AC%E8%A7%84%E5%88%99"><span class="toc-number">11.5.</span> <span class="toc-text">二、卷积改变通道数的基本规则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%9B%9B%E6%9D%A1%E8%B7%AF%E5%BE%84%E7%9A%84%E9%80%9A%E9%81%93%E5%8F%98%E5%8C%96"><span class="toc-number">11.6.</span> <span class="toc-text">三、四条路径的通道变化</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-1%EF%BC%88%E6%9C%80%E5%B7%A6%E8%BE%B9%EF%BC%89"><span class="toc-number">11.6.1.</span> <span class="toc-text">路径 1（最左边）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-2%EF%BC%88%E5%B7%A6%E4%B8%AD%EF%BC%89"><span class="toc-number">11.6.2.</span> <span class="toc-text">路径 2（左中）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-3%EF%BC%88%E5%8F%B3%E4%B8%AD%EF%BC%89"><span class="toc-number">11.6.3.</span> <span class="toc-text">路径 3（右中）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E5%BE%84-4%EF%BC%88%E6%9C%80%E5%8F%B3%E8%BE%B9%EF%BC%89"><span class="toc-number">11.6.4.</span> <span class="toc-text">路径 4（最右边）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E6%8B%BC%E6%8E%A5%EF%BC%88Concatenation%EF%BC%89%E4%B9%8B%E5%90%8E%E9%80%9A%E9%81%93%E6%95%B0%E6%80%8E%E4%B9%88%E7%AE%97"><span class="toc-number">11.7.</span> <span class="toc-text">四、拼接（Concatenation）之后通道数怎么算</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%AD%E9%97%B4%E8%A6%81%E6%8F%92-1-times1-%E5%8D%B7%E7%A7%AF"><span class="toc-number">11.8.</span> <span class="toc-text">五、为什么中间要插 1\times1 卷积</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E6%80%BB%E7%BB%93%E9%80%9A%E9%81%93%E5%8F%98%E5%8C%96%E8%A1%A8"><span class="toc-number">11.9.</span> <span class="toc-text">六、总结通道变化表</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

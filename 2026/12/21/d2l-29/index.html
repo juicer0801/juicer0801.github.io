@@ -1,0 +1,1022 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ResNet | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="7.6 残差网络（ResNet）原文摘录（节选） 随着我们设计越来越深的网络，深刻理解“新添加的层如何提升神经网络的性能”变得至关重要。更重要的是设计网络的能力：在这种网络中，添加层会使网络更具表现力。为了取得质的突破，我们需要一些数学基础知识。 7.6.1 函数类 假设有一类特定的神经网络架构 \mathcal{F}，它包括学习速率和其他超参数设置。对于所有 f\in\mathcal{F}，存在">
+<meta property="og:type" content="article">
+<meta property="og:title" content="ResNet">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-29/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="7.6 残差网络（ResNet）原文摘录（节选） 随着我们设计越来越深的网络，深刻理解“新添加的层如何提升神经网络的性能”变得至关重要。更重要的是设计网络的能力：在这种网络中，添加层会使网络更具表现力。为了取得质的突破，我们需要一些数学基础知识。 7.6.1 函数类 假设有一类特定的神经网络架构 \mathcal{F}，它包括学习速率和其他超参数设置。对于所有 f\in\mathcal{F}，存在">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-36-57.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-37-48.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-37-48.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-40-21.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-41-16.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-00.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-35.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-35.png">
+<meta property="article:published_time" content="2026-12-21T13:18:39.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:15.298Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-29/Snipaste_2026-12-24_16-36-57.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-29/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>ResNet</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:39.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:15.298Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">17.1k</div></span><br><span>预计阅读时间: <div class="control">69 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="7-6-残差网络（ResNet）"><a href="#7-6-残差网络（ResNet）" class="headerlink" title="7.6 残差网络（ResNet）"></a>7.6 残差网络（ResNet）</h1><h2 id="原文摘录（节选）"><a href="#原文摘录（节选）" class="headerlink" title="原文摘录（节选）"></a>原文摘录（节选）</h2><blockquote>
+<p>随着我们设计越来越深的网络，深刻理解“新添加的层如何提升神经网络的性能”变得至关重要。更重要的是设计网络的能力：在这种网络中，添加层会使网络更具表现力。为了取得质的突破，我们需要一些数学基础知识。</p>
+<p><strong>7.6.1 函数类</strong></p>
+<p>假设有一类特定的神经网络架构 <script type="math/tex">\mathcal{F}</script>，它包括学习速率和其他超参数设置。对于所有 <script type="math/tex">f\in\mathcal{F}</script>，存在一些参数集（例如权重和偏置），这些参数可以通过在合适的数据集上进行训练而获得。现在假设 <script type="math/tex">f^*</script> 是我们真正想要找到的函数。如果 <script type="math/tex">f^*\in\mathcal{F}</script>，那我们可以轻而易举地训练得到它，但通常我们不会那么幸运。相反，我们将尝试找到一个函数 <script type="math/tex">f^*_{\mathcal{F}}</script>，这是我们在 <script type="math/tex">\mathcal{F}</script> 中的最佳选择：</p>
+<script type="math/tex; mode=display">
+f^*_{\mathcal{F}}:=\arg\min_{f} L(\mathbf{X},\mathbf{y},f)\quad \text{subject to }f\in\mathcal{F}.</script><p>那么，怎样得到更近似真正 <script type="math/tex">f^*</script> 的函数呢？唯一合理的可能性是，我们需要设计一个更强大的架构 <script type="math/tex">\mathcal{F}'</script>。换句话说，我们预计 <script type="math/tex">f^*_{\mathcal{F}'}</script> 比 <script type="math/tex">f^*_{\mathcal{F}}</script>“更近似”。然而，如果 <script type="math/tex">\mathcal{F}\not\subseteq\mathcal{F}'</script>，则无法保证新的体系“更近似”。事实上，<script type="math/tex">f^*_{\mathcal{F}'}</script> 可能更糟：对于非嵌套函数类，较复杂的函数类并不总是向“真”函数 <script type="math/tex">f^*</script> 靠拢。相反，对于嵌套函数类 <script type="math/tex">\mathcal{F}_1\subseteq\cdots\subseteq\mathcal{F}_6</script>，我们可以避免上述问题。</p>
+<p>因此，只有当较复杂的函数类包含较小的函数类时，我们才能确保提高它们的性能。对于深度神经网络，如果我们能将新添加的层训练成恒等映射（identity function）<script type="math/tex">f(\mathbf{x})=\mathbf{x}</script>，新模型和原模型将同样有效。同时，由于新模型可能得出更优的解来拟合训练数据集，因此添加层似乎更容易降低训练误差。</p>
+<p>针对这一问题，何恺明等人提出了残差网络（ResNet，He et al., 2016）。它在 2015 年的 ImageNet 图像识别挑战赛夺魁，并深刻影响了后来的深度神经网络的设计。残差网络的核心思想是：每个附加层都应该更容易地包含原始函数作为其元素之一。于是，残差块（residual blocks）便诞生了。</p>
+<p><strong>7.6.2 残差块</strong></p>
+<p>让我们聚焦于神经网络局部：假设我们的原始输入为 <script type="math/tex">\mathbf{x}</script>，而希望学出的理想映射为 <script type="math/tex">f(\mathbf{x})</script>。普通块需要直接拟合出映射 <script type="math/tex">f(\mathbf{x})</script>，而残差块需要拟合出残差映射 <script type="math/tex">f(\mathbf{x})-\mathbf{x}</script>。残差映射在现实中往往更容易优化。以恒等映射作为我们希望学出的理想映射 <script type="math/tex">f(\mathbf{x})</script>，我们只需将残差分支上方加权运算的权重和偏置参数设成 0，那么 <script type="math/tex">f(\mathbf{x})</script> 即为恒等映射。实际中，当理想映射 <script type="math/tex">f(\mathbf{x})</script> 极接近于恒等映射时，残差映射也易于捕捉恒等映射的细微波动。</p>
+<p>ResNet 沿用了 VGG 完整的 <script type="math/tex">3\times3</script> 卷积层设计。残差块里首先有 2 个有相同输出通道数的 <script type="math/tex">3\times3</script> 卷积层。每个卷积层后接一个批量规范化层和 ReLU 激活函数。然后通过跨层数据通路，跳过这 2 个卷积运算，将输入直接加在最后的 ReLU 激活函数前。这样的设计要求 2 个卷积层的输出与输入形状一样，从而使它们可以相加。如果想改变通道数，就需要引入一个额外的 <script type="math/tex">1\times1</script> 卷积层来将输入变换成需要的形状后再做相加运算。</p>
+<p><strong>7.6.3 ResNet 模型</strong></p>
+<p>ResNet 的前两层跟之前介绍的 GoogLeNet 中的一样：在输出通道数为 64、步幅为 2 的 <script type="math/tex">7\times7</script> 卷积层后，接步幅为 2 的 <script type="math/tex">3\times3</script> 最大汇聚层。不同之处在于 ResNet 每个卷积层后增加了批量规范化层。</p>
+<p>GoogLeNet 在后面接了 4 个由 Inception 块组成的模块。ResNet 则使用 4 个由残差块组成的模块，每个模块使用若干个同样输出通道数的残差块。第一个模块的通道数同输入通道数一致。由于之前已经使用了步幅为 2 的最大汇聚层，所以无须减小高和宽。之后的每个模块在第一个残差块里将上一个模块的通道数翻倍，并将高和宽减半。</p>
+<p>每个模块有 4 个卷积层（不包括恒等映射的 <script type="math/tex">1\times1</script> 卷积层）。加上第一个 <script type="math/tex">7\times7</script> 卷积层和最后一个全连接层，共有 18 层。因此，这种模型通常被称为 ResNet-18。通过配置不同的通道数和模块里的残差块数可以得到不同的 ResNet 模型，例如更深的含 152 层的 ResNet-152。</p>
+<p><strong>7.6.4 训练模型</strong></p>
+<p>同之前一样，我们在 Fashion-MNIST 数据集上训练 ResNet。</p>
+<p><strong>小结</strong></p>
+<ul>
+<li>学习嵌套函数（nested function）是训练神经网络的理想情况。在深层神经网络中，学习另一层作为恒等映射（identity function）较容易（尽管这是一个极端情况）。</li>
+<li>残差映射可以更容易地学习同一函数，例如将权重层中的参数近似为零。</li>
+<li>利用残差块（residual blocks）可以训练出一个有效的深层神经网络：输入可以通过层间的残余连接更快地向前传播。</li>
+<li>残差网络（ResNet）对随后的深层神经网络设计产生了深远影响。</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="1-深层网络为什么会退化"><a href="#1-深层网络为什么会退化" class="headerlink" title="1. 深层网络为什么会退化"></a>1. 深层网络为什么会退化</h2><h3 id="1-1-函数类与嵌套"><a href="#1-1-函数类与嵌套" class="headerlink" title="1.1 函数类与嵌套"></a>1.1 函数类与嵌套</h3><p>设 <script type="math/tex">\mathcal{F}</script> 是某种架构能够表示的所有函数的集合，<script type="math/tex">f^*</script> 是真实目标函数。训练能找到的是 <script type="math/tex">\mathcal{F}</script> 中使训练损失最小的函数：</p>
+<script type="math/tex; mode=display">
+f^*_{\mathcal{F}}=\arg\min_{f\in\mathcal{F}}L(\mathbf{X},\mathbf{y},f)</script><p>如果换一个更深的架构 <script type="math/tex">\mathcal{F}'</script>，希望表示能力更强。但“参数更多、层数更深”并不自动保证 <script type="math/tex">\mathcal{F}'\supseteq\mathcal{F}</script>。如果 <script type="math/tex">\mathcal{F}'</script> 不包含 <script type="math/tex">\mathcal{F}</script>，那么 <script type="math/tex">\mathcal{F}'</script> 中的最佳函数可能反而离 <script type="math/tex">f^*</script> 更远。</p>
+<p>只有 <script type="math/tex">\mathcal{F}\subseteq\mathcal{F}'</script> 时，才有</p>
+<script type="math/tex; mode=display">
+\min_{f\in\mathcal{F}'}L\le\min_{f\in\mathcal{F}}L</script><p>“嵌套函数类”保证新架构至少能表示旧架构的所有函数。对于深度网络，这意味着：如果新加的层能学成恒等映射，新网络至少能达到旧网络的训练误差，还可能因为容量更大而更好。</p>
+<p>实际网络并不自动满足这一点。把若干非线性层堆在一起来逼近恒等映射是困难的，因为恒等映射需要这些层精确协作。层数越深，优化越困难，甚至会出现“更深反而训练误差更高”的退化现象。这不是单纯的过拟合，而是优化问题。</p>
+<p>ResNet 的核心是：<strong>让每个附加层更容易表示恒等映射</strong>，这样深网络至少在函数类上包含浅网络。</p>
+<h3 id="1-2-恒等映射与残差映射"><a href="#1-2-恒等映射与残差映射" class="headerlink" title="1.2 恒等映射与残差映射"></a>1.2 恒等映射与残差映射</h3><p>普通块要直接学习目标映射 <script type="math/tex">H(\mathbf{x})</script>：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=H(\mathbf{x})</script><p>残差块把目标拆成</p>
+<script type="math/tex; mode=display">
+H(\mathbf{x})=F(\mathbf{x})+\mathbf{x}</script><p>网络只需要学习残差</p>
+<script type="math/tex; mode=display">
+F(\mathbf{x})=H(\mathbf{x})-\mathbf{x}</script><p>如果理想映射就是恒等映射 <script type="math/tex">H(\mathbf{x})=\mathbf{x}</script>，那么只要让残差分支 <script type="math/tex">F(\mathbf{x})=0</script> 即可。把残差分支最后一个卷积或 BN 的参数设为 0，比让若干非线性层精确拼出恒等映射容易得多。</p>
+<p>如果理想映射只是恒等映射附近的小扰动，残差 <script type="math/tex">F(\mathbf{x})</script> 也会很小，网络只需学习这个小的修正，而不是从头学习整个映射。这正是“残差学习更容易优化”的直觉。</p>
+<h3 id="1-3-梯度角度"><a href="#1-3-梯度角度" class="headerlink" title="1.3 梯度角度"></a>1.3 梯度角度</h3><p>把残差块写成</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=\mathbf{x}+F(\mathbf{x})</script><p>对 <script type="math/tex">\mathbf{x}</script> 求导：</p>
+<script type="math/tex; mode=display">
+\frac{\partial \mathbf{y}}{\partial \mathbf{x}}
+=I+\frac{\partial F}{\partial \mathbf{x}}</script><p>即使 <script type="math/tex">\partial F/\partial \mathbf{x}</script> 很小，梯度中仍有一个恒等项 <script type="math/tex">I</script>。反向传播时，梯度可以直接沿跨层连接传回去，不必完全穿过中间的卷积和激活，这有助于缓解深层网络的梯度消失和梯度退化。这是残差连接能训练很深网络的重要原因。</p>
+<p>注意，恒等项并不保证梯度一定大，但它提供了一条直接的传播路径。残差连接也不等于“所有层都不需要训练”：残差分支仍然学习有用的修正，只是优化更容易。</p>
+<h3 id="1-4-退化问题与过拟合的区别"><a href="#1-4-退化问题与过拟合的区别" class="headerlink" title="1.4 退化问题与过拟合的区别"></a>1.4 退化问题与过拟合的区别</h3><p>“退化”指更深的普通网络在训练集上的误差反而比浅网络高。这不是过拟合，因为过拟合指的是训练误差低、测试误差高；退化是优化困难导致连训练集都拟合不好。</p>
+<p>ResNet 通过残差连接让深层网络更容易优化，从而缓解退化。批量规范化则通过稳定中间激活、改善优化条件，进一步帮助训练深层网络。两者结合，才有可能训练 100 层以上的网络。</p>
+<hr>
+<h2 id="2-残差块"><a href="#2-残差块" class="headerlink" title="2. 残差块"></a>2. 残差块</h2><h3 id="2-1-结构"><a href="#2-1-结构" class="headerlink" title="2.1 结构"></a>2.1 结构</h3><p>书中使用的残差块：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs text">输入 x<br>  │<br>  ├── 3×3 卷积 → BN → ReLU → 3×3 卷积 → BN ──┐<br>  │                                           │<br>  └────────────── shortcut ───────────────────┤<br>                                              ▼<br>                                            相加<br>                                              │<br>                                            ReLU<br>                                              │<br>                                            输出<br></code></pre></td></tr></table></figure>
+<p>主分支包含两个 <script type="math/tex">3\times3</script> 卷积，每个卷积后接 BN 和 ReLU：</p>
+<script type="math/tex; mode=display">
+F(\mathbf{x})=\mathrm{BN}\big(\mathrm{Conv}_{3\times3}
+(\mathrm{ReLU}(\mathrm{BN}(\mathrm{Conv}_{3\times3}(\mathbf{x}))))\big)</script><p>输出是</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=\mathrm{ReLU}(F(\mathbf{x})+\mathbf{x})</script><p>如果输入和输出的通道数、高宽不一致，shortcut 不能直接相加，需要用一个 <script type="math/tex">1\times1</script> 卷积做投影：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}=\mathrm{ReLU}(F(\mathbf{x})+\mathrm{Conv}_{1\times1}(\mathbf{x}))</script><p>这个 <script type="math/tex">1\times1</script> 卷积可以同时调整通道数和空间分辨率，步幅与主分支一致。</p>
+<h3 id="2-2-形状匹配"><a href="#2-2-形状匹配" class="headerlink" title="2.2 形状匹配"></a>2.2 形状匹配</h3><p>主分支第一个 <script type="math/tex">3\times3</script> 卷积可以设置步幅 <script type="math/tex">s</script>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">nn.Conv2d(input_channels, num_channels, kernel_size=<span class="hljs-number">3</span>,<br>          padding=<span class="hljs-number">1</span>, stride=strides)<br></code></pre></td></tr></table></figure>
+<p>第二个 <script type="math/tex">3\times3</script> 卷积步幅为 1：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">nn.Conv2d(num_channels, num_channels, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>如果 <code>strides=2</code>，主分支的高宽减半；shortcut 必须也用步幅 2 的 <script type="math/tex">1\times1</script> 卷积，才能让两个分支的形状一致。若通道数也变化，<script type="math/tex">1\times1</script> 卷积同时完成通道变换。</p>
+<p>如果 <code>use_1x1conv=False</code>，则要求输入和输出通道数相同、<code>strides=1</code>；否则会出现形状不匹配。书中的 <code>Residual</code> 类没有自动检查这一点，<code>resnet_block</code> 通过调用方式保证正确。</p>
+<h3 id="2-3-代码与逐行注释"><a href="#2-3-代码与逐行注释" class="headerlink" title="2.3 代码与逐行注释"></a>2.3 代码与逐行注释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch                         <span class="hljs-comment"># PyTorch 主包</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn                <span class="hljs-comment"># 神经网络层</span><br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F  <span class="hljs-comment"># 函数式接口，如 F.relu</span><br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l        <span class="hljs-comment"># 本书工具库</span><br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">Residual</span>(nn.Module):          <span class="hljs-comment"># 自定义残差块，继承 nn.Module</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, input_channels, num_channels,</span><br><span class="hljs-params">                 use_1x1conv=<span class="hljs-literal">False</span>, strides=<span class="hljs-number">1</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()          <span class="hljs-comment"># 调用父类初始化</span><br>        <span class="hljs-variable language_">self</span>.conv1 = nn.Conv2d(<br>            input_channels,         <span class="hljs-comment"># 输入通道数</span><br>            num_channels,           <span class="hljs-comment"># 输出通道数</span><br>            kernel_size=<span class="hljs-number">3</span>,          <span class="hljs-comment"># 3×3 卷积</span><br>            padding=<span class="hljs-number">1</span>,              <span class="hljs-comment"># 相同填充，配合 stride 控制尺寸</span><br>            stride=strides          <span class="hljs-comment"># 步幅；用于下采样</span><br>        )<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Conv2d(<br>            num_channels,           <span class="hljs-comment"># 输入通道数</span><br>            num_channels,           <span class="hljs-comment"># 输出通道数</span><br>            kernel_size=<span class="hljs-number">3</span>,          <span class="hljs-comment"># 第二个 3×3 卷积</span><br>            padding=<span class="hljs-number">1</span>               <span class="hljs-comment"># 默认 stride=1，尺寸不变</span><br>        )<br>        <span class="hljs-keyword">if</span> use_1x1conv:<br>            <span class="hljs-variable language_">self</span>.conv3 = nn.Conv2d(<br>                input_channels,     <span class="hljs-comment"># shortcut 的输入通道数</span><br>                num_channels,       <span class="hljs-comment"># shortcut 的输出通道数</span><br>                kernel_size=<span class="hljs-number">1</span>,      <span class="hljs-comment"># 1×1 投影</span><br>                stride=strides      <span class="hljs-comment"># 与主分支同步下采样</span><br>            )<br>        <span class="hljs-keyword">else</span>:<br>            <span class="hljs-variable language_">self</span>.conv3 = <span class="hljs-literal">None</span>       <span class="hljs-comment"># 形状相同时，shortcut 就是恒等映射</span><br>        <span class="hljs-variable language_">self</span>.bn1 = nn.BatchNorm2d(num_channels)  <span class="hljs-comment"># 第一个卷积后的 BN</span><br>        <span class="hljs-variable language_">self</span>.bn2 = nn.BatchNorm2d(num_channels)  <span class="hljs-comment"># 第二个卷积后的 BN</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        Y = F.relu(<span class="hljs-variable language_">self</span>.bn1(<span class="hljs-variable language_">self</span>.conv1(X)))  <span class="hljs-comment"># 卷积 → BN → ReLU</span><br>        Y = <span class="hljs-variable language_">self</span>.bn2(<span class="hljs-variable language_">self</span>.conv2(Y))          <span class="hljs-comment"># 卷积 → BN，暂时不加 ReLU</span><br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.conv3:                       <span class="hljs-comment"># 如果需要投影就变换 shortct</span><br>            X = <span class="hljs-variable language_">self</span>.conv3(X)                <span class="hljs-comment"># 1×1 卷积调整通道/分辨率</span><br>        Y += X                               <span class="hljs-comment"># 残差分支与 shortcut 相加</span><br>        <span class="hljs-keyword">return</span> F.relu(Y)                     <span class="hljs-comment"># 相加后再做 ReLU</span><br></code></pre></td></tr></table></figure>
+<p><code>if self.conv3:</code> 中，<code>self.conv3</code> 要么是 <code>nn.Conv2d</code> 模块，要么是 <code>None</code>。模块在布尔上下文中为真，<code>None</code> 为假。因此这行等价于“如果存在 shortcut 投影层”。</p>
+<p><code>Y += X</code> 是原地加法，会修改 <code>Y</code>。这里 <code>Y</code> 是残差分支的输出，之后不再被别处使用，所以原地修改没有问题。若 <code>Y</code> 还需要保留，应改成 <code>Y = Y + X</code>。</p>
+<p>最后返回 <code>F.relu(Y)</code>，这是“相加后再激活”的后激活结构。后面讨论预激活结构时，会把这个顺序改掉。</p>
+<h3 id="2-4-输入输出形状"><a href="#2-4-输入输出形状" class="headerlink" title="2.4 输入输出形状"></a>2.4 输入输出形状</h3><p>形状一致的情况：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">blk = Residual(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>)               <span class="hljs-comment"># 输入 3 通道，输出 3 通道，stride=1</span><br>X = torch.rand(<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-number">6</span>, <span class="hljs-number">6</span>)        <span class="hljs-comment"># 批量 4，3 通道，6×6</span><br>Y = blk(X)<br><span class="hljs-built_in">print</span>(Y.shape)                     <span class="hljs-comment"># torch.Size([4, 3, 6, 6])</span><br></code></pre></td></tr></table></figure>
+<p>形状变化的情况：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">blk = Residual(<span class="hljs-number">3</span>, <span class="hljs-number">6</span>, use_1x1conv=<span class="hljs-literal">True</span>, strides=<span class="hljs-number">2</span>)<br><span class="hljs-comment"># 输入 3 通道，输出 6 通道；主分支 stride=2；shortcut 使用 1×1 卷积 stride=2</span><br>X = torch.rand(<span class="hljs-number">4</span>, <span class="hljs-number">3</span>, <span class="hljs-number">6</span>, <span class="hljs-number">6</span>)<br><span class="hljs-built_in">print</span>(blk(X).shape)                <span class="hljs-comment"># torch.Size([4, 6, 3, 3])</span><br></code></pre></td></tr></table></figure>
+<p>主分支：<script type="math/tex">3\times3</script> 卷积步幅 2，把 <script type="math/tex">6\times6</script> 变成 <script type="math/tex">3\times3</script>，通道从 3 变成 6。第二个卷积保持 <script type="math/tex">3\times3</script>、6 通道。Shortcut：<script type="math/tex">1\times1</script> 卷积步幅 2，把 <script type="math/tex">6\times6</script> 变成 <script type="math/tex">3\times3</script>，通道从 3 变成 6。两者形状一致，可以相加。</p>
+<p>注意：如果 <code>strides=2</code> 或 <code>input_channels != num_channels</code>，必须设置 <code>use_1x1conv=True</code>。否则主分支和 shortcut 的形状不同，<code>Y += X</code> 会报错。</p>
+<hr>
+<h2 id="3-ResNet-18"><a href="#3-ResNet-18" class="headerlink" title="3. ResNet-18"></a>3. ResNet-18</h2><h3 id="3-1-Stem：7×7-卷积和最大汇聚"><a href="#3-1-Stem：7×7-卷积和最大汇聚" class="headerlink" title="3.1 Stem：7×7 卷积和最大汇聚"></a>3.1 Stem：7×7 卷积和最大汇聚</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">b1 = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">7</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">3</span>),<br>    nn.BatchNorm2d(<span class="hljs-number">64</span>),             <span class="hljs-comment"># 每个通道做 BN</span><br>    nn.ReLU(),<br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">1</span>)<br>)<br></code></pre></td></tr></table></figure>
+<p><code>b1</code> 是网络的前两层，包含一个 <script type="math/tex">7\times7</script> 卷积、BN、ReLU 和一个 <script type="math/tex">3\times3</script> 最大汇聚。</p>
+<p>对 <script type="math/tex">224\times224</script> 输入：</p>
+<ul>
+<li><p>卷积：<script type="math/tex">\lfloor(224+2\times3-7)/2\rfloor+1=112</script>；</p>
+</li>
+<li><p>汇聚：<script type="math/tex">\lfloor(112+2\times1-3)/2\rfloor+1=56</script>。</p>
+</li>
+</ul>
+<p>输出是 <script type="math/tex">64\times56\times56</script>。</p>
+<p>对 <script type="math/tex">96\times96</script> 输入：</p>
+<ul>
+<li><p>卷积：<script type="math/tex">\lfloor(96+6-7)/2\rfloor+1=48</script>；</p>
+</li>
+<li><p>汇聚：<script type="math/tex">\lfloor(48+2-3)/2\rfloor+1=24</script>。</p>
+</li>
+</ul>
+<p>输出是 <script type="math/tex">64\times24\times24</script>。</p>
+<h3 id="3-2-四个阶段的残差块"><a href="#3-2-四个阶段的残差块" class="headerlink" title="3.2 四个阶段的残差块"></a>3.2 四个阶段的残差块</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">resnet_block</span>(<span class="hljs-params">input_channels, num_channels, num_residuals,</span><br><span class="hljs-params">                 first_block=<span class="hljs-literal">False</span></span>):<br>    <span class="hljs-comment"># input_channels: 该阶段输入通道数</span><br>    <span class="hljs-comment"># num_channels: 该阶段输出通道数</span><br>    <span class="hljs-comment"># num_residuals: 该阶段包含几个残差块</span><br>    <span class="hljs-comment"># first_block: 是否是整个网络的第一阶段（第一阶段不下采样）</span><br>    blk = []                                  <span class="hljs-comment"># 用来装残差块的列表</span><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_residuals):            <span class="hljs-comment"># 逐个构造残差块</span><br>        <span class="hljs-keyword">if</span> i == <span class="hljs-number">0</span> <span class="hljs-keyword">and</span> <span class="hljs-keyword">not</span> first_block:        <span class="hljs-comment"># 不是第一阶段，且是该阶段第一个块</span><br>            blk.append(Residual(              <span class="hljs-comment"># 这个块负责下采样和升通道</span><br>                input_channels,               <span class="hljs-comment"># 上一阶段的输出通道</span><br>                num_channels,                 <span class="hljs-comment"># 本阶段输出通道</span><br>                use_1x1conv=<span class="hljs-literal">True</span>,             <span class="hljs-comment"># shortcut 需要 1×1 投影</span><br>                strides=<span class="hljs-number">2</span>                     <span class="hljs-comment"># 高宽减半</span><br>            ))<br>        <span class="hljs-keyword">else</span>:<br>            blk.append(Residual(              <span class="hljs-comment"># 其余块形状不变</span><br>                num_channels,                 <span class="hljs-comment"># 输入通道</span><br>                num_channels                  <span class="hljs-comment"># 输出通道</span><br>            ))<br>    <span class="hljs-keyword">return</span> blk                                <span class="hljs-comment"># 返回 Residual 列表</span><br><br><br>b2 = nn.Sequential(*resnet_block(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>, <span class="hljs-number">2</span>, first_block=<span class="hljs-literal">True</span>))<br><span class="hljs-comment"># 第一阶段：输入 64，输出 64，2 个残差块；first_block=True，不下采样</span><br>b3 = nn.Sequential(*resnet_block(<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, <span class="hljs-number">2</span>))<br><span class="hljs-comment"># 第二阶段：输入 64，输出 128；第一个块下采样并升通道</span><br>b4 = nn.Sequential(*resnet_block(<span class="hljs-number">128</span>, <span class="hljs-number">256</span>, <span class="hljs-number">2</span>))<br><span class="hljs-comment"># 第三阶段：128 → 256</span><br>b5 = nn.Sequential(*resnet_block(<span class="hljs-number">256</span>, <span class="hljs-number">512</span>, <span class="hljs-number">2</span>))<br><span class="hljs-comment"># 第四阶段：256 → 512</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>一个resnet_block里面包含多个residual结构，i指的是在一个block的第几个residual，first_block用来判断是第一个block</p>
+</li>
+<li><p><strong>下采样 = 特征图高、宽变小（一般减半），同时通道数增加</strong></p>
+</li>
+</ul>
+<h4 id="解释"><a href="#解释" class="headerlink" title="解释"></a>解释</h4><ul>
+<li><p><code>resnet_block</code>：<strong>一个 stage（阶段）的构造函数</strong>，不是单个残差块；它一次性生成这个阶段里全部 <code>num_residuals</code> 个残差块。</p>
+</li>
+<li><p><code>input_channels</code>：送入这个 stage 的通道（上一个 stage 输出通道）</p>
+</li>
+<li><code>num_channels</code>：这个 stage 内部所有残差块统一使用的通道数</li>
+<li><code>num_residuals</code>：本 stage 包含多少个残差块</li>
+<li><p><code>first_block</code>：标记<strong>这个 stage 是不是网络的第一个残差阶段（stage1）</strong></p>
+</li>
+<li><p><code>i == 0 and not first_block</code>：</p>
+<ul>
+<li><p>如果是 stage1（<code>first_block=True</code>）：哪怕是本阶段第 0 号块，也不走 stride=2；</p>
+</li>
+<li><p>如果是 stage2 / stage3 / stage4……：本阶段的<strong>第 0 个残差块</strong>，<code>strides=2</code>、<code>use_1x1conv=True</code>，做下采样+通道对齐；</p>
+</li>
+<li><p>同一个 stage 剩下的（<code>i&gt;=1</code>）残差块：stride 默认 1，尺寸不变，shortcut 直接恒等映射。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h4 id="只有第一组第一块不减半"><a href="#只有第一组第一块不减半" class="headerlink" title="只有第一组第一块不减半"></a>只有第一组第一块不减半</h4><ul>
+<li><p>前置：<code>conv1 + maxpool</code> 是在所有 <code>resnet_block</code>（残差 stage）之前，单独缩小一次图；</p>
+</li>
+<li><p><code>resnet_block(first_block=True)</code>（stage1）：内部所有残差块都不下采样，高宽不变；</p>
+</li>
+<li><p>后面每调用一次 <code>resnet_block(first_block=False)</code>（stage2、stage3、stage4）：<strong>这个 stage 的第一个残差块都会 stride=2，高宽减半</strong>。</p>
+</li>
+</ul>
+<p>举 ResNet18 调用顺序对照：<br><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 前置：conv + maxpool</span><br>resnet_block(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>, <span class="hljs-number">2</span>, first_block=<span class="hljs-literal">True</span>)   <span class="hljs-comment"># stage1：无下采样</span><br>resnet_block(<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, <span class="hljs-number">2</span>)                    <span class="hljs-comment"># stage2：第1个块 stride=2 减半</span><br>resnet_block(<span class="hljs-number">128</span>, <span class="hljs-number">256</span>, <span class="hljs-number">2</span>)                   <span class="hljs-comment"># stage3：第1个块 stride=2 减半</span><br>resnet_block(<span class="hljs-number">256</span>, <span class="hljs-number">512</span>, <span class="hljs-number">2</span>)                   <span class="hljs-comment"># stage4：第1个块 stride=2 减半</span><br></code></pre></td></tr></table></figure><br>也就是一共会在 stage2、3、4 的开头，发生三次残差块层面的下采样。</p>
+<p><code>first_block</code> 是给<strong>第一个残差阶段 stage1</strong> 豁免；之后每一个 stage，都由它自己内部的第一个残差块负责下采样。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">nn.Sequential(block1, block2, ...)<br></code></pre></td></tr></table></figure>
+<p><code>first_block=True</code> 只用于 b2。b2 的输入通道和输出通道都是 64，且空间尺寸不需要再减小，所以所有块都用 <code>Residual(64, 64)</code>。b3、b4、b5 的第一个块负责把通道数翻倍、高宽减半，后续块保持通道和尺寸不变。</p>
+<h3 id="3-3-完整模型"><a href="#3-3-完整模型" class="headerlink" title="3.3 完整模型"></a>3.3 完整模型</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    b1,                               <span class="hljs-comment"># stem：64 通道，分辨率降为 1/4</span><br>    b2,                               <span class="hljs-comment"># 第一阶段：64 通道</span><br>    b3,                               <span class="hljs-comment"># 第二阶段：128 通道</span><br>    b4,                               <span class="hljs-comment"># 第三阶段：256 通道</span><br>    b5,                               <span class="hljs-comment"># 第四阶段：512 通道</span><br>    nn.AdaptiveAvgPool2d((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>)),     <span class="hljs-comment"># 对每个通道做全局平均汇聚</span><br>    nn.Flatten(),                     <span class="hljs-comment"># (N,512,1,1) → (N,512)</span><br>    nn.Linear(<span class="hljs-number">512</span>, <span class="hljs-number">10</span>)                <span class="hljs-comment"># 512 → 10 个类别</span><br>)<br></code></pre></td></tr></table></figure>
+<h3 id="3-4-形状变化"><a href="#3-4-形状变化" class="headerlink" title="3.4 形状变化"></a>3.4 形状变化</h3><p>对 <script type="math/tex">224\times224</script> 输入，代码打印：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential output shape:  torch.Size([1, 64, 56, 56])   # b1<br>Sequential output shape:  torch.Size([1, 64, 56, 56])   # b2<br>Sequential output shape:  torch.Size([1, 128, 28, 28])  # b3<br>Sequential output shape:  torch.Size([1, 256, 14, 14])  # b4<br>Sequential output shape:  torch.Size([1, 512, 7, 7])    # b5<br>AdaptiveAvgPool2d output shape: torch.Size([1, 512, 1, 1])<br>Flatten output shape:     torch.Size([1, 512])<br>Linear output shape:      torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<p>对 <script type="math/tex">96\times96</script> 输入（训练时使用）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">b1: 64×24×24<br>b2: 64×24×24<br>b3: 128×12×12<br>b4: 256×6×6<br>b5: 512×3×3<br>GAP: 512×1×1<br>Flatten: 512<br>Linear: 10<br></code></pre></td></tr></table></figure>
+<p>所以同一个 ResNet-18 可以接受 224 和 96 两种输入，因为最后用了自适应全局平均汇聚，取消了全连接层对固定空间尺寸的依赖。训练代码用 <code>resize=96</code> 是为了速度；形状检查用的是 224。</p>
+<h3 id="3-5-层数与参数量"><a href="#3-5-层数与参数量" class="headerlink" title="3.5 层数与参数量"></a>3.5 层数与参数量</h3><p>ResNet-18 的“18 层”通常按带权重的层计数：</p>
+<ul>
+<li><p>1 个 stem 卷积；</p>
+</li>
+<li><p>4 个阶段，每阶段 2 个残差块，每块 2 个 <script type="math/tex">3\times3</script> 卷积：<script type="math/tex">4\times2\times2=16</script>；</p>
+</li>
+<li><p>1 个最后的全连接层。</p>
+</li>
+</ul>
+<p>合计：</p>
+<script type="math/tex; mode=display">
+1+16+1=18</script><p>每个阶段第一个残差块里的 <script type="math/tex">1\times1</script> shortcut 卷积不计入这 18 层；BN、ReLU、汇聚层也不计入。若把这些都算上，总层数会更多。</p>
+<p>按书中实现，ResNet-18 的参数量约为 <script type="math/tex">11{,}178{,}378</script>。其中最后一个 <code>Linear(512, 10)</code> 只有 <script type="math/tex">512\times10+10=5{,}130</script> 个参数，和 VGG 的 4096 维全连接层相比可以忽略。ResNet 也采用了类似 NiN/GoogLeNet 的做法：用全局平均汇聚加一个小线性层，而不是堆巨大的全连接层。</p>
+<p>按书中实现估算，<script type="math/tex">224\times224</script> 输入的卷积计算量约 <script type="math/tex">1.73</script> GMACs（按乘加算 2 次运算约 <script type="math/tex">3.47</script> GFLOPs）；<script type="math/tex">96\times96</script> 输入约 <script type="math/tex">0.32</script> GMACs（约 <script type="math/tex">0.64</script> GFLOPs）。分辨率从 224 降到 96，计算量按面积比例下降约 <script type="math/tex">1/5.4</script>。</p>
+<hr>
+<h2 id="4-训练"><a href="#4-训练" class="headerlink" title="4. 训练"></a>4. 训练</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs, batch_size = <span class="hljs-number">0.05</span>, <span class="hljs-number">10</span>, <span class="hljs-number">256</span>  <span class="hljs-comment"># 学习率 0.05，10 轮，批量 256</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(<br>    batch_size, resize=<span class="hljs-number">96</span>                   <span class="hljs-comment"># 训练时把 28×28 放大到 96×96</span><br>)<br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.012, train acc 0.997, test acc 0.893<br>5032.7 examples/sec on cuda: 0<br></code></pre></td></tr></table></figure>
+<p>结果分析：</p>
+<ul>
+<li><p>训练损失降到 0.012，训练准确率 99.7%，测试准确率 89.3%。</p>
+</li>
+<li><p>训练集和测试集差了 10.4 个百分点，训练损失极低，这是明显的过拟合。</p>
+</li>
+<li><p>书中使用的训练配方比较基础：10 个 epoch、没有数据增强、没有权重衰减、没有标签平滑、没有 Dropout。BN 和残差连接让优化变容易，但没有提供足够的正则化。</p>
+</li>
+<li><p>测试准确率约 0.9，训练准确率接近 1.0；测试曲线有波动。<code>d2l.train_ch6</code> 打印的是最后一个 epoch，最好结果可能出现在中间某个 epoch。实际应使用验证集、早停或保存最佳 checkpoint。</p>
+</li>
+<li><p>按 60,000 张训练图像、5,032.7 examples/sec 估算，一个 epoch 约 11.9 秒，10 个 epoch 约 2 分钟。</p>
+</li>
+<li><p>这个 89.3% 不是 ResNet 结构的上限；它是在 96×96 输入、10 个 epoch、无数据增强下的教学结果。现代训练配方通常能更高。</p>
+</li>
+</ul>
+<p>ResNet 的 ResNet-18 使用 96 输入时，stem 后为 24×24，四个阶段后为 3×3；如果输入 28×28，stem 后是 7×7，四个阶段后是 1×1，也能跑通，但 7×7 卷积加最大汇聚对 28×28 图像下采样过猛。现代在 CIFAR 这类小图上常把 stem 换成 <script type="math/tex">3\times3</script>、步幅 1，去掉最大汇聚；在 Fashion-MNIST 上也可以这样改，或者直接用 96 输入。这个改动是“为输入分辨率适配 stem”，不是 ResNet 结构本身的要求。</p>
+<hr>
+<h2 id="5-注意"><a href="#5-注意" class="headerlink" title="5. 注意"></a>5. 注意</h2><ol>
+<li><p><strong>残差块要求两个分支形状一致。</strong> 主分支和 shortcut 的通道数、高宽必须相同。<code>use_1x1conv=True</code> 且 <code>strides</code> 匹配时才能自动对齐；否则 <code>Y += X</code> 会报错。</p>
+</li>
+<li><p><strong><code>strides=2</code> 时不能只改主分支。</strong> shortcut 也要用步幅 2 的 <script type="math/tex">1\times1</script> 卷积。书中的 <code>Residual</code> 类没有自动检查，调用者要保证。</p>
+</li>
+<li><p><strong>第一个阶段的 <code>first_block=True</code> 不能漏。</strong> 如果不加，b2 的第一个块会做步幅 2 的下采样，输出变成 28×28，后面全乱。</p>
+</li>
+<li><p><strong><code>b2</code> 的输入输出通道都是 64，所以不需要 <script type="math/tex">1\times1</script> 投影。</strong> b3、b4、b5 的第一个块才需要。</p>
+</li>
+<li><p><strong>ResNet-18 的 18 层不包括 shortcut 的 <script type="math/tex">1\times1</script> 卷积。</strong> 计算层数时通常只算带权重的卷积/全连接层，BN 和 ReLU 不计入标准层数。</p>
+</li>
+<li><p><strong>书中 shortcut 的 <script type="math/tex">1\times1</script> 卷积没有接 BN。</strong> 现代实现通常会在 shortcut 的 <script type="math/tex">1\times1</script> 卷积后加 BN；这是简化版与标准版的差异之一。</p>
+</li>
+<li><p><strong>卷积后接 BN 时，卷积的偏置是冗余的。</strong> 现代实现会设 <code>bias=False</code>；书中代码保留了偏置。这不影响正确性，但多了一点参数。</p>
+</li>
+<li><p><strong>最后一个 ReLU 的位置很关键。</strong> 书中是“卷积 → BN → ReLU → 卷积 → BN → 相加 → ReLU”，属于后激活结构。后面改为“BN → ReLU → 卷积”，属于预激活结构，残差连接更干净。</p>
+</li>
+<li><p><strong>残差连接不是万能药。</strong> 它解决的是深层网络的优化/退化问题，不解决数据不足、标签噪声、正则化不足。书中训练集 99.7%、测试集 89.3% 就是过拟合的例子。</p>
+</li>
+<li><p><strong>训练时用测试集监控会泄漏信息。</strong> 应划验证集，测试集只在最后用一次。</p>
+</li>
+<li><p><strong>96 输入和 224 输入的形状不同。</strong> 书中训练用 96，形状检查用 224；两者都能跑，因为 GAP 消除了固定空间尺寸。但现代为 28/32 小图设计的 ResNet 通常要改 stem。</p>
+</li>
+<li><p><strong>ResNet-18 不是 ResNet-152。</strong> 18 层用基础残差块，50/101/152 层用 bottleneck；通道数和每阶段块数也不同。不要把“加深”简单理解成把同一个块重复更多次而不改通道。</p>
+</li>
+</ol>
+<hr>
+<h2 id="6-练习解答"><a href="#6-练习解答" class="headerlink" title="6. 练习解答"></a>6. 练习解答</h2><h3 id="练习-1：Inception-块与残差块的主要区别"><a href="#练习-1：Inception-块与残差块的主要区别" class="headerlink" title="练习 1：Inception 块与残差块的主要区别"></a>练习 1：Inception 块与残差块的主要区别</h3><p>Inception 块（7.4.1）和残差块（7.6.2）的区别：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>Inception 块</th>
+<th>残差块</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分支</td>
+<td>多条并行路径，不同卷积核（1×1、3×3、5×5）和汇聚路径</td>
+<td>一条主分支 + 一条 shortcut</td>
+</tr>
+<tr>
+<td>合并方式</td>
+<td>通道维拼接（concatenation）</td>
+<td>逐元素相加（addition）</td>
+</tr>
+<tr>
+<td>输出通道</td>
+<td>各路径通道数相加</td>
+<td>与输入通道相同，或用 1×1 投影对齐</td>
+</tr>
+<tr>
+<td>恒等映射</td>
+<td>默认没有直接的恒等路径</td>
+<td>有直接的身份捷径</td>
+</tr>
+<tr>
+<td>学习目标</td>
+<td>多尺度特征组合</td>
+<td>残差修正量</td>
+</tr>
+<tr>
+<td>形状要求</td>
+<td>各路径空间尺寸相同，通道可以不同</td>
+<td>相加要求整个形状相同</td>
+</tr>
+<tr>
+<td>增加深度</td>
+<td>并行增加宽度</td>
+<td>串联增加深度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>如果删除 Inception 块中的一些路径：</p>
+<ul>
+<li><p>只保留一条路径，再把输入直接加到输出上，就得到一个“单分支残差块”；</p>
+</li>
+<li><p>保留多条路径，但把拼接改成相加，并且各路径形状一致，就得到多分支残差结构（类似 Inception-ResNet）；</p>
+</li>
+<li><p>如果仍用拼接，它就只是“变窄的 Inception”，不是残差块；</p>
+</li>
+<li><p>如果把 Inception 中的 <script type="math/tex">1\times1</script> 降维路径删掉，3×3、5×5 分支的计算量会上升，因为它失去了通道压缩；这属于效率问题，不是残差连接。</p>
+</li>
+</ul>
+<p>所以残差块可以看作 Inception 思路的简化：保留一条学习路径，增加一条恒等路径，用加法而不是拼接来合并结果。</p>
+<h3 id="练习-2：实现不同的-ResNet-变体"><a href="#练习-2：实现不同的-ResNet-变体" class="headerlink" title="练习 2：实现不同的 ResNet 变体"></a>练习 2：实现不同的 ResNet 变体</h3><p>原论文表 1 中的主要变体：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>每阶段残差块数</th>
+<th>块类型</th>
+<th style="text-align:right">参数量（约）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResNet-18</td>
+<td><script type="math/tex">[2,2,2,2]</script></td>
+<td>基础块（2 个 3×3）</td>
+<td style="text-align:right">11.2M</td>
+</tr>
+<tr>
+<td>ResNet-34</td>
+<td><script type="math/tex">[3,4,6,3]</script></td>
+<td>基础块</td>
+<td style="text-align:right">21.8M</td>
+</tr>
+<tr>
+<td>ResNet-50</td>
+<td><script type="math/tex">[3,4,6,3]</script></td>
+<td>bottleneck</td>
+<td style="text-align:right">25.6M</td>
+</tr>
+<tr>
+<td>ResNet-101</td>
+<td><script type="math/tex">[3,4,23,3]</script></td>
+<td>bottleneck</td>
+<td style="text-align:right">44.5M</td>
+</tr>
+<tr>
+<td>ResNet-152</td>
+<td><script type="math/tex">[3,8,36,3]</script></td>
+<td>bottleneck</td>
+<td style="text-align:right">60.2M</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>实现时把 <code>resnet_block</code> 的 <code>num_residuals</code> 参数化：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">configs = &#123;<br>    <span class="hljs-string">&quot;resnet18&quot;</span>:  ([<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">2</span>], <span class="hljs-literal">False</span>),<br>    <span class="hljs-string">&quot;resnet34&quot;</span>:  ([<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">6</span>, <span class="hljs-number">3</span>], <span class="hljs-literal">False</span>),<br>    <span class="hljs-string">&quot;resnet50&quot;</span>:  ([<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">6</span>, <span class="hljs-number">3</span>], <span class="hljs-literal">True</span>),   <span class="hljs-comment"># True 表示使用 bottleneck</span><br>    <span class="hljs-string">&quot;resnet101&quot;</span>: ([<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">23</span>, <span class="hljs-number">3</span>], <span class="hljs-literal">True</span>),<br>    <span class="hljs-string">&quot;resnet152&quot;</span>: ([<span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">36</span>, <span class="hljs-number">3</span>], <span class="hljs-literal">True</span>),<br>&#125;<br></code></pre></td></tr></table></figure>
+<p>对 ResNet-18/34，用书中的 <code>Residual</code> 基础块；对 ResNet-50/101/152，用下一题的 bottleneck 块。现代可以直接用 <code>torchvision.models.resnet50</code>、<code>timm.create_model(&#39;resnet50&#39;)</code> 等加载；自己实现时要注意通道数和下采样位置。</p>
+<h3 id="练习-3：bottleneck-架构"><a href="#练习-3：bottleneck-架构" class="headerlink" title="练习 3：bottleneck 架构"></a>练习 3：bottleneck 架构</h3><p>基础块用两个 <script type="math/tex">3\times3</script> 卷积，参数量是</p>
+<script type="math/tex; mode=display">
+2\times C_{\text{in}}C_{\text{out}}\times9</script><p>bottleneck 用三个卷积：<script type="math/tex">1\times1</script> 降维、<script type="math/tex">3\times3</script>、<script type="math/tex">1\times1</script> 升维，输出通道通常是内部通道的 4 倍。这样可以在加深网络的同时控制参数量和计算量。</p>
+<p>结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs text">输入 C_in<br>  │<br>  ├── 1×1 卷积 → C_mid（降维）→ BN → ReLU<br>  ├── 3×3 卷积 → C_mid（stride=2 可下采样）→ BN → ReLU<br>  ├── 1×1 卷积 → C_out = 4×C_mid（升维）→ BN<br>  │<br>  └── shortcut：1×1 卷积（形状/通道不匹配时）→ BN<br>                                              │<br>                                            相加<br>                                              │<br>                                            ReLU<br></code></pre></td></tr></table></figure>
+<p>代码框架：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Bottleneck</span>(nn.Module):<br>    expansion = <span class="hljs-number">4</span>                         <span class="hljs-comment"># 输出通道 = 内部通道 × 4</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, in_channels, out_channels, stride=<span class="hljs-number">1</span>, downsample=<span class="hljs-literal">None</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        mid = out_channels // <span class="hljs-variable language_">self</span>.expansion  <span class="hljs-comment"># 内部瓶颈通道数</span><br>        <span class="hljs-variable language_">self</span>.conv1 = nn.Conv2d(in_channels, mid, kernel_size=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.bn1 = nn.BatchNorm2d(mid)<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Conv2d(mid, mid, kernel_size=<span class="hljs-number">3</span>, stride=stride,<br>                               padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.bn2 = nn.BatchNorm2d(mid)<br>        <span class="hljs-variable language_">self</span>.conv3 = nn.Conv2d(mid, out_channels, kernel_size=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.bn3 = nn.BatchNorm2d(out_channels)<br>        <span class="hljs-variable language_">self</span>.downsample = downsample     <span class="hljs-comment"># 形状不匹配时由外部传入 1×1 投影</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        identity = X<br>        Y = F.relu(<span class="hljs-variable language_">self</span>.bn1(<span class="hljs-variable language_">self</span>.conv1(X)))   <span class="hljs-comment"># 1×1 降维</span><br>        Y = F.relu(<span class="hljs-variable language_">self</span>.bn2(<span class="hljs-variable language_">self</span>.conv2(Y)))   <span class="hljs-comment"># 3×3 空间混合</span><br>        Y = <span class="hljs-variable language_">self</span>.bn3(<span class="hljs-variable language_">self</span>.conv3(Y))           <span class="hljs-comment"># 1×1 升维</span><br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.downsample <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            identity = <span class="hljs-variable language_">self</span>.downsample(X)     <span class="hljs-comment"># 对齐形状</span><br>        Y += identity<br>        <span class="hljs-keyword">return</span> F.relu(Y)<br></code></pre></td></tr></table></figure>
+<p>调用时，如果输入输出形状不匹配，需要构造：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">downsample = nn.Sequential(<br>    nn.Conv2d(in_channels, out_channels, kernel_size=<span class="hljs-number">1</span>, stride=stride, bias=<span class="hljs-literal">False</span>),<br>    nn.BatchNorm2d(out_channels)<br>)<br></code></pre></td></tr></table></figure>
+<p>bottleneck 的设计动机：用 <script type="math/tex">1\times1</script> 卷积先把通道压小，在低维空间做 <script type="math/tex">3\times3</script> 卷积，再升回去。这样比直接在宽通道上做 <script type="math/tex">3\times3</script> 卷积省参数和计算；同时网络可以更深。ResNet-50/101/152 使用这种结构。</p>
+<h3 id="练习-4：预激活架构"><a href="#练习-4：预激活架构" class="headerlink" title="练习 4：预激活架构"></a>练习 4：预激活架构</h3><p>书中的残差块是后激活：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">3×3 卷积 → BN → ReLU → 3×3 卷积 → BN → 相加 → ReLU<br></code></pre></td></tr></table></figure>
+<p>后面的改进版（He et al., 2016 的预激活结构）把顺序改成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">BN → ReLU → 3×3 卷积 → BN → ReLU → 3×3 卷积 → 相加<br></code></pre></td></tr></table></figure>
+<p>也就是让 shortcut 成为“干净的”恒等路径：主分支在进入卷积之前先做 BN 和 ReLU，最后只做加法，不再在相加后加 ReLU。下一个块会继续先做 BN、ReLU。</p>
+<p>代码改法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">ResidualPreAct</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, input_channels, num_channels,</span><br><span class="hljs-params">                 use_1x1conv=<span class="hljs-literal">False</span>, strides=<span class="hljs-number">1</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.conv1 = nn.Conv2d(input_channels, num_channels,<br>                               kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, stride=strides)<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Conv2d(num_channels, num_channels,<br>                               kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>)<br>        <span class="hljs-keyword">if</span> use_1x1conv:<br>            <span class="hljs-variable language_">self</span>.conv3 = nn.Conv2d(input_channels, num_channels,<br>                                   kernel_size=<span class="hljs-number">1</span>, stride=strides)<br>        <span class="hljs-keyword">else</span>:<br>            <span class="hljs-variable language_">self</span>.conv3 = <span class="hljs-literal">None</span><br>        <span class="hljs-variable language_">self</span>.bn1 = nn.BatchNorm2d(input_channels)   <span class="hljs-comment"># 注意：作用在输入上</span><br>        <span class="hljs-variable language_">self</span>.bn2 = nn.BatchNorm2d(num_channels)     <span class="hljs-comment"># 作用在中间特征上</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        Y = <span class="hljs-variable language_">self</span>.conv1(F.relu(<span class="hljs-variable language_">self</span>.bn1(X)))         <span class="hljs-comment"># BN → ReLU → 卷积</span><br>        Y = <span class="hljs-variable language_">self</span>.conv2(F.relu(<span class="hljs-variable language_">self</span>.bn2(Y)))         <span class="hljs-comment"># BN → ReLU → 卷积</span><br>        <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.conv3 <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            X = <span class="hljs-variable language_">self</span>.conv3(X)                       <span class="hljs-comment"># 形状不匹配时才投影</span><br>        <span class="hljs-keyword">return</span> Y + X                                <span class="hljs-comment"># 相加后不再 ReLU</span><br></code></pre></td></tr></table></figure>
+<p>注意：<code>bn1</code> 的通道数是 <code>input_channels</code>，因为它在第一个卷积之前作用在输入上；<code>bn2</code> 的通道数是 <code>num_channels</code>。整个网络改为预激活后，最后在全局平均汇聚前通常还要加一个 BN + ReLU，因为最后一个残差块没有输出 ReLU。</p>
+<p>预激活结构对非常深的网络（例如 1000 层）更有帮助；对 ResNet-18/34 这类较浅的网络，后激活和预激活都能工作，现代实现中后激活仍很常见。这个改动是“让恒等路径更纯净”，不是所有网络都必须改。</p>
+<h3 id="练习-5：为什么函数类嵌套了，还要限制复杂度？"><a href="#练习-5：为什么函数类嵌套了，还要限制复杂度？" class="headerlink" title="练习 5：为什么函数类嵌套了，还要限制复杂度？"></a>练习 5：为什么函数类嵌套了，还要限制复杂度？</h3><p>嵌套函数类 <script type="math/tex">\mathcal{F}\subseteq\mathcal{F}'</script> 只能保证：</p>
+<script type="math/tex; mode=display">
+\min_{f\in\mathcal{F}'}L_{\text{train}}(f)
+\le \min_{f\in\mathcal{F}}L_{\text{train}}(f)</script><p>这是“在训练集上，更大的类里有至少和原来一样好的函数”。但它不保证：</p>
+<ol>
+<li><p><strong>优化算法能找到这个函数。</strong> 更大的网络更难优化；plain 深网络甚至会出现训练误差更高。残差连接缓解了这个问题，但没有消除。</p>
+</li>
+<li><p><strong>泛化到测试集。</strong> 更大的函数类容量更大，在有限数据上更容易过拟合。训练集最优不等于测试集最优。</p>
+</li>
+<li><p><strong>计算成本。</strong> 更深、更宽的网络需要更多显存和时间；收益可能递减。</p>
+</li>
+<li><p><strong>数据量匹配。</strong> 数据少的时候，小模型可能比大模型泛化更好；ResNet-18 在 Fashion-MNIST 上训练准确率 99.7%、测试 89.3% 就是容量过大/正则化不足的例子。</p>
+</li>
+</ol>
+<p>所以即使函数类嵌套，仍然需要：</p>
+<ul>
+<li><p>选择合适的深度/宽度；</p>
+</li>
+<li><p>使用正则化（权重衰减、Dropout、数据增强、标签平滑等）；</p>
+</li>
+<li><p>使用验证集和早停；</p>
+</li>
+<li><p>权衡计算成本。</p>
+</li>
+</ul>
+<p>函数类嵌套是“表示能力”的保证，不是“优化能成功”或“测试误差更低”的保证。</p>
+<hr>
+<h2 id="7-现代视角"><a href="#7-现代视角" class="headerlink" title="7. 现代视角"></a>7. 现代视角</h2><h3 id="7-1-ResNet-仍然重要"><a href="#7-1-ResNet-仍然重要" class="headerlink" title="7.1 ResNet 仍然重要"></a>7.1 ResNet 仍然重要</h3><p>ResNet 的残差连接已经成为深度学习的基础组件：</p>
+<ul>
+<li><p>CNN 中广泛使用 ResNet 及其变体；</p>
+</li>
+<li><p>Transformer 的每个子层都有残差连接；</p>
+</li>
+<li><p>预激活残差、bottleneck、分组卷积等设计都受其影响；</p>
+</li>
+<li><p>ResNet-18/50 仍是常见的基线模型。</p>
+</li>
+</ul>
+<p>ResNet 解决的是深层网络的优化/退化问题，不是所有问题。现代网络仍然需要数据增强、正则化、合适的训练配方。</p>
+<h3 id="7-2-现代-ResNet-的细节改动"><a href="#7-2-现代-ResNet-的细节改动" class="headerlink" title="7.2 现代 ResNet 的细节改动"></a>7.2 现代 ResNet 的细节改动</h3><p>书中是简化实现，现代实现通常有几处不同：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>书中做法</th>
+<th>现代常见做法</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>shortcut 的 <script type="math/tex">1\times1</script> 卷积无 BN</td>
+<td>加 BN</td>
+<td>稳定训练</td>
+</tr>
+<tr>
+<td>卷积带 bias</td>
+<td>接 BN 时 <code>bias=False</code></td>
+<td>偏置被 BN 抵消</td>
+</tr>
+<tr>
+<td>后激活：Conv-BN-ReLU</td>
+<td>网络较浅时后激活；很深时预激活</td>
+<td>预激活对极深网络更友好</td>
+</tr>
+<tr>
+<td>基础块</td>
+<td>ResNet-50+ 用 bottleneck</td>
+<td>降低深层网络的计算量</td>
+</tr>
+<tr>
+<td>普通卷积</td>
+<td>ResNeXt 分组卷积、Wide ResNet、DenseNet 等</td>
+<td>增加宽度/基数/连接</td>
+</tr>
+<tr>
+<td>224 或 96 输入</td>
+<td>按任务适配 stem；小图用 <script type="math/tex">3\times3</script>、去掉 maxpool</td>
+<td>避免过度下采样</td>
+</tr>
+<tr>
+<td>10 epoch、无增强</td>
+<td>数据增强、标签平滑、Mixup/CutMix、余弦退火、warmup、EMA</td>
+<td>提高泛化</td>
+</tr>
+<tr>
+<td>测试集监控</td>
+<td>验证集 + 最佳 checkpoint</td>
+<td>防止信息泄漏</td>
+</tr>
+<tr>
+<td>单次运行</td>
+<td>多随机种子</td>
+<td>结果可靠</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="7-3-ResNet-的变体"><a href="#7-3-ResNet-的变体" class="headerlink" title="7.3 ResNet 的变体"></a>7.3 ResNet 的变体</h3><ul>
+<li><p><strong>ResNet-18/34</strong>：基础残差块，2 个 <script type="math/tex">3\times3</script> 卷积。</p>
+</li>
+<li><p><strong>ResNet-50/101/152</strong>：bottleneck，<script type="math/tex">1\times1</script> 降维、<script type="math/tex">3\times3</script>、<script type="math/tex">1\times1</script> 升维，expansion=4。</p>
+</li>
+<li><p><strong>Wide ResNet</strong>：增加通道宽度，减少深度。</p>
+</li>
+<li><p><strong>ResNeXt</strong>：分组卷积，增加“基数”（cardinality）。</p>
+</li>
+<li><p><strong>DenseNet</strong>：用拼接代替相加，让每一层使用前面所有层的特征。</p>
+</li>
+<li><p><strong>SE-ResNet</strong>：加入通道注意力（Squeeze-and-Excitation）。</p>
+</li>
+<li><p><strong>Res2Net</strong>：多尺度残差连接。</p>
+</li>
+<li><p><strong>ConvNeXt</strong>：现代卷积网络，结合深度卷积、LayerNorm、倒瓶颈和残差，重新审视 ResNet 设计。</p>
+</li>
+<li><p><strong>ViT</strong>：Transformer 也使用残差连接，但归一化是 LayerNorm/RMSNorm，不是 BN。</p>
+</li>
+</ul>
+<h3 id="7-4-现代训练配方"><a href="#7-4-现代训练配方" class="headerlink" title="7.4 现代训练配方"></a>7.4 现代训练配方</h3><p>书中的 ResNet-18 在 Fashion-MNIST 上训练 10 个 epoch，训练准确率 99.7%、测试 89.3%，明显过拟合。现代通常加入：</p>
+<ul>
+<li><p>数据增强：随机水平翻转、随机裁剪、旋转、Mixup/CutMix、RandAugment；</p>
+</li>
+<li><p>归一化：用训练集均值/标准差；</p>
+</li>
+<li><p>权重衰减、标签平滑；</p>
+</li>
+<li><p>余弦退火、warmup；</p>
+</li>
+<li><p>SGD + momentum 或 AdamW；</p>
+</li>
+<li><p>EMA（指数移动平均权重）；</p>
+</li>
+<li><p>混合精度、<code>channels_last</code>、<code>torch.compile</code>；</p>
+</li>
+<li><p>早停、验证集选模型、多种子。</p>
+</li>
+</ul>
+<p>对 Fashion-MNIST，96×96 输入、ResNet-18 可能不是最高效的选择。现代小图模型通常用适配小输入的 stem（<script type="math/tex">3\times3</script>、步幅 1、去掉最大汇聚），或者用更小的 ResNet/CNN；96 输入是书中为了速度和结构比较做的折中。</p>
+<h3 id="7-5-残差连接的理论解释"><a href="#7-5-残差连接的理论解释" class="headerlink" title="7.5 残差连接的理论解释"></a>7.5 残差连接的理论解释</h3><p>书中从函数类嵌套和恒等映射的角度解释残差。现代还可以从优化角度理解：</p>
+<ul>
+<li><p>残差连接让梯度有一条直接路径，缓解梯度消失；</p>
+</li>
+<li><p>让网络学习“相对于恒等映射的修正”，而不是从头学习整个映射；</p>
+</li>
+<li><p>改善损失函数的地形，让深层网络更容易优化；</p>
+</li>
+<li><p>预激活结构进一步让恒等路径更干净。</p>
+</li>
+</ul>
+<p>这些解释彼此相关，但都不意味着“越深越好”。深度、宽度、数据量、正则化、计算预算要一起权衡。</p>
+<hr>
+<h2 id="8-小结"><a href="#8-小结" class="headerlink" title="8. 小结"></a>8. 小结</h2><ul>
+<li><p>普通深层网络会出现退化：层数增加，训练误差反而升高；这不是单纯的过拟合，而是优化困难。ResNet 用残差连接缓解这个问题。</p>
+</li>
+<li><p>残差块学习 <script type="math/tex">F(\mathbf{x})</script>，输出 <script type="math/tex">F(\mathbf{x})+\mathbf{x}</script>。如果理想映射是恒等映射，只需让残差分支接近 0；这比让多层非线性网络精确拼出恒等映射容易。</p>
+</li>
+<li><p>shortcut 提供了一条直接的梯度和信息通路，梯度中始终有恒等项 <script type="math/tex">I</script>，有助于训练深层网络。</p>
+</li>
+<li><p>形状不匹配时用 <script type="math/tex">1\times1</script> 卷积做投影；<code>strides=2</code> 时主分支和 shortcut 都要下采样，否则不能相加。</p>
+</li>
+<li><p>ResNet-18 由 stem、4 个阶段（每阶段 2 个基础残差块）、全局平均汇聚和小线性层组成；18 层不包括 shortcut 的 <script type="math/tex">1\times1</script> 卷积，也不包括 BN/ReLU。</p>
+</li>
+<li><p>书中训练结果是训练准确率 99.7%、测试 89.3%，过拟合明显；现代需要数据增强、正则化、验证集和早停。</p>
+</li>
+<li><p>ResNet 50/101/152 使用 bottleneck；很深的网络可使用预激活结构；现代 ResNet 还常在 shortcut 上加 BN、卷积设 <code>bias=False</code>，并为小输入适配 stem。</p>
+</li>
+<li><p>残差连接已经成为现代深度学习的基础组件，但“函数类嵌套”只保证表示能力至少不差，不保证优化能找到、也不保证泛化更好；深度和复杂度仍要受数据、计算和正则化约束。</p>
+</li>
+</ul>
+<h1 id="课件-——-ResNet"><a href="#课件-——-ResNet" class="headerlink" title="课件 ——  ResNet"></a>课件 ——  ResNet</h1 class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-36-57.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-36-57.png" class="" title="ResNet残差网络">
+<img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-37-48.png" class="" title="加更多的层总能改变精度吗" class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-37-48.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-37-48.png" class="" title="加更多的层总能改变精度吗">
+<p>残差块（Residual Block）。它针对的是前面一直提到的深层网络难训练问题，在普通串联结构上加了一条直接绕过中间层的捷径，把要学的函数从直接拟合目标映射变成拟合“残差”。</p>
+<h3 id="一、图里的符号与结构"><a href="#一、图里的符号与结构" class="headerlink" title="一、图里的符号与结构"></a>一、图里的符号与结构</h3><p><script type="math/tex">\mathbf{x}</script>：输入（上一层的输出特征或数据）。</p>
+<p>虚线框内：普通的两层加权网络。图中顺序画成 <code>Weight layer</code> <script type="math/tex">\to</script> <code>Activation function</code> <script type="math/tex">\to</script> <code>Weight layer</code>，实际 ResNet 里通常是卷积层 + BN + ReLU 这类组合。虚线框输出在图里标为 <script type="math/tex">f(\mathbf{x})</script>。</p>
+<p>左侧（普通块）：输入 <script type="math/tex">\mathbf{x}</script> 只能一路穿过虚线框，经过变换得到 <script type="math/tex">f(\mathbf{x})</script>，再过顶部激活函数输出。如果想让这个块什么都不做、保持原样输出，它必须靠权重自己学出恒等映射，很难。</p>
+<p>右侧（残差块）：除了虚线框外，多了一条从 <script type="math/tex">\mathbf{x}</script> 直接绕到上面加号 <script type="math/tex">\oplus</script> 的线，叫快速通道、捷径连接或跳跃连接（shortcut / skip connection）。加号把两边加起来，得到：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) + \mathbf{x}</script><p>然后再进最上面的激活函数。</p>
+<p>公式是：</p>
+<script type="math/tex; mode=display">
+f(x) = x + g(x)</script><p>这里符号和图里下标有点重名： <script type="math/tex">f(x)</script> 指整个残差块最终的目标函数，<script type="math/tex">g(x)</script> 才是虚线框里那几层学出来的残差。对应到图里，虚线框输出叫 <script type="math/tex">f(\mathbf{x})</script>，加完变成 <script type="math/tex">f(\mathbf{x})+\mathbf{x}</script></p>
+<h3 id="二、“串联一个层改变函数类，希望扩大函数类”是什么意思"><a href="#二、“串联一个层改变函数类，希望扩大函数类”是什么意思" class="headerlink" title="二、“串联一个层改变函数类，希望扩大函数类”是什么意思"></a>二、“串联一个层改变函数类，希望扩大函数类”是什么意思</h3><p>一个神经网络层能表示的函数范围叫函数类。往网络里加层，本来是想让网络能拟合更复杂、更丰富的函数。</p>
+<p>但如果只是普通串联，层数堆很深时会遇到退化问题：训练误差不降反升，这并非过拟合，而是优化不动。其原因在于恒等映射不好学。</p>
+<p>假设某一层后面的块其实不需要改动特征，最理想的情况是让它学成恒等映射 <script type="math/tex">H(\mathbf{x})=\mathbf{x}</script>。</p>
+<p>普通结构要强迫两层权重和非线性共同凑出精确的“原样输出”，在参数空间里很难优化；层数越深，连乘路径越长，梯度还容易消失或爆炸，导致深网络甚至不如浅网络。</p>
+<p>残差结构把目标改写成：</p>
+<script type="math/tex; mode=display">
+H(\mathbf{x}) = \mathbf{x} + g(\mathbf{x})</script><p>网络真正要学的只有残差 <script type="math/tex">g(\mathbf{x}) = H(\mathbf{x}) - \mathbf{x}</script>。</p>
+<p>如果这一块不需要改变特征，只要把权重压到接近 0，让 <script type="math/tex">g(\mathbf{x})\approx 0</script>，输出就是 <script type="math/tex">\mathbf{x}</script>。</p>
+<p>这样一来，加层至少不会让模型变差：新加的块学不出东西时退回恒等，学得出有用残差时再贡献提升。所以加残差连接后，加深网络能真正扩大可有效表示的函数类。</p>
+<h3 id="三、快速通道在反向传播里的作用"><a href="#三、快速通道在反向传播里的作用" class="headerlink" title="三、快速通道在反向传播里的作用"></a>三、快速通道在反向传播里的作用</h3><p>正向看，捷径把 <script type="math/tex">\mathbf{x}</script> 无损传到后面，加上残差。</p>
+<p>反向看，设损失为 <script type="math/tex">\ell</script>，对输入 <script type="math/tex">\mathbf{x}</script> 求梯度：</p>
+<script type="math/tex; mode=display">
+\frac{\partial \ell}{\partial \mathbf{x}} = \frac{\partial \ell}{\partial (f(\mathbf{x})+\mathbf{x})} \cdot \left(1 + \frac{\partial f(\mathbf{x})}{\partial \mathbf{x}}\right)</script><p>括号里的 <script type="math/tex">1</script> 就是快速通道直接贡献的常数项。</p>
+<p>普通网络没有这个 <script type="math/tex">1</script>，梯度往回传只能一路靠权重和激活导数连乘，层数多时乘出一堆小于 1 的数就消失，大于 1 的数就爆炸。</p>
+<p>有了残差捷径，梯度多了一条几乎无损的通道：即使中间虚线框里的梯度很小，那项 <script type="math/tex">1</script> 还在，深层梯度也能比较顺畅地传回浅层。这从优化角度也解决了前面讲的底层特征学得慢的问题。</p>
+<h3 id="四、联系"><a href="#四、联系" class="headerlink" title="四、联系"></a>四、联系</h3><p>之前讲的 Xavier/He 初始化、控制方差恒定、BN，都是为了让每层数值分布稳定、梯度尺度合理。</p>
+<p>残差连接是从结构上再给一条保底通路：</p>
+<ul>
+<li><p>虚线框里几层如果太深、梯度被衰减，快速通道还能把输入和梯度直接带到后面；</p>
+</li>
+<li><p>虚线框里的权重初始靠近 0 时，整个块接近恒等映射，训练开始时深层网络先表现得像浅层网络，再逐步学残差，优化路径更平滑。</p>
+</li>
+</ul>
+<p>所以 ResNet 把几十层推到上百层甚至上千层，靠的就是残差块 + BN 这套组合。</p>
+<h3 id="五、细节"><a href="#五、细节" class="headerlink" title="五、细节"></a>五、细节</h3><ol>
+<li><p>顶部最后有 <code>Activation function</code>。在标准 ResNet 原版中，残差相加后通常接 ReLU，即输出 <script type="math/tex">\text{ReLU}(f(\mathbf{x})+\mathbf{x})</script>。这样捷径不完全是线性的，但旁路那条 <script type="math/tex">+\mathbf{x}</script> 本身在加法处仍然直接保留。</p>
+</li>
+<li><p>虚线框里画了两层 <code>Weight layer</code> 夹一个激活，是最简单的两层残差块原型。实际网络里可能是 <script type="math/tex">3\times3</script> 卷积、瓶颈 <script type="math/tex">1\times1\to3\times3\to1\times1</script> 等变体。但核心式子不变，都是 <script type="math/tex">g(\mathbf{x})+\mathbf{x}</script>。</p>
+</li>
+</ol class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-40-21.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-40-21.png" class="" title="ResNet块细节">
+<p>左边是通道和尺寸都不变时的标准块，右边是尺寸或通道数变化时，捷径上加了 <script type="math/tex">1\times 1</script> 卷积的块。</p>
+<h3 id="形状不变的标准残差块"><a href="#形状不变的标准残差块" class="headerlink" title="形状不变的标准残差块"></a>形状不变的标准残差块</h3><h4 id="1-输入和主路径的形状变化"><a href="#1-输入和主路径的形状变化" class="headerlink" title="1. 输入和主路径的形状变化"></a>1. 输入和主路径的形状变化</h4><p>设输入 <script type="math/tex">\mathbf{x}</script> 的形状是 <script type="math/tex">C \times H \times W</script>，也就是 <script type="math/tex">C</script> 个通道、高 <script type="math/tex">H</script>、宽 <script type="math/tex">W</script>。</p>
+<p>主路径（虚线框里）从下往上走：</p>
+<p>第一层 <script type="math/tex">3\times 3</script> Conv：默认配 <code>pad 1</code>、步幅 1。前面推过 <script type="math/tex">3\times3</script> 核配总填充 <script type="math/tex">p=2</script>（上下左右各补 1），空间尺寸保持不变，还是 <script type="math/tex">H\times W</script>。通道数这里假设保持不变，输出还是 <script type="math/tex">C\times H\times W</script>。记为：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}_1 = \text{Conv}_{3\times3}(\mathbf{x})</script><p>第二层 Batch Norm：只在每个通道上对数值做减均值、除标准差，不改变形状，还是 <script type="math/tex">C\times H\times W</script>：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}_2 = \text{BN}(\mathbf{z}_1)</script><p>第三层 ReLU：逐元素把负数砍成 0，形状不变：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}_3 = \text{ReLU}(\mathbf{z}_2)</script><p>第四层 <script type="math/tex">3\times 3</script> Conv：同样 <code>pad 1</code>、步幅 1，空间仍是 <script type="math/tex">H\times W</script>，通道仍为 <script type="math/tex">C</script>：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}_4 = \text{Conv}_{3\times3}(\mathbf{z}_3)</script><p>第五层 Batch Norm：形状不变：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}_5 = \text{BN}(\mathbf{z}_4)</script><p>虚线框整体输出就是 <script type="math/tex">\mathbf{z}_5</script>，形状 <script type="math/tex">C\times H\times W</script>。</p>
+<h4 id="2-加法-oplus-的数学要求"><a href="#2-加法-oplus-的数学要求" class="headerlink" title="2. 加法 \oplus 的数学要求"></a>2. 加法 <script type="math/tex">\oplus</script> 的数学要求</h4><p>右边绕过去的捷径直接拿原始 <script type="math/tex">\mathbf{x}</script>，形状也是 <script type="math/tex">C\times H\times W</script>。</p>
+<p>加法是逐元素相加，要求两个张量形状完全一样。也就是通道数、高、宽都必须对得上。写成公式：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}_{\text{raw}} = \mathbf{z}_5 + \mathbf{x}</script><p>对第 <script type="math/tex">c</script> 个通道、第 <script type="math/tex">h</script> 行、第 <script type="math/tex">w</script> 列的元素，就是：</p>
+<script type="math/tex; mode=display">
+(y_{\text{raw}})_{c,h,w} = (z_5)_{c,h,w} + x_{c,h,w}</script><p>如果虚线框改了通道数或者空间尺寸，这一步直接做不了，就必须像右图那样在捷径上转换。</p>
+<h4 id="3-为什么第二个-Conv-后面只有-BN-没有-ReLU"><a href="#3-为什么第二个-Conv-后面只有-BN-没有-ReLU" class="headerlink" title="3. 为什么第二个 Conv 后面只有 BN 没有 ReLU"></a>3. 为什么第二个 Conv 后面只有 BN 没有 ReLU</h4><p>这是图里很容易忽略的数学细节。</p>
+<p>ReLU 的数学定义是取最大值：</p>
+<script type="math/tex; mode=display">
+\text{ReLU}(u)=\max(0,u)</script><p>输出永远大于等于 0，只能往上加、不能往下减。</p>
+<p>如果在加法之前就把残差 <script type="math/tex">\mathbf{z}_5</script> 过了 ReLU，残差就全是非负数。加上原来的 <script type="math/tex">\mathbf{x}</script>，只会让某些通道的激活变大，网络很难表达“把某个特征减弱一点”这种负向修正。</p>
+<p>Batch Norm 的输出有正有负，均值在 0 附近，所以残差可以正也可以负。在加法前保留 BN、不加 ReLU，就是允许主路径学出任意方向的修正：</p>
+<script type="math/tex; mode=display">
+\mathbf{y}_{\text{raw}} = \mathbf{x} + \text{修正量}</script><p>修正量可正可负。加完之后，再统一过最上面那个 ReLU：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} = \text{ReLU}(\mathbf{y}_{\text{raw}})</script><p>所以标准结构是 <code>Conv -&gt; BN -&gt; ReLU -&gt; Conv -&gt; BN -&gt; 加 x -&gt; ReLU</code>。</p>
+<h3 id="二、为什么捷径上加-1-times-1-Conv"><a href="#二、为什么捷径上加-1-times-1-Conv" class="headerlink" title="二、为什么捷径上加 1\times 1 Conv"></a>二、为什么捷径上加 <script type="math/tex">1\times 1</script> Conv</h3><h4 id="1-当形状不匹配时"><a href="#1-当形状不匹配时" class="headerlink" title="1. 当形状不匹配时"></a>1. 当形状不匹配时</h4><p>现实网络里经常遇到两种情况：</p>
+<p>输入 <script type="math/tex">\mathbf{x}</script> 是 <script type="math/tex">64\times 56\times 56</script>，但主路径想输出 <script type="math/tex">128\times 28\times 28</script>。</p>
+<p>或者是输入通道 64，主路径输出通道 128，空间尺寸不变。</p>
+<p>这时 <script type="math/tex">\mathbf{z}_5</script> 的形状和 <script type="math/tex">\mathbf{x}</script> 对不上，不能直接做逐元素加法。矩阵/张量加法在数学上要求同形状，硬加会报错。</p>
+<h4 id="2-1-times-1-卷积在数学上就是通道矩阵乘法"><a href="#2-1-times-1-卷积在数学上就是通道矩阵乘法" class="headerlink" title="2. 1\times 1 卷积在数学上就是通道矩阵乘法"></a>2. <script type="math/tex">1\times 1</script> 卷积在数学上就是通道矩阵乘法</h4><p>捷径上放一个 <script type="math/tex">1\times 1</script> Conv，作用是把 <script type="math/tex">\mathbf{x}</script> 的形状变成和主路径输出一致。</p>
+<p>对每个空间位置 <script type="math/tex">(h,w)</script>，把输入所有通道的值看成一个向量：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}_{:,h,w} \in \mathbb{R}^{C_{\text{in}}}</script><p><script type="math/tex">1\times1</script> 卷积核本质是一个权重矩阵：</p>
+<script type="math/tex; mode=display">
+\mathbf{W}_s \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}}}</script><p>输出第 <script type="math/tex">c</script> 个通道在这个位置的值，就是矩阵乘法加偏置：</p>
+<script type="math/tex; mode=display">
+s_{c,h,w} = \sum_{k=1}^{C_{\text{in}}} (W_s)_{c,k}\,x_{k,h,w} + b_c</script><p>把整张图所有位置合起来写就是：</p>
+<script type="math/tex; mode=display">
+\mathbf{s}_{:,h,w} = \mathbf{W}_s \mathbf{x}_{:,h,w} + \mathbf{b}</script><p>如果在空间上也用步幅 2（比如输入 <script type="math/tex">56\times56</script>，主路径经过步幅 2 的卷积变成 <script type="math/tex">28\times28</script>），那么捷径的 <script type="math/tex">1\times1</script> Conv 也会配步幅 2，只在隔行隔列的位置取样，把空间高宽也降到 <script type="math/tex">28\times28</script>。</p>
+<p>这样捷径输出的 <script type="math/tex">\mathbf{s}</script> 形状正好是 <script type="math/tex">C_{\text{out}}\times H'\times W'</script>，和主路径的 <script type="math/tex">\mathbf{z}_5</script> 一模一样。</p>
+<h4 id="3-右图的完整公式"><a href="#3-右图的完整公式" class="headerlink" title="3. 右图的完整公式"></a>3. 右图的完整公式</h4><script type="math/tex; mode=display">
+\mathbf{s} = \text{Conv}_{1\times1}(\mathbf{x})</script><script type="math/tex; mode=display">
+\mathbf{y}_{\text{raw}} = \mathbf{z}_5 + \mathbf{s}</script><script type="math/tex; mode=display">
+\mathbf{y} = \text{ReLU}(\mathbf{y}_{\text{raw}})</script><p>这里的 <script type="math/tex">1\times1</script> 卷积参数量只有 <script type="math/tex">C_{\text{out}}\times C_{\text{in}}</script>（加偏置），比在捷径上用 <script type="math/tex">3\times3</script> 卷积少很多，计算也便宜。</p>
+<h4 id="4-捷径不一定是纯恒等映射了"><a href="#4-捷径不一定是纯恒等映射了" class="headerlink" title="4. 捷径不一定是纯恒等映射了"></a>4. 捷径不一定是纯恒等映射了</h4><p>左图捷径是 <script type="math/tex">\mathbf{x}</script> 直接过来，系数是单位矩阵 <script type="math/tex">\mathbf{I}</script>。</p>
+<p>右图捷径变成线性变换 <script type="math/tex">\mathbf{W}_s \mathbf{x}</script>。它的作用只是对齐形状和通道，让后面的加法在数学上合法；主要特征提取还是靠虚线框里的两层 <script type="math/tex">3\times3</script> 卷积。</p>
+<h3 id="三、把反向传播梯度也写细一点"><a href="#三、把反向传播梯度也写细一点" class="headerlink" title="三、把反向传播梯度也写细一点"></a>三、把反向传播梯度也写细一点</h3><p>设某个块整体是从 <script type="math/tex">\mathbf{x}</script> 到 <script type="math/tex">\mathbf{y}</script>。忽略外面 ReLU 在 0 处的不可导，在正区间可近似看：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} \approx \mathbf{x} + \mathbf{f}(\mathbf{x})</script><p>损失为 <script type="math/tex">L</script>，根据链式法则，对 <script type="math/tex">\mathbf{x}</script> 的雅可比矩阵（可以理解成梯度传递的系数矩阵）是：</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{x}} = \frac{\partial L}{\partial \mathbf{y}} \left( \mathbf{I} + \frac{\partial \mathbf{f}(\mathbf{x})}{\partial \mathbf{x}} \right)</script><p>把括号展开：</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{x}} = \frac{\partial L}{\partial \mathbf{y}} + \frac{\partial L}{\partial \mathbf{y}}\frac{\partial \mathbf{f}(\mathbf{x})}{\partial \mathbf{x}}</script><p>第一项 <script type="math/tex">\frac{\partial L}{\partial \mathbf{y}}</script> 是捷径直接无损传回来的梯度，系数是 1。</p>
+<p>第二项才是穿过两层卷积和激活传回来的梯度，这层可能因为连乘变得很小或很大。</p>
+<p>普通串联网络没有第一项，只有第二项，层一深第二项乘很多次容易归零或爆炸。</p>
+<p>残差块加了第一项兜底，每一层往回传时至少有一个直接通道，底层参数不会因为中间层梯度太小而完全学不动。</p>
+<p>右图是：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} \approx \mathbf{W}_s\mathbf{x} + \mathbf{f}(\mathbf{x})</script><p>梯度里捷径那一项变成：</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{y}}\mathbf{W}_s</script><p>只要 <script type="math/tex">\mathbf{W}_s</script> 学得合理，梯度也能直接传回浅层，同时完成了维度对齐。</p>
+<h3 id="四、一句话对比左右两图"><a href="#四、一句话对比左右两图" class="headerlink" title="四、一句话对比左右两图"></a>四、一句话对比左右两图</h3><p>左图：输入和输出形状相同，捷径是恒等映射，加法直接 <script type="math/tex">\mathbf{x}+\mathbf{f}(\mathbf{x})</script>。</p>
+<p>右图：输入和输出通道数或空间尺寸不同，捷径加一个 <script type="math/tex">1\times1</script> 卷积做线性变换，把 <script type="math/tex">\mathbf{x}</script> 投影成同形状，再和主路径相加。</p class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-41-16.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-41-16.png" class="" title="ResNet块">
+<p>在比较残差块里 <code>Conv</code>、<code>Batch Norm</code>、<code>ReLU</code> 和加法 <script type="math/tex">\oplus</script> 的不同摆放顺序。核心都在纠结一件事：怎么让捷径传过来的 <script type="math/tex">\mathbf{x}</script> 尽量保持“原样”，也就是让恒等映射 <script type="math/tex">\mathbf{y}=\mathbf{x}+f(\mathbf{x})</script> 里的 <script type="math/tex">\mathbf{x}</script> 不被 BN 或 ReLU 改坏。</p>
+<p>下面从下往上按图里箭头走，输入都是 <script type="math/tex">\mathbf{x}</script>，虚线框里的主路径输出记作 <script type="math/tex">f(\mathbf{x})</script>，加法后输出记作 <script type="math/tex">\mathbf{y}</script>。每个 <script type="math/tex">3\times3</script> Conv 默认只改特征数值，不改变空间尺寸；BN 做标准化，ReLU 做 <script type="math/tex">\max(0,u)</script> 截断。</p>
+<hr>
+<h3 id="1-第一列：original（原版）"><a href="#1-第一列：original（原版）" class="headerlink" title="1. 第一列：original（原版）"></a>1. 第一列：original（原版）</h3><p>从下往上：</p>
+<script type="math/tex; mode=display">
+\mathbf{x} \to 3\times3\text{ Conv} \to \text{BN} \to \text{ReLU} \to 3\times3\text{ Conv} \to \text{BN} \to \oplus \mathbf{x} \to \text{ReLU}</script><p>数学写法：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) = \text{BN}\Big(\text{Conv}_2\big(\text{ReLU}(\text{BN}(\text{Conv}_1(\mathbf{x})))\big)\Big)</script><script type="math/tex; mode=display">
+\mathbf{y} = \text{ReLU}(\mathbf{x} + f(\mathbf{x}))</script><p>主路径最后一步是 BN，允许残差有正有负；加法后接 ReLU 输出。</p>
+<p>问题在最后那个 ReLU。它把整个 <script type="math/tex">\mathbf{x}+f(\mathbf{x})</script> 截断到非负，导致块输出不是纯加法，而是：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} = \max(0,\ \mathbf{x}+f(\mathbf{x}))</script><p>下一层拿到的 <script type="math/tex">\mathbf{y}</script> 已经被截过一次，捷径传的东西不再完全等于之前的特征加上残差。层数堆极深时，这种截断会让恒等通路不完全干净。</p>
+<hr>
+<h3 id="2-第二列：Batch-Norm-after-addition（加法后做-BN）"><a href="#2-第二列：Batch-Norm-after-addition（加法后做-BN）" class="headerlink" title="2. 第二列：Batch Norm after addition（加法后做 BN）"></a>2. 第二列：Batch Norm after addition（加法后做 BN）</h3><p>顺序：</p>
+<script type="math/tex; mode=display">
+\mathbf{x} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \oplus \mathbf{x} \to \text{BN} \to \text{ReLU}</script><p>数学式子：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} = \text{ReLU}\Big(\text{BN}\big(\mathbf{x} + f(\mathbf{x})\big)\Big)</script><p>这里残差分支 <script type="math/tex">f(\mathbf{x})</script> 只含一层 Conv+BN+ReLU+Conv，相加后统一做 BN 再 ReLU。</p>
+<p>想法是让相加后的结果分布稳定再激活。但数学上出了大问题：BN 会对 <script type="math/tex">\mathbf{x}+f(\mathbf{x})</script> 整体减均值、除标准差。原来捷径是把 <script type="math/tex">\mathbf{x}</script> 直接送过去，现在 <script type="math/tex">\mathbf{x}</script> 被混进 BN 里缩放平移了：</p>
+<script type="math/tex; mode=display">
+\text{BN}(\mathbf{x}+f(\mathbf{x})) \neq \mathbf{x} + \text{某个残差}</script><p>恒等映射被破坏。反向传梯度时，经过这个 BN 会被它的缩放因子乘一遍，捷径不再是无损的 1，深层传播又容易不稳定。</p>
+<hr>
+<h3 id="3-第三列：ReLU-last（把-ReLU-挪到加法前）"><a href="#3-第三列：ReLU-last（把-ReLU-挪到加法前）" class="headerlink" title="3. 第三列：ReLU last（把 ReLU 挪到加法前）"></a>3. 第三列：ReLU last（把 ReLU 挪到加法前）</h3><p>顺序：</p>
+<script type="math/tex; mode=display">
+\mathbf{x} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \oplus \mathbf{x}</script><p>数学式子：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) = \text{ReLU}(\text{BN}(\text{Conv}_2(\cdots)))</script><script type="math/tex; mode=display">
+\mathbf{y} = \mathbf{x} + f(\mathbf{x})</script><p>加法后没有 ReLU，加法本身是干净的。但最后那个 ReLU 放进了残差分支末尾，使得：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) \ge 0</script><p>对每个通道、每个位置都成立。于是输出：</p>
+<script type="math/tex; mode=display">
+\mathbf{y} = \mathbf{x} + f(\mathbf{x}) \ge \mathbf{x}</script><p>每次残差更新只能把数值往上加，不能往下减。想要某个特征减弱时，这个结构表达不了，只能靠上一层或权重给负值再被截？但已经被 ReLU 截成非负了，负向修正能力被砍掉一半。</p>
+<hr>
+<h3 id="4-第四列：Batch-Norm-last"><a href="#4-第四列：Batch-Norm-last" class="headerlink" title="4. 第四列：Batch Norm last"></a>4. 第四列：Batch Norm last</h3><p>顺序：</p>
+<script type="math/tex; mode=display">
+\mathbf{x} \to \text{ReLU} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \text{BN} \to \oplus \mathbf{x}</script><p>数学式子：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) = \text{BN}\Big(\text{Conv}_2\big(\text{ReLU}(\text{BN}(\text{Conv}_1(\text{ReLU}(\mathbf{x}))))\big)\Big)</script><script type="math/tex; mode=display">
+\mathbf{y} = \mathbf{x} + f(\mathbf{x})</script><p>加法后什么也不接，直接输出。把第一个 ReLU 放到了最前面，让输入先过激活，残差分支最后一步是 BN，仍然有正有负；相加后是纯加法 <script type="math/tex">\mathbf{y}=\mathbf{x}+f(\mathbf{x})</script>。</p>
+<p>这比原版干净，因为加法后没有 ReLU 截断。但缺点是第一个 Conv 前只做了 ReLU，没先做 BN，输入尺度可能没对齐；而且每个子块开头都先截断，如果上一层输出已经是负数，会被 ReLU 砍掉，信息可能丢。它其实是通向最右边“预激活”的中间尝试。</p>
+<hr>
+<h3 id="5-第五列：Pre-activation（预激活）"><a href="#5-第五列：Pre-activation（预激活）" class="headerlink" title="5. 第五列：Pre-activation（预激活）"></a>5. 第五列：Pre-activation（预激活）</h3><p>顺序：</p>
+<script type="math/tex; mode=display">
+\mathbf{x} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \text{BN} \to \text{ReLU} \to \text{Conv} \to \oplus \mathbf{x}</script><p>数学式子：</p>
+<script type="math/tex; mode=display">
+f(\mathbf{x}) = \text{Conv}_2\Big(\text{ReLU}\big(\text{BN}(\text{Conv}_1(\text{ReLU}(\text{BN}(\mathbf{x}))))\big)\Big)</script><script type="math/tex; mode=display">
+\mathbf{y} = \mathbf{x} + f(\mathbf{x})</script><p>这里把 BN 和 ReLU 全部放进了 Conv 前面，当作对输入的预处理，最后一个操作是 <script type="math/tex">3\times3</script> Conv，纯线性变换，没有任何截断。加法后也不接任何东西，直接作为输出。</p>
+<p>为什么这个最好，看堆叠很多层时会发生什么。假设有 <script type="math/tex">L</script> 个这种块，第 <script type="math/tex">l</script> 个块输出：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}_{l+1} = \mathbf{x}_l + f_l(\mathbf{x}_l)</script><p>一路展开：</p>
+<script type="math/tex; mode=display">
+\mathbf{x}_L = \mathbf{x}_0 + \sum_{l=0}^{L-1} f_l(\mathbf{x}_l)</script><p>正向传播变成“原始输入加上所有残差之和”，没有任何连乘，也没有每层截断把前面的 <script type="math/tex">\mathbf{x}_0</script> 搞没。</p>
+<p>反向传梯度时，对某个浅层 <script type="math/tex">\mathbf{x}_l</script> 求导：</p>
+<script type="math/tex; mode=display">
+\frac{\partial \mathbf{x}_L}{\partial \mathbf{x}_l} = 1 + \frac{\partial}{\partial \mathbf{x}_l}\sum_{i=l}^{L-1} f_i(\mathbf{x}_i)</script><p>前面那个 <script type="math/tex">1</script> 就是捷径一路直通贡献的常数项。不管中间 <script type="math/tex">f_i</script> 的导数多小、多层连乘后衰减得多厉害，这个 <script type="math/tex">1</script> 永远都在，所以梯度能无损传回浅层。</p>
+<p>而前四种变体，有的在加法后加了 ReLU/BN（把恒等通路截断或缩放），有的残差被 ReLU 限制成非负。只有 Pre-activation 的加法是真正的纯线性累加，梯度公式里那个干净的 <script type="math/tex">1</script> 不会被额外破坏。</p>
+<hr>
+<h3 id="区别"><a href="#区别" class="headerlink" title="区别"></a>区别</h3><p>原版：加法后有 ReLU，截断输出，恒等通路不够纯。</p>
+<p>BN after addition：加法后过 BN，捷径被标准化缩放，恒等映射被破坏。</p>
+<p>ReLU last：加法干净，但残差被 ReLU 卡成非负，只能加不能减。</p>
+<p>BN last：加法干净，但输入端先 ReLU 无 BN，尺度与信息有损失。</p>
+<p>Pre-activation：BN 和 ReLU 全放卷积前，加法后无任何操作，严格满足 <script type="math/tex">\mathbf{x}_{l+1}=\mathbf{x}_l+f(\mathbf{x}_l)</script>，正向可拆成连加，反向导数含恒等项 <script type="math/tex">1</script>，最适合堆极深网络。</p class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-00.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-00.png" class="" title="ResNet架构">
+<img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-35.png" class="" title="图" class='item-img' data-src='/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-35.png'><img src="/2026/12/21/d2l-29/Snipaste_2026-12-24_16-45-35.png" class="" title="图">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-15：LeNet-的-batch-size-大于-1000-收敛会有问题吗？会是-nan-吗"><a href="#问题-15：LeNet-的-batch-size-大于-1000-收敛会有问题吗？会是-nan-吗" class="headerlink" title="问题 15：LeNet 的 batch size 大于 1000 收敛会有问题吗？会是 nan 吗"></a>问题 15：LeNet 的 batch size 大于 1000 收敛会有问题吗？会是 nan 吗</h2><p><strong>batch 大本身不会导致 NaN，最常见的问题是”更新步数不够”和”学习率没跟着调”。</strong></p>
+<h3 id="最可能的原因一：更新步数不够"><a href="#最可能的原因一：更新步数不够" class="headerlink" title="最可能的原因一：更新步数不够"></a>最可能的原因一：更新步数不够</h3><p>训练轮数固定时，batch 越大，每个 epoch 的参数更新次数越少。Fashion-MNIST 有 6 万张训练图：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>batch size</th>
+<th>每 epoch 更新步数</th>
+<th>10 轮总步数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>256</td>
+<td>234</td>
+<td>2340</td>
+</tr>
+<tr>
+<td>512</td>
+<td>117</td>
+<td>1170</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>58</td>
+<td>580</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>29</td>
+<td>290</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>书上 LeNet 用的是 batch 256、10 轮、lr 0.9（结果 loss 0.469 / train 0.823 / test 0.779）。换成 batch 1024 后总步数只有 580，模型基本没走完学习过程——表现是<strong>loss 下降很慢、最终精度明显偏低</strong>，而不是数值爆炸。</p>
+<h3 id="最可能的原因二：学习率需要重新调"><a href="#最可能的原因二：学习率需要重新调" class="headerlink" title="最可能的原因二：学习率需要重新调"></a>最可能的原因二：学习率需要重新调</h3><p>lr=0.9 是配合 batch 256 调出来的。SGD 在大 batch 下梯度噪声更小，但如果沿用同样的学习率，”每步走多远”与”噪声比例”的平衡被打破，常见表现是在最优点附近来回震荡而不是下降。</p>
+<p>三种应对：按线性缩放规则把 lr 随 batch 放大（<script type="math/tex">lr \propto batch</script>）、加 warmup 让 lr 逐渐升上去、或者干脆改用 Adam（对大 batch 与 lr 的耦合更宽容）。</p>
+<h3 id="数值上：NaN-来源"><a href="#数值上：NaN-来源" class="headerlink" title="数值上：NaN 来源"></a>数值上：NaN 来源</h3><p>batch 大不会自己变 NaN。NaN 的常见来源是：学习率过大导致梯度爆炸与数值溢出；混合精度下的溢出；数据里有 NaN/Inf（像素或标签）；损失里出现 <script type="math/tex">\log 0</script>。</p>
+<p>注意 LeNet 没有 BN，所以也<strong>不存在”batch 统计不稳”的问题</strong>——但它用的是 <strong>sigmoid + 平均池化 + 大学习率</strong>。sigmoid 饱和会造成<strong>梯度消失</strong>（loss 几乎不动），这最容易被误判成”batch 太大把模型搞坏了”。</p>
+<h3 id="判断顺序"><a href="#判断顺序" class="headerlink" title="判断顺序"></a>判断顺序</h3><ol>
+<li><p>打印每 epoch 的更新步数（<code>len(train_iter)</code>），先确认总步数够不够；</p>
+</li>
+<li><p>看 loss 曲线形态：<strong>震荡</strong>（lr 过大）、<strong>几乎不动</strong>（梯度消失或步数不足）、<strong>变 NaN</strong>（数值问题）；</p>
+</li>
+<li><p>打印梯度范数，看是否接近 0；</p>
+</li>
+<li><p>换 Adam、加 warmup、或者按线性规则放大 lr 再试；</p>
+</li>
+<li><p>做小样本过拟合 sanity check，排除实现错误。</p>
+</li>
+</ol>
+<h3 id="可复制代码"><a href="#可复制代码" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>扫 batch size 与学习率，把更新步数和最终精度一起打出来：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>device = d2l.try_gpu()<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_lenet</span>():<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">6</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>), nn.Sigmoid(),<br>        nn.AvgPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">6</span>, <span class="hljs-number">16</span>, kernel_size=<span class="hljs-number">5</span>), nn.Sigmoid(),<br>        nn.AvgPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>),<br>        nn.Flatten(),<br>        nn.Linear(<span class="hljs-number">16</span> * <span class="hljs-number">5</span> * <span class="hljs-number">5</span>, <span class="hljs-number">120</span>), nn.Sigmoid(),<br>        nn.Linear(<span class="hljs-number">120</span>, <span class="hljs-number">84</span>), nn.Sigmoid(),<br>        nn.Linear(<span class="hljs-number">84</span>, <span class="hljs-number">10</span>),<br>    )<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">batch_size, lr, num_epochs=<span class="hljs-number">10</span></span>):<br>    train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size)<br>    net = build_lenet().to(device)<br>    opt = torch.optim.SGD(net.parameters(), lr=lr)<br>    loss_fn = nn.CrossEntropyLoss()<br>    steps = <span class="hljs-built_in">len</span>(train_iter)<br>    nan = <span class="hljs-literal">False</span><br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        net.train()<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>            X, y = X.to(device), y.to(device)<br>            opt.zero_grad()<br>            loss = loss_fn(net(X), y)<br>            <span class="hljs-keyword">if</span> torch.isnan(loss):<br>                nan = <span class="hljs-literal">True</span><br>                <span class="hljs-keyword">break</span><br>            loss.backward()<br>            opt.step()<br>        <span class="hljs-keyword">if</span> nan:<br>            <span class="hljs-keyword">break</span><br>    net.<span class="hljs-built_in">eval</span>()<br>    metric = d2l.Accumulator(<span class="hljs-number">2</span>)<br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> test_iter:<br>            metric.add(d2l.accuracy(net(X.to(device)), y.to(device)), y.numel())<br>    <span class="hljs-keyword">return</span> steps, steps * num_epochs, metric[<span class="hljs-number">0</span>] / metric[<span class="hljs-number">1</span>], nan<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;batch | lr   | 每epoch步数 | 总步数 | 测试准确率 | NaN&#x27;</span>)<br><span class="hljs-keyword">for</span> bs, lr <span class="hljs-keyword">in</span> [(<span class="hljs-number">256</span>, <span class="hljs-number">0.9</span>), (<span class="hljs-number">1024</span>, <span class="hljs-number">0.9</span>), (<span class="hljs-number">1024</span>, <span class="hljs-number">0.3</span>), (<span class="hljs-number">1024</span>, <span class="hljs-number">0.1</span>), (<span class="hljs-number">2048</span>, <span class="hljs-number">0.1</span>)]:<br>    s, total, acc, nan = run(bs, lr)<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;%5d | %.2f | %10d | %6d | %9.4f | %s&#x27;</span> % (bs, lr, s, total, acc, nan))<br></code></pre></td></tr></table></figure>
+<p>看这张表就能分辨三种失败模式：步数不够（总步数小、准确率低但不 NaN）、学习率过大（震荡或 NaN）、以及调整后的正常收敛。</p>
+<h3 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>batch size 与学习率必须一起调，单改一个会得到误导性结论。</p>
+</li>
+<li><p>大 batch 下每 epoch 的步数骤减，”按 epoch 训练 10 轮”这个设定本身就要重新考虑。</p>
+</li>
+<li><p>LeNet 的脆弱点（sigmoid 饱和 + 大学习率）会放大问题，换成带 BN 的模型时结论不一样。</p>
+</li>
+</ul>
+<h2 id="问题-16：f-x-x-g-x-能保证至少不会变坏吗？g-x-变坏了呢"><a href="#问题-16：f-x-x-g-x-能保证至少不会变坏吗？g-x-变坏了呢" class="headerlink" title="问题 16：f(x) = x + g(x) 能保证至少不会变坏吗？g(x) 变坏了呢"></a>问题 16：f(x) = x + g(x) 能保证至少不会变坏吗？g(x) 变坏了呢</h2><p><strong>残差不保证输出不会变差。</strong> </p>
+<blockquote>
+<p>如果g(x)无用，那么它的梯度几乎为0，基本不更新</p>
+</blockquote>
+<h3 id="改善"><a href="#改善" class="headerlink" title="改善"></a>改善</h3><p><strong>一、表达方式。</strong> 深层网络天然能表达嵌套函数（学习”把恒等映射作为新的一层”），这是训练深层网络的理想情况；难点在于让梯度穿过很多层去学一个恒等映射。残差换了一种参数化，让这件事变得几乎免费。书中原话：</p>
+<blockquote>
+<p>以本节开头提到的恒等映射作为我们希望学出的理想映射f(x)，我们只需将图7.6.2中右图虚线框内上方的加权运算（如仿射）的权重和偏置参数设成0，那么f(x)即为恒等映射。实际中，当理想映射f(x)极接近于恒等映射时，残差映射也易于捕捉恒等映射的细微波动。</p>
+</blockquote>
+<p>也就是说，”什么都不学”这个选项在残差形式下的成本是<strong>把权重设成 0</strong>，而不是用很多层去逼近恒等映射。</p>
+<p><strong>二、梯度路径。</strong> 反向传播时 <script type="math/tex">x</script> 那条路径是恒等捷径，梯度不经过任何卷积权重就直接传回，因此不会被深层的梯度衰减或放大破坏。这是 ResNet 能训到 50、101、152 层的直接原因。</p>
+<h3 id="如果-g-x-学坏了会怎样"><a href="#如果-g-x-学坏了会怎样" class="headerlink" title="如果 g(x) 学坏了会怎样"></a>如果 g(x) 学坏了会怎样</h3><ul>
+<li><p><strong>训练起点不会突然变坏。</strong> 初始化时通常让残差分支接近恒等（把残差分支最后一个 BN 的 <script type="math/tex">\gamma</script> 初始化为 0，或用小的残差初始化），此时块等价于恒等映射，训练从”什么都没学”开始，损失不会莫名跳高。</p>
+</li>
+<li><p><strong>训练过程中有压力修正。</strong> 整网是联合优化的、目标是最小化损失，如果某个 <script type="math/tex">g</script> 指向有害方向，其他层会调整来补偿；最坏情况是它学成接近 0（退化为恒等），而不是系统性变差。</p>
+</li>
+<li><p><strong>但没有数学保证。</strong> 残差不是”单调改进”机制，它只是换了一种参数化，损失该降还是会降不下来。</p>
+</li>
+</ul>
+<p>所以更准确的说法是：<strong>残差块提供的是”什么都不学”这个选项成本极低的归纳偏置，而不是”不会变坏”的保证。</strong></p>
+<h3 id="可复制代码-1"><a href="#可复制代码-1" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>用梯度范数看恒等捷径的作用（20 个块，plain 与 resnet 对比）：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">PlainBlock</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, c</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.conv1 = nn.Conv2d(c, c, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Conv2d(c, c, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.bn1, <span class="hljs-variable language_">self</span>.bn2 = nn.BatchNorm2d(c), nn.BatchNorm2d(c)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        y = F.relu(<span class="hljs-variable language_">self</span>.bn1(<span class="hljs-variable language_">self</span>.conv1(x)))<br>        <span class="hljs-keyword">return</span> F.relu(<span class="hljs-variable language_">self</span>.bn2(<span class="hljs-variable language_">self</span>.conv2(y)))<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">ResBlock</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, c</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.conv1 = nn.Conv2d(c, c, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Conv2d(c, c, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>)<br>        <span class="hljs-variable language_">self</span>.bn1, <span class="hljs-variable language_">self</span>.bn2 = nn.BatchNorm2d(c), nn.BatchNorm2d(c)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        y = F.relu(<span class="hljs-variable language_">self</span>.bn1(<span class="hljs-variable language_">self</span>.conv1(x)))<br>        y = <span class="hljs-variable language_">self</span>.bn2(<span class="hljs-variable language_">self</span>.conv2(y))<br>        <span class="hljs-keyword">return</span> F.relu(y + x)          <span class="hljs-comment"># 恒等捷径</span><br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">grad_norms</span>(<span class="hljs-params">model, x</span>):<br>    model.zero_grad()<br>    model(x).<span class="hljs-built_in">sum</span>().backward()<br>    out = []<br>    <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> model.modules():<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, nn.Conv2d) <span class="hljs-keyword">and</span> m.weight.grad <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            out.append(m.weight.grad.norm().item())<br>    <span class="hljs-keyword">return</span> out<br><br>x = torch.rand(<span class="hljs-number">8</span>, <span class="hljs-number">16</span>, <span class="hljs-number">16</span>, <span class="hljs-number">16</span>)<br>plain = nn.Sequential(*[PlainBlock(<span class="hljs-number">16</span>) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">20</span>)])<br>res = nn.Sequential(*[ResBlock(<span class="hljs-number">16</span>) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">20</span>)])<br><br>gp = grad_norms(plain, x)<br>gr = grad_norms(res, x)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;plain 每层梯度范数: 首 %.3e  末 %.3e  比值 %.1f&#x27;</span> % (gp[<span class="hljs-number">0</span>], gp[-<span class="hljs-number">1</span>], gp[-<span class="hljs-number">1</span>] / gp[<span class="hljs-number">0</span>]))<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;resnet 每层梯度范数: 首 %.3e  末 %.3e  比值 %.1f&#x27;</span> % (gr[<span class="hljs-number">0</span>], gr[-<span class="hljs-number">1</span>], gr[-<span class="hljs-number">1</span>] / gr[<span class="hljs-number">0</span>]))<br><span class="hljs-comment"># resnet 的梯度在 20 层后基本没有衰减，plain 会明显变小</span><br></code></pre></td></tr></table></figure>
+<h3 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>残差解决的是”深层可训练”，不是”训练效果保证”。</p>
+</li>
+<li><p>恒等捷径带来的梯度直通是 ResNet 深层可训的直接机制，”结构上保证梯度不消失”才是它的价值所在。</p>
+</li>
+<li><p>残差分支最后一个 BN 的 <script type="math/tex">\gamma</script> 零初始化是常用技巧，作用就是让块在训练开始时严格等于恒等映射。</p>
+</li>
+</ul>
+<h2 id="问题-17：cosine-学习率会比-step-或固定学习率好吗"><a href="#问题-17：cosine-学习率会比-step-或固定学习率好吗" class="headerlink" title="问题 17：cosine 学习率会比 step 或固定学习率好吗"></a>问题 17：cosine 学习率会比 step 或固定学习率好吗</h2><p>通常<strong>略好或持平</strong>，最好搭配 warmup。</p>
+<h3 id="三种调度对照"><a href="#三种调度对照" class="headerlink" title="三种调度对照"></a>三种调度对照</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>调度</th>
+<th>曲线</th>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固定</td>
+<td>常数</td>
+<td>简单</td>
+<td>后期在最优点附近震荡，精度受限</td>
+</tr>
+<tr>
+<td>step</td>
+<td>分段常数，每次乘一个衰减因子</td>
+<td>可解释、衰减点可精确指定</td>
+<td>衰减点与幅度要手调，每次衰减会出现”跳一下”的收敛痕迹</td>
+</tr>
+<tr>
+<td>cosine</td>
+<td>平滑从 <script type="math/tex">lr_{max}</script> 降到 <script type="math/tex">lr_{min}</script></td>
+<td>连续降温、对衰减时机不敏感、末段精度通常更高</td>
+<td>需要设两个端点，仍需 warmup 配合</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>cosine 的形式：</p>
+<script type="math/tex; mode=display">lr_t = lr_{min} + \frac{1}{2}\left(lr_{max} - lr_{min}\right)\left(1 + \cos\frac{\pi t}{T}\right)</script><h3 id="为什么-cosine-通常更好"><a href="#为什么-cosine-通常更好" class="headerlink" title="为什么 cosine 通常更好"></a>为什么 cosine 通常更好</h3><ul>
+<li><p><strong>不用选衰减点</strong>：step 最麻烦的是”在第几个 epoch 衰减、衰减多少”，这本身是超参；cosine 用一条连续的退火曲线代替，后期 lr 平滑下降，损失下降更平滑，末段精度通常更好。</p>
+</li>
+<li><p><strong>按 step 更新更精确</strong>：同一个 epoch 内所有更新的 lr 都在变化，而不是按 epoch 跳变。</p>
+</li>
+<li><p><strong>和 Adam 配合自然</strong>：Adam 的更新量对 lr 缩放不敏感，退火带来的收益主要体现在后期精修阶段，cosine 正好覆盖这段。</p>
+</li>
+</ul>
+<h3 id="什么时候-step-也不差"><a href="#什么时候-step-也不差" class="headerlink" title="什么时候 step 也不差"></a>什么时候 step 也不差</h3><ul>
+<li><p>需要精确控制衰减时点（比如先在大 lr 下探索、再在特定阶段强退火）；</p>
+</li>
+<li><p>训练分阶段、有明确里程碑时；</p>
+</li>
+<li><p>有些任务上 step 与 cosine 持平，选熟悉的那个。</p>
+</li>
+</ul>
+<h3 id="条件"><a href="#条件" class="headerlink" title="条件"></a>条件</h3><ul>
+<li><p><strong>必须配 warmup</strong>。尤其 Transformer 和大 batch，早期直接用大学习率容易崩。常见配置是前几千步线性升到 <script type="math/tex">lr_{max}</script>，再 cosine 退火。</p>
+</li>
+<li><p><strong>现代还有第三种选择</strong>：WSD（warmup-stable-decay）——warmup 后保持学习率恒定一段，只在最后很短的一段快速衰减。它比 cosine 更好调，而且在同等预算下最终损失更低，近年开源大模型训练配方里用得越来越多。</p>
+</li>
+</ul>
+<h3 id="可复制代码-2"><a href="#可复制代码-2" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>三种调度的实现与对比：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> math<br><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">set_lr</span>(<span class="hljs-params">opt, lr</span>):<br>    <span class="hljs-keyword">for</span> g <span class="hljs-keyword">in</span> opt.param_groups:<br>        g[<span class="hljs-string">&#x27;lr&#x27;</span>] = lr<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">cosine_lr</span>(<span class="hljs-params">base_lr, min_lr, total_steps, step, warmup_steps=<span class="hljs-number">0</span></span>):<br>    <span class="hljs-keyword">if</span> step &lt; warmup_steps:                      <span class="hljs-comment"># 线性 warmup</span><br>        <span class="hljs-keyword">return</span> base_lr * (step + <span class="hljs-number">1</span>) / warmup_steps<br>    t = (step - warmup_steps) / <span class="hljs-built_in">max</span>(<span class="hljs-number">1</span>, total_steps - warmup_steps)<br>    <span class="hljs-keyword">return</span> min_lr + <span class="hljs-number">0.5</span> * (base_lr - min_lr) * (<span class="hljs-number">1</span> + math.cos(math.pi * t))<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">step_lr</span>(<span class="hljs-params">base_lr, total_steps, step, gamma=<span class="hljs-number">0.1</span>, milestones=(<span class="hljs-params"><span class="hljs-number">0.5</span>, <span class="hljs-number">0.75</span></span>)</span>):<br>    lr = base_lr<br>    <span class="hljs-keyword">for</span> m <span class="hljs-keyword">in</span> milestones:<br>        <span class="hljs-keyword">if</span> step &gt;= <span class="hljs-built_in">int</span>(total_steps * m):<br>            lr *= gamma<br>    <span class="hljs-keyword">return</span> lr<br><br>total_steps = <span class="hljs-number">1000</span><br>base_lr, min_lr = <span class="hljs-number">0.1</span>, <span class="hljs-number">0.0</span><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;step |   固定 lr |   step lr |   cosine lr&#x27;</span>)<br><span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">0</span>, total_steps, <span class="hljs-number">100</span>):<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;%4d | %9.4f | %9.4f | %11.4f&#x27;</span><br>          % (step, base_lr, step_lr(base_lr, total_steps, step),<br>             cosine_lr(base_lr, min_lr, total_steps, step, warmup_steps=<span class="hljs-number">50</span>)))<br></code></pre></td></tr></table></figure>
+<p>实际训练里用 <code>torch.optim.lr_scheduler.LambdaLR</code>、<code>CosineAnnealingLR</code>、<code>StepLR</code> 即可；PyTorch 的余弦调度默认是逐步更新的，配合 <code>SequentialLR</code> 或 <code>get_cosine_schedule_with_warmup</code> 这类工具函数做 warmup + cosine 即可。</p>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>cosine 更好是”通常”，不是必然；训练配方整体（batch、优化器、warmup、轮数）的影响更大。</p>
+</li>
+<li><p>不加 warmup 的 cosine 常常比 step 还差，因为早期崩了。</p>
+</li>
+<li><p>比较不同调度时，固定总预算（同样的 step 数）才有意义。</p>
+</li>
+</ul>
+<h2 id="问题-18：残差这个概念体现在什么地方？g-x-就是-f-x-的残差吗"><a href="#问题-18：残差这个概念体现在什么地方？g-x-就是-f-x-的残差吗" class="headerlink" title="问题 18：残差这个概念体现在什么地方？g(x) 就是 f(x) 的残差吗"></a>问题 18：残差这个概念体现在什么地方？g(x) 就是 f(x) 的残差吗</h2><h3 id="是的，命名就是这么来的"><a href="#是的，命名就是这么来的" class="headerlink" title="是的，命名就是这么来的"></a>是的，命名就是这么来的</h3><p><script type="math/tex">f(x) = x + g(x)</script> 中，<script type="math/tex">g(x)</script> 就是”要学的那个修正量”。ResNet 论文里的原始表述是：设理想映射为 <script type="math/tex">H(x)</script>，令 <script type="math/tex">F(x) = H(x) - x</script>，让网络学 <script type="math/tex">F</script> 而不是 <script type="math/tex">H</script>。</p>
+<h3 id="好像有两种”残差”"><a href="#好像有两种”残差”" class="headerlink" title="好像有两种”残差”"></a>好像有两种”残差”</h3><ul>
+<li><p><strong>统计残差</strong>：观测值与模型预测值之差 <script type="math/tex">e = y - \hat{y}</script>，用于误差分析。</p>
+</li>
+<li><p><strong>深度学习的残差</strong>：相对于<strong>恒等映射</strong>的偏离，不是相对于某个预测值。网络学的不是”离答案还差多少”，而是”相对恒等映射该怎么改”。</p>
+</li>
+</ul>
+<p>它以恒等映射为基准，”什么都不学”就退化成”权重取 0”。</p>
+<h3 id="残差体现"><a href="#残差体现" class="headerlink" title="残差体现"></a>残差体现</h3><p><strong>一、代码。</strong> 书中 <code>Residual</code> 类的 forward 就是那一行相加（<code>use_1x1conv=True</code> 时先用一个 1×1 卷积把输入投影成需要的通道数与分辨率）：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>    Y = F.relu(<span class="hljs-variable language_">self</span>.bn1(<span class="hljs-variable language_">self</span>.conv1(X)))<br>    Y = <span class="hljs-variable language_">self</span>.bn2(<span class="hljs-variable language_">self</span>.conv2(Y))<br>    <span class="hljs-keyword">if</span> <span class="hljs-variable language_">self</span>.conv3:          <span class="hljs-comment"># 1x1 卷积投影</span><br>        X = <span class="hljs-variable language_">self</span>.conv3(X)<br>    Y += X                   <span class="hljs-comment"># 残差连接的核心</span><br>    <span class="hljs-keyword">return</span> F.relu(Y)<br></code></pre></td></tr></table></figure>
+<p><strong>二、结构。</strong> 跨层数据通路：输入跳过两个 3×3 卷积，直接加在最后的 ReLU 之前。这条捷径在反向传播时把梯度原封不动地传回去。</p>
+<p><strong>三、训练技巧。</strong> 把残差分支最后一个 BN 的 <script type="math/tex">\gamma</script> 初始化为 0，使块在训练开始时严格等于恒等映射。</p>
+<h3 id="与-DenseNet-的对比"><a href="#与-DenseNet-的对比" class="headerlink" title="与 DenseNet 的对比"></a>与 DenseNet 的对比</h3><p>书里 7.7.1 节把这件事讲得更清楚：ResNet 把函数展开成 <script type="math/tex">f(x) = x + g(x)</script>，”一个简单的线性项和一个复杂的非线性项”；DenseNet 往前走一步，用<strong>连接</strong>代替<strong>相加</strong>，展开式是</p>
+<script type="math/tex; mode=display">x \rightarrow [x,\ f_1(x),\ f_2([x, f_1(x)]),\ f_3([x, f_1(x), f_2([x, f_1(x)])])]</script><h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“残差”在这里是相对恒等映射说的，不是统计意义上的误差。</p>
+</li>
+<li><p>残差块里相加的是激活前的值（BN 之后、ReLU 之前），位置不能换。</p>
+</li>
+<li><p>残差与恒等捷径是同一件事的两面：前者说的是前向的参数化，后者说的是反向的梯度流。</p>
+</li>
+</ul>
+<h2 id="问题-19：resnet-实现里最后-resnet-block-的星号是什么意思"><a href="#问题-19：resnet-实现里最后-resnet-block-的星号是什么意思" class="headerlink" title="问题 19：resnet 实现里最后 *resnet_block 的星号是什么意思"></a>问题 19：resnet 实现里最后 <code>*resnet_block</code> 的星号是什么意思</h2><p><code>*</code> 是 Python 的<strong>序列解包</strong>（unpacking）。</p>
+<h3 id="它在做什么"><a href="#它在做什么" class="headerlink" title="它在做什么"></a>它在做什么</h3><p><code>resnet_block(...)</code> 返回的是一个由若干残差块组成的容器（通常是 <code>nn.Sequential</code> 或一个列表），而外层的 <code>nn.Sequential</code> 需要的是”一串层”，不是”层的列表”。星号把容器拆开，把里面的元素逐个作为位置参数塞进去：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.BatchNorm2d(<span class="hljs-number">64</span>),<br>    nn.ReLU(),<br>    *resnet_block(<span class="hljs-number">64</span>, num_residuals=<span class="hljs-number">2</span>, use_1x1conv=<span class="hljs-literal">True</span>),   <span class="hljs-comment"># 等价于展开成两个残差块</span><br>    nn.BatchNorm2d(<span class="hljs-number">64</span>), nn.ReLU(),<br>    ...<br>)<br></code></pre></td></tr></table></figure>
+<p>原理上有两个方向：<code>f(*args)</code> 把可迭代对象拆成位置参数；<code>[*seq]</code> 反过来把元素合成一个列表。<code>nn.Sequential</code> 是可迭代的（遍历它的子模块），所以 <code>*resnet_block(...)</code> 正好把每个残差块依次放进外层网络。</p>
+<h3 id="换种写法也一样"><a href="#换种写法也一样" class="headerlink" title="换种写法也一样"></a>换种写法也一样</h3><ul>
+<li><p><code>net.add_module(&#39;block1&#39;, resnet_block(64, 2))</code>：把整组作为一个子模块嵌进去（少一层嵌套，也更清晰）；</p>
+</li>
+<li><p>先 <code>layers = []</code>，再 <code>layers.extend(resnet_block(...))</code>，最后 <code>nn.Sequential(*layers)</code>；</p>
+</li>
+<li><p>或者让 <code>resnet_block</code> 直接返回 <code>nn.Sequential(*blk)</code>，然后 <code>net.add_module(...)</code> 嵌进去。</p>
+</li>
+</ul>
+<h3 id="可复制代码-3"><a href="#可复制代码-3" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br>blk = [nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.BatchNorm2d(<span class="hljs-number">8</span>), nn.ReLU()]<br><br><span class="hljs-comment"># 用 * 解包</span><br>net1 = nn.Sequential(nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), *blk, nn.AdaptiveAvgPool2d(<span class="hljs-number">1</span>))<br><span class="hljs-built_in">print</span>(net1)<br><br><span class="hljs-comment"># 不用 * 的等价写法</span><br>net2 = nn.Sequential(nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>))<br>net2.add_module(<span class="hljs-string">&#x27;block&#x27;</span>, nn.Sequential(*blk))<br>net2.add_module(<span class="hljs-string">&#x27;pool&#x27;</span>, nn.AdaptiveAvgPool2d(<span class="hljs-number">1</span>))<br><span class="hljs-built_in">print</span>(net2)<br><br><span class="hljs-comment"># 检查两者输出是否一致</span><br>x = torch.rand(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">8</span>)<br><span class="hljs-built_in">print</span>(net1(x).shape, net2(x).shape)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>星号只是语法糖。</p>
+</li>
+<li><p>混淆来源：<code>*args</code> 与 <code>**kwargs</code> 在函数定义里是”收集参数”，在函数调用里是”解包参数”，同一个符号两种用法。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-30/">← 下一篇 稠密连接网络（DenseNet）</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-28/">批量归一化 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#7-6-%E6%AE%8B%E5%B7%AE%E7%BD%91%E7%BB%9C%EF%BC%88ResNet%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">7.6 残差网络（ResNet）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%96%87%E6%91%98%E5%BD%95%EF%BC%88%E8%8A%82%E9%80%89%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">原文摘录（节选）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%B7%B1%E5%B1%82%E7%BD%91%E7%BB%9C%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E9%80%80%E5%8C%96"><span class="toc-number">1.2.</span> <span class="toc-text">1. 深层网络为什么会退化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E5%87%BD%E6%95%B0%E7%B1%BB%E4%B8%8E%E5%B5%8C%E5%A5%97"><span class="toc-number">1.2.1.</span> <span class="toc-text">1.1 函数类与嵌套</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E6%81%92%E7%AD%89%E6%98%A0%E5%B0%84%E4%B8%8E%E6%AE%8B%E5%B7%AE%E6%98%A0%E5%B0%84"><span class="toc-number">1.2.2.</span> <span class="toc-text">1.2 恒等映射与残差映射</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E6%A2%AF%E5%BA%A6%E8%A7%92%E5%BA%A6"><span class="toc-number">1.2.3.</span> <span class="toc-text">1.3 梯度角度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-4-%E9%80%80%E5%8C%96%E9%97%AE%E9%A2%98%E4%B8%8E%E8%BF%87%E6%8B%9F%E5%90%88%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">1.2.4.</span> <span class="toc-text">1.4 退化问题与过拟合的区别</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%AE%8B%E5%B7%AE%E5%9D%97"><span class="toc-number">1.3.</span> <span class="toc-text">2. 残差块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E7%BB%93%E6%9E%84"><span class="toc-number">1.3.1.</span> <span class="toc-text">2.1 结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E5%BD%A2%E7%8A%B6%E5%8C%B9%E9%85%8D"><span class="toc-number">1.3.2.</span> <span class="toc-text">2.2 形状匹配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E4%BB%A3%E7%A0%81%E4%B8%8E%E9%80%90%E8%A1%8C%E6%B3%A8%E9%87%8A"><span class="toc-number">1.3.3.</span> <span class="toc-text">2.3 代码与逐行注释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-%E8%BE%93%E5%85%A5%E8%BE%93%E5%87%BA%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.3.4.</span> <span class="toc-text">2.4 输入输出形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-ResNet-18"><span class="toc-number">1.4.</span> <span class="toc-text">3. ResNet-18</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-Stem%EF%BC%9A7%C3%977-%E5%8D%B7%E7%A7%AF%E5%92%8C%E6%9C%80%E5%A4%A7%E6%B1%87%E8%81%9A"><span class="toc-number">1.4.1.</span> <span class="toc-text">3.1 Stem：7×7 卷积和最大汇聚</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%9B%9B%E4%B8%AA%E9%98%B6%E6%AE%B5%E7%9A%84%E6%AE%8B%E5%B7%AE%E5%9D%97"><span class="toc-number">1.4.2.</span> <span class="toc-text">3.2 四个阶段的残差块</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%A7%A3%E9%87%8A"><span class="toc-number">1.4.2.1.</span> <span class="toc-text">解释</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%8F%AA%E6%9C%89%E7%AC%AC%E4%B8%80%E7%BB%84%E7%AC%AC%E4%B8%80%E5%9D%97%E4%B8%8D%E5%87%8F%E5%8D%8A"><span class="toc-number">1.4.2.2.</span> <span class="toc-text">只有第一组第一块不减半</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E5%AE%8C%E6%95%B4%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.4.3.</span> <span class="toc-text">3.3 完整模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%BD%A2%E7%8A%B6%E5%8F%98%E5%8C%96"><span class="toc-number">1.4.4.</span> <span class="toc-text">3.4 形状变化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-5-%E5%B1%82%E6%95%B0%E4%B8%8E%E5%8F%82%E6%95%B0%E9%87%8F"><span class="toc-number">1.4.5.</span> <span class="toc-text">3.5 层数与参数量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.5.</span> <span class="toc-text">4. 训练</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.6.</span> <span class="toc-text">5. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E7%BB%83%E4%B9%A0%E8%A7%A3%E7%AD%94"><span class="toc-number">1.7.</span> <span class="toc-text">6. 练习解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9AInception-%E5%9D%97%E4%B8%8E%E6%AE%8B%E5%B7%AE%E5%9D%97%E7%9A%84%E4%B8%BB%E8%A6%81%E5%8C%BA%E5%88%AB"><span class="toc-number">1.7.1.</span> <span class="toc-text">练习 1：Inception 块与残差块的主要区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E5%AE%9E%E7%8E%B0%E4%B8%8D%E5%90%8C%E7%9A%84-ResNet-%E5%8F%98%E4%BD%93"><span class="toc-number">1.7.2.</span> <span class="toc-text">练习 2：实现不同的 ResNet 变体</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9Abottleneck-%E6%9E%B6%E6%9E%84"><span class="toc-number">1.7.3.</span> <span class="toc-text">练习 3：bottleneck 架构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E9%A2%84%E6%BF%80%E6%B4%BB%E6%9E%B6%E6%9E%84"><span class="toc-number">1.7.4.</span> <span class="toc-text">练习 4：预激活架构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-5%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%87%BD%E6%95%B0%E7%B1%BB%E5%B5%8C%E5%A5%97%E4%BA%86%EF%BC%8C%E8%BF%98%E8%A6%81%E9%99%90%E5%88%B6%E5%A4%8D%E6%9D%82%E5%BA%A6%EF%BC%9F"><span class="toc-number">1.7.5.</span> <span class="toc-text">练习 5：为什么函数类嵌套了，还要限制复杂度？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%92"><span class="toc-number">1.8.</span> <span class="toc-text">7. 现代视角</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-ResNet-%E4%BB%8D%E7%84%B6%E9%87%8D%E8%A6%81"><span class="toc-number">1.8.1.</span> <span class="toc-text">7.1 ResNet 仍然重要</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E7%8E%B0%E4%BB%A3-ResNet-%E7%9A%84%E7%BB%86%E8%8A%82%E6%94%B9%E5%8A%A8"><span class="toc-number">1.8.2.</span> <span class="toc-text">7.2 现代 ResNet 的细节改动</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-ResNet-%E7%9A%84%E5%8F%98%E4%BD%93"><span class="toc-number">1.8.3.</span> <span class="toc-text">7.3 ResNet 的变体</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-4-%E7%8E%B0%E4%BB%A3%E8%AE%AD%E7%BB%83%E9%85%8D%E6%96%B9"><span class="toc-number">1.8.4.</span> <span class="toc-text">7.4 现代训练配方</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-5-%E6%AE%8B%E5%B7%AE%E8%BF%9E%E6%8E%A5%E7%9A%84%E7%90%86%E8%AE%BA%E8%A7%A3%E9%87%8A"><span class="toc-number">1.8.5.</span> <span class="toc-text">7.5 残差连接的理论解释</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.9.</span> <span class="toc-text">8. 小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-ResNet"><span class="toc-number">2.</span> <span class="toc-text">课件 ——  ResNet</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%9B%BE%E9%87%8C%E7%9A%84%E7%AC%A6%E5%8F%B7%E4%B8%8E%E7%BB%93%E6%9E%84"><span class="toc-number">2.1.</span> <span class="toc-text">一、图里的符号与结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E2%80%9C%E4%B8%B2%E8%81%94%E4%B8%80%E4%B8%AA%E5%B1%82%E6%94%B9%E5%8F%98%E5%87%BD%E6%95%B0%E7%B1%BB%EF%BC%8C%E5%B8%8C%E6%9C%9B%E6%89%A9%E5%A4%A7%E5%87%BD%E6%95%B0%E7%B1%BB%E2%80%9D%E6%98%AF%E4%BB%80%E4%B9%88%E6%84%8F%E6%80%9D"><span class="toc-number">2.2.</span> <span class="toc-text">二、“串联一个层改变函数类，希望扩大函数类”是什么意思</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%BF%AB%E9%80%9F%E9%80%9A%E9%81%93%E5%9C%A8%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E9%87%8C%E7%9A%84%E4%BD%9C%E7%94%A8"><span class="toc-number">2.3.</span> <span class="toc-text">三、快速通道在反向传播里的作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E8%81%94%E7%B3%BB"><span class="toc-number">2.4.</span> <span class="toc-text">四、联系</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E7%BB%86%E8%8A%82"><span class="toc-number">2.5.</span> <span class="toc-text">五、细节</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%A2%E7%8A%B6%E4%B8%8D%E5%8F%98%E7%9A%84%E6%A0%87%E5%87%86%E6%AE%8B%E5%B7%AE%E5%9D%97"><span class="toc-number">2.6.</span> <span class="toc-text">形状不变的标准残差块</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E8%BE%93%E5%85%A5%E5%92%8C%E4%B8%BB%E8%B7%AF%E5%BE%84%E7%9A%84%E5%BD%A2%E7%8A%B6%E5%8F%98%E5%8C%96"><span class="toc-number">2.6.1.</span> <span class="toc-text">1. 输入和主路径的形状变化</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-%E5%8A%A0%E6%B3%95-oplus-%E7%9A%84%E6%95%B0%E5%AD%A6%E8%A6%81%E6%B1%82"><span class="toc-number">2.6.2.</span> <span class="toc-text">2. 加法 \oplus 的数学要求</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E4%B8%BA%E4%BB%80%E4%B9%88%E7%AC%AC%E4%BA%8C%E4%B8%AA-Conv-%E5%90%8E%E9%9D%A2%E5%8F%AA%E6%9C%89-BN-%E6%B2%A1%E6%9C%89-ReLU"><span class="toc-number">2.6.3.</span> <span class="toc-text">3. 为什么第二个 Conv 后面只有 BN 没有 ReLU</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8D%B7%E5%BE%84%E4%B8%8A%E5%8A%A0-1-times-1-Conv"><span class="toc-number">2.7.</span> <span class="toc-text">二、为什么捷径上加 1\times 1 Conv</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E5%BD%93%E5%BD%A2%E7%8A%B6%E4%B8%8D%E5%8C%B9%E9%85%8D%E6%97%B6"><span class="toc-number">2.7.1.</span> <span class="toc-text">1. 当形状不匹配时</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-1-times-1-%E5%8D%B7%E7%A7%AF%E5%9C%A8%E6%95%B0%E5%AD%A6%E4%B8%8A%E5%B0%B1%E6%98%AF%E9%80%9A%E9%81%93%E7%9F%A9%E9%98%B5%E4%B9%98%E6%B3%95"><span class="toc-number">2.7.2.</span> <span class="toc-text">2. 1\times 1 卷积在数学上就是通道矩阵乘法</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E5%8F%B3%E5%9B%BE%E7%9A%84%E5%AE%8C%E6%95%B4%E5%85%AC%E5%BC%8F"><span class="toc-number">2.7.3.</span> <span class="toc-text">3. 右图的完整公式</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#4-%E6%8D%B7%E5%BE%84%E4%B8%8D%E4%B8%80%E5%AE%9A%E6%98%AF%E7%BA%AF%E6%81%92%E7%AD%89%E6%98%A0%E5%B0%84%E4%BA%86"><span class="toc-number">2.7.4.</span> <span class="toc-text">4. 捷径不一定是纯恒等映射了</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E6%8A%8A%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E6%A2%AF%E5%BA%A6%E4%B9%9F%E5%86%99%E7%BB%86%E4%B8%80%E7%82%B9"><span class="toc-number">2.8.</span> <span class="toc-text">三、把反向传播梯度也写细一点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E4%B8%80%E5%8F%A5%E8%AF%9D%E5%AF%B9%E6%AF%94%E5%B7%A6%E5%8F%B3%E4%B8%A4%E5%9B%BE"><span class="toc-number">2.9.</span> <span class="toc-text">四、一句话对比左右两图</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E7%AC%AC%E4%B8%80%E5%88%97%EF%BC%9Aoriginal%EF%BC%88%E5%8E%9F%E7%89%88%EF%BC%89"><span class="toc-number">2.10.</span> <span class="toc-text">1. 第一列：original（原版）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E7%AC%AC%E4%BA%8C%E5%88%97%EF%BC%9ABatch-Norm-after-addition%EF%BC%88%E5%8A%A0%E6%B3%95%E5%90%8E%E5%81%9A-BN%EF%BC%89"><span class="toc-number">2.11.</span> <span class="toc-text">2. 第二列：Batch Norm after addition（加法后做 BN）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E7%AC%AC%E4%B8%89%E5%88%97%EF%BC%9AReLU-last%EF%BC%88%E6%8A%8A-ReLU-%E6%8C%AA%E5%88%B0%E5%8A%A0%E6%B3%95%E5%89%8D%EF%BC%89"><span class="toc-number">2.12.</span> <span class="toc-text">3. 第三列：ReLU last（把 ReLU 挪到加法前）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E7%AC%AC%E5%9B%9B%E5%88%97%EF%BC%9ABatch-Norm-last"><span class="toc-number">2.13.</span> <span class="toc-text">4. 第四列：Batch Norm last</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E7%AC%AC%E4%BA%94%E5%88%97%EF%BC%9APre-activation%EF%BC%88%E9%A2%84%E6%BF%80%E6%B4%BB%EF%BC%89"><span class="toc-number">2.14.</span> <span class="toc-text">5. 第五列：Pre-activation（预激活）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8C%BA%E5%88%AB"><span class="toc-number">2.15.</span> <span class="toc-text">区别</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9ALeNet-%E7%9A%84-batch-size-%E5%A4%A7%E4%BA%8E-1000-%E6%94%B6%E6%95%9B%E4%BC%9A%E6%9C%89%E9%97%AE%E9%A2%98%E5%90%97%EF%BC%9F%E4%BC%9A%E6%98%AF-nan-%E5%90%97"><span class="toc-number">3.1.</span> <span class="toc-text">问题 15：LeNet 的 batch size 大于 1000 收敛会有问题吗？会是 nan 吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%8F%AF%E8%83%BD%E7%9A%84%E5%8E%9F%E5%9B%A0%E4%B8%80%EF%BC%9A%E6%9B%B4%E6%96%B0%E6%AD%A5%E6%95%B0%E4%B8%8D%E5%A4%9F"><span class="toc-number">3.1.1.</span> <span class="toc-text">最可能的原因一：更新步数不够</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E5%8F%AF%E8%83%BD%E7%9A%84%E5%8E%9F%E5%9B%A0%E4%BA%8C%EF%BC%9A%E5%AD%A6%E4%B9%A0%E7%8E%87%E9%9C%80%E8%A6%81%E9%87%8D%E6%96%B0%E8%B0%83"><span class="toc-number">3.1.2.</span> <span class="toc-text">最可能的原因二：学习率需要重新调</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E5%80%BC%E4%B8%8A%EF%BC%9ANaN-%E6%9D%A5%E6%BA%90"><span class="toc-number">3.1.3.</span> <span class="toc-text">数值上：NaN 来源</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%A4%E6%96%AD%E9%A1%BA%E5%BA%8F"><span class="toc-number">3.1.4.</span> <span class="toc-text">判断顺序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81"><span class="toc-number">3.1.5.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">3.1.6.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9Af-x-x-g-x-%E8%83%BD%E4%BF%9D%E8%AF%81%E8%87%B3%E5%B0%91%E4%B8%8D%E4%BC%9A%E5%8F%98%E5%9D%8F%E5%90%97%EF%BC%9Fg-x-%E5%8F%98%E5%9D%8F%E4%BA%86%E5%91%A2"><span class="toc-number">3.2.</span> <span class="toc-text">问题 16：f(x) &#x3D; x + g(x) 能保证至少不会变坏吗？g(x) 变坏了呢</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%94%B9%E5%96%84"><span class="toc-number">3.2.1.</span> <span class="toc-text">改善</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A6%82%E6%9E%9C-g-x-%E5%AD%A6%E5%9D%8F%E4%BA%86%E4%BC%9A%E6%80%8E%E6%A0%B7"><span class="toc-number">3.2.2.</span> <span class="toc-text">如果 g(x) 学坏了会怎样</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-1"><span class="toc-number">3.2.3.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">3.2.4.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9Acosine-%E5%AD%A6%E4%B9%A0%E7%8E%87%E4%BC%9A%E6%AF%94-step-%E6%88%96%E5%9B%BA%E5%AE%9A%E5%AD%A6%E4%B9%A0%E7%8E%87%E5%A5%BD%E5%90%97"><span class="toc-number">3.3.</span> <span class="toc-text">问题 17：cosine 学习率会比 step 或固定学习率好吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E8%B0%83%E5%BA%A6%E5%AF%B9%E7%85%A7"><span class="toc-number">3.3.1.</span> <span class="toc-text">三种调度对照</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-cosine-%E9%80%9A%E5%B8%B8%E6%9B%B4%E5%A5%BD"><span class="toc-number">3.3.2.</span> <span class="toc-text">为什么 cosine 通常更好</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99-step-%E4%B9%9F%E4%B8%8D%E5%B7%AE"><span class="toc-number">3.3.3.</span> <span class="toc-text">什么时候 step 也不差</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9D%A1%E4%BB%B6"><span class="toc-number">3.3.4.</span> <span class="toc-text">条件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-2"><span class="toc-number">3.3.5.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">3.3.6.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9A%E6%AE%8B%E5%B7%AE%E8%BF%99%E4%B8%AA%E6%A6%82%E5%BF%B5%E4%BD%93%E7%8E%B0%E5%9C%A8%E4%BB%80%E4%B9%88%E5%9C%B0%E6%96%B9%EF%BC%9Fg-x-%E5%B0%B1%E6%98%AF-f-x-%E7%9A%84%E6%AE%8B%E5%B7%AE%E5%90%97"><span class="toc-number">3.4.</span> <span class="toc-text">问题 18：残差这个概念体现在什么地方？g(x) 就是 f(x) 的残差吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%98%AF%E7%9A%84%EF%BC%8C%E5%91%BD%E5%90%8D%E5%B0%B1%E6%98%AF%E8%BF%99%E4%B9%88%E6%9D%A5%E7%9A%84"><span class="toc-number">3.4.1.</span> <span class="toc-text">是的，命名就是这么来的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A5%BD%E5%83%8F%E6%9C%89%E4%B8%A4%E7%A7%8D%E2%80%9D%E6%AE%8B%E5%B7%AE%E2%80%9D"><span class="toc-number">3.4.2.</span> <span class="toc-text">好像有两种”残差”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AE%8B%E5%B7%AE%E4%BD%93%E7%8E%B0"><span class="toc-number">3.4.3.</span> <span class="toc-text">残差体现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8E-DenseNet-%E7%9A%84%E5%AF%B9%E6%AF%94"><span class="toc-number">3.4.4.</span> <span class="toc-text">与 DenseNet 的对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">3.4.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9Aresnet-%E5%AE%9E%E7%8E%B0%E9%87%8C%E6%9C%80%E5%90%8E-resnet-block-%E7%9A%84%E6%98%9F%E5%8F%B7%E6%98%AF%E4%BB%80%E4%B9%88%E6%84%8F%E6%80%9D"><span class="toc-number">3.5.</span> <span class="toc-text">问题 19：resnet 实现里最后 *resnet_block 的星号是什么意思</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E5%9C%A8%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">3.5.1.</span> <span class="toc-text">它在做什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8D%A2%E7%A7%8D%E5%86%99%E6%B3%95%E4%B9%9F%E4%B8%80%E6%A0%B7"><span class="toc-number">3.5.2.</span> <span class="toc-text">换种写法也一样</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-3"><span class="toc-number">3.5.3.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">3.5.4.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

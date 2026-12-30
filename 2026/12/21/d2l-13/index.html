@@ -1,0 +1,846 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>前向传播、反向传播和计算图 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="4.7 前向传播、反向传播和计算图4.7 节讲训练循环中由深度学习框架自动完成的部分：前向传播从输入算出损失，反向传播从损失算出每个参数的梯度，优化器再用梯度更新参数。反向传播本身不更新参数，它只负责计算梯度；参数更新由 SGD、Adam 等优化器完成。 本节以带 L_2 正则化的单隐藏层 MLP 为例，为简化推导先假设输入是单个样本，隐藏层和输出层都不带偏置。这个简化模型仍能说明反向传播的链式法">
+<meta property="og:type" content="article">
+<meta property="og:title" content="前向传播、反向传播和计算图">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-13/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="4.7 前向传播、反向传播和计算图4.7 节讲训练循环中由深度学习框架自动完成的部分：前向传播从输入算出损失，反向传播从损失算出每个参数的梯度，优化器再用梯度更新参数。反向传播本身不更新参数，它只负责计算梯度；参数更新由 SGD、Adam 等优化器完成。 本节以带 L_2 正则化的单隐藏层 MLP 为例，为简化推导先假设输入是单个样本，隐藏层和输出层都不带偏置。这个简化模型仍能说明反向传播的链式法">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-21T03:14:42.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:47:02.732Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/21/d2l-13/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>前向传播、反向传播和计算图</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:42.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:47:02.732Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">8.4k</div></span><br><span>预计阅读时间: <div class="control">33 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="4-7-前向传播、反向传播和计算图"><a href="#4-7-前向传播、反向传播和计算图" class="headerlink" title="4.7 前向传播、反向传播和计算图"></a>4.7 前向传播、反向传播和计算图</h1><p>4.7 节讲训练循环中由深度学习框架自动完成的部分：前向传播从输入算出损失，反向传播从损失算出每个参数的梯度，优化器再用梯度更新参数。反向传播本身不更新参数，它只负责计算梯度；参数更新由 SGD、Adam 等优化器完成。</p>
+<p>本节以带 <script type="math/tex">L_2</script> 正则化的单隐藏层 MLP 为例，为简化推导先假设输入是单个样本，隐藏层和输出层都不带偏置。这个简化模型仍能说明反向传播的链式法则、矩阵求导、梯度形状和内存开销。</p>
+<blockquote>
+<p>原文：反向传播（backward propagation或backpropagation）指的是计算神经网络参数梯度的方法。简言之，该方法根据微积分中的链式法则，按相反的顺序从输出层到输入层遍历网络。</p>
+</blockquote>
+<h2 id="4-7-1-前向传播"><a href="#4-7-1-前向传播" class="headerlink" title="4.7.1 前向传播"></a>4.7.1 前向传播</h2><p>前向传播（forward propagation，forward pass）是按顺序从输入层到输出层计算并存储各层结果。这里的“存储”很重要：反向传播需要这些中间结果，不能计算完就全部丢掉。</p>
+<p>单样本、无偏置的模型：</p>
+<script type="math/tex; mode=display">
+\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x},</script><script type="math/tex; mode=display">
+\mathbf{h}=\phi(\mathbf{z}),</script><script type="math/tex; mode=display">
+\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h},</script><script type="math/tex; mode=display">
+L=l(\mathbf{o},y).</script><p>其中：</p>
+<ul>
+<li><p><script type="math/tex">\mathbf{x}\in\mathbb{R}^d</script> 是单个样本的输入列向量。</p>
+</li>
+<li><p><script type="math/tex">\mathbf{W}^{(1)}\in\mathbb{R}^{h\times d}</script> 是隐藏层权重，输出 <script type="math/tex">\mathbf{z}\in\mathbb{R}^h</script>。</p>
+</li>
+<li><p><script type="math/tex">\phi</script> 是逐元素激活函数，<script type="math/tex">\mathbf{h}\in\mathbb{R}^h</script> 是隐藏激活。</p>
+</li>
+<li><p><script type="math/tex">\mathbf{W}^{(2)}\in\mathbb{R}^{q\times h}</script> 是输出层权重，<script type="math/tex">\mathbf{o}\in\mathbb{R}^q</script>。</p>
+</li>
+<li><p><script type="math/tex">L</script> 是单个样本的损失，<script type="math/tex">y</script> 是对应标签。</p>
+</li>
+</ul>
+<p>加入 <script type="math/tex">L_2</script> 正则化后，正则项为</p>
+<script type="math/tex; mode=display">
+s=\frac{\lambda}{2}\left(
+\|\mathbf{W}^{(1)}\|_F^2+
+\|\mathbf{W}^{(2)}\|_F^2
+\right).</script><p>Frobenius 范数就是把矩阵展开成向量后的 <script type="math/tex">L_2</script> 范数：</p>
+<script type="math/tex; mode=display">
+\|\mathbf{W}\|_F^2=\sum_{i,j}W_{ij}^2=\operatorname{tr}(\mathbf{W}^{\top}\mathbf{W}).</script><p>目标函数（objective function）是数据损失加正则损失：</p>
+<script type="math/tex; mode=display">
+J=L+s.</script><p>前向传播会算出并保存 <script type="math/tex">\mathbf{z}</script>、<script type="math/tex">\mathbf{h}</script>、<script type="math/tex">\mathbf{o}</script>、<script type="math/tex">L</script>、<script type="math/tex">s</script>、<script type="math/tex">J</script>。反向传播要用到 <script type="math/tex">\mathbf{x}</script>、<script type="math/tex">\mathbf{W}^{(1)}</script>、<script type="math/tex">\mathbf{W}^{(2)}</script>、<script type="math/tex">\mathbf{h}</script> 和激活函数的导数 <script type="math/tex">\phi'(\mathbf{z})</script>，因此这些值也要保留到反向传播完成。</p>
+<blockquote>
+<p>注意：4.7 用的是单样本列向量写法，<script type="math/tex">\mathbf{W}^{(1)}</script> 形状是 <script type="math/tex">h\times d</script>，<script type="math/tex">\mathbf{W}^{(2)}</script> 是 <script type="math/tex">q\times h</script>。4.1 节用批量行向量，<script type="math/tex">\mathbf{W}^{(1)}</script> 是 <script type="math/tex">d\times h</script>，计算 <script type="math/tex">\mathbf{H}=\mathbf{X}\mathbf{W}^{(1)}</script>。两者只是转置关系：4.7 的 <script type="math/tex">\mathbf{W}^{(1)}</script> 等于 4.1 的 <script type="math/tex">\mathbf{W}^{(1)}</script> 的转置。对比公式时，先看清样本是行向量还是列向量。</p>
+<p>注意：本节为了简化，省略了偏置 <script type="math/tex">\mathbf{b}^{(1)}</script>、<script type="math/tex">\mathbf{b}^{(2)}</script>。加上偏置后，前向传播变成 <script type="math/tex">\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}+\mathbf{b}^{(1)}</script>、<script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}+\mathbf{b}^{(2)}</script>；偏置通常不参与 <script type="math/tex">L_2</script> 正则化。练习第 2 题要求补上这部分。</p>
+</blockquote>
+<h3 id="本节使用的三个矩阵导数"><a href="#本节使用的三个矩阵导数" class="headerlink" title="本节使用的三个矩阵导数"></a>本节使用的三个矩阵导数</h3><p>后面会反复用到：</p>
+<ol>
+<li><p>若 <script type="math/tex">\mathbf{o}=\mathbf{W}\mathbf{h}</script>，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}}
+=
+\frac{\partial J}{\partial \mathbf{o}}\mathbf{h}^{\top}.</script><p>这是外积：输出梯度（<script type="math/tex">q</script> 维列向量）乘以输入（<script type="math/tex">h</script> 维行向量），得到 <script type="math/tex">q\times h</script> 矩阵。</p>
+</li>
+<li><p>若 <script type="math/tex">\mathbf{o}=\mathbf{W}\mathbf{h}</script>，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{h}}
+=
+\mathbf{W}^{\top}\frac{\partial J}{\partial \mathbf{o}}.</script><p>这是矩阵转置乘以输出梯度。</p>
+</li>
+<li><p>若 <script type="math/tex">\mathbf{h}=\phi(\mathbf{z})</script> 是逐元素函数，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{z}}
+=
+\frac{\partial J}{\partial \mathbf{h}}\odot\phi'(\mathbf{z}),</script><p>其中 <script type="math/tex">\odot</script> 是逐元素乘法。</p>
+</li>
+</ol>
+<p>这些公式不要求把 <script type="math/tex">J</script> 对矩阵的完整 Jacobian 求出来，只要求标量损失对各个中间量的梯度，即向量—Jacobian 乘积（VJP）。这是反向传播高效的关键。</p>
+<h2 id="4-7-2-前向传播计算图"><a href="#4-7-2-前向传播计算图" class="headerlink" title="4.7.2 前向传播计算图"></a>4.7.2 前向传播计算图</h2><p>计算图（computational graph）用节点和有向边表示变量与操作之间的依赖关系。方形通常表示变量，圆形表示操作；箭头表示数据流和计算依赖。</p>
+<p>对于这个网络，计算图大致包含：</p>
+<ul>
+<li><p>输入变量 <script type="math/tex">\mathbf{x}</script>、权重 <script type="math/tex">\mathbf{W}^{(1)}</script>、<script type="math/tex">\mathbf{W}^{(2)}</script>、标签 <script type="math/tex">y</script>。</p>
+</li>
+<li><p>矩阵乘法 <script type="math/tex">\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}</script>。</p>
+</li>
+<li><p>逐元素激活 <script type="math/tex">\mathbf{h}=\phi(\mathbf{z})</script>。</p>
+</li>
+<li><p>矩阵乘法 <script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}</script>。</p>
+</li>
+<li><p>损失计算 <script type="math/tex">L=l(\mathbf{o},y)</script>。</p>
+</li>
+<li><p>正则项计算 <script type="math/tex">s=\frac{\lambda}{2}(\|\mathbf{W}^{(1)}\|_F^2+\|\mathbf{W}^{(2)}\|_F^2)</script>。</p>
+</li>
+<li><p>加法 <script type="math/tex">J=L+s</script>。</p>
+</li>
+</ul>
+<p>计算图是一个有向无环图（DAG）。前向传播按拓扑顺序从输入到输出计算；反向传播按相反方向从输出到输入计算梯度。</p>
+<p><script type="math/tex">\mathbf{W}^{(1)}</script> 和 <script type="math/tex">\mathbf{W}^{(2)}</script> 这两个权重节点都分出两条路径：</p>
+<ul>
+<li><p>一条进入数据分支，参与 <script type="math/tex">\mathbf{z}</script>、<script type="math/tex">\mathbf{h}</script>、<script type="math/tex">\mathbf{o}</script>、<script type="math/tex">L</script> 的计算。</p>
+</li>
+<li><p>一条进入正则分支，参与 <script type="math/tex">s</script> 的计算。</p>
+</li>
+</ul>
+<p>因此，<script type="math/tex">\mathbf{W}^{(1)}</script> 的总梯度是两条路径贡献之和：数据损失对权重的梯度，加上正则项对权重的梯度。<script type="math/tex">\mathbf{W}^{(2)}</script> 同理。反向传播必须把共享节点上的多条路径贡献累加起来。</p>
+<blockquote>
+<p>原文：绘制计算图有助于我们可视化计算中操作符和变量的依赖关系。</p>
+</blockquote>
+<p>计算图把“前向计算过程”和“如何反向求导”统一起来。只要知道每个操作的前向规则和局部导数，就可以组合出整个网络的梯度。这也是 PyTorch、TensorFlow、JAX 等框架能自动求导的基础。</p>
+<h2 id="4-7-3-反向传播"><a href="#4-7-3-反向传播" class="headerlink" title="4.7.3 反向传播"></a>4.7.3 反向传播</h2><p>反向传播的核心是微积分中的链式法则。若</p>
+<script type="math/tex; mode=display">
+\mathbf{Y}=f(\mathbf{X}),\qquad \mathbf{Z}=g(\mathbf{Y}),</script><p>则</p>
+<script type="math/tex; mode=display">
+\frac{\partial \mathbf{Z}}{\partial \mathbf{X}}
+=
+\operatorname{prod}\left(
+\frac{\partial \mathbf{Z}}{\partial \mathbf{Y}},
+\frac{\partial \mathbf{Y}}{\partial \mathbf{X}}
+\right).</script><p>这里的 <script type="math/tex">\operatorname{prod}</script> 不是普通的乘法，而是根据张量形状做必要的转置、交换和求和（缩并）。对向量和矩阵，它通常就是矩阵乘法；对高维张量，需要对相应的轴做缩并。</p>
+<p>反向传播从目标函数 <script type="math/tex">J</script> 开始，按相反顺序遍历计算图。</p>
+<h3 id="第一步：目标函数对损失和正则项的梯度"><a href="#第一步：目标函数对损失和正则项的梯度" class="headerlink" title="第一步：目标函数对损失和正则项的梯度"></a>第一步：目标函数对损失和正则项的梯度</h3><p>因为 <script type="math/tex">J=L+s</script>，所以</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial L}=1,\qquad
+\frac{\partial J}{\partial s}=1.</script><p>这一步只是把上游梯度 1 分别传给两条分支。</p>
+<h3 id="第二步：目标函数对输出-mathbf-o-的梯度"><a href="#第二步：目标函数对输出-mathbf-o-的梯度" class="headerlink" title="第二步：目标函数对输出 \mathbf{o} 的梯度"></a>第二步：目标函数对输出 <script type="math/tex">\mathbf{o}</script> 的梯度</h3><p>由于 <script type="math/tex">s</script> 不依赖 <script type="math/tex">\mathbf{o}</script>，</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{o}}
+=
+\frac{\partial L}{\partial \mathbf{o}}
+\in\mathbb{R}^q.</script><p>这是损失函数对 logits 的梯度。若损失是 MSE，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{o}}=\mathbf{o}-\mathbf{y}.</script><p>若损失是 softmax 加交叉熵，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{o}}
+=
+\operatorname{softmax}(\mathbf{o})-\mathbf{e}_y,</script><p>其中 <script type="math/tex">\mathbf{e}_y</script> 是真实类别的 one-hot 向量。</p>
+<h3 id="第三步：正则项对权重的梯度"><a href="#第三步：正则项对权重的梯度" class="headerlink" title="第三步：正则项对权重的梯度"></a>第三步：正则项对权重的梯度</h3><script type="math/tex; mode=display">
+\frac{\partial s}{\partial \mathbf{W}^{(1)}}
+=
+\lambda\mathbf{W}^{(1)},
+\qquad
+\frac{\partial s}{\partial \mathbf{W}^{(2)}}
+=
+\lambda\mathbf{W}^{(2)}.</script><p>这是因为 <script type="math/tex">\frac{1}{2}\|\mathbf{W}\|_F^2</script> 对 <script type="math/tex">\mathbf{W}</script> 的导数就是 <script type="math/tex">\mathbf{W}</script>。偏置不在 <script type="math/tex">s</script> 中，因此偏置没有这一项。</p>
+<h3 id="第四步：输出层权重的梯度"><a href="#第四步：输出层权重的梯度" class="headerlink" title="第四步：输出层权重的梯度"></a>第四步：输出层权重的梯度</h3><p>由 <script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}</script>，数据分支给出</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{W}^{(2)}}
+=
+\frac{\partial J}{\partial \mathbf{o}}\mathbf{h}^{\top}.</script><p>加上正则分支：</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(2)}}
+=
+\frac{\partial J}{\partial \mathbf{o}}\mathbf{h}^{\top}
++
+\lambda\mathbf{W}^{(2)}
+\in\mathbb{R}^{q\times h}.</script><p>为什么是 <script type="math/tex">\mathbf{h}^{\top}</script>？</p>
+<ul>
+<li><p><script type="math/tex">\mathbf{o}</script> 是 <script type="math/tex">q</script> 维列向量；</p>
+</li>
+<li><p><script type="math/tex">\mathbf{h}</script> 是 <script type="math/tex">h</script> 维列向量；</p>
+</li>
+<li><p>输出梯度 <script type="math/tex">\partial J/\partial \mathbf{o}</script> 形状是 <script type="math/tex">q\times 1</script>；</p>
+</li>
+<li><p>要得到与 <script type="math/tex">\mathbf{W}^{(2)}</script> 同形状的 <script type="math/tex">q\times h</script> 梯度，需要 <script type="math/tex">q\times 1</script> 乘以 <script type="math/tex">1\times h</script>。</p>
+</li>
+</ul>
+<p>这正是链式法则中“上游梯度乘以上游输入”的外积形式。</p>
+<h3 id="第五步：隐藏层输出的梯度"><a href="#第五步：隐藏层输出的梯度" class="headerlink" title="第五步：隐藏层输出的梯度"></a>第五步：隐藏层输出的梯度</h3><p>由 <script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}</script>，</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{h}}
+=
+\mathbf{W}^{(2)\top}
+\frac{\partial J}{\partial \mathbf{o}}
+\in\mathbb{R}^h.</script><p>隐藏层的每个单元都会通过 <script type="math/tex">\mathbf{W}^{(2)}</script> 影响所有输出，所以要把输出梯度按权重矩阵反向投影回来。<script type="math/tex">\mathbf{W}^{(2)\top}</script> 形状是 <script type="math/tex">h\times q</script>，输出梯度是 <script type="math/tex">q\times 1</script>，相乘得 <script type="math/tex">h\times 1</script>。</p>
+<h3 id="第六步：隐藏层预激活的梯度"><a href="#第六步：隐藏层预激活的梯度" class="headerlink" title="第六步：隐藏层预激活的梯度"></a>第六步：隐藏层预激活的梯度</h3><p><script type="math/tex">\mathbf{h}=\phi(\mathbf{z})</script> 是逐元素函数，所以</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{z}}
+=
+\frac{\partial J}{\partial \mathbf{h}}
+\odot \phi'(\mathbf{z}).</script><p>这里不能写成矩阵乘法。每个 <script type="math/tex">z_i</script> 只影响对应的 <script type="math/tex">h_i</script>，局部导数是 <script type="math/tex">\phi'(z_i)</script>，所以是逐元素相乘。若 <script type="math/tex">\phi</script> 是 ReLU，则 <script type="math/tex">\phi'(z)</script> 在正区间为 1、负区间为 0；若 <script type="math/tex">\phi</script> 是 sigmoid 或 tanh，就代入相应导数。</p>
+<h3 id="第七步：隐藏层权重的梯度"><a href="#第七步：隐藏层权重的梯度" class="headerlink" title="第七步：隐藏层权重的梯度"></a>第七步：隐藏层权重的梯度</h3><p>由 <script type="math/tex">\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}</script>，数据分支给出</p>
+<script type="math/tex; mode=display">
+\frac{\partial L}{\partial \mathbf{W}^{(1)}}
+=
+\frac{\partial J}{\partial \mathbf{z}}\mathbf{x}^{\top}.</script><p>加上正则分支：</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(1)}}
+=
+\frac{\partial J}{\partial \mathbf{z}}\mathbf{x}^{\top}
++
+\lambda\mathbf{W}^{(1)}
+\in\mathbb{R}^{h\times d}.</script><p>到这里，<script type="math/tex">\mathbf{W}^{(1)}</script> 和 <script type="math/tex">\mathbf{W}^{(2)}</script> 的梯度都算出来了。优化器再根据这两个梯度更新参数：</p>
+<script type="math/tex; mode=display">
+\mathbf{W}^{(1)}
+\leftarrow
+\mathbf{W}^{(1)}
+-
+\eta\frac{\partial J}{\partial \mathbf{W}^{(1)}},</script><script type="math/tex; mode=display">
+\mathbf{W}^{(2)}
+\leftarrow
+\mathbf{W}^{(2)}
+-
+\eta\frac{\partial J}{\partial \mathbf{W}^{(2)}}.</script><h3 id="各梯度形状汇总"><a href="#各梯度形状汇总" class="headerlink" title="各梯度形状汇总"></a>各梯度形状汇总</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>量</th>
+<th>形状</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><script type="math/tex">\mathbf{x}</script></td>
+<td><script type="math/tex">d</script></td>
+<td>输入</td>
+</tr>
+<tr>
+<td><script type="math/tex">\mathbf{z}</script></td>
+<td><script type="math/tex">h</script></td>
+<td>隐藏层预激活</td>
+</tr>
+<tr>
+<td><script type="math/tex">\mathbf{h}</script></td>
+<td><script type="math/tex">h</script></td>
+<td>隐藏层激活</td>
+</tr>
+<tr>
+<td><script type="math/tex">\mathbf{o}</script></td>
+<td><script type="math/tex">q</script></td>
+<td>输出 logits</td>
+</tr>
+<tr>
+<td><script type="math/tex">J</script></td>
+<td>标量</td>
+<td>目标函数</td>
+</tr>
+<tr>
+<td><script type="math/tex">\partial J/\partial \mathbf{o}</script></td>
+<td><script type="math/tex">q</script></td>
+<td>输出梯度</td>
+</tr>
+<tr>
+<td><script type="math/tex">\partial J/\partial \mathbf{h}</script></td>
+<td><script type="math/tex">h</script></td>
+<td>隐藏层梯度</td>
+</tr>
+<tr>
+<td><script type="math/tex">\partial J/\partial \mathbf{z}</script></td>
+<td><script type="math/tex">h</script></td>
+<td>预激活梯度</td>
+</tr>
+<tr>
+<td><script type="math/tex">\partial J/\partial \mathbf{W}^{(1)}</script></td>
+<td><script type="math/tex">h\times d</script></td>
+<td>隐藏层权重梯度</td>
+</tr>
+<tr>
+<td><script type="math/tex">\partial J/\partial \mathbf{W}^{(2)}</script></td>
+<td><script type="math/tex">q\times h</script></td>
+<td>输出层权重梯度</td>
+</tr>
+</tbody>
+</table>
+</div>
+<blockquote>
+<p>注意：梯度形状必须与参数形状一致。<script type="math/tex">\partial J/\partial \mathbf{W}</script> 和 <script type="math/tex">\mathbf{W}</script> 同形状，<script type="math/tex">\partial J/\partial \mathbf{o}</script> 和 <script type="math/tex">\mathbf{o}</script> 同形状，<script type="math/tex">\partial J/\partial \mathbf{h}</script> 和 <script type="math/tex">\mathbf{h}</script> 同形状。如果发现形状对不上，通常是转置、广播或批量维处理错了。</p>
+</blockquote>
+<h3 id="批量情形"><a href="#批量情形" class="headerlink" title="批量情形"></a>批量情形</h3><p>单个样本写成列向量时，公式是上面的形式。对 <script type="math/tex">n</script> 个样本，用行向量组成矩阵：</p>
+<script type="math/tex; mode=display">
+\mathbf{X}\in\mathbb{R}^{n\times d},\quad
+\mathbf{Z}=\mathbf{X}\mathbf{W}^{(1)\top},\quad
+\mathbf{H}=\phi(\mathbf{Z}),\quad
+\mathbf{O}=\mathbf{H}\mathbf{W}^{(2)\top}.</script><p>若损失是批量平均，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(2)}}
+=
+\frac{1}{n}
+\left(\frac{\partial J}{\partial \mathbf{O}}\right)^{\top}
+\mathbf{H}
++
+\lambda\mathbf{W}^{(2)},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{H}}
+=
+\frac{\partial J}{\partial \mathbf{O}}
+\mathbf{W}^{(2)},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{Z}}
+=
+\frac{\partial J}{\partial \mathbf{H}}
+\odot\phi'(\mathbf{Z}),</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(1)}}
+=
+\frac{1}{n}
+\left(\frac{\partial J}{\partial \mathbf{Z}}\right)^{\top}
+\mathbf{X}
++
+\lambda\mathbf{W}^{(1)}.</script><p>如果带偏置，则</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{b}^{(2)}}
+=
+\sum_{i=1}^n
+\frac{\partial J}{\partial \mathbf{o}_i},
+\qquad
+\frac{\partial J}{\partial \mathbf{b}^{(1)}}
+=
+\sum_{i=1}^n
+\frac{\partial J}{\partial \mathbf{z}_i}.</script><p>偏置在批量中被广播到每个样本，因此梯度要对样本维度求和。若损失取平均，还要除以 <script type="math/tex">n</script>。</p>
+<h3 id="反向传播是一种自动微分"><a href="#反向传播是一种自动微分" class="headerlink" title="反向传播是一种自动微分"></a>反向传播是一种自动微分</h3><p>反向传播不是数值差分，也不是把公式符号化地展开一遍。它是<strong>反向模式自动微分</strong>（reverse-mode automatic differentiation）：</p>
+<ul>
+<li><p>前向传播时记录计算图，以及每个操作的局部导数。</p>
+</li>
+<li><p>反向传播时从标量损失开始，按相反拓扑顺序应用链式法则。</p>
+</li>
+<li><p>每一步计算的是向量—Jacobian 乘积（VJP），不是完整 Jacobian。</p>
+</li>
+<li><p>对“一个标量损失、很多参数”的神经网络，反向模式非常高效；一次反向传播的计算量大致是前向传播的常数倍，不随参数数量线性增长。</p>
+</li>
+<li><p>它算出的导数是精确的，误差只来自浮点运算舍入，不是有限差分的截断误差。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：梯度自动计算（自动微分）大大简化了深度学习算法的实现。</p>
+</blockquote>
+<p>在自动微分之前，即使是复杂模型的微小调整，也要手动重新推导复杂的导数；学术论文需要花大量篇幅写更新规则。现在 PyTorch 的 <code>autograd</code>、TensorFlow 的 <code>GradientTape</code>、JAX 的 <code>grad</code> 都能自动完成这件事。</p>
+<h3 id="PyTorch-对照实现"><a href="#PyTorch-对照实现" class="headerlink" title="PyTorch 对照实现"></a>PyTorch 对照实现</h3><p>本节没有代码，下面用一个对应 4.7 的小例子观察自动求导：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><br>torch.manual_seed(<span class="hljs-number">0</span>)<br><br>x = torch.randn(<span class="hljs-number">4</span>)                          <span class="hljs-comment"># 输入，d=4</span><br>y = torch.tensor(<span class="hljs-number">0.5</span>)                       <span class="hljs-comment"># 标签，标量</span><br>W1 = torch.randn(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>, requires_grad=<span class="hljs-literal">True</span>)  <span class="hljs-comment"># h=3, d=4</span><br>W2 = torch.randn(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, requires_grad=<span class="hljs-literal">True</span>)  <span class="hljs-comment"># q=1, h=3</span><br>lam = <span class="hljs-number">0.01</span><br><br>z = W1 @ x                                   <span class="hljs-comment"># (3,)</span><br>h = torch.tanh(z)                            <span class="hljs-comment"># (3,)</span><br>o = W2 @ h                                   <span class="hljs-comment"># (1,)</span><br><br>L = <span class="hljs-number">0.5</span> * (o - y).<span class="hljs-built_in">pow</span>(<span class="hljs-number">2</span>).<span class="hljs-built_in">sum</span>()               <span class="hljs-comment"># 标量损失</span><br>s = lam / <span class="hljs-number">2</span> * (W1.<span class="hljs-built_in">pow</span>(<span class="hljs-number">2</span>).<span class="hljs-built_in">sum</span>() + W2.<span class="hljs-built_in">pow</span>(<span class="hljs-number">2</span>).<span class="hljs-built_in">sum</span>())<br>J = L + s<br><br>J.backward()<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;W1.grad:&quot;</span>, W1.grad.shape)             <span class="hljs-comment"># (3, 4)</span><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;W2.grad:&quot;</span>, W2.grad.shape)             <span class="hljs-comment"># (1, 3)</span><br></code></pre></td></tr></table></figure>
+<p>这个例子和 4.7 的公式一一对应：</p>
+<ul>
+<li><p><code>z = W1 @ x</code> 对应 <script type="math/tex">\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}</script>。</p>
+</li>
+<li><p><code>h = torch.tanh(z)</code> 对应 <script type="math/tex">\mathbf{h}=\phi(\mathbf{z})</script>。</p>
+</li>
+<li><p><code>o = W2 @ h</code> 对应 <script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}</script>。</p>
+</li>
+<li><p><code>L</code> 是均方误差，带 1/2。</p>
+</li>
+<li><p><code>s</code> 是 <script type="math/tex">L_2</script> 正则项。</p>
+</li>
+<li><p><code>J.backward()</code> 从标量 <script type="math/tex">J</script> 反向遍历计算图，把梯度累加到 <code>W1.grad</code>、<code>W2.grad</code>。</p>
+</li>
+</ul>
+<p>PyTorch 的 <code>backward()</code> 只对 <code>requires_grad=True</code> 的叶子节点累积梯度。<code>W1.grad</code> 和 <code>W2.grad</code> 的形状与权重相同；<code>x</code> 默认不需要梯度，所以不会计算输入梯度。如果需要在输入上求梯度，可以给 <code>x</code> 设置 <code>requires_grad=True</code>。</p>
+<blockquote>
+<p>注意：<code>backward()</code> 会把梯度累加到 <code>.grad</code>，不会覆盖。训练循环中每个 batch 前要清空梯度；常见写法是 <code>optimizer.zero_grad(set_to_none=True)</code>。如果反复调用 <code>backward()</code> 而不清空，梯度会不断叠加。</p>
+<p>注意：PyTorch 默认在 <code>backward()</code> 后释放计算图。如果还想对同一个图再次反向传播，需要 <code>retain_graph=True</code>；如果要计算二阶导数，需要 <code>create_graph=True</code>。训练循环中通常不需要保留图，否则会增加内存占用。</p>
+</blockquote>
+<h2 id="4-7-4-训练神经网络"><a href="#4-7-4-训练神经网络" class="headerlink" title="4.7.4 训练神经网络"></a>4.7.4 训练神经网络</h2><p>训练时，前向传播和反向传播交替进行：</p>
+<ol>
+<li><p>初始化参数。</p>
+</li>
+<li><p>前向传播：用当前参数计算预测值和损失。</p>
+</li>
+<li><p>反向传播：从损失出发，沿计算图反向计算每个参数的梯度。</p>
+</li>
+<li><p>优化器用梯度更新参数。</p>
+</li>
+<li><p>重复上述过程。</p>
+</li>
+</ol>
+<p>前向传播和反向传播相互依赖：</p>
+<ul>
+<li><p>前向传播的结果依赖当前参数；这些参数是上一次优化器更新得到的。</p>
+</li>
+<li><p>反向传播的梯度依赖前向传播保存的中间值，例如 <script type="math/tex">\mathbf{h}</script>、<script type="math/tex">\mathbf{z}</script>、<script type="math/tex">\phi'(\mathbf{z})</script>。</p>
+</li>
+<li><p>优化器更新参数后，下一次前向传播使用新参数，计算图重新生成。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：在训练神经网络时，前向传播和反向传播相互依赖。</p>
+<p>原文：注意，反向传播重复利用前向传播中存储的中间值，以避免重复计算。带来的影响之一是我们需保留中间值，直到反向传播完成。</p>
+</blockquote>
+<p>因此，训练比预测需要更多内存：预测只需要前向传播，不需要保存反向传播所需的中间量，不需要梯度，不需要优化器状态。训练时则要同时保存：</p>
+<ul>
+<li><p>模型参数。</p>
+</li>
+<li><p>参数梯度。</p>
+</li>
+<li><p>优化器状态（SGD 动量、Adam 的一阶/二阶矩等）。</p>
+</li>
+<li><p>前向传播的中间激活。</p>
+</li>
+<li><p>反向传播的临时张量。</p>
+</li>
+</ul>
+<p>中间激活的内存大致与网络层数、批量大小、每层宽度（以及序列长度等）成正比。更大的批量、更深的网络、更宽的层都会增加内存，容易触发显存不足（out of memory, OOM）。</p>
+<blockquote>
+<p>原文：训练比预测需要更多的内存。</p>
+<p>注意：<code>torch.no_grad()</code> 和 <code>torch.inference_mode()</code> 只关闭梯度记录，不会自动减少模型参数本身的内存。推理时不需要反向传播，因而可以省掉梯度、优化器状态和大部分激活缓存，但权重仍然占用显存。大语言模型的 KV cache 也会占用大量推理显存。</p>
+</blockquote>
+<h3 id="训练与推理的内存对比"><a href="#训练与推理的内存对比" class="headerlink" title="训练与推理的内存对比"></a>训练与推理的内存对比</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>训练</th>
+<th>推理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型参数</td>
+<td>需要</td>
+<td>需要</td>
+</tr>
+<tr>
+<td>梯度</td>
+<td>需要</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>优化器状态</td>
+<td>需要</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>前向中间激活</td>
+<td>需要保存供反向传播</td>
+<td>只需要当前前向计算，可逐层释放</td>
+</tr>
+<tr>
+<td>反向传播临时量</td>
+<td>需要</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>典型显存</td>
+<td>高</td>
+<td>较低</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>推理时可以使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">net.<span class="hljs-built_in">eval</span>()<br><span class="hljs-keyword">with</span> torch.no_grad():<br>    logits = net(X)<br></code></pre></td></tr></table></figure>
+<p><code>net.eval()</code> 处理 dropout、BatchNorm 等训练/评估行为；<code>torch.no_grad()</code> 关闭计算图记录，减少内存和计算开销。如果是对大量数据做推理，还可以用 <code>torch.inference_mode()</code>，它比 <code>no_grad</code> 更严格，能进一步减少开销。</p>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="反向模式与前向模式"><a href="#反向模式与前向模式" class="headerlink" title="反向模式与前向模式"></a>反向模式与前向模式</h3><p>自动微分有两种主要模式：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>计算</th>
+<th>适合场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>前向模式</td>
+<td>Jacobian-vector product（JVP）</td>
+<td>输入少、输出多；方向导数</td>
+</tr>
+<tr>
+<td>反向模式</td>
+<td>vector-Jacobian product（VJP）</td>
+<td>输出少、输入/参数多；标量损失</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>神经网络的损失是标量，参数动辄百万、十亿，反向模式只需要一次从输出到输入的遍历，与参数数量无关。这就是反向传播高效的原因。前向模式如果对整个网络求梯度，需要为每个参数方向跑一次，通常不适合。</p>
+<p>PyTorch 的 <code>torch.autograd</code> 使用反向模式；<code>torch.func</code> 还提供了 <code>grad</code>、<code>vjp</code>、<code>jvp</code>、<code>jacrev</code>、<code>jacfwd</code>、<code>hessian</code> 等函数式变换。JAX 的 <code>jax.grad</code>、<code>jax.vjp</code>、<code>jax.jvp</code> 也基于这两种模式。TensorFlow 的 <code>GradientTape</code> 默认也是反向模式。</p>
+<h3 id="高阶导数"><a href="#高阶导数" class="headerlink" title="高阶导数"></a>高阶导数</h3><p>如果要计算二阶导数，反向传播本身也需要被记录进计算图：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">g = torch.autograd.grad(J, W1, create_graph=<span class="hljs-literal">True</span>)[<span class="hljs-number">0</span>]<br><span class="hljs-comment"># 再对 g 求导，可以得到 Hessian-vector product 等二阶量</span><br></code></pre></td></tr></table></figure>
+<p>二阶导数会带来两个问题：</p>
+<ul>
+<li><p>计算图变成“图中有图”，内存和时间显著增加。</p>
+</li>
+<li><p>完整的 Hessian 是 <script type="math/tex">P\times P</script> 的矩阵（<script type="math/tex">P</script> 为参数数量），对深度网络不可行。</p>
+</li>
+</ul>
+<p>实际中通常只计算 Hessian-vector product（HVP）或 Jacobian-vector product，用两次反向传播或前向—反向组合，内存是 <script type="math/tex">O(P)</script> 而不是 <script type="math/tex">O(P^2)</script>。二阶方法（Newton、K-FAC、Hessian-free）在深度学习中不常用，因为它们需要近似、计算昂贵、对非凸优化不总是稳定；但在科学计算、元学习、对抗鲁棒性、曲率分析中会用到。</p>
+<h3 id="显存优化"><a href="#显存优化" class="headerlink" title="显存优化"></a>显存优化</h3><p>现代大模型训练常用以下技术：</p>
+<ul>
+<li><p><strong>梯度累积</strong>：多个小批量累加梯度，再更新一次，模拟更大批量，降低激活内存；模型参数、梯度、优化器状态内存不变。</p>
+</li>
+<li><p><strong>梯度检查点（activation checkpointing）</strong>：前向时只保存部分激活，反向时重新计算其余激活，用算力换内存。</p>
+</li>
+<li><p><strong>混合精度训练</strong>：FP16/BF16 减少激活和梯度内存，配合 loss scaling 防止下溢。</p>
+</li>
+<li><p><strong>梯度裁剪</strong>：限制梯度范数，防止梯度爆炸。</p>
+</li>
+<li><p><strong>FSDP/ZeRO</strong>：把参数、梯度、优化器状态分片到多张 GPU；通过 all-gather/reduce-scatter 通信换显存。</p>
+</li>
+<li><p><strong>张量并行</strong>：把矩阵乘法切分到多张 GPU，层内并行。</p>
+</li>
+<li><p><strong>流水线并行</strong>：把层切分到不同 GPU，微批量流水执行；会有流水线气泡。</p>
+</li>
+<li><p><strong>数据并行</strong>：每张 GPU 复制模型、处理不同数据，梯度 all-reduce；模型必须放得下。</p>
+</li>
+<li><p><strong>CPU/磁盘 offload</strong>：把部分状态移到主机内存或磁盘，速度较慢。</p>
+</li>
+<li><p><strong>激活重计算、序列并行、FlashAttention</strong> 等：针对 Transformer 的长序列和注意力内存开销。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：梯度累积减少的是激活内存，不是参数、梯度和优化器状态内存；FSDP/ZeRO 分片的是参数、梯度、优化器状态，不是计算量。不同技术解决的是不同部分的显存问题。</p>
+</blockquote>
+<h3 id="反向传播不是学习算法"><a href="#反向传播不是学习算法" class="headerlink" title="反向传播不是学习算法"></a>反向传播不是学习算法</h3><p>反向传播只计算梯度，不是完整的训练算法。训练还需要：</p>
+<ul>
+<li><p>损失函数。</p>
+</li>
+<li><p>优化器（SGD、Adam、AdamW）。</p>
+</li>
+<li><p>学习率调度。</p>
+</li>
+<li><p>正则化（权重衰减、dropout）。</p>
+</li>
+<li><p>初始化。</p>
+</li>
+<li><p>数据加载、批量大小、随机种子。</p>
+</li>
+<li><p>评估和早停。</p>
+</li>
+</ul>
+<p>反向传播本身也不保证优化一定收敛到好的解。深层网络会遇到梯度消失、梯度爆炸、鞍点、条件数差等问题，需要归一化、残差连接、合适的初始化、梯度裁剪、学习率调节等。</p>
+<p>反向传播要求操作可微。遇到离散操作（argmax、采样、量化、硬阈值）时，需要直通估计器（straight-through estimator）、Gumbel-softmax、REINFORCE 等技巧；在某些强化学习、离散潜变量模型里，梯度不能直接通过离散采样。</p>
+<h3 id="分布式训练与图切分"><a href="#分布式训练与图切分" class="headerlink" title="分布式训练与图切分"></a>分布式训练与图切分</h3><p>如果计算图太大，放不进单张 GPU，可以把图切分到多个设备：</p>
+<ul>
+<li><p><strong>模型并行</strong>：按层或按模块切分模型。</p>
+</li>
+<li><p><strong>张量并行</strong>：把单层的矩阵乘法切分到多个设备。</p>
+</li>
+<li><p><strong>流水线并行</strong>：把层分成阶段，不同阶段在不同设备上，用微批量减少空闲。</p>
+</li>
+<li><p><strong>FSDP/ZeRO</strong>：切分参数、梯度、优化器状态，同时保留数据并行。</p>
+</li>
+<li><p><strong>数据并行</strong>：每张卡有完整模型，切分批量，梯度同步。</p>
+</li>
+</ul>
+<p>与单纯的小批量数据并行相比：</p>
+<ul>
+<li><p>数据并行实现简单、吞吐高，但每张卡都要放完整模型；批量太大时全局批量会影响收敛，通信也会成为瓶颈。</p>
+</li>
+<li><p>模型/张量/流水线并行能训练更大的模型，但通信、同步、负载均衡、流水线气泡和调试复杂度都更高，硬件利用率可能下降。</p>
+</li>
+<li><p>实际大模型通常组合使用数据并行 + 张量并行 + 流水线并行 + FSDP/ZeRO。</p>
+</li>
+<li><p>小批量训练减少的是激活内存，不能解决模型参数本身放不下的问题；如果模型太大，必须用模型并行或参数分片。</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：前向传播在神经网络定义的计算图中按顺序计算和存储中间变量，它的顺序是从输入层到输出层。</p>
+<p>原文：反向传播按相反的顺序（从输出层到输入层）计算和存储神经网络的中间变量和参数的梯度。</p>
+<p>原文：在训练深度学习模型时，前向传播和反向传播是相互依赖的。</p>
+<p>原文：训练比预测需要更多的内存。</p>
+</blockquote>
+<p>前向传播负责计算损失，并保存反向传播需要的中间量；反向传播从标量目标函数出发，按相反顺序应用链式法则，计算每个参数和中间变量的梯度。反向传播是反向模式自动微分，不是数值差分，也不是符号展开。它利用前向传播保存的激活，避免重复计算；代价是需要更多内存。</p>
+<p>对于单隐藏层 MLP：</p>
+<ul>
+<li><p><script type="math/tex">\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}</script>，<script type="math/tex">\mathbf{h}=\phi(\mathbf{z})</script>，<script type="math/tex">\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}</script>。</p>
+</li>
+<li><p>加入正则化 <script type="math/tex">s=\frac{\lambda}{2}(\|\mathbf{W}^{(1)}\|_F^2+\|\mathbf{W}^{(2)}\|_F^2)</script>。</p>
+</li>
+<li><p>反向传播利用转置处理线性层，利用逐元素乘法处理激活函数。</p>
+</li>
+<li><p>权重梯度是“上游梯度 × 输入”的外积，再加正则项的 <script type="math/tex">\lambda\mathbf{W}</script>。</p>
+</li>
+<li><p>批量训练时，权重梯度对样本求和或平均，偏置梯度对样本求和。</p>
+</li>
+</ul>
+<p>训练比推理需要更多内存，因为要保存激活、梯度和优化器状态；显存不足时，可以通过减小批量、梯度累积、梯度检查点、混合精度、FSDP/ZeRO、模型/流水线并行等手段解决。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>4.7 单样本列向量写法中，<script type="math/tex">\mathbf{W}^{(1)}</script> 是 <script type="math/tex">h\times d</script>，<script type="math/tex">\mathbf{W}^{(2)}</script> 是 <script type="math/tex">q\times h</script>；4.1 批量行向量写法中，<script type="math/tex">\mathbf{W}^{(1)}</script> 是 <script type="math/tex">d\times h</script>。两者互为转置，不要混用。</p>
+</li>
+<li><p>本节省略了偏置。加入偏置后，<script type="math/tex">\partial J/\partial\mathbf{b}^{(2)}=\partial J/\partial\mathbf{o}</script>，<script type="math/tex">\partial J/\partial\mathbf{b}^{(1)}=\partial J/\partial\mathbf{z}</script>；批量时对样本维度求和，损失平均时还要除以批量大小。偏置通常不参与 <script type="math/tex">L_2</script> 正则化。</p>
+</li>
+<li><p>链式法则中的 <script type="math/tex">\operatorname{prod}</script> 包含转置和求和；矩阵乘法不交换顺序。<script type="math/tex">\partial J/\partial\mathbf{W}^{(2)}=(\partial J/\partial\mathbf{o})\mathbf{h}^{\top}</script>，注意 <script type="math/tex">\mathbf{h}</script> 要转置。</p>
+</li>
+<li><p>激活函数是逐元素操作，<script type="math/tex">\partial J/\partial\mathbf{z}=(\partial J/\partial\mathbf{h})\odot\phi'(\mathbf{z})</script>，不是矩阵乘法。ReLU 在 0 点不可导，实现使用次梯度；sigmoid、tanh 的导数要代入对应公式。</p>
+</li>
+<li><p>正则化项的梯度是 <script type="math/tex">\lambda\mathbf{W}</script>，偏置没有这一项。如果已经在损失里加了 <script type="math/tex">L_2</script> 项，就不要再在优化器里设置同样的 <code>weight_decay</code>，否则会双重正则化。</p>
+</li>
+<li><p>反向传播只计算梯度，参数更新由优化器完成。不要把“反向传播”和“梯度下降”当成同一个东西。</p>
+</li>
+<li><p><code>backward()</code> 默认释放计算图；同一张图再次反向传播需要 <code>retain_graph=True</code>；计算二阶导数需要 <code>create_graph=True</code>。训练循环中通常不需要保留图。</p>
+</li>
+<li><p>梯度会累加到 <code>.grad</code>，每个训练步骤前要清空；PyTorch 中常用 <code>optimizer.zero_grad(set_to_none=True)</code>。</p>
+</li>
+<li><p>训练内存大于推理内存。训练需要保存激活、梯度、优化器状态；推理只需要前向传播。预测时使用 <code>net.eval()</code> 和 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code>。</p>
+</li>
+<li><p>梯度累积减少的是激活内存，不是参数/优化器状态内存；梯度检查点用计算换内存；FSDP/ZeRO 分片参数、梯度和优化器状态；模型并行解决模型放不下的问题，数据并行解决吞吐问题。</p>
+</li>
+<li><p>反向传播要求可微操作。离散采样、argmax、量化等需要特殊处理（直通估计器、Gumbel-softmax、REINFORCE 等），不能直接把梯度穿过不可微操作。</p>
+</li>
+<li><p>反向传播是反向模式自动微分，计算 VJP，不计算完整 Jacobian。对“标量损失、海量参数”的场景，反向模式比前向模式高效得多。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-标量函数-f-的输入-mathbf-X-是-n-times-m-矩阵，f-对-mathbf-X-的梯度维数是多少？"><a href="#1-标量函数-f-的输入-mathbf-X-是-n-times-m-矩阵，f-对-mathbf-X-的梯度维数是多少？" class="headerlink" title="1. 标量函数 f 的输入 \mathbf{X} 是 n\times m 矩阵，f 对 \mathbf{X} 的梯度维数是多少？"></a>1. 标量函数 <script type="math/tex">f</script> 的输入 <script type="math/tex">\mathbf{X}</script> 是 <script type="math/tex">n\times m</script> 矩阵，<script type="math/tex">f</script> 对 <script type="math/tex">\mathbf{X}</script> 的梯度维数是多少？</h3><p><script type="math/tex">f</script> 是标量，梯度 <script type="math/tex">\partial f/\partial \mathbf{X}</script> 的形状与 <script type="math/tex">\mathbf{X}</script> 相同，为 <script type="math/tex">n\times m</script>：</p>
+<script type="math/tex; mode=display">
+\frac{\partial f}{\partial \mathbf{X}}
+\in\mathbb{R}^{n\times m},
+\qquad
+\left(\frac{\partial f}{\partial \mathbf{X}}\right)_{ij}
+=
+\frac{\partial f}{\partial X_{ij}}.</script><p>共有 <script type="math/tex">n\times m</script> 个偏导数。反向传播计算的是标量对矩阵的 VJP，结果与输入同形状，不会得到一个 <script type="math/tex">1\times nm</script> 的行向量，也不会得到一个 <script type="math/tex">nm\times1</script> 的列向量；虽然把矩阵展平后可以看成向量，但按矩阵形状存储更方便、更自然。</p>
+<p>如果 <script type="math/tex">f</script> 是向量函数，<script type="math/tex">f:\mathbb{R}^{n\times m}\to\mathbb{R}^k</script>，那么完整的导数是一个更高阶的 Jacobian，形状会更复杂；这里只讨论标量 <script type="math/tex">f</script>。</p>
+<h3 id="2-给隐藏层和输出层加偏置项（偏置不参与正则化）"><a href="#2-给隐藏层和输出层加偏置项（偏置不参与正则化）" class="headerlink" title="2. 给隐藏层和输出层加偏置项（偏置不参与正则化）"></a>2. 给隐藏层和输出层加偏置项（偏置不参与正则化）</h3><p>定义</p>
+<script type="math/tex; mode=display">
+\mathbf{z}=\mathbf{W}^{(1)}\mathbf{x}+\mathbf{b}^{(1)},</script><script type="math/tex; mode=display">
+\mathbf{h}=\phi(\mathbf{z}),</script><script type="math/tex; mode=display">
+\mathbf{o}=\mathbf{W}^{(2)}\mathbf{h}+\mathbf{b}^{(2)},</script><script type="math/tex; mode=display">
+s=\frac{\lambda}{2}\left(\|\mathbf{W}^{(1)}\|_F^2+\|\mathbf{W}^{(2)}\|_F^2\right),
+\qquad
+J=L+s.</script><p>计算图比原来多两个加法节点：<script type="math/tex">\mathbf{b}^{(1)}</script> 加到 <script type="math/tex">\mathbf{z}</script>，<script type="math/tex">\mathbf{b}^{(2)}</script> 加到 <script type="math/tex">\mathbf{o}</script>；偏置不进入 <script type="math/tex">s</script> 分支。</p>
+<p>反向传播：</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{o}}
+=
+\frac{\partial L}{\partial \mathbf{o}},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{b}^{(2)}}
+=
+\frac{\partial J}{\partial \mathbf{o}},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(2)}}
+=
+\frac{\partial J}{\partial \mathbf{o}}\mathbf{h}^{\top}
++
+\lambda\mathbf{W}^{(2)},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{h}}
+=
+\mathbf{W}^{(2)\top}\frac{\partial J}{\partial \mathbf{o}},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{z}}
+=
+\frac{\partial J}{\partial \mathbf{h}}\odot\phi'(\mathbf{z}),</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{b}^{(1)}}
+=
+\frac{\partial J}{\partial \mathbf{z}},</script><script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{W}^{(1)}}
+=
+\frac{\partial J}{\partial \mathbf{z}}\mathbf{x}^{\top}
++
+\lambda\mathbf{W}^{(1)}.</script><p>如果是一个批量，偏置广播到每个样本，梯度要对样本求和：</p>
+<script type="math/tex; mode=display">
+\frac{\partial J}{\partial \mathbf{b}^{(2)}}
+=
+\sum_{i=1}^n \frac{\partial J}{\partial \mathbf{o}_i},
+\qquad
+\frac{\partial J}{\partial \mathbf{b}^{(1)}}
+=
+\sum_{i=1}^n \frac{\partial J}{\partial \mathbf{z}_i}.</script><p>权重梯度若损失取平均也要除以 <script type="math/tex">n</script>。偏置梯度不需要外积，形状和偏置相同：<script type="math/tex">\mathbf{b}^{(1)}\in\mathbb{R}^h</script>、<script type="math/tex">\mathbf{b}^{(2)}\in\mathbb{R}^q</script>。偏置不在正则项里，所以没有 <script type="math/tex">\lambda\mathbf{b}</script> 这一项。</p>
+<h3 id="3-计算训练和预测的内存占用"><a href="#3-计算训练和预测的内存占用" class="headerlink" title="3. 计算训练和预测的内存占用"></a>3. 计算训练和预测的内存占用</h3><p>训练时至少需要以下部分：</p>
+<ol>
+<li><p><strong>参数</strong>：<script type="math/tex">\mathbf{W}^{(1)}</script> 有 <script type="math/tex">hd</script> 个，<script type="math/tex">\mathbf{W}^{(2)}</script> 有 <script type="math/tex">qh</script> 个；如果带偏置，再加 <script type="math/tex">h+q</script>。</p>
+</li>
+<li><p><strong>梯度</strong>：与参数同形状，数量相同。</p>
+</li>
+<li><p><strong>优化器状态</strong>：SGD 无动量时通常没有额外状态；带动量时有 1 份；Adam 有 2 份（一阶矩、二阶矩）。</p>
+</li>
+<li><p><strong>前向中间激活</strong>：单样本时有 <script type="math/tex">\mathbf{x}</script>、<script type="math/tex">\mathbf{z}</script>、<script type="math/tex">\mathbf{h}</script>、<script type="math/tex">\mathbf{o}</script>；如果带偏置，还有偏置广播后的结果；批量时还要乘以批量大小 <script type="math/tex">n</script>。</p>
+</li>
+<li><p><strong>反向传播临时量</strong>：如 <script type="math/tex">\partial J/\partial\mathbf{o}</script>、<script type="math/tex">\partial J/\partial\mathbf{h}</script>、<script type="math/tex">\partial J/\partial\mathbf{z}</script>，以及求导过程中产生的临时张量。</p>
+</li>
+<li><p><strong>损失和正则项</strong>：<script type="math/tex">L,s,J</script> 通常是标量或小张量，占用很少。</p>
+</li>
+</ol>
+<p>粗略地说，单样本、无偏置时，训练内存量级是</p>
+<script type="math/tex; mode=display">
+O(hd + qh + h + q)</script><p>再加上优化器状态和反向传播临时量；批量 <script type="math/tex">n</script> 时，激活部分变成</p>
+<script type="math/tex; mode=display">
+O(nh + nq);</script><p>如果网络有 <script type="math/tex">L</script> 层，则激活内存大致随层数线性增长。</p>
+<p>预测时只需要参数和前向计算所需的激活，不需要梯度、优化器状态和反向传播所需保存的中间量。因此推理内存通常明显小于训练内存。推理时可以用 <code>torch.no_grad()</code> 或 <code>torch.inference_mode()</code>，但模型参数本身仍然要占用内存；大模型的 KV cache（自回归解码时缓存键值）也会在推理时占用显存。</p>
+<p>实际显存还取决于：</p>
+<ul>
+<li><p>批量大小。</p>
+</li>
+<li><p>序列长度（Transformer）。</p>
+</li>
+<li><p>数据类型（FP32/FP16/BF16）。</p>
+</li>
+<li><p>框架的缓存和内存分配策略。</p>
+</li>
+<li><p>是否使用梯度检查点、混合精度、FSDP/ZeRO。</p>
+</li>
+<li><p>优化器类型（SGD/Adam/AdamW）。</p>
+</li>
+</ul>
+<p>显存不足时，可以减小批量、使用梯度累积、梯度检查点、混合精度、FSDP/ZeRO、模型并行、流水线并行或 offload。梯度累积模拟大批量，但不减少参数和优化器状态内存；梯度检查点用重算换显存；FSDP/ZeRO 分片状态；模型并行让单个模型跨多卡。</p>
+<h3 id="4-计算二阶导数时计算图发生了什么？预计耗时和内存如何？"><a href="#4-计算二阶导数时计算图发生了什么？预计耗时和内存如何？" class="headerlink" title="4. 计算二阶导数时计算图发生了什么？预计耗时和内存如何？"></a>4. 计算二阶导数时计算图发生了什么？预计耗时和内存如何？</h3><p>要计算二阶导数，反向传播本身也要被记录进计算图。PyTorch 中需要 <code>create_graph=True</code>（以及必要时 <code>retain_graph=True</code>）：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">g = torch.autograd.grad(J, W1, create_graph=<span class="hljs-literal">True</span>)[<span class="hljs-number">0</span>]<br><span class="hljs-comment"># g 本身还有计算图，可以继续求导</span><br></code></pre></td></tr></table></figure>
+<p>后果：</p>
+<ul>
+<li><p>计算图不再只是前向图，还包含反向传播中的操作；图会变大。</p>
+</li>
+<li><p>完整 Hessian 的形状是 <script type="math/tex">P\times P</script>，其中 <script type="math/tex">P</script> 是参数数量；对百万、十亿参数的模型，完整 Hessian 完全不可行。</p>
+</li>
+<li><p>计算完整 Hessian 的时间和内存都远高于一阶梯度；即使只计算 Hessian-vector product（HVP），也需要两次反向传播，内存和时间约为常数倍增加。</p>
+</li>
+<li><p>二阶优化方法（Newton 法、K-FAC、Hessian-free、Newton-CG）通常只使用 HVP 或近似曲率，不使用完整 Hessian；深层网络的二阶优化并不常见。</p>
+</li>
+<li><p>二阶导数在地球科学、物理模拟、元学习、对抗鲁棒性、隐式微分中可能有用，但训练大模型时一般不使用。</p>
+</li>
+</ul>
+<p>PyTorch 中可以用 <code>torch.autograd.functional.hessian</code>、<code>torch.func.hessian</code> 或 <code>torch.func.jacrev</code>/<code>jacfwd</code> 计算小模型的高阶导数；JAX 也提供 <code>jax.hessian</code>、<code>jax.jvp</code>、<code>jax.vjp</code>。对大规模网络，一般只用 Hessian-vector product 或近似方法，不使用完整二阶导数。</p>
+<h3 id="5-计算图对当前-GPU-太大，怎样划分到多张-GPU？"><a href="#5-计算图对当前-GPU-太大，怎样划分到多张-GPU？" class="headerlink" title="5. 计算图对当前 GPU 太大，怎样划分到多张 GPU？"></a>5. 计算图对当前 GPU 太大，怎样划分到多张 GPU？</h3><p>可以按“切分什么”来分：</p>
+<ul>
+<li><p><strong>数据并行</strong>：每张 GPU 放完整模型，切分批量；梯度 all-reduce。实现简单、吞吐高，但每张卡仍要放完整模型，通信随 GPU 数量增加。</p>
+</li>
+<li><p><strong>模型并行</strong>：把网络按层或模块切到不同 GPU；前向和反向时激活在设备间传递。可以训练单卡放不下的模型，但通信和同步复杂，容易出现负载不均。</p>
+</li>
+<li><p><strong>张量并行</strong>：把单层的矩阵乘法切分到多张 GPU，例如按列或按行切分 <script type="math/tex">\mathbf{W}</script>；张量并行适合大矩阵，但层内通信频繁。</p>
+</li>
+<li><p><strong>流水线并行</strong>：把层分成多个阶段，不同阶段放在不同 GPU，用微批量让多个阶段并行执行。会有流水线气泡（设备空闲），调度复杂，但能减少单卡参数和激活内存。</p>
+</li>
+<li><p><strong>FSDP/ZeRO</strong>：把参数、梯度、优化器状态分片到多张 GPU，计算时 all-gather，反向时 reduce-scatter；显存节省明显，但通信复杂。</p>
+</li>
+<li><p><strong>梯度检查点</strong>：不切分模型，而是重算激活，减少激活内存。</p>
+</li>
+<li><p><strong>offload</strong>：把部分状态移到 CPU 或磁盘，速度换显存。</p>
+</li>
+</ul>
+<p>与单纯的小批量训练（数据并行）相比：</p>
+<ul>
+<li><p>数据并行简单、硬件利用率高，但模型参数必须放得下；批量太大时全局批量会影响收敛，通信也会成为瓶颈。</p>
+</li>
+<li><p>模型/张量/流水线并行允许训练更大的模型，但实现复杂、通信开销大、流水线可能有气泡、负载难平衡、调试困难。</p>
+</li>
+<li><p>小批量训练只减少激活内存，不能解决模型参数本身放不下的问题；如果模型太大，必须用模型并行或参数分片。</p>
+</li>
+<li><p>实际大模型通常组合使用数据并行、张量并行、流水线并行和 FSDP/ZeRO；没有一种方法能单独解决所有问题。</p>
+</li>
+<li><p>切分计算图时，前向和反向的依赖关系必须保持一致；中间激活要跨设备传输。反向传播的通信量通常与前向同量级，流水线调度需要考虑反向阶段。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-14/">← 下一篇 数值稳定性和模型初始化</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-12/">丢弃法 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#4-7-%E5%89%8D%E5%90%91%E4%BC%A0%E6%92%AD%E3%80%81%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E5%92%8C%E8%AE%A1%E7%AE%97%E5%9B%BE"><span class="toc-number">1.</span> <span class="toc-text">4.7 前向传播、反向传播和计算图</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-7-1-%E5%89%8D%E5%90%91%E4%BC%A0%E6%92%AD"><span class="toc-number">1.1.</span> <span class="toc-text">4.7.1 前向传播</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%AC%E8%8A%82%E4%BD%BF%E7%94%A8%E7%9A%84%E4%B8%89%E4%B8%AA%E7%9F%A9%E9%98%B5%E5%AF%BC%E6%95%B0"><span class="toc-number">1.1.1.</span> <span class="toc-text">本节使用的三个矩阵导数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-7-2-%E5%89%8D%E5%90%91%E4%BC%A0%E6%92%AD%E8%AE%A1%E7%AE%97%E5%9B%BE"><span class="toc-number">1.2.</span> <span class="toc-text">4.7.2 前向传播计算图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-7-3-%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD"><span class="toc-number">1.3.</span> <span class="toc-text">4.7.3 反向传播</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E7%9B%AE%E6%A0%87%E5%87%BD%E6%95%B0%E5%AF%B9%E6%8D%9F%E5%A4%B1%E5%92%8C%E6%AD%A3%E5%88%99%E9%A1%B9%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.1.</span> <span class="toc-text">第一步：目标函数对损失和正则项的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%9A%E7%9B%AE%E6%A0%87%E5%87%BD%E6%95%B0%E5%AF%B9%E8%BE%93%E5%87%BA-mathbf-o-%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.2.</span> <span class="toc-text">第二步：目标函数对输出 \mathbf{o} 的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E6%AD%A5%EF%BC%9A%E6%AD%A3%E5%88%99%E9%A1%B9%E5%AF%B9%E6%9D%83%E9%87%8D%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.3.</span> <span class="toc-text">第三步：正则项对权重的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E5%9B%9B%E6%AD%A5%EF%BC%9A%E8%BE%93%E5%87%BA%E5%B1%82%E6%9D%83%E9%87%8D%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.4.</span> <span class="toc-text">第四步：输出层权重的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%BA%94%E6%AD%A5%EF%BC%9A%E9%9A%90%E8%97%8F%E5%B1%82%E8%BE%93%E5%87%BA%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.5.</span> <span class="toc-text">第五步：隐藏层输出的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E5%85%AD%E6%AD%A5%EF%BC%9A%E9%9A%90%E8%97%8F%E5%B1%82%E9%A2%84%E6%BF%80%E6%B4%BB%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.6.</span> <span class="toc-text">第六步：隐藏层预激活的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%83%E6%AD%A5%EF%BC%9A%E9%9A%90%E8%97%8F%E5%B1%82%E6%9D%83%E9%87%8D%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.7.</span> <span class="toc-text">第七步：隐藏层权重的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%90%84%E6%A2%AF%E5%BA%A6%E5%BD%A2%E7%8A%B6%E6%B1%87%E6%80%BB"><span class="toc-number">1.3.8.</span> <span class="toc-text">各梯度形状汇总</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%B9%E9%87%8F%E6%83%85%E5%BD%A2"><span class="toc-number">1.3.9.</span> <span class="toc-text">批量情形</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E6%98%AF%E4%B8%80%E7%A7%8D%E8%87%AA%E5%8A%A8%E5%BE%AE%E5%88%86"><span class="toc-number">1.3.10.</span> <span class="toc-text">反向传播是一种自动微分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#PyTorch-%E5%AF%B9%E7%85%A7%E5%AE%9E%E7%8E%B0"><span class="toc-number">1.3.11.</span> <span class="toc-text">PyTorch 对照实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-7-4-%E8%AE%AD%E7%BB%83%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C"><span class="toc-number">1.4.</span> <span class="toc-text">4.7.4 训练神经网络</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%8E%A8%E7%90%86%E7%9A%84%E5%86%85%E5%AD%98%E5%AF%B9%E6%AF%94"><span class="toc-number">1.4.1.</span> <span class="toc-text">训练与推理的内存对比</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.5.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%8D%E5%90%91%E6%A8%A1%E5%BC%8F%E4%B8%8E%E5%89%8D%E5%90%91%E6%A8%A1%E5%BC%8F"><span class="toc-number">1.5.1.</span> <span class="toc-text">反向模式与前向模式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AB%98%E9%98%B6%E5%AF%BC%E6%95%B0"><span class="toc-number">1.5.2.</span> <span class="toc-text">高阶导数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%98%BE%E5%AD%98%E4%BC%98%E5%8C%96"><span class="toc-number">1.5.3.</span> <span class="toc-text">显存优化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%8D%E5%90%91%E4%BC%A0%E6%92%AD%E4%B8%8D%E6%98%AF%E5%AD%A6%E4%B9%A0%E7%AE%97%E6%B3%95"><span class="toc-number">1.5.4.</span> <span class="toc-text">反向传播不是学习算法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83%E4%B8%8E%E5%9B%BE%E5%88%87%E5%88%86"><span class="toc-number">1.5.5.</span> <span class="toc-text">分布式训练与图切分</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.6.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.8.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%A0%87%E9%87%8F%E5%87%BD%E6%95%B0-f-%E7%9A%84%E8%BE%93%E5%85%A5-mathbf-X-%E6%98%AF-n-times-m-%E7%9F%A9%E9%98%B5%EF%BC%8Cf-%E5%AF%B9-mathbf-X-%E7%9A%84%E6%A2%AF%E5%BA%A6%E7%BB%B4%E6%95%B0%E6%98%AF%E5%A4%9A%E5%B0%91%EF%BC%9F"><span class="toc-number">1.8.1.</span> <span class="toc-text">1. 标量函数 f 的输入 \mathbf{X} 是 n\times m 矩阵，f 对 \mathbf{X} 的梯度维数是多少？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E7%BB%99%E9%9A%90%E8%97%8F%E5%B1%82%E5%92%8C%E8%BE%93%E5%87%BA%E5%B1%82%E5%8A%A0%E5%81%8F%E7%BD%AE%E9%A1%B9%EF%BC%88%E5%81%8F%E7%BD%AE%E4%B8%8D%E5%8F%82%E4%B8%8E%E6%AD%A3%E5%88%99%E5%8C%96%EF%BC%89"><span class="toc-number">1.8.2.</span> <span class="toc-text">2. 给隐藏层和输出层加偏置项（偏置不参与正则化）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E8%AE%A1%E7%AE%97%E8%AE%AD%E7%BB%83%E5%92%8C%E9%A2%84%E6%B5%8B%E7%9A%84%E5%86%85%E5%AD%98%E5%8D%A0%E7%94%A8"><span class="toc-number">1.8.3.</span> <span class="toc-text">3. 计算训练和预测的内存占用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E8%AE%A1%E7%AE%97%E4%BA%8C%E9%98%B6%E5%AF%BC%E6%95%B0%E6%97%B6%E8%AE%A1%E7%AE%97%E5%9B%BE%E5%8F%91%E7%94%9F%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%9F%E9%A2%84%E8%AE%A1%E8%80%97%E6%97%B6%E5%92%8C%E5%86%85%E5%AD%98%E5%A6%82%E4%BD%95%EF%BC%9F"><span class="toc-number">1.8.4.</span> <span class="toc-text">4. 计算二阶导数时计算图发生了什么？预计耗时和内存如何？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E8%AE%A1%E7%AE%97%E5%9B%BE%E5%AF%B9%E5%BD%93%E5%89%8D-GPU-%E5%A4%AA%E5%A4%A7%EF%BC%8C%E6%80%8E%E6%A0%B7%E5%88%92%E5%88%86%E5%88%B0%E5%A4%9A%E5%BC%A0-GPU%EF%BC%9F"><span class="toc-number">1.8.5.</span> <span class="toc-text">5. 计算图对当前 GPU 太大，怎样划分到多张 GPU？</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

@@ -1,0 +1,836 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>参数管理与延后初始化 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="5.2 参数管理5.2 讲模型搭好之后的三个实际问题：参数怎么找、怎么初始化、怎么共享。训练前，需要访问参数来调试、诊断和可视化；训练后，需要读取参数来做预测、保存、复用或科学分析。模块化代码中，参数通常封装在层和块的内部，框架负责管理；但自定义结构、参数共享和延迟初始化时，必须理解这些机制。 这一节的内容：  访问参数：parameters()、named_parameters()、state_">
+<meta property="og:type" content="article">
+<meta property="og:title" content="参数管理与延后初始化">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-18/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="5.2 参数管理5.2 讲模型搭好之后的三个实际问题：参数怎么找、怎么初始化、怎么共享。训练前，需要访问参数来调试、诊断和可视化；训练后，需要读取参数来做预测、保存、复用或科学分析。模块化代码中，参数通常封装在层和块的内部，框架负责管理；但自定义结构、参数共享和延迟初始化时，必须理解这些机制。 这一节的内容：  访问参数：parameters()、named_parameters()、state_">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-21T03:14:56.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:47:24.083Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/21/d2l-18/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>参数管理与延后初始化</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:56.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:47:24.083Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">11.1k</div></span><br><span>预计阅读时间: <div class="control">44 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="5-2-参数管理"><a href="#5-2-参数管理" class="headerlink" title="5.2 参数管理"></a>5.2 参数管理</h1><p>5.2 讲模型搭好之后的三个实际问题：参数怎么找、怎么初始化、怎么共享。训练前，需要访问参数来调试、诊断和可视化；训练后，需要读取参数来做预测、保存、复用或科学分析。模块化代码中，参数通常封装在层和块的内部，框架负责管理；但自定义结构、参数共享和延迟初始化时，必须理解这些机制。</p>
+<p>这一节的内容：</p>
+<ul>
+<li><p>访问参数：<code>parameters()</code>、<code>named_parameters()</code>、<code>state_dict()</code>、<code>Parameter</code> 对象。</p>
+</li>
+<li><p>参数初始化：<code>nn.init</code>、<code>apply</code>、直接修改 <code>.data</code>。</p>
+</li>
+<li><p>参数共享：同一个模块对象被多次使用，参数绑定、梯度累加。</p>
+</li>
+</ul>
+<p>先看一个简单网络：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 导入 PyTorch；提供张量、自动微分、设备等</span><br><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-comment"># 导入 nn 命名空间；提供 Linear、ReLU、Sequential、Parameter 等</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-comment"># 顺序网络：</span><br><span class="hljs-comment"># 0: Linear(4, 8)：输入 4 维，输出 8 维，参数 weight (8,4)、bias (8)</span><br><span class="hljs-comment"># 1: ReLU()：无参数</span><br><span class="hljs-comment"># 2: Linear(8, 1)：输入 8 维，输出 1 维，参数 weight (1,8)、bias (1)</span><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">8</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">1</span>))<br><br><span class="hljs-comment"># 生成 2 个样本、每个 4 维的随机输入，默认 float32、CPU、requires_grad=False</span><br>X = torch.rand(size=(<span class="hljs-number">2</span>, <span class="hljs-number">4</span>))<br><br><span class="hljs-comment"># 前向传播；输出形状 (2,1)，带 grad_fn（因为参数 requires_grad=True）</span><br>net(X)<br></code></pre></td></tr></table></figure>
+<p>输出大致为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[-0.0970],<br>        [-0.0827]], grad_fn=&lt;AddmmBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>网络共有 <script type="math/tex">4\times8+8=40</script> 个第一层参数，<script type="math/tex">8\times1+1=9</script> 个第二层参数，合计 49 个参数。</p>
+</li>
+<li><p><code>net(X)</code> 是 <code>net.__call__(X)</code> 的简写，内部调用 <code>forward</code>；输出是 logits，形状 <code>(2,1)</code>。</p>
+</li>
+<li><p><code>grad_fn=&lt;AddmmBackward0&gt;</code> 表示最后一个操作是 <code>nn.Linear</code> 内部实现的矩阵乘法加偏置，输出是非叶子张量。</p>
+</li>
+</ul>
+<h2 id="5-2-1-参数访问"><a href="#5-2-1-参数访问" class="headerlink" title="5.2.1 参数访问"></a>5.2.1 参数访问</h2><h3 id="查看某一层的参数：state-dict"><a href="#查看某一层的参数：state-dict" class="headerlink" title="查看某一层的参数：state_dict"></a>查看某一层的参数：<code>state_dict</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># net[2] 是第二个 Linear，即输出层</span><br><span class="hljs-comment"># state_dict() 返回一个 OrderedDict（排序好的字典），键是参数名，值是对应的张量</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].state_dict())<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">OrderedDict([(&#x27;weight&#x27;, tensor([[-0.0427, -0.2939, -0.1894, 0.0220, -0.1709, -0.1522, -0.0334, -0.2263]])),<br>             (&#x27;bias&#x27;, tensor([0.0887]))])<br></code></pre></td></tr></table></figure>
+<p>逐项解释：</p>
+<ul>
+<li><p><code>net[2]</code> 取 Sequential 中索引为 2 的模块，即 <code>Linear(8,1)</code>。</p>
+</li>
+<li><p><code>state_dict()</code> 返回 <code>OrderedDict</code>，键为 <code>&#39;weight&#39;</code>、<code>&#39;bias&#39;</code>。</p>
+</li>
+<li><p><code>weight</code> 形状为 <code>(1,8)</code>：有 1 个输出单元，每个输出单元对应 8 个输入权重。</p>
+</li>
+<li><p><code>bias</code> 形状为 <code>(1,)</code>。</p>
+</li>
+<li><p>值是 <code>float32</code> 张量；这里没有梯度、优化器状态，只有参数和缓冲区。</p>
+</li>
+<li><p>参数名在层级结构中唯一标识一个参数；在嵌套网络里会变成 <code>&#39;0.weight&#39;</code>、<code>&#39;0.bias&#39;</code>、<code>&#39;2.weight&#39;</code> 等。</p>
+</li>
+</ul>
+<p><code>state_dict()</code> 除了参数，还会包含注册的 buffer（例如 BatchNorm 的 <code>running_mean</code>、<code>running_var</code>），但不包含普通张量属性，也不包含梯度。<code>state_dict</code> 里的张量值是与参数共享存储的分离张量：<code>requires_grad=False</code>，但 <code>data_ptr</code> 与参数相同；直接修改它会影响模型。它不是深度拷贝，保存快照时应使用 <code>copy.deepcopy</code> 或直接 <code>torch.save</code>。</p>
+<blockquote>
+<p>注意：<code>state_dict()</code> 的键是层级命名，受子模块属性名影响。例如 <code>self.hidden = nn.Linear(...)</code> 会得到 <code>hidden.weight</code>；<code>nn.Sequential</code> 的子模块键是 <code>&#39;0&#39;</code>、<code>&#39;2&#39;</code>。重命名属性会改变 <code>state_dict</code> 键，加载旧权重时会不匹配。生产代码要注意保持命名一致。</p>
+</blockquote>
+<h3 id="查看参数对象本身"><a href="#查看参数对象本身" class="headerlink" title="查看参数对象本身"></a>查看参数对象本身</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 查看参数的类型</span><br><span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(net[<span class="hljs-number">2</span>].bias))<br><br><span class="hljs-comment"># 打印 Parameter 对象</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].bias)<br><br><span class="hljs-comment"># 访问 Parameter 内部的原始张量数据</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].bias.data)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">&lt;class &#x27;torch.nn.parameter.Parameter&#x27;&gt;<br>Parameter containing:<br>tensor([0.0887], requires_grad=True)<br>tensor([0.0887])<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>net[2].bias</code> 不是普通的 <code>torch.Tensor</code>，而是 <code>torch.nn.parameter.Parameter</code>，它是 <code>Tensor</code> 的子类。</p>
+</li>
+<li><p><code>Parameter</code> 对象除了保存数值，还带有 <code>requires_grad</code>、<code>.grad</code>、autograd 元数据、hooks 等信息。</p>
+</li>
+<li><p><code>print(net[2].bias)</code> 显示“Parameter containing: tensor(…, requires_grad=True)”。</p>
+</li>
+<li><p><code>.data</code> 返回底层的普通张量，绕过自动求导，不记录梯度，也不做版本计数。</p>
+</li>
+<li><p>现代代码中，读取数值优先使用 <code>net[2].bias.detach()</code>；需要原地修改参数时，使用 <code>with torch.no_grad(): ...</code>，不要把 <code>.data</code> 用在训练路径中。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：<code>.data</code> 是旧式接口。它绕过 autograd 的版本检查，如果在训练过程中修改 <code>.data</code>，可能让计算图使用过期值，造成梯度错误或难以排查的 bug。初始化阶段、不参与求导的修改可以使用 <code>.data</code>；训练中修改参数应使用 <code>torch.no_grad()</code> 或优化器。</p>
+</blockquote>
+<h3 id="查看梯度-grad"><a href="#查看梯度-grad" class="headerlink" title="查看梯度  .grad"></a>查看梯度  .grad</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 在第一次反向传播之前，参数的 grad 是 None</span><br>net[<span class="hljs-number">2</span>].weight.grad == <span class="hljs-literal">None</span><br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">True<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>weight.grad</code> 属性保存最近一次反向传播累积的梯度；第一次反向传播之前是 <code>None</code>。</p>
+</li>
+<li><p>调用 <code>loss.backward()</code> 后，<code>weight.grad</code> 变成与 <code>weight</code> 同形状的张量。</p>
+</li>
+<li><p>如果调用 <code>optimizer.zero_grad(set_to_none=True)</code>，梯度会被设回 <code>None</code>；默认 <code>zero_grad()</code> 可能清零但保留张量，具体取决于 PyTorch 版本。</p>
+</li>
+<li><p>梯度会累加；多个 batch 不清理会越加越大；共享参数的多条路径也会累加到同一个 <code>.grad</code>。</p>
+</li>
+</ul>
+<p>补充查看：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 反向传播后，可以查看参数的梯度</span><br>out = net(X)<br>loss = out.<span class="hljs-built_in">sum</span>()<br>loss.backward()<br><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.grad)          <span class="hljs-comment"># shape (1,8)</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.grad.shape)    <span class="hljs-comment"># torch.Size([1, 8])</span><br></code></pre></td></tr></table></figure>
+<h3 id="一次性访问所有参数"><a href="#一次性访问所有参数" class="headerlink" title="一次性访问所有参数"></a>一次性访问所有参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 只访问第一层（net[0]）的参数</span><br><span class="hljs-comment"># named_parameters() 返回 (name, Parameter) 迭代器</span><br><span class="hljs-comment"># name 是相对该模块的名字，shape 是参数形状</span><br><span class="hljs-built_in">print</span>(*[(name, param.shape) <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> net[<span class="hljs-number">0</span>].named_parameters()])<br><br><span class="hljs-comment"># 访问整个网络的所有参数</span><br><span class="hljs-comment"># name 是层级路径，如 &#x27;0.weight&#x27;、&#x27;0.bias&#x27;、&#x27;2.weight&#x27;、&#x27;2.bias&#x27;</span><br><span class="hljs-built_in">print</span>(*[(name, param.shape) <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> net.named_parameters()])<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">(&#x27;weight&#x27;, torch.Size([8, 4])) (&#x27;bias&#x27;, torch.Size([8]))<br>(&#x27;0.weight&#x27;, torch.Size([8, 4])) (&#x27;0.bias&#x27;, torch.Size([8])) (&#x27;2.weight&#x27;, torch.Size([1, 8])) (&#x27;2.bias&#x27;, torch.Size([1]))<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>net[0].named_parameters()</code> 只遍历第一层；名字是相对于第一层的 <code>&#39;weight&#39;</code>、<code>&#39;bias&#39;</code>。</p>
+</li>
+<li><p><code>net.named_parameters()</code> 递归遍历整个网络；名字是层级路径，<code>&#39;0.weight&#39;</code> 表示第 0 个子模块的 weight。</p>
+</li>
+<li><p>ReLU 没有参数，所以输出中只有 <code>0</code> 和 <code>2</code> 两层。</p>
+</li>
+<li><p><code>net.parameters()</code> 只返回值，不返回名字；<code>net.named_parameters()</code> 同时给出名字，便于调试和选择性初始化。</p>
+</li>
+<li><p><code>print(*[...])</code> 中的 <code>*</code> 把元组解包成多个位置参数，所以每个 <code>(name, shape)</code> 会分开打印。</p>
+</li>
+</ul>
+<p><code>state_dict</code> 也可以这样访问：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">net.state_dict()[<span class="hljs-string">&#x27;2.bias&#x27;</span>].data<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([0.0887])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net.state_dict()</code> 返回 OrderedDict；<code>&#39;2.bias&#39;</code> 是第二层偏置的键。</p>
+</li>
+<li><p>值是一个分离张量；<code>.data</code> 继续取底层张量。</p>
+</li>
+<li><p>修改 <code>net.state_dict()[&#39;2.bias&#39;]</code> 也会修改模型；因为它与参数共享存储。</p>
+</li>
+</ul>
+<h3 id="嵌套块中的参数"><a href="#嵌套块中的参数" class="headerlink" title="嵌套块中的参数"></a>嵌套块中的参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 定义一个块工厂：4 -&gt; 8 -&gt; 4，带 ReLU</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">block1</span>():<br>    <span class="hljs-comment"># 返回一个 Sequential，里面有：</span><br>    <span class="hljs-comment"># 0: Linear(4,8)</span><br>    <span class="hljs-comment"># 1: ReLU</span><br>    <span class="hljs-comment"># 2: Linear(8,4)</span><br>    <span class="hljs-comment"># 3: ReLU</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">8</span>), nn.ReLU(),<br>                         nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">4</span>), nn.ReLU())<br><br><span class="hljs-comment"># 定义另一个块：包含 4 个 block1</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">block2</span>():<br>    <span class="hljs-comment"># 空的 Sequential</span><br>    net = nn.Sequential()<br><br>    <span class="hljs-comment"># 循环 4 次；每次调用 block1() 创建新的独立块</span><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>):<br>        <span class="hljs-comment"># add_module(name, module)：把模块注册到当前模块</span><br>        <span class="hljs-comment"># 名字用 f&#x27;block &#123;i&#125;&#x27;，得到 &#x27;block 0&#x27;、&#x27;block 1&#x27; 等</span><br>        net.add_module(<span class="hljs-string">f&#x27;block <span class="hljs-subst">&#123;i&#125;</span>&#x27;</span>, block1())<br><br>    <span class="hljs-keyword">return</span> net<br><br><span class="hljs-comment"># 外层 Sequential：</span><br><span class="hljs-comment"># 0: block2()，内部有 4 个 block1</span><br><span class="hljs-comment"># 1: Linear(4,1)，输出 1 维</span><br>rgnet = nn.Sequential(block2(), nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">1</span>))<br><br><span class="hljs-comment"># 前向传播；X 形状 (2,4)，输出 (2,1)</span><br>rgnet(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[0.2596],<br>        [0.2596]], grad_fn=&lt;AddmmBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>block1</code> 返回的每个 Sequential 都是新对象，参数独立。</p>
+</li>
+<li><p><code>block2</code> 调用 <code>block1()</code> 四次，创建四个独立的块；<code>add_module</code> 把它们注册到 <code>net</code>。</p>
+</li>
+<li><p><code>add_module</code> 是公开接口；也可以直接赋值属性（如 <code>self.block = ...</code>）或放进 <code>nn.ModuleDict</code>。名字里不能包含 <code>.</code>，否则会破坏层级键；空格虽然能注册，但会带来 <code>state_dict</code> 键不直观的问题，现代代码更常用 <code>block0</code>、<code>block_1</code>。</p>
+</li>
+<li><p><code>rgnet[0]</code> 是 <code>block2</code>，<code>rgnet[0][1]</code> 是第二个 <code>block1</code>，<code>rgnet[0][1][0]</code> 是其中一个 Linear。</p>
+</li>
+<li><p>参数总数：每个 <code>block1</code> 有 <code>4*8+8=40</code>、<code>8*4+4=36</code>，合计 76；四个块 304；最后 <code>4*1+1=5</code>；总计 309。</p>
+</li>
+</ul>
+<p>打印网络结构：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(rgnet)<br></code></pre></td></tr></table></figure>
+<p>输出会显示嵌套结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">Sequential(<br>  (0): Sequential(<br>    (block 0): Sequential(<br>      (0): Linear(in_features=4, out_features=8, bias=True)<br>      (1): ReLU()<br>      (2): Linear(in_features=8, out_features=4, bias=True)<br>      (3): ReLU()<br>    )<br>    ...<br>  )<br>  (1): Linear(in_features=4, out_features=1, bias=True)<br>)<br></code></pre></td></tr></table></figure>
+<p>嵌套索引：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># rgnet[0]: 第一个大块 block2</span><br><span class="hljs-comment"># [1]: 其中的第二个 block1</span><br><span class="hljs-comment"># [0]: block1 中的第一个 Linear</span><br><span class="hljs-comment"># .bias: 该 Linear 的偏置 Parameter</span><br><span class="hljs-comment"># .data: 参数原始张量</span><br>rgnet[<span class="hljs-number">0</span>][<span class="hljs-number">1</span>][<span class="hljs-number">0</span>].bias.data<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([ 0.1999, -0.4073, -0.1200, -0.2033, -0.1573,  0.3546, -0.2141, -0.2483])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>这个偏置属于 <code>block2</code> 的第 1 个子块（索引 1，即第二个 block1）的第 0 层（第一个 Linear），形状 <code>(8,)</code>。</p>
+</li>
+<li><p>这展示了嵌套 <code>nn.Sequential</code> 的索引方式：每一层 <code>__getitem__</code> 返回子模块。</p>
+</li>
+<li><p>这种直接索引用法适合调试；生产代码不应依赖过深的索引，因为结构一变，索引路径就失效。更稳妥的方式是给子模块起有意义的属性名，或用 <code>get_submodule(&quot;...&quot;)</code>。</p>
+</li>
+</ul>
+<h2 id="5-2-2-参数初始化"><a href="#5-2-2-参数初始化" class="headerlink" title="5.2.2 参数初始化"></a>5.2.2 参数初始化</h2><p>PyTorch 默认会初始化 <code>nn.Linear</code> 的权重和偏置。<code>nn.Linear</code> 的默认权重初始化是 Kaiming 均匀初始化（带 <code>a=sqrt(5)</code> 的缩放），偏置在 <code>[-1/sqrt(fan_in), 1/sqrt(fan_in)]</code> 范围内均匀采样；它根据输入维度计算。书中说“根据输入和输出维度计算出的范围均匀初始化”，这是简化说法；具体实现随版本可能变化。</p>
+<p><code>torch.nn.init</code> 提供多种初始化方法。<code>net.apply(fn)</code> 会递归把 <code>fn</code> 应用到每个子模块；<code>fn</code> 接收模块本身，通常根据模块类型执行初始化。</p>
+<h3 id="正态初始化"><a href="#正态初始化" class="headerlink" title="正态初始化"></a>正态初始化</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_normal</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-comment"># 只对 Linear 层执行；type(m) == nn.Linear 是精确类型判断</span><br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:   <span class="hljs-comment"># 如果传入的m是一个线性层</span><br>        <span class="hljs-comment"># 权重从 N(0, 0.01^2) 采样；下划线表示原地操作</span><br>        nn.init.normal_(m.weight, mean=<span class="hljs-number">0</span>, std=<span class="hljs-number">0.01</span>)<br><br>        <span class="hljs-comment"># 偏置置零</span><br>        nn.init.zeros_(m.bias)<br><br><span class="hljs-comment"># 递归应用初始化函数到 net 及其所有子模块</span><br>net.apply(init_normal)<br><br><span class="hljs-comment"># 查看第一层第一个输出单元的权重和第一个偏置</span><br>net[<span class="hljs-number">0</span>].weight.data[<span class="hljs-number">0</span>], net[<span class="hljs-number">0</span>].bias.data[<span class="hljs-number">0</span>]<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(tensor([-0.0214, -0.0015, -0.0100, -0.0058]), tensor(0.))<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>type(m) == nn.Linear</code> 只匹配精确的 <code>nn.Linear</code>，不匹配子类；现代更推荐 <code>isinstance(m, nn.Linear)</code>。</p>
+</li>
+<li><p><code>nn.init.normal_(tensor, mean=0, std=0.01)</code> 原地写入正态分布随机数；函数名末尾的下划线表示 in-place（原地修改，不知道的先去看流畅的python2的笔记篇）。</p>
+</li>
+<li><p><code>nn.init.zeros_(m.bias)</code> 将偏置置零。</p>
+</li>
+<li><p><code>net.apply(init_normal)</code> 递归遍历 <code>net</code>、<code>Sequential</code>、每个 <code>Linear</code>、<code>ReLU</code>；对 <code>ReLU</code> 和 <code>Sequential</code> 不满足类型条件，跳过。</p>
+</li>
+<li><p><code>net[0].weight.data[0]</code> 取第一层权重的第一行，形状 <code>(4,)</code>；<code>bias.data[0]</code> 是第一个偏置。</p>
+</li>
+<li><p>初始化在 <code>with torch.no_grad()</code> 语义下运行；<code>nn.init</code> 函数不会构建计算图。</p>
+</li>
+<li><p>如果网络里有共享模块，<code>apply</code> 可能对同一个模块调用多次；随机初始化会被覆盖。需要确定性初始化时，要注意这一点；可以按 <code>id</code> 去重，或对共享模块单独初始化。</p>
+</li>
+</ul>
+<h3 id="常数初始化"><a href="#常数初始化" class="headerlink" title="常数初始化"></a>常数初始化</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_constant</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        <span class="hljs-comment"># 所有权重设为 1</span><br>        nn.init.constant_(m.weight, <span class="hljs-number">1</span>)<br>        <span class="hljs-comment"># 偏置设为 0</span><br>        nn.init.zeros_(m.bias)<br><br>net.apply(init_constant)<br><br>net[<span class="hljs-number">0</span>].weight.data[<span class="hljs-number">0</span>], net[<span class="hljs-number">0</span>].bias.data[<span class="hljs-number">0</span>]<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">(tensor([1., 1., 1., 1.]), tensor(0.))<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>所有 Linear 的权重都变成 1；偏置为 0。</p>
+</li>
+<li><p>这种初始化对隐藏层通常不好：如果同一层所有单元权重相同、偏置相同，隐藏单元会保持对称；但作为演示可以。</p>
+</li>
+<li><p>对输出层，所有权重为 1 也可能让输出对所有特征同等加权；是否合理取决于任务。</p>
+</li>
+</ul>
+<blockquote>
+<p>我们都知道不可以把每一层的权重都设置为常数，但是为什么</p>
+<p><strong>权重全部相同会出现对称性问题</strong>。同一层所有神经元的初始权重、偏置一模一样。前向时，每个隐藏单元算出的值完全一样；反向传播算出来的梯度也全部相等。于是参数更新时，所有神经元始终同步变化，永远学不出不一样的特征，一层里多个神经元等价于同一个神经元，丧失了多层非线性网络学习多样模式的能力。</p>
+<p>如果只是<strong>固定常数，但各个权重不一样</strong>，对称问题可以打破，但依然有别的毛病：1. 只要是预先固定好的常数，不是随机采样：网络一开始的梯度尺度、激活值大小是人为定死的，很容易出现激活饱和（sigmoid/tanh 卡在两端）或者梯度爆炸/消失。2. 没有合适的方差控制，深度网络叠加之后，每一层的输出方差持续变大或者变小，信号传不动。</p>
+</blockquote>
+<h3 id="对不同块使用不同初始化"><a href="#对不同块使用不同初始化" class="headerlink" title="对不同块使用不同初始化"></a>对不同块使用不同初始化</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_xavier</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        <span class="hljs-comment"># Xavier 均匀初始化，适合 tanh/sigmoid</span><br>        nn.init.xavier_uniform_(m.weight)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">init_42</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        <span class="hljs-comment"># 权重全部设为 42</span><br>        nn.init.constant_(m.weight, <span class="hljs-number">42</span>)<br><br><span class="hljs-comment"># 只对第一层应用 Xavier</span><br>net[<span class="hljs-number">0</span>].apply(init_xavier)<br><br><span class="hljs-comment"># 只对第三层（输出层）应用常数 42</span><br>net[<span class="hljs-number">2</span>].apply(init_42)<br><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].weight.data[<span class="hljs-number">0</span>])<br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.data)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([ 0.5236,  0.0516, -0.3236,  0.3794])<br>tensor([[42., 42., 42., 42., 42., 42., 42., 42.]])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net[0].apply(init_xavier)</code> 只遍历第一层；<code>net[0]</code> 是 Linear，<code>init_xavier</code> 生效；其他层不变。</p>
+</li>
+<li><p><code>net[2].apply(init_42)</code> 只对输出层生效；输出层权重形状 <code>(1,8)</code>，所以打印一行 8 个 42。</p>
+</li>
+<li><p><code>init_42</code> 没有初始化偏置，<code>net[2].bias</code> 保持之前的值（之前 <code>init_constant</code> 设过 0）。</p>
+</li>
+<li><p>如果先做了 <code>init_constant</code>，再做 <code>init_xavier</code>，第一层权重被 Xavier 覆盖；偏置仍是 0。</p>
+</li>
+<li><p><code>apply</code> 可以作用于整个网络，也可以作用于单个子模块；它不会返回新对象，而是原地修改。</p>
+</li>
+</ul>
+<h3 id="自定义初始化"><a href="#自定义初始化" class="headerlink" title="自定义初始化"></a>自定义初始化</h3><p>假设要生成如下分布的权重：</p>
+<script type="math/tex; mode=display">
+w\sim
+\begin{cases}
+U(5,10), & \text{概率 } \frac14,\\
+0, & \text{概率 } \frac12,\\
+U(-10,-5), & \text{概率 } \frac14.
+\end{cases}</script><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">my_init</span>(<span class="hljs-params">m</span>):<br>    <span class="hljs-keyword">if</span> <span class="hljs-built_in">type</span>(m) == nn.Linear:<br>        <span class="hljs-comment"># 打印当前 Linear 的第一个参数名和形状</span><br>        <span class="hljs-comment"># m.named_parameters() 返回 (name, param) 迭代器</span><br>        <span class="hljs-comment"># [0] 取第一个；* 解包成 print 的多个参数</span><br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;Init&quot;</span>, *[(name, param.shape)<br>                        <span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> m.named_parameters()][<span class="hljs-number">0</span>])<br><br>        <span class="hljs-comment"># 先把权重均匀初始化到 [-10, 10]</span><br>        nn.init.uniform_(m.weight, -<span class="hljs-number">10</span>, <span class="hljs-number">10</span>)<br><br>        <span class="hljs-comment"># 保留 |w| &gt;= 5 的值，其余置零：</span><br>        <span class="hljs-comment"># m.weight.data.abs() &gt;= 5 得到布尔掩码（True/False）</span><br>        <span class="hljs-comment"># 乘以布尔掩码：True 保留原值，False 变成 0</span><br>        <span class="hljs-comment"># 由于 uniform[-10,10] 中 |w|&gt;=5 的概率为 1/2，</span><br>        <span class="hljs-comment"># 正值和负值各占 1/4，零占 1/2，</span><br>        <span class="hljs-comment"># 正区间为 [5,10]，负区间为 [-10,-5]</span><br>        m.weight.data *= m.weight.data.<span class="hljs-built_in">abs</span>() &gt;= <span class="hljs-number">5</span><br><br>net.apply(my_init)<br><br><span class="hljs-comment"># 查看第一层的前两行权重</span><br>net[<span class="hljs-number">0</span>].weight[:<span class="hljs-number">2</span>]<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">Init weight torch.Size([8, 4])<br>Init weight torch.Size([1, 8])<br>tensor([[5.4079, 9.3334, 5.0616, 8.3095],<br>        [0.0000, 7.2788, -0.0000, -0.0000]], grad_fn=&lt;SliceBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>my_init</code> 只对 Linear 生效。</p>
+</li>
+<li><p><code>m.named_parameters()</code> 的第一个元素是 <code>weight</code>；打印形状 <code>(8,4)</code> 和 <code>(1,8)</code>。</p>
+</li>
+<li><p><code>nn.init.uniform_(m.weight, -10, 10)</code> 生成均匀分布。</p>
+</li>
+<li><p><code>m.weight.data.abs() &gt;= 5</code> 生成 0/1 布尔掩码；乘法保留绝对值大于等于 5 的元素，其余变 0。</p>
+</li>
+<li><p>因为 <code>U(-10,10)</code> 中 <script type="math/tex">|w|\ge5</script> 的概率是 <script type="math/tex">1/2</script>，其中正区间 <script type="math/tex">[5,10]</script> 概率 <script type="math/tex">1/4</script>，负区间 <script type="math/tex">[-10,-5]</script> 概率 <script type="math/tex">1/4</script>，所以正好得到题目要求的分布。</p>
+</li>
+<li><p><code>net[0].weight[:2]</code> 取前两行，输出张量带有 <code>grad_fn=&lt;SliceBackward0&gt;</code>，因为 <code>weight</code> 是 Parameter，切片是带梯度的视图。</p>
+</li>
+<li><p><code>m.weight.data *= ...</code> 使用 <code>.data</code> 原地修改；初始化阶段可以，但训练中直接改 <code>.data</code> 有风险。</p>
+</li>
+<li><p>布尔掩码乘法会让某些值变成 <code>-0.0000</code>，这是浮点负零，数值上等于 0，不影响训练。</p>
+</li>
+</ul>
+<h3 id="直接修改参数"><a href="#直接修改参数" class="headerlink" title="直接修改参数"></a>直接修改参数</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 所有第一层权重加 1</span><br>net[<span class="hljs-number">0</span>].weight.data[:] += <span class="hljs-number">1</span><br><br><span class="hljs-comment"># 把 [0,0] 设为 42</span><br>net[<span class="hljs-number">0</span>].weight.data[<span class="hljs-number">0</span>, <span class="hljs-number">0</span>] = <span class="hljs-number">42</span><br><br><span class="hljs-comment"># 查看第一行</span><br>net[<span class="hljs-number">0</span>].weight.data[<span class="hljs-number">0</span>]<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([42.0000, 10.3334, 6.0616, 9.3095])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net[0].weight.data[:]</code> 取得底层张量并原地加 1。</p>
+</li>
+<li><p><code>net[0].weight.data[0, 0] = 42</code> 直接赋值。</p>
+</li>
+<li><p><code>.data</code> 不经过 autograd，不会记录这次修改；初始化、加载权重或临时调试可以这样用。</p>
+</li>
+<li><p>更现代的写法：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    net[<span class="hljs-number">0</span>].weight.add_(<span class="hljs-number">1</span>)<br>    net[<span class="hljs-number">0</span>].weight[<span class="hljs-number">0</span>, <span class="hljs-number">0</span>] = <span class="hljs-number">42</span><br></code></pre></td></tr></table></figure>
+<p><code>with torch.no_grad()</code> 同样不记录梯度，但保留正常的张量语义，比 <code>.data</code> 更安全。训练过程中不应随意修改参数值，尤其是正在参与计算图的参数；这可能导致版本计数错误。需要修改时，先零梯度、在 <code>no_grad</code> 下操作，或通过优化器/<code>load_state_dict</code>。</p>
+<blockquote>
+<p>注意：<code>apply</code> 的函数通常应该原地修改参数并返回 <code>None</code>；<code>nn.init</code> 函数都返回被修改的张量，但 <code>apply</code> 会忽略返回值。自定义初始化函数如果不满足类型，也应直接返回；不要返回新模块，除非你明确替换了子模块。</p>
+<p>注意：<code>net.apply(init_normal)</code> 初始化后再加载 <code>state_dict</code>，加载会覆盖初始化；顺序应该是：先建模型、初始化、加载权重（如果需要），再训练。不要在加载权重之后再重新 <code>apply</code> 初始化覆盖它。</p>
+</blockquote>
+<h2 id="5-2-3-参数绑定"><a href="#5-2-3-参数绑定" class="headerlink" title="5.2.3 参数绑定"></a>5.2.3 参数绑定</h2><p>有时希望多个层共享同一组参数。做法可以有两种：</p>
+<ol>
+<li><p>把同一个模块对象赋给多个位置，或多次调用同一个模块。</p>
+</li>
+<li><p>创建多个独立模块，但手动复制/同步参数。</p>
+</li>
+</ol>
+<p>“参数绑定”通常指第一种：多个位置引用同一个参数对象，不只是数值相等。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 创建一个共享的 Linear(8,8)</span><br>shared = nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">8</span>)<br><br><span class="hljs-comment"># net 的第 2 层和第 4 层都指向 shared</span><br>net = nn.Sequential(<br>    nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">8</span>),<br>    nn.ReLU(),<br>    shared,<br>    nn.ReLU(),<br>    shared,<br>    nn.ReLU(),<br>    nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># 前向传播</span><br>net(X)<br><br><span class="hljs-comment"># 检查两个位置的权重值是否相同,层3是ReLU</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.data[<span class="hljs-number">0</span>] == net[<span class="hljs-number">4</span>].weight.data[<span class="hljs-number">0</span>])<br><br><span class="hljs-comment"># 修改第 2 层的第一个权重</span><br>net[<span class="hljs-number">2</span>].weight.data[<span class="hljs-number">0</span>, <span class="hljs-number">0</span>] = <span class="hljs-number">100</span><br><br><span class="hljs-comment"># 再次检查第 2 层和第 4 层；它们仍然相同</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.data[<span class="hljs-number">0</span>] == net[<span class="hljs-number">4</span>].weight.data[<span class="hljs-number">0</span>])<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([True, True, True, True, True, True, True, True])<br>tensor([True, True, True, True, True, True, True, True])<br></code></pre></td></tr></table></figure>
+<p>解释：</p>
+<ul>
+<li><p><code>shared</code> 是一个 <code>nn.Linear(8,8)</code> 对象；<code>net[2]</code> 和 <code>net[4]</code> 是同一个对象。</p>
+</li>
+<li><p><code>net[2] is net[4]</code> 为 <code>True</code>；<code>net[2].weight is net[4].weight</code> 也为 <code>True</code>。</p>
+</li>
+<li><p>修改 <code>net[2].weight.data[0,0]</code> 会修改 <code>shared.weight</code>，因此 <code>net[4].weight</code> 也变了。</p>
+</li>
+<li><p>如果创建两个独立的 <code>nn.Linear(8,8)</code>，即使初始化值相同，<code>net[2].weight.data[0] == net[4].weight.data[0]</code> 也可能一开始为 True，但修改一个不会影响另一个；它们的 <code>is</code> 是 False，梯度也是分开的。</p>
+</li>
+<li><p>参数共享不只是“值相等”，而是“同一个参数对象、同一块存储”。</p>
+</li>
+</ul>
+<h3 id="共享参数的梯度"><a href="#共享参数的梯度" class="headerlink" title="共享参数的梯度"></a>共享参数的梯度</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 反向传播后，两个位置的梯度是同一个张量</span><br>net[<span class="hljs-number">2</span>].weight.grad <span class="hljs-keyword">is</span> net[<span class="hljs-number">4</span>].weight.grad   <span class="hljs-comment"># True</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>net[2].weight.grad</code> 和 <code>net[4].weight.grad</code> 都指向同一个 <code>.grad</code>。</p>
+</li>
+<li><p>前向时 <code>shared</code> 被调用两次，两次输出都依赖同一组权重；反向传播时，两条路径的梯度会在同一个 <code>weight.grad</code> 上累加。</p>
+</li>
+<li><p>优化器里 <code>net.parameters()</code> 默认去重，只包含一份 <code>shared.weight</code>；更新一次就同时影响两个位置。</p>
+</li>
+<li><p>梯度是“两条路径贡献之和”；不是两个独立参数各更新一次，也不是自动平均。如果希望平均，需要自己调整损失/梯度尺度。</p>
+</li>
+<li><p>如果使用 <code>loss.backward()</code> 两次而不清梯度，梯度会继续累加；每个训练步骤前要 <code>zero_grad</code>。</p>
+</li>
+</ul>
+<p><code>state_dict</code> 与 <code>named_parameters</code> 的行为：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># state_dict 中会出现两个键，指向共享参数的存储</span><br><span class="hljs-built_in">list</span>(net.state_dict().keys())<br><span class="hljs-comment"># [&#x27;0.weight&#x27;, &#x27;0.bias&#x27;, &#x27;2.weight&#x27;, &#x27;2.bias&#x27;, &#x27;4.weight&#x27;, &#x27;4.bias&#x27;, &#x27;6.weight&#x27;, &#x27;6.bias&#x27;]</span><br><br><span class="hljs-comment"># named_parameters 默认去重，只返回第一次出现的 shared 参数</span><br>[n <span class="hljs-keyword">for</span> n, p <span class="hljs-keyword">in</span> net.named_parameters()]<br><span class="hljs-comment"># [&#x27;0.weight&#x27;, &#x27;0.bias&#x27;, &#x27;2.weight&#x27;, &#x27;2.bias&#x27;, &#x27;6.weight&#x27;, &#x27;6.bias&#x27;]</span><br><br><span class="hljs-comment"># state_dict 的两个值有不同的张量包装，但共享存储</span><br>sd = net.state_dict()<br>torch.equal(sd[<span class="hljs-string">&#x27;2.weight&#x27;</span>], sd[<span class="hljs-string">&#x27;4.weight&#x27;</span>])    <span class="hljs-comment"># True</span><br>sd[<span class="hljs-string">&#x27;2.weight&#x27;</span>].data_ptr() == sd[<span class="hljs-string">&#x27;4.weight&#x27;</span>].data_ptr()  <span class="hljs-comment"># True</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>state_dict</code> 包含 <code>2.weight</code> 和 <code>4.weight</code> 两个键，值共享存储；修改其中一个的值会改到模型；它们不是 <code>is</code> 同一个张量包装，但底层存储相同。</p>
+</li>
+<li><p><code>named_parameters()</code> 默认 <code>remove_duplicate=True</code>，共享参数只列出一次；<code>parameters()</code> 也只给一份。若要看到重复路径，可尝试 <code>remove_duplicate=False</code>。</p>
+</li>
+<li><p>优化器只需要一份共享参数；如果手动把两个位置的参数都传给优化器，可能重复；<code>net.parameters()</code> 默认去重。</p>
+</li>
+<li><p><code>state_dict</code> 有重复键；<code>load_state_dict</code> 会从两个键加载，如果外部状态只保存了一个，可能需要调整。</p>
+</li>
+<li><p><code>apply</code> 对共享模块可能调用多次；随机初始化时最后一次覆盖前面的；如果希望确定性，按 <code>id(module)</code> 去重或对共享模块单独初始化。</p>
+</li>
+</ul>
+<h3 id="为什么共享参数是好主意"><a href="#为什么共享参数是好主意" class="headerlink" title="为什么共享参数是好主意"></a>为什么共享参数是好主意</h3><p>参数共享有多种好处：</p>
+<ul>
+<li><p><strong>减少参数数量</strong>：同一个权重矩阵多处复用，模型更小、更省内存。</p>
+</li>
+<li><p><strong>正则化/归纳偏置</strong>：强迫不同位置使用相同变换，减少自由度，可能提高泛化。</p>
+</li>
+<li><p><strong>权重绑定</strong>：如语言模型中输入嵌入和输出层共享权重，减少参数并保持一致；自编码器编码器和解码器共享；RNN 在不同时间步共享；多任务模型共享主干。</p>
+</li>
+<li><p><strong>图结构中的重复模式</strong>：卷积核在空间上共享，循环网络在时间上共享。</p>
+</li>
+<li><p><strong>推理复用</strong>：同一模块多次调用，计算语义一致。</p>
+</li>
+</ul>
+<p>代价和注意：</p>
+<ul>
+<li><p>共享会限制模型容量；如果不同位置本来需要不同变换，共享可能欠拟合。</p>
+</li>
+<li><p>共享参数的梯度是各路径之和，可能有不同的尺度；如果路径使用次数不同，某些路径可能主导梯度。</p>
+</li>
+<li><p>共享模块必须有兼容的输入/输出形状；形状不匹配不能共享。</p>
+</li>
+<li><p>共享模块只能有一份参数；<code>state_dict</code> 可能重复键，<code>named_parameters</code> 去重，<code>apply</code> 可能重复初始化。</p>
+</li>
+<li><p>如果不小心写错成共享（例如 <code>[block] * n</code>），多个“层”实际上是一层；这不是 bug 就是意外。</p>
+</li>
+<li><p>如果希望独立副本，用 <code>copy.deepcopy(module)</code> 或分别实例化；不要只复制 <code>state_dict</code> 的值却以为它们在训练中会自动同步。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：参数绑定和“值相等”是两回事。<code>net[2].weight.data == net[4].weight.data</code> 只说明当前值相同；<code>net[2].weight is net[4].weight</code> 才说明共享。检查 <code>is</code> 或 <code>data_ptr()</code> 才能确认是否真正绑定。</p>
+</blockquote>
+<h2 id="5-3-延后初始化"><a href="#5-3-延后初始化" class="headerlink" title="5.3 延后初始化"></a>5.3 延后初始化</h2><p>到目前为止，代码里似乎从来没有明确告诉框架第一层的输入维度：网络定义时只写 <code>nn.Linear(4, 8)</code> 之类；如果不知道输入维度，为什么框架还能建好参数？实际上，<code>nn.Linear</code> 要求显式 <code>in_features</code>，但 PyTorch 有“延后初始化”（deferred initialization）机制：某些层可以在不知道输入维度时先创建，等数据第一次通过模型时，再动态推断每一层的参数形状。</p>
+<p>书中列出的问题：</p>
+<ul>
+<li><p>定义网络结构时，没有指定输入维度。</p>
+</li>
+<li><p>添加层时，没有指定前一层的输出维度。</p>
+</li>
+<li><p>初始化参数时，没有足够信息确定参数数量。</p>
+</li>
+</ul>
+<p>如果使用普通 <code>nn.Linear</code>，必须知道输入维度；否则可以改用 <code>nn.LazyLinear</code>、<code>nn.LazyConv2d</code> 等懒初始化模块。卷积神经网络中，输入图像分辨率会影响后续每一层的维度；延迟初始化让程序员不必手动计算卷积/池化后的展平维度，模型修改也更方便。</p>
+<h3 id="延迟初始化示例"><a href="#延迟初始化示例" class="headerlink" title="延迟初始化示例"></a>延迟初始化示例</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">LazyMLP</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br><br>        <span class="hljs-comment"># 输出 256 维，但输入维度未知</span><br>        <span class="hljs-variable language_">self</span>.hidden = nn.LazyLinear(<span class="hljs-number">256</span>)<br><br>        <span class="hljs-comment"># 再激活</span><br>        <span class="hljs-variable language_">self</span>.relu = nn.ReLU()<br><br>        <span class="hljs-comment"># 输出 10 维，输入维度也未知</span><br>        <span class="hljs-variable language_">self</span>.out = nn.LazyLinear(<span class="hljs-number">10</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.out(<span class="hljs-variable language_">self</span>.relu(<span class="hljs-variable language_">self</span>.hidden(X)))<br></code></pre></td></tr></table></figure>
+<p>或者更简洁：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(<br>    nn.LazyLinear(<span class="hljs-number">256</span>),<br>    nn.ReLU(),<br>    nn.LazyLinear(<span class="hljs-number">10</span>),<br>)<br></code></pre></td></tr></table></figure>
+<p>在第一次前向之前：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(net[<span class="hljs-number">0</span>]))                 <span class="hljs-comment"># LazyLinear</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].has_uninitialized_params())  <span class="hljs-comment"># True</span><br><span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(net[<span class="hljs-number">0</span>].weight))          <span class="hljs-comment"># UninitializedParameter</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].weight)                <span class="hljs-comment"># &lt;UninitializedParameter&gt;</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].in_features)           <span class="hljs-comment"># 0，尚未推断</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>nn.LazyLinear(out_features)</code> 只需要指定输出维度；<code>in_features</code> 暂时是 0/未知。</p>
+</li>
+<li><p><code>weight</code> 是 <code>UninitializedParameter</code>，不是普通 <code>Parameter</code>；没有具体形状。</p>
+</li>
+<li><p><code>net[0].weight.shape</code> 此时会报错；<code>.data</code> 是空张量；<code>state_dict</code> 里会出现 <code>UninitializedParameter</code>。</p>
+</li>
+<li><p><code>net.parameters()</code> 包含这些未初始化参数；<code>requires_grad=True</code>；但还不能做有意义的训练。</p>
+</li>
+<li><p>第一次前向时，<code>LazyLinear</code> 根据输入形状推断 <code>in_features</code>，然后初始化权重和偏置。</p>
+</li>
+</ul>
+<p>传入数据：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">X = torch.rand(<span class="hljs-number">2</span>, <span class="hljs-number">20</span>)  <span class="hljs-comment"># 2 个样本、20 维输入</span><br>Y = net(X)             <span class="hljs-comment"># 第一次前向：触发初始化</span><br></code></pre></td></tr></table></figure>
+<p>之后：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(Y.shape)                  <span class="hljs-comment"># (2, 10)</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].weight.shape)      <span class="hljs-comment"># (256, 20)</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">2</span>].weight.shape)      <span class="hljs-comment"># (10, 256)</span><br><span class="hljs-built_in">print</span>(net[<span class="hljs-number">0</span>].in_features)       <span class="hljs-comment"># 20</span><br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>第一层 LazyLinear 推断输入 20，输出 256；权重形状 <code>(256,20)</code>。</p>
+</li>
+<li><p>第二层 LazyLinear 推断输入 256，输出 10；权重形状 <code>(10,256)</code>。</p>
+</li>
+<li><p>参数被实例化为普通 <code>Parameter</code>；第一次前向同时完成前向计算和参数初始化。</p>
+</li>
+<li><p>在当前 PyTorch 中，首次前向之后 <code>LazyLinear</code> 可能变成普通的 <code>Linear</code>；<code>has_uninitialized_params</code> 方法可能不再存在。不要依赖初始化后的类型是 <code>LazyLinear</code>；以 <code>weight.shape</code>、<code>in_features</code> 为准。</p>
+</li>
+</ul>
+<h3 id="只指定第一层输入，后面的层不指定"><a href="#只指定第一层输入，后面的层不指定" class="headerlink" title="只指定第一层输入，后面的层不指定"></a>只指定第一层输入，后面的层不指定</h3><p>如果第一层用普通 <code>nn.Linear(20, 256)</code>，第一层的参数会在构造时立即初始化；后面的 <code>nn.LazyLinear(10)</code> 仍要等第一次前向才知道输入是 256。也就是说：</p>
+<ul>
+<li><p>第一层立即初始化。</p>
+</li>
+<li><p>后面的懒层未初始化；第一次前向后依次推断。</p>
+</li>
+<li><p>“只有第一层需要延迟初始化”是因为第一层的输入维度未知；后续层的输入维度由前一层输出决定，框架按顺序推断。但如果后续层写成 <code>nn.Linear</code> 且没有给 <code>in_features</code>，构造时就会报错；要么给维度，要么用 Lazy。</p>
+</li>
+</ul>
+<h3 id="维度不匹配"><a href="#维度不匹配" class="headerlink" title="维度不匹配"></a>维度不匹配</h3><p>如果第一层输出 256，第二层却是 <code>nn.Linear(128, 10)</code>，前向时会报矩阵乘法形状错误。显式维度不匹配通常在第一次前向时才暴露，因为框架要到那时才检查实际形状。</p>
+<p><code>LazyLinear</code> 会自动接受实际输入维度；如果本意是 128 但实际得到 256，它不会报错，而是把权重变成 <code>(10,256)</code>。这可能会掩盖架构错误。因此：</p>
+<ul>
+<li><p>对关键维度，生产代码应显式指定并测试。</p>
+</li>
+<li><p>用 Lazy 时，第一次前向后检查 <code>weight.shape</code>、<code>in_features</code>。</p>
+</li>
+<li><p>保存/加载、DDP/FSDP、编译前先跑一次 dummy input，确保所有参数物化。</p>
+</li>
+</ul>
+<h3 id="输入维度发生变化"><a href="#输入维度发生变化" class="headerlink" title="输入维度发生变化"></a>输入维度发生变化</h3><p><code>LazyLinear</code> 只在第一次前向时推断一次；之后输入维度被固定。如果后来传入不同维度，会报错。延迟初始化并不等于“支持任意输入维度”。</p>
+<p>如果确实需要处理不同输入维度：</p>
+<ul>
+<li><p>独立类别/不同维度使用不同的第一层和模型分支。</p>
+</li>
+<li><p>先用投影、线性层、池化、padding/truncate 把输入映射到统一维度。</p>
+</li>
+<li><p>图像用卷积 + 自适应池化，而不是固定输入尺寸的 MLP。</p>
+</li>
+<li><p>序列用嵌入/padding/mask，或 Transformer/RNN，而不是固定长度 MLP。</p>
+</li>
+<li><p>参数绑定：不同输入维度的分支不能共享形状不同的第一层；可以先各自投影到相同隐藏维度，再共享后续层（参数绑定），但第一层必须分开。形状不同的参数无法绑定；共享只适用于形状兼容的后续层。</p>
+</li>
+</ul>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="参数访问与状态管理"><a href="#参数访问与状态管理" class="headerlink" title="参数访问与状态管理"></a>参数访问与状态管理</h3><ul>
+<li><p><code>parameters()</code>、<code>named_parameters()</code>：优化器和初始化常用；共享参数默认去重。</p>
+</li>
+<li><p><code>state_dict()</code>、<code>load_state_dict()</code>：保存/加载参数和 buffer；<code>strict=True</code> 要求键完全匹配；<code>strict=False</code> 忽略缺失/多余键；<code>map_location</code> 处理设备。</p>
+</li>
+<li><p><code>named_buffers()</code>、<code>buffers()</code>：访问 buffer；BatchNorm 的运行统计量是 buffer。</p>
+</li>
+<li><p><code>named_modules()</code>、<code>named_children()</code>、<code>get_submodule()</code>：遍历/访问嵌套模块。</p>
+</li>
+<li><p><code>state_dict</code> 张量值与参数共享存储，不是独立快照；需要快照时 <code>copy.deepcopy</code>；<code>torch.save</code> 序列化的是值。</p>
+</li>
+<li><p><code>state_dict</code> 不包含梯度、优化器状态、普通张量属性；只包含参数和 persistent buffer。</p>
+</li>
+<li><p><code>state_dict</code> 键名是层级路径；<code>LoadStateDict</code> hooks、<code>state_dict</code> hooks 可用于迁移/兼容；<code>strict</code>、<code>assign</code>、<code>weights_only</code> 等参数要注意。</p>
+</li>
+<li><p>分布式训练：DDP/FSDP 需要参数/buffer 正确注册；<code>state_dict</code>/checkpoint 需配合 <code>torch.distributed.checkpoint</code>；<code>named_parameters</code> 去重共享参数。</p>
+</li>
+</ul>
+<h3 id="参数对象与-data"><a href="#参数对象与-data" class="headerlink" title="参数对象与 .data"></a>参数对象与 <code>.data</code></h3><ul>
+<li><p><code>Parameter</code> 是 <code>Tensor</code> 子类，带 <code>requires_grad</code>、<code>.grad</code>、autograd 元数据；<code>nn.Parameter</code> 默认 <code>requires_grad=True</code>。</p>
+</li>
+<li><p><code>.grad</code> 在反向传播前为 <code>None</code>，反向传播后是同形状张量；<code>zero_grad(set_to_none=True)</code> 可设回 None；梯度会累加。</p>
+</li>
+<li><p><code>.data</code> 绕过 autograd 和版本计数；读值用 <code>.detach()</code>；写值用 <code>with torch.no_grad(): ...</code>；不要用 <code>.data</code> 参与训练计算。</p>
+</li>
+<li><p><code>.is_leaf</code>：普通 Parameter/权重是叶子；<code>net(X)</code> 的输出是非叶子，带 <code>grad_fn</code>。</p>
+</li>
+<li><p><code>ParameterList</code>/<code>ParameterDict</code>：显式管理参数列表/字典；<code>register_parameter</code>；<code>get_parameter</code>。</p>
+</li>
+<li><p><code>parametrizations</code>：<code>torch.nn.utils.parametrizations</code> 下的 <code>weight_norm</code>、<code>spectral_norm</code>、<code>orthogonal</code> 等，用 reparameterization 控制权重；会改变 state_dict 键/结构；和参数共享不同。</p>
+</li>
+<li><p><code>torch.nn.utils.skip_init</code>、<code>meta</code> device、<code>to_empty</code>：大模型延迟/跳过初始化、快速加载；和 Lazy 模块是不同的机制。</p>
+</li>
+</ul>
+<h3 id="初始化"><a href="#初始化" class="headerlink" title="初始化"></a>初始化</h3><ul>
+<li><p><code>nn.init</code>：<code>uniform_</code>、<code>normal_</code>、<code>constant_</code>、<code>ones_</code>、<code>zeros_</code>、<code>eye_</code>、<code>dirac_</code>、<code>sparse_</code>、<code>xavier_uniform_</code>、<code>xavier_normal_</code>、<code>kaiming_uniform_</code>、<code>kaiming_normal_</code>、<code>orthogonal_</code>、<code>trunc_normal_</code>、<code>lecun_*</code> 等。</p>
+</li>
+<li><p><code>nn.init.calculate_gain</code>、<code>fan_in</code>/<code>fan_out</code>；<code>nn.init</code> 函数是 in-place，不构建计算图。</p>
+</li>
+<li><p><code>net.apply(fn)</code> 递归；<code>fn</code> 接收模块；用 <code>isinstance</code> 而非 <code>type==</code>；共享模块可能被多次应用。</p>
+</li>
+<li><p>默认初始化：<code>nn.Linear</code> 使用 Kaiming uniform（<code>a=sqrt(5)</code>），偏置均匀；不同版本可能不同；需要可复现时用固定 seed 或显式初始化。</p>
+</li>
+<li><p>初始化后 <code>load_state_dict</code> 会覆盖；顺序：建模型 → 初始化 → 加载权重 → 训练。</p>
+</li>
+<li><p>共享模块：初始化一次或按 <code>id</code> 去重；<code>apply</code> 随机初始化可能把共享模块覆盖多次；<code>state_dict</code> 重复键；<code>named_parameters</code> 去重。</p>
+</li>
+<li><p><code>torch.nn.utils.skip_init</code>：跳过默认初始化，用于大模型/加载权重前；<code>meta</code> 设备初始化；<code>to_empty</code>；注意 buffer/参数。</p>
+</li>
+</ul>
+<h3 id="参数共享"><a href="#参数共享" class="headerlink" title="参数共享"></a>参数共享</h3><ul>
+<li><p><code>net[2] is net[4]</code>、<code>param is param</code>、<code>data_ptr()</code> 判断是否共享；<code>==</code> 只比较值。</p>
+</li>
+<li><p><code>state_dict</code> 中共享模块可能出现多个键，值共享存储；<code>named_parameters</code> 默认去重；<code>parameters()</code> 去重；优化器只更新一份。</p>
+</li>
+<li><p>共享参数梯度累加；如果两个路径的损失权重不同，梯度按路径权重相加。</p>
+</li>
+<li><p><code>apply</code> 可能重复初始化共享模块；<code>state_dict</code>/<code>load_state_dict</code> 要检查重复键；DDP/FSDP 要确认共享参数处理。</p>
+</li>
+<li><p>独立副本用 <code>copy.deepcopy(module)</code> 或重新实例化；共享用同一个模块对象；<code>ModuleList</code>/<code>Sequential</code> 中不要用 <code>[block] * n</code> 误共享。</p>
+</li>
+<li><p>典型用途：RNN 时间步共享、卷积空间共享、嵌入/输出层权重绑定、自编码器、多任务共享主干、模型压缩/参数高效。</p>
+</li>
+<li><p>共享可能限制容量、影响优化和梯度尺度；不是越多越好。</p>
+</li>
+</ul>
+<h3 id="延后初始化"><a href="#延后初始化" class="headerlink" title="延后初始化"></a>延后初始化</h3><ul>
+<li><p>PyTorch 提供 <code>nn.LazyLinear</code>、<code>nn.LazyConv2d</code>、<code>nn.LazyConvTranspose2d</code>、<code>nn.LazyBatchNorm</code>、<code>nn.LazyInstanceNorm</code> 等；<code>UninitializedParameter</code>、<code>UninitializedBuffer</code>；<code>LazyModuleMixin</code>。</p>
+</li>
+<li><p><code>LazyLinear(out_features)</code> 只指定输出维度；第一次前向推断 <code>in_features</code>，初始化 <code>weight</code>/<code>bias</code>；之后形状固定。</p>
+</li>
+<li><p>首次前向前：<code>weight</code> 是 <code>UninitializedParameter</code>；<code>shape</code> 访问报错；<code>state_dict</code> 含未初始化参数；<code>in_features</code> 为 0；<code>has_uninitialized_params()</code> 为 True。</p>
+</li>
+<li><p>首次前向后：参数物化；<code>weight.shape</code> 可用；<code>in_features</code> 设置；某些版本中模块会变成普通 <code>Linear</code>，<code>has_uninitialized_params</code> 方法可能消失。</p>
+</li>
+<li><p>只推断输入维度；输出维度、卷积核大小等仍需指定；不能推断类别数/输出通道。</p>
+</li>
+<li><p>Lazy 适用于不知道输入维度、卷积展平维度、快速原型；生产代码建议显式维度，避免隐藏形状错误。</p>
+</li>
+<li><p>DDP/FSDP、<code>torch.compile</code>、<code>torch.jit</code>/<code>torch.export</code>、保存/加载 <code>state_dict</code> 前，先用 dummy input 初始化；否则可能遇到未初始化参数。</p>
+</li>
+<li><p>输入维度变化：Lazy 只在第一次推断；后续不同维度报错；需要自适应池化/卷积、投影、padding/truncate、独立分支，或先映射到共同维度再共享后续层。</p>
+</li>
+<li><p><code>meta</code> device、<code>torch.nn.utils.skip_init</code>、<code>to_empty</code> 与 Lazy 不同：它们是延迟/跳过初始化以节省时间/内存；Lazy 是根据输入形状推断。</p>
+</li>
+<li><p><code>state_dict</code>/<code>load_state_dict</code>：在 Lazy 未初始化时保存/加载会得到未初始化参数；先前向或 <code>initialize_parameters</code>；<code>load_state_dict</code> 时要匹配形状；共享/Lazy 与 DDP/FSDP 组合要测试。</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：我们有几种方法可以访问、初始化和绑定模型参数。</p>
+<p>原文：我们可以使用自定义初始化方法。</p>
+</blockquote>
+<ul>
+<li><p>访问参数：<code>net[2].weight</code>、<code>net[2].bias</code>、<code>state_dict()</code>、<code>named_parameters()</code>、<code>parameters()</code>、<code>named_buffers()</code>、<code>named_modules()</code>。</p>
+</li>
+<li><p>参数对象：<code>Parameter</code> 包含数值、梯度、<code>requires_grad</code>；<code>.data</code> 是旧式访问；读用 <code>.detach()</code>，写用 <code>torch.no_grad()</code>；<code>.grad</code> 反向传播前为 None，之后累加。</p>
+</li>
+<li><p>初始化：<code>nn.init</code> + <code>net.apply</code>；<code>normal_</code>、<code>constant_</code>、<code>xavier_uniform_</code> 等；<code>type</code>/<code>isinstance</code>；共享模块可能重复初始化；初始化顺序在加载权重之前。</p>
+</li>
+<li><p>参数共享：同一个模块对象被多次使用；<code>is</code>/<code>data_ptr()</code> 判断；<code>state_dict</code> 重复键、<code>named_parameters</code> 去重、梯度累加、优化器一份；<code>[block]*n</code> 是共享，不是独立副本。</p>
+</li>
+<li><p>延后初始化：<code>LazyLinear</code>/<code>LazyConv2d</code> 在第一次前向推断输入维度；未初始化参数是 <code>UninitializedParameter</code>；输出维度仍需指定；首次前向后物化；输入维度固定；DDP/保存/编译前要先物化；不同输入维度需要投影/池化/分支，不能靠 Lazy 自动解决。</p>
+</li>
+</ul>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p><code>state_dict()</code> 不是梯度、优化器状态或普通张量属性的集合；它只包含参数和 persistent buffer。保存/加载时还需要优化器状态、epoch、学习率等，通常单独保存。</p>
+</li>
+<li><p><code>state_dict()</code> 的张量值共享参数存储，不是独立快照；修改它会修改模型。需要快照时用 <code>copy.deepcopy</code> 或保存到文件。</p>
+</li>
+<li><p><code>state_dict</code> 键受模块属性名影响；重命名层会破坏加载；<code>strict=True</code> 会报缺失/多余键；<code>strict=False</code> 可能掩盖错误。</p>
+</li>
+<li><p><code>net[2].weight.grad</code> 在第一次反向传播前是 <code>None</code>；不是 0 张量。<code>zero_grad(set_to_none=True)</code> 会设回 None，默认 <code>zero_grad</code> 可能保留零张量。</p>
+</li>
+<li><p><code>Parameter</code> 的 <code>.data</code> 绕过 autograd；训练中修改 <code>.data</code> 可能导致梯度/版本计数问题。读取用 <code>.detach()</code>，写入用 <code>torch.no_grad()</code>。</p>
+</li>
+<li><p><code>net.apply(init)</code> 递归所有子模块；<code>type(m) == nn.Linear</code> 只匹配精确类型，子类应使用 <code>isinstance</code>；共享模块可能被多次初始化，随机初始化会被覆盖。</p>
+</li>
+<li><p>初始化应在加载权重之前；<code>load_state_dict</code> 会覆盖初始化结果；<code>apply</code> 之后再 <code>load_state_dict</code> 也可能覆盖；顺序要清楚。</p>
+</li>
+<li><p><code>init_constant</code>/<code>init_42</code> 等把权重设成相同值，隐藏层可能产生对称性/无法分化；只适合作为演示或特殊结构。</p>
+</li>
+<li><p>参数共享不是值相等；用 <code>is</code>、<code>id</code>、<code>data_ptr()</code> 确认。<code>==</code> 只是当前数值比较；两个独立层可能初始化值相同但不共享。</p>
+</li>
+<li><p>共享模块的 <code>state_dict</code> 可能有重复键；<code>named_parameters()</code> 默认去重；优化器只更新一份；梯度是各路径之和，不是自动平均。</p>
+</li>
+<li><p><code>apply</code> 对共享模块可能应用多次；<code>state_dict</code> 重复键；<code>load_state_dict</code>/DDP/FSDP 要测试；共享模块形状必须兼容；不要用 <code>[block]*n</code> 误以为创建了 n 个独立层。</p>
+</li>
+<li><p><code>state_dict()</code> 的值可能共享存储；<code>nn.Module.state_dict</code> 不保存梯度、优化器状态；训练断点需要保存优化器 <code>state_dict</code>、epoch、随机种子等。</p>
+</li>
+<li><p><code>nn.LazyLinear</code> 只推断输入维度；输出维度必须给；第一次前向之前 <code>weight</code> 是 <code>UninitializedParameter</code>，<code>shape</code> 访问报错；<code>state_dict</code> 含未初始化参数；不能直接用于需要物化参数的操作。</p>
+</li>
+<li><p>Lazy 模块只在第一次前向推断；后续输入维度不同会报错；它不能让 MLP 支持任意输入维度。不同输入维度需要投影/池化/分支/共享后续层等设计。</p>
+</li>
+<li><p>DDP/FSDP、<code>torch.compile</code>、<code>torch.jit</code>/<code>export</code>、保存/加载前先跑 dummy input 物化 Lazy 参数；否则可能失败或得到无意义的状态。</p>
+</li>
+<li><p><code>torch.nn.parameter.UninitializedParameter</code> 是未初始化参数；<code>has_uninitialized_params()</code> 只在未初始化时可用，初始化后模块可能变成普通 <code>Linear</code>，方法可能消失。</p>
+</li>
+<li><p><code>mskip_init</code>、<code>meta</code> device、<code>to_empty</code> 与 Lazy 机制不同；它们用于跳过/延迟实际初始化，不是形状推断。</p>
+</li>
+<li><p>参数共享/权重绑定在 RNN、卷积、嵌入层、多任务、自编码器中很常见；但共享会限制容量、产生梯度耦合，不能盲目使用。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-使用-5-1-节定义的-FancyMLP-模型，访问各个层的参数"><a href="#1-使用-5-1-节定义的-FancyMLP-模型，访问各个层的参数" class="headerlink" title="1. 使用 5.1 节定义的 FancyMLP 模型，访问各个层的参数"></a>1. 使用 5.1 节定义的 <code>FancyMLP</code> 模型，访问各个层的参数</h3><p>如果 <code>FancyMLP</code> 就是 5.1 的 <code>FixedHiddenMLP</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python">fancy = FixedHiddenMLP()<br><br><span class="hljs-comment"># 可训练参数只有 linear.weight、linear.bias</span><br><span class="hljs-keyword">for</span> name, param <span class="hljs-keyword">in</span> fancy.named_parameters():<br>    <span class="hljs-built_in">print</span>(name, param.shape)<br><br><span class="hljs-comment"># state_dict 也只包含 linear 的参数</span><br><span class="hljs-built_in">print</span>(fancy.state_dict().keys())<br><br><span class="hljs-comment"># rand_weight 不是 Parameter，也不是 buffer：</span><br><span class="hljs-built_in">print</span>(<span class="hljs-built_in">type</span>(fancy.rand_weight))          <span class="hljs-comment"># torch.Tensor</span><br><span class="hljs-built_in">print</span>(fancy.named_buffers())            <span class="hljs-comment"># 空</span><br><br><span class="hljs-comment"># 访问具体参数</span><br><span class="hljs-built_in">print</span>(fancy.linear.weight.shape)        <span class="hljs-comment"># (20,20)</span><br><span class="hljs-built_in">print</span>(fancy.linear.bias.shape)          <span class="hljs-comment"># (20,)</span><br><span class="hljs-built_in">print</span>(fancy.rand_weight.shape)          <span class="hljs-comment"># (20,20)，普通张量</span><br></code></pre></td></tr></table></figure>
+<p>要点：</p>
+<ul>
+<li><p><code>fancy.named_parameters()</code> 只列出 <code>linear.weight</code>、<code>linear.bias</code>。</p>
+</li>
+<li><p><code>fancy.state_dict()</code> 只包含 <code>linear.weight</code>、<code>linear.bias</code>；<code>rand_weight</code> 不在里面。</p>
+</li>
+<li><p><code>fancy.named_buffers()</code> 为空；如果改成 <code>register_buffer(&quot;rand_weight&quot;, ...)</code>，<code>state_dict</code> 会包含它，<code>named_buffers()</code> 也能看到，但仍然不在 <code>named_parameters()</code> 中。</p>
+</li>
+<li><p><code>rand_weight</code> 是普通张量，不参与优化、不随 <code>.to()</code>、不保存；这是 5.1 中提到的问题。</p>
+</li>
+<li><p>如果 <code>FancyMLP</code> 是 <code>chimera</code> 这种嵌套结构，可用：</p>
+<ul>
+<li><p><code>chimera[0].net[0].weight</code></p>
+</li>
+<li><p><code>chimera[2].linear.weight</code></p>
+</li>
+<li><p><code>chimera.named_parameters()</code></p>
+</li>
+<li><p><code>chimera.named_modules()</code></p>
+</li>
+<li><p><code>chimera.get_submodule(&quot;0.net.0&quot;)</code></p>
+</li>
+</ul>
+</li>
+<li><p>建议：访问嵌套层优先用有意义的属性名；不要依赖 <code>chimera[0][1][0]</code> 这种位置索引，结构变化后容易失效。</p>
+</li>
+</ul>
+<h3 id="2-查看-nn-init-文档，了解不同的初始化方法"><a href="#2-查看-nn-init-文档，了解不同的初始化方法" class="headerlink" title="2. 查看 nn.init 文档，了解不同的初始化方法"></a>2. 查看 <code>nn.init</code> 文档，了解不同的初始化方法</h3><p><code>torch.nn.init</code> 常见函数：</p>
+<ul>
+<li><p><code>uniform_(tensor, a=0, b=1)</code>：均匀分布。</p>
+</li>
+<li><p><code>normal_(tensor, mean=0, std=1)</code>：正态分布。</p>
+</li>
+<li><p><code>constant_(tensor, val)</code>：常数。</p>
+</li>
+<li><p><code>ones_(tensor)</code>、<code>zeros_(tensor)</code>、<code>eye_(tensor)</code>。</p>
+</li>
+<li><p><code>dirac_(tensor, groups=1)</code>：卷积核/循环层单位脉冲初始化。</p>
+</li>
+<li><p><code>sparse_(tensor, sparsity, std)</code>：稀疏初始化。</p>
+</li>
+<li><p><code>xavier_uniform_</code>、<code>xavier_normal_</code>：适合 tanh/sigmoid。</p>
+</li>
+<li><p><code>kaiming_uniform_</code>、<code>kaiming_normal_</code>：适合 ReLU；<code>nonlinearity</code> 参数。</p>
+</li>
+<li><p><code>orthogonal_(tensor, gain=1)</code>：正交初始化，适合 RNN/深层。</p>
+</li>
+<li><p><code>trunc_normal_(tensor, mean, std, a, b)</code>：截断正态。</p>
+</li>
+<li><p><code>calculate_gain(nonlinearity, param=None)</code>：计算激活函数对应的初始化增益。</p>
+</li>
+<li><p><code>torch.nn.utils.skip_init</code>：跳过默认初始化，适合先加载权重或大模型。</p>
+</li>
+</ul>
+<p>注意：</p>
+<ul>
+<li><p><code>torch.nn.init</code> 函数是 in-place，且不构建计算图；<code>net.apply</code> 可以递归应用。</p>
+</li>
+<li><p>选择初始化方法要和激活函数匹配：Xavier 适合 tanh/sigmoid，He/Kaiming 适合 ReLU，LeCun 适合 SELU，正交适合 RNN。</p>
+</li>
+<li><p><code>type(m) == nn.Linear</code> 只是精确匹配；现代用 <code>isinstance</code>。</p>
+</li>
+<li><p>初始化时共享模块可能被重复处理；需要按 <code>id</code> 去重或单独初始化。</p>
+</li>
+<li><p>初始化对权重/偏置都可用；偏置通常置零；对于某些架构（如 Transformer）有特定初始化/缩放规则。</p>
+</li>
+</ul>
+<h3 id="3-构建共享参数层的-MLP-并训练，观察参数和梯度"><a href="#3-构建共享参数层的-MLP-并训练，观察参数和梯度" class="headerlink" title="3. 构建共享参数层的 MLP 并训练，观察参数和梯度"></a>3. 构建共享参数层的 MLP 并训练，观察参数和梯度</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python">shared = nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">8</span>)<br><br>net = nn.Sequential(<br>    nn.Linear(<span class="hljs-number">4</span>, <span class="hljs-number">8</span>),<br>    nn.ReLU(),<br>    shared,<br>    nn.ReLU(),<br>    shared,<br>    nn.ReLU(),<br>    nn.Linear(<span class="hljs-number">8</span>, <span class="hljs-number">1</span>),<br>)<br><br><span class="hljs-comment"># 训练循环（示例）</span><br>loss_fn = nn.MSELoss()<br>optimizer = torch.optim.SGD(net.parameters(), lr=<span class="hljs-number">0.01</span>)<br><br><span class="hljs-keyword">for</span> Xb, yb <span class="hljs-keyword">in</span> dataloader:<br>    optimizer.zero_grad()<br>    loss = loss_fn(net(Xb), yb)<br>    loss.backward()<br><br>    <span class="hljs-comment"># 共享参数的梯度：两个使用位置的贡献之和</span><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;grad exists:&quot;</span>, shared.weight.grad <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>)<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;same grad object:&quot;</span>, net[<span class="hljs-number">2</span>].weight.grad <span class="hljs-keyword">is</span> net[<span class="hljs-number">4</span>].weight.grad)<br><br>    optimizer.step()<br></code></pre></td></tr></table></figure>
+<p>观察内容：</p>
+<ul>
+<li><p><code>net[2] is net[4]</code> 为 True；<code>net[2].weight is net[4].weight</code> 为 True。</p>
+</li>
+<li><p><code>shared.weight.grad</code> 是两条路径梯度之和；<code>net[2].weight.grad</code> 和 <code>net[4].weight.grad</code> 是同一个对象。</p>
+</li>
+<li><p><code>net.parameters()</code> 中共享参数只出现一次；<code>named_parameters()</code> 默认去重；<code>state_dict()</code> 中可能出现 <code>2.weight</code> 和 <code>4.weight</code> 两个键，值共享存储。</p>
+</li>
+<li><p>修改 <code>net[2].weight</code> 会同时改变 <code>net[4].weight</code>；如果创建两个独立 Linear，则不会。</p>
+</li>
+<li><p>参数总数：第一层 40、共享层 72、输出层 9，总计 121；如果不共享，是 40+72+72+9=193。</p>
+</li>
+<li><p><code>optimizer.zero_grad()</code> 会清空共享参数的梯度；共享参数只被更新一次。</p>
+</li>
+<li><p>训练后可以比较共享模型和独立模型的训练/验证表现；共享可能提高泛化，也可能因容量受限而欠拟合。</p>
+</li>
+</ul>
+<h3 id="4-为什么共享参数是个好主意？"><a href="#4-为什么共享参数是个好主意？" class="headerlink" title="4. 为什么共享参数是个好主意？"></a>4. 为什么共享参数是个好主意？</h3><p>好处：</p>
+<ul>
+<li><p>减少参数量，节省内存和计算。</p>
+</li>
+<li><p>提供归纳偏置：相同模式在不同位置应使用相同变换（卷积核空间共享、RNN 时间共享、嵌入/输出层权重绑定）。</p>
+</li>
+<li><p>正则化：共享约束降低自由度，可能改善泛化。</p>
+</li>
+<li><p>可以在多个任务/分支之间共享主干，提升数据效率。</p>
+</li>
+<li><p>输入/输出嵌入共享可保持表示一致；自编码器共享编码/解码器；多任务共享特征。</p>
+</li>
+</ul>
+<p>限制/风险：</p>
+<ul>
+<li><p>共享可能限制模型容量，导致欠拟合。</p>
+</li>
+<li><p>梯度是各路径之和；某些路径可能主导；不同路径使用次数不同会改变尺度。</p>
+</li>
+<li><p>共享模块形状必须匹配；不同维度不能直接绑定。</p>
+</li>
+<li><p>共享模块的 <code>state_dict</code> 重复键、<code>named_parameters</code> 去重、<code>apply</code> 重复初始化等管理细节要注意。</p>
+</li>
+<li><p>误用 <code>[block] * n</code> 可能把独立层变成共享层；检查 <code>is</code>。</p>
+</li>
+<li><p>不是所有共享都有益；需要任务知识和验证。</p>
+</li>
+</ul>
+<h3 id="5-5-3-练习-1：指定第一层输入，但不指定后续层，会怎样？"><a href="#5-5-3-练习-1：指定第一层输入，但不指定后续层，会怎样？" class="headerlink" title="5. 5.3 练习 1：指定第一层输入，但不指定后续层，会怎样？"></a>5. 5.3 练习 1：指定第一层输入，但不指定后续层，会怎样？</h3><ul>
+<li><p>第一层如果使用普通 <code>nn.Linear(20, 256)</code>，它在构造时立即初始化，<code>weight</code> 形状 <code>(256,20)</code> 可访问。</p>
+</li>
+<li><p>后续如果使用 <code>nn.LazyLinear(10)</code>，它仍是未初始化状态，直到第一次前向才根据前一层的输出 256 推断 <code>in_features</code>，初始化为 <code>(10,256)</code>。</p>
+</li>
+<li><p>如果后续是普通 <code>nn.Linear</code>，必须在构造时给 <code>in_features</code>，否则 Python 构造会报缺少参数；不存在“自动推断”的普通 Linear。</p>
+</li>
+<li><p>如果后续也是 <code>LazyLinear</code>，第一次前向会从第一层输出 256 推断其输入；初始化是顺序进行的。</p>
+</li>
+<li><p>所以“只指定第一层输入”会让第一层立即初始化，但后面的 lazy 层仍可能延迟；不是“所有参数都立即初始化”。只有第一次前向才让整个模型物化。</p>
+</li>
+<li><p>共享/嵌套模块中，<code>apply</code> 可能重复初始化；延迟初始化后检查所有 <code>weight.shape</code>，再保存/训练。</p>
+</li>
+</ul>
+<h3 id="6-5-3-练习-2：指定不匹配的维度会怎样？"><a href="#6-5-3-练习-2：指定不匹配的维度会怎样？" class="headerlink" title="6. 5.3 练习 2：指定不匹配的维度会怎样？"></a>6. 5.3 练习 2：指定不匹配的维度会怎样？</h3><ul>
+<li><p>如果使用普通 <code>nn.Linear</code> 且显式维度不匹配，例如 <code>Linear(20,256)</code> 后面接 <code>Linear(128,10)</code>，构造时不会因为前后层关系报错；第一次前向时 <code>(batch,256) @ (128,10)</code> 会抛出矩阵乘法形状错误。</p>
+</li>
+<li><p>如果第二层是 <code>nn.LazyLinear(10)</code>，它会在第一次前向时接受实际输入 256，并初始化为 <code>(10,256)</code>；它不会报错，这可能会把本来想写 128 的错误“掩盖”掉。</p>
+</li>
+<li><p>如果 Lazy 模型已经按输入 20 初始化，之后输入 30，会报形状错误；Lazy 只推断一次，不会自适应。</p>
+</li>
+<li><p>建议：第一次前向后打印 <code>weight.shape</code>/<code>in_features</code>；关键层使用显式维度；保存/部署前用 dummy input 检查；对 Lazy 层，输入/输出维度要测试。</p>
+</li>
+</ul>
+<h3 id="7-5-3-练习-3：如果输入具有不同的维度，需要做什么？"><a href="#7-5-3-练习-3：如果输入具有不同的维度，需要做什么？" class="headerlink" title="7. 5.3 练习 3：如果输入具有不同的维度，需要做什么？"></a>7. 5.3 练习 3：如果输入具有不同的维度，需要做什么？</h3><p>固定 MLP 的权重矩阵形状在第一次前向后就固定了，不能自动支持任意输入维度；<code>LazyLinear</code> 只推断一次，后续维度不同会报错。处理方式：</p>
+<ul>
+<li><p>不同输入维度使用不同模型/不同第一层分支。</p>
+</li>
+<li><p>先用线性投影、降维、padding/truncate、池化把输入映射到统一维度。</p>
+</li>
+<li><p>图像使用卷积 + 自适应池化，而不是固定输入尺寸的 MLP；卷积/池化对空间尺寸更灵活。</p>
+</li>
+<li><p>序列使用嵌入、padding/mask、RNN/Transformer，而不是固定长度 MLP。</p>
+</li>
+<li><p>参数绑定：不同输入维度的第一层不能共享（形状不同）；可以各自投影到相同的隐藏维度，再共享后续层。共享只适用于形状兼容的参数；<code>state_dict</code>/优化器/梯度要考虑共享。</p>
+</li>
+<li><p>如果只是少数几种固定输入维度，可以维护多个模型/分支，或用条件路由；不要指望一个线性层自动处理任意维度。</p>
+</li>
+<li><p>生产代码中明确输入维度，做形状校验；Lazy 只适合原型/卷积展平维度未知的场景，不是“任意维度”解决方案。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-19/">← 下一篇 自定义层与读写文件</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-17/">模型构造 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#5-2-%E5%8F%82%E6%95%B0%E7%AE%A1%E7%90%86"><span class="toc-number">1.</span> <span class="toc-text">5.2 参数管理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#5-2-1-%E5%8F%82%E6%95%B0%E8%AE%BF%E9%97%AE"><span class="toc-number">1.1.</span> <span class="toc-text">5.2.1 参数访问</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E6%9F%90%E4%B8%80%E5%B1%82%E7%9A%84%E5%8F%82%E6%95%B0%EF%BC%9Astate-dict"><span class="toc-number">1.1.1.</span> <span class="toc-text">查看某一层的参数：state_dict</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E5%8F%82%E6%95%B0%E5%AF%B9%E8%B1%A1%E6%9C%AC%E8%BA%AB"><span class="toc-number">1.1.2.</span> <span class="toc-text">查看参数对象本身</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E6%A2%AF%E5%BA%A6-grad"><span class="toc-number">1.1.3.</span> <span class="toc-text">查看梯度  .grad</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E6%AC%A1%E6%80%A7%E8%AE%BF%E9%97%AE%E6%89%80%E6%9C%89%E5%8F%82%E6%95%B0"><span class="toc-number">1.1.4.</span> <span class="toc-text">一次性访问所有参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B5%8C%E5%A5%97%E5%9D%97%E4%B8%AD%E7%9A%84%E5%8F%82%E6%95%B0"><span class="toc-number">1.1.5.</span> <span class="toc-text">嵌套块中的参数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-2-2-%E5%8F%82%E6%95%B0%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.2.</span> <span class="toc-text">5.2.2 参数初始化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A3%E6%80%81%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.2.1.</span> <span class="toc-text">正态初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E6%95%B0%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.2.2.</span> <span class="toc-text">常数初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%B9%E4%B8%8D%E5%90%8C%E5%9D%97%E4%BD%BF%E7%94%A8%E4%B8%8D%E5%90%8C%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.2.3.</span> <span class="toc-text">对不同块使用不同初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.2.4.</span> <span class="toc-text">自定义初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%9B%B4%E6%8E%A5%E4%BF%AE%E6%94%B9%E5%8F%82%E6%95%B0"><span class="toc-number">1.2.5.</span> <span class="toc-text">直接修改参数</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-2-3-%E5%8F%82%E6%95%B0%E7%BB%91%E5%AE%9A"><span class="toc-number">1.3.</span> <span class="toc-text">5.2.3 参数绑定</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B1%E4%BA%AB%E5%8F%82%E6%95%B0%E7%9A%84%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.3.1.</span> <span class="toc-text">共享参数的梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%85%B1%E4%BA%AB%E5%8F%82%E6%95%B0%E6%98%AF%E5%A5%BD%E4%B8%BB%E6%84%8F"><span class="toc-number">1.3.2.</span> <span class="toc-text">为什么共享参数是好主意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-3-%E5%BB%B6%E5%90%8E%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.4.</span> <span class="toc-text">5.3 延后初始化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BB%B6%E8%BF%9F%E5%88%9D%E5%A7%8B%E5%8C%96%E7%A4%BA%E4%BE%8B"><span class="toc-number">1.4.1.</span> <span class="toc-text">延迟初始化示例</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AA%E6%8C%87%E5%AE%9A%E7%AC%AC%E4%B8%80%E5%B1%82%E8%BE%93%E5%85%A5%EF%BC%8C%E5%90%8E%E9%9D%A2%E7%9A%84%E5%B1%82%E4%B8%8D%E6%8C%87%E5%AE%9A"><span class="toc-number">1.4.2.</span> <span class="toc-text">只指定第一层输入，后面的层不指定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%B4%E5%BA%A6%E4%B8%8D%E5%8C%B9%E9%85%8D"><span class="toc-number">1.4.3.</span> <span class="toc-text">维度不匹配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BE%93%E5%85%A5%E7%BB%B4%E5%BA%A6%E5%8F%91%E7%94%9F%E5%8F%98%E5%8C%96"><span class="toc-number">1.4.4.</span> <span class="toc-text">输入维度发生变化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.5.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E8%AE%BF%E9%97%AE%E4%B8%8E%E7%8A%B6%E6%80%81%E7%AE%A1%E7%90%86"><span class="toc-number">1.5.1.</span> <span class="toc-text">参数访问与状态管理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E5%AF%B9%E8%B1%A1%E4%B8%8E-data"><span class="toc-number">1.5.2.</span> <span class="toc-text">参数对象与 .data</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.5.3.</span> <span class="toc-text">初始化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E5%85%B1%E4%BA%AB"><span class="toc-number">1.5.4.</span> <span class="toc-text">参数共享</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BB%B6%E5%90%8E%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-number">1.5.5.</span> <span class="toc-text">延后初始化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.6.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.7.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.8.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%BD%BF%E7%94%A8-5-1-%E8%8A%82%E5%AE%9A%E4%B9%89%E7%9A%84-FancyMLP-%E6%A8%A1%E5%9E%8B%EF%BC%8C%E8%AE%BF%E9%97%AE%E5%90%84%E4%B8%AA%E5%B1%82%E7%9A%84%E5%8F%82%E6%95%B0"><span class="toc-number">1.8.1.</span> <span class="toc-text">1. 使用 5.1 节定义的 FancyMLP 模型，访问各个层的参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%9F%A5%E7%9C%8B-nn-init-%E6%96%87%E6%A1%A3%EF%BC%8C%E4%BA%86%E8%A7%A3%E4%B8%8D%E5%90%8C%E7%9A%84%E5%88%9D%E5%A7%8B%E5%8C%96%E6%96%B9%E6%B3%95"><span class="toc-number">1.8.2.</span> <span class="toc-text">2. 查看 nn.init 文档，了解不同的初始化方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%9E%84%E5%BB%BA%E5%85%B1%E4%BA%AB%E5%8F%82%E6%95%B0%E5%B1%82%E7%9A%84-MLP-%E5%B9%B6%E8%AE%AD%E7%BB%83%EF%BC%8C%E8%A7%82%E5%AF%9F%E5%8F%82%E6%95%B0%E5%92%8C%E6%A2%AF%E5%BA%A6"><span class="toc-number">1.8.3.</span> <span class="toc-text">3. 构建共享参数层的 MLP 并训练，观察参数和梯度</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%85%B1%E4%BA%AB%E5%8F%82%E6%95%B0%E6%98%AF%E4%B8%AA%E5%A5%BD%E4%B8%BB%E6%84%8F%EF%BC%9F"><span class="toc-number">1.8.4.</span> <span class="toc-text">4. 为什么共享参数是个好主意？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-5-3-%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%8C%87%E5%AE%9A%E7%AC%AC%E4%B8%80%E5%B1%82%E8%BE%93%E5%85%A5%EF%BC%8C%E4%BD%86%E4%B8%8D%E6%8C%87%E5%AE%9A%E5%90%8E%E7%BB%AD%E5%B1%82%EF%BC%8C%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">1.8.5.</span> <span class="toc-text">5. 5.3 练习 1：指定第一层输入，但不指定后续层，会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-5-3-%E7%BB%83%E4%B9%A0-2%EF%BC%9A%E6%8C%87%E5%AE%9A%E4%B8%8D%E5%8C%B9%E9%85%8D%E7%9A%84%E7%BB%B4%E5%BA%A6%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">1.8.6.</span> <span class="toc-text">6. 5.3 练习 2：指定不匹配的维度会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-5-3-%E7%BB%83%E4%B9%A0-3%EF%BC%9A%E5%A6%82%E6%9E%9C%E8%BE%93%E5%85%A5%E5%85%B7%E6%9C%89%E4%B8%8D%E5%90%8C%E7%9A%84%E7%BB%B4%E5%BA%A6%EF%BC%8C%E9%9C%80%E8%A6%81%E5%81%9A%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.8.7.</span> <span class="toc-text">7. 5.3 练习 3：如果输入具有不同的维度，需要做什么？</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

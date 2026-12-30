@@ -1,0 +1,940 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>房价预测竞赛 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="首先：我也想要李沐大神的亲笔签名，其次为什么我没早点学（悲） 4.10 实战 Kaggle 比赛：预测房价4.10 是一次端到端实战，把第 4 章学过的多层感知机、权重衰减、dropout、K 折交叉验证和模型选择放进一个真实任务：Kaggle 房价预测。数据集是 Bart de Cock 于 2011 年收集的亚利桑那州埃姆斯市 2006—2010 年房价数据，包含 1460 个训练样本和 14">
+<meta property="og:type" content="article">
+<meta property="og:title" content="房价预测竞赛">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-16/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="首先：我也想要李沐大神的亲笔签名，其次为什么我没早点学（悲） 4.10 实战 Kaggle 比赛：预测房价4.10 是一次端到端实战，把第 4 章学过的多层感知机、权重衰减、dropout、K 折交叉验证和模型选择放进一个真实任务：Kaggle 房价预测。数据集是 Bart de Cock 于 2011 年收集的亚利桑那州埃姆斯市 2006—2010 年房价数据，包含 1460 个训练样本和 14">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-16/Snipaste_2026-12-21_20-12-38.png">
+<meta property="article:published_time" content="2026-12-21T03:14:51.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:47:12.576Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-16/Snipaste_2026-12-21_20-12-38.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-16/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>房价预测竞赛</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:51.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:47:12.576Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">16.7k</div></span><br><span>预计阅读时间: <div class="control">65 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><p>首先：我也想要李沐大神的亲笔签名，其次为什么我没早点学（悲）</p>
+<h1 id="4-10-实战-Kaggle-比赛：预测房价"><a href="#4-10-实战-Kaggle-比赛：预测房价" class="headerlink" title="4.10 实战 Kaggle 比赛：预测房价"></a>4.10 实战 Kaggle 比赛：预测房价</h1><p>4.10 是一次端到端实战，把第 4 章学过的多层感知机、权重衰减、dropout、K 折交叉验证和模型选择放进一个真实任务：Kaggle 房价预测。数据集是 Bart de Cock 于 2011 年收集的亚利桑那州埃姆斯市 2006—2010 年房价数据，包含 1460 个训练样本和 1459 个测试样本。训练集有 79 个解释变量、Id 和 SalePrice；测试集有 79 个解释变量和 Id，没有标签。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">train_data.shape  # (1460, 81)<br>test_data.shape   # (1459, 80)<br></code></pre></td></tr></table></figure>
+<p><code>Id</code> 只是样本编号，不携带预测信息，建模前要删除；<code>SalePrice</code> 只在训练集中，是回归目标。任务是根据房屋属性预测销售价格，评价指标是 log RMSE，也就是对价格取对数后的均方根误差。</p>
+<h2 id="4-10-1-下载和缓存数据集"><a href="#4-10-1-下载和缓存数据集" class="headerlink" title="4.10.1 下载和缓存数据集"></a>4.10.1 下载和缓存数据集</h2><p>书中定义了一个小型数据下载框架：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> hashlib<br><span class="hljs-keyword">import</span> os<br><span class="hljs-keyword">import</span> tarfile<br><span class="hljs-keyword">import</span> zipfile<br><span class="hljs-keyword">import</span> requests<br><br>DATA_HUB = <span class="hljs-built_in">dict</span>()<br>DATA_URL = <span class="hljs-string">&#x27;http://d2l-data.s3-accelerate.amazonaws.com/&#x27;</span><br></code></pre></td></tr></table></figure>
+<p><code>DATA_HUB</code> 把数据集名称映射到“URL + SHA-1 校验值”。<code>download</code> 函数做三件事：</p>
+<ol>
+<li><p>如果本地缓存目录中有同名文件，计算它的 SHA-1；如果和 <code>DATA_HUB</code> 中记录的一致，就直接使用缓存。</p>
+</li>
+<li><p>否则从 URL 下载。</p>
+</li>
+<li><p>返回本地文件名。</p>
+</li>
+</ol>
+<p>书中用它下载 <code>kaggle_house_pred_train.csv</code> 和 <code>kaggle_house_pred_test.csv</code>。</p>
+<blockquote>
+<p>注意：书中的下载函数有几个现代工程上需要改进的地方：</p>
+<ul>
+<li><p><code>requests.get(url, stream=True)</code> 声明了流式下载，但后面用 <code>r.content</code> 一次性读入整个文件，实际上没有流式处理；大文件会占满内存。</p>
+</li>
+<li><p>没有 <code>r.raise_for_status()</code>，HTTP 404/500 时可能把错误页面当成数据文件写入。</p>
+</li>
+<li><p>没有对“新下载的文件”校验 SHA-1，只有命中缓存时才校验；下载损坏时可能继续使用。</p>
+</li>
+<li><p><code>DATA_URL</code> 是 HTTP，不是 HTTPS。</p>
+</li>
+<li><p>SHA-1 已不被推荐用于安全校验，现代更常用 SHA-256。</p>
+</li>
+<li><p>没有超时、重试、断点续传。</p>
+</li>
+</ul>
+<p>现代代码可以用 <code>requests</code> 的 <code>iter_content</code>、<code>raise_for_status</code>、空时重试、下载后校验哈希；或者直接用 <code>kagglehub</code>、Kaggle API、Hugging Face <code>datasets</code> 等工具下载。缓存和校验的思想仍然重要。</p>
+</blockquote>
+<p><code>download_extract</code> 用于下载并解压 zip/tar；<code>download_all</code> 下载所有登记的数据集。实际项目中还要注意压缩包解压路径安全，避免路径穿越。</p>
+<h2 id="4-10-2-Kaggle-平台"><a href="#4-10-2-Kaggle-平台" class="headerlink" title="4.10.2 Kaggle 平台"></a>4.10.2 Kaggle 平台</h2><p>Kaggle 是机器学习比赛平台。每个比赛围绕一个数据集，参赛者提交预测，平台按指标排名。Kaggle 的价值不只是排行榜：</p>
+<ul>
+<li><p>提供统一的数据集和评价指标，方便方法之间的定量比较。</p>
+</li>
+<li><p>有公开的 notebook、讨论区和代码，可以学习别人的预处理、特征工程、模型和验证方法。</p>
+</li>
+<li><p>排行榜会刺激参赛者追求分数，但也容易导致过拟合公开排行榜、忽视基础问题。</p>
+</li>
+</ul>
+<blockquote>
+<p>原文：排行榜的追逐往往令人失去理智。</p>
+</blockquote>
+<p>Kaggle 的测试集通常分成 public leaderboard 和 private leaderboard 两部分：public 部分用于排行榜实时显示，private 部分用于最终排名。反复根据 public 分数调参，会过拟合 public 部分；最终 private 表现可能下降。因此，参赛应该以本地交叉验证为主要依据，公开排行榜只作为参考。</p>
+<p>房价预测比赛页面在 Data 选项卡下载数据，在 Submit Predictions 上传 CSV。提交文件通常需要 <code>Id</code> 和 <code>SalePrice</code> 两列，1459 行预测，带表头。</p>
+<h2 id="4-10-3-访问和读取数据集"><a href="#4-10-3-访问和读取数据集" class="headerlink" title="4.10.3 访问和读取数据集"></a>4.10.3 访问和读取数据集</h2><p>用 pandas 读取：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> pandas <span class="hljs-keyword">as</span> pd<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>train_data = pd.read_csv(download(<span class="hljs-string">&#x27;kaggle_house_train&#x27;</span>))<br>test_data = pd.read_csv(download(<span class="hljs-string">&#x27;kaggle_house_test&#x27;</span>))<br><br><span class="hljs-built_in">print</span>(train_data.shape)  <span class="hljs-comment"># (1460, 81)</span><br><span class="hljs-built_in">print</span>(test_data.shape)   <span class="hljs-comment"># (1459, 80)</span><br></code></pre></td></tr></table></figure>
+<p>数据有数值型、类别型和缺失值：</p>
+<ul>
+<li><p>数值型：面积、年份、房间数、评分等。</p>
+</li>
+<li><p>类别型：街区、房屋类型、销售条件、屋顶类型等。</p>
+</li>
+<li><p>缺失值：用 <code>NA</code> 表示。有的缺失表示“没有这个设施”，例如没有车库、没有泳池、没有小巷；有的缺失是真正没记录。</p>
+</li>
+</ul>
+<p>查看前几行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(train_data.iloc[<span class="hljs-number">0</span>:<span class="hljs-number">4</span>, [<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, -<span class="hljs-number">3</span>, -<span class="hljs-number">2</span>, -<span class="hljs-number">1</span>]])<br></code></pre></td></tr></table></figure>
+<p>第一列 <code>Id</code> 是样本 ID。<code>Id</code> 对预测没有帮助，而且如果按 Id 排序，可能泄露数据顺序或时间顺序；删掉。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">all_features = pd.concat((train_data.iloc[:, <span class="hljs-number">1</span>:-<span class="hljs-number">1</span>], test_data.iloc[:, <span class="hljs-number">1</span>:]))<br></code></pre></td></tr></table></figure>
+<p>这里把训练集去掉 Id 和 SalePrice、测试集去掉 Id，拼在一起，得到 2919 行、79 列的特征表。把训练和测试特征放在一起，是为了让后面的独热编码列一致；测试集没有标签，不会造成标签泄漏。但标准化、缺失值填充如果用到测试特征，在严格意义上属于直推式（transductive）处理；比赛里可以接受，部署时应该用训练集统计量。</p>
+<blockquote>
+<p>注意：分类变量的缺失值往往有含义。<code>PoolQC</code> 缺失表示没有泳池，<code>Alley</code> 缺失表示没有小巷，<code>GarageYrBlt</code> 缺失表示没有车库；这些不能简单用均值填充。数值型缺失也要区分：<code>LotFrontage</code> 可能是随机缺失，<code>GarageYrBlt</code> 的缺失则和“是否有车库”有关。现代做法是加缺失指示变量、按领域知识填特定值、用模型/迭代填充，或使用能原生处理缺失值的树模型。</p>
+</blockquote>
+<h2 id="4-10-4-数据预处理"><a href="#4-10-4-数据预处理" class="headerlink" title="4.10.4 数据预处理"></a>4.10.4 数据预处理</h2 class='item-img' data-src='/2026/12/21/d2l-16/Snipaste_2026-12-21_20-12-38.png'><img src="/2026/12/21/d2l-16/Snipaste_2026-12-21_20-12-38.png" class="" title="MLP例子">
+<blockquote>
+<p>id一般没用，删掉</p>
+</blockquote>
+<h3 id="数值特征标准化"><a href="#数值特征标准化" class="headerlink" title="数值特征标准化"></a>数值特征标准化</h3><p>对于数值特征，书中使用</p>
+<script type="math/tex; mode=display">
+x\leftarrow \frac{x-\mu}{\sigma},</script><p>其中 <script type="math/tex">\mu</script>、<script type="math/tex">\sigma</script> 是该特征的均值和标准差。标准化后，特征均值为 0、方差为 1。</p>
+<p>标准化的作用：</p>
+<ul>
+<li><p>让不同量纲的特征处于同一尺度，便于梯度下降/Adam 优化。</p>
+</li>
+<li><p>让权重尺度可比，正则化（权重衰减）不会因为某个特征尺度大或小而受到不成比例的惩罚。</p>
+</li>
+<li><p>对线性模型来说，标准化本身不改变最优解（没有正则化时），但会改变优化路径；对带权重衰减的模型，标准化是必要的。</p>
+</li>
+<li><p>对树模型（随机森林、梯度提升）来说，单调缩放通常不影响分裂，标准化不是必须的；但线性模型和神经网络需要。</p>
+</li>
+</ul>
+<p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">numeric_features = all_features.dtypes[all_features.dtypes != <span class="hljs-string">&#x27;object&#x27;</span>].index<br>all_features[numeric_features] = all_features[numeric_features].apply(<br>    <span class="hljs-keyword">lambda</span> x: (x - x.mean()) / (x.std()))  <span class="hljs-comment"># 减去均值，除以方差</span><br>all_features[numeric_features] = all_features[numeric_features].fillna(<span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>抹平量纲差距，数值差距太大不好</p>
+</blockquote>
+<p>这里先对每列做标准化，均值为 0；缺失值标准化后仍是 <code>NaN</code>，再填 0，等价于用均值填充缺失。</p>
+<blockquote>
+<p>注意：<code>fillna(0)</code> 是在标准化之后填 0，等价于用训练+测试合并数据的列均值填充。如果部署时遇到新数据，应该用训练集的均值和标准差，而不是测试集或线上数据的统计量。现代 <code>scikit-learn</code> 的 <code>Pipeline</code> 和 <code>ColumnTransformer</code> 会在交叉验证的每个训练折内拟合 <code>SimpleImputer</code> 和 <code>StandardScaler</code>，避免数据泄漏。</p>
+</blockquote>
+<h3 id="类别特征独热编码"><a href="#类别特征独热编码" class="headerlink" title="类别特征独热编码"></a>类别特征独热编码</h3><p>类别特征不能直接喂给线性模型或 MLP。书中用 <code>pd.get_dummies</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">all_features = pd.get_dummies(all_features, dummy_na=<span class="hljs-literal">True</span>)<br>all_features.shape  <span class="hljs-comment"># (2919, 331)</span><br></code></pre></td></tr></table></figure>
+<blockquote>
+<p>不做解释了，就是拆然后设置0/1</p>
+</blockquote>
+<p><code>dummy_na=True</code> 把缺失值也当成一个类别，为它创建指示列。</p>
+<p>79 个原始特征变成 331 个特征，原因是：</p>
+<ul>
+<li><p>每个类别型特征被拆成多个 0/1 指示列。</p>
+</li>
+<li><p>缺失值也增加指示列。</p>
+</li>
+<li><p>一些数值编码但语义是类别的特征（如 <code>MSSubClass</code> 建筑类别）如果被当成数值处理，不会自动独热；可能需要手动指定类别列。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：独热编码所有类别再加一个线性层的偏置，会产生共线性（所有类别列之和等于 1）。从预测和优化角度不一定致命，但会让权重不唯一、正则化行为变差。现代做法可以：</p>
+</blockquote>
+<p>&gt;</p>
+<blockquote>
+<ul>
+<li><p><code>drop_first=True</code> 去掉一个基准类别。</p>
+</li>
+<li><p>使用权重衰减/岭回归。</p>
+</li>
+<li><p>用 <code>OneHotEncoder(handle_unknown=&#39;ignore&#39;)</code>，部署时遇到训练未见类别不会报错。</p>
+</li>
+<li><p>高基数类别用目标编码、频率编码、嵌入，或用 CatBoost/LightGBM 原生类别处理；不要盲目 one-hot 成几百列。</p>
+</li>
+<li><p>明确指定类别列；<code>MSSubClass</code>、<code>MoSold</code>、<code>YrSold</code> 等虽然存储为整数，但可能有类别/周期含义。</p>
+</li>
+</ul>
+</blockquote>
+<h3 id="转成张量"><a href="#转成张量" class="headerlink" title="转成张量"></a>转成张量</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">n_train = train_data.shape[<span class="hljs-number">0</span>]<br>train_features = torch.tensor(all_features[:n_train].values, dtype=torch.float32)<br>test_features = torch.tensor(all_features[n_train:].values, dtype=torch.float32)<br>train_labels = torch.tensor(<br>    train_data.SalePrice.values.reshape(-<span class="hljs-number">1</span>, <span class="hljs-number">1</span>), dtype=torch.float32)<br></code></pre></td></tr></table></figure>
+<p>训练标签 <code>SalePrice</code> 形状是 <code>(1460, 1)</code>。目标价格右偏，少数豪宅价格很高；后面会用对数衡量误差。</p>
+<h2 id="4-10-5-训练"><a href="#4-10-5-训练" class="headerlink" title="4.10.5 训练"></a>4.10.5 训练</h2><h3 id="基线线性模型"><a href="#基线线性模型" class="headerlink" title="基线线性模型"></a>基线线性模型</h3><p>先用带 MSE 损失的线性模型做健全性检查：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python">loss = nn.MSELoss()<br>in_features = train_features.shape[<span class="hljs-number">1</span>]<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_net</span>():<br>    net = nn.Sequential(nn.Linear(in_features, <span class="hljs-number">1</span>))<br>    <span class="hljs-keyword">return</span> net<br></code></pre></td></tr></table></figure>
+<p>线性模型在竞赛中很难取得好成绩，但它可以检查数据处理是否有严重问题：如果线性模型连训练数据都拟合不好、验证误差比随机猜测还差，可能是预处理、标签对齐、特征/ID 处理出错。</p>
+<blockquote>
+<p>原文：如果在这里不能做得比随机猜测更好，那么我们很可能存在数据处理错误。</p>
+</blockquote>
+<p>线性模型也是所有复杂模型的基线：后面用 MLP、树模型、梯度提升、集成时，至少要知道“比线性基线好多少”。</p>
+<h3 id="log-RMSE"><a href="#log-RMSE" class="headerlink" title="log RMSE"></a>log RMSE</h3><p>我们更关心相对误差 <script type="math/tex">\boldsymbol{\dfrac{y-\hat y}{y}}</script>，解决这个问题的一种方法是用价格预测的对数来衡量差异。</p>
+<ul>
+<li><script type="math/tex">y</script>：真实值</li>
+<li><script type="math/tex">\hat y</script>：预测值</li>
+<li><script type="math/tex">\dfrac{y-\hat y}{y}</script>：相对误差</li>
+</ul>
+<p>房价和股票价格类似，关注相对误差而不是绝对误差。预测 10 万美元：</p>
+<ul>
+<li><p>对 12.5 万美元的农村房子，误差 80%，非常糟糕。</p>
+</li>
+<li><p>对 400 万美元的豪宅，误差 2.5%，可以接受。</p>
+</li>
+</ul>
+<p>同样的绝对误差，在不同价格水平下意义不同。Kaggle 使用的指标是 log RMSE：</p>
+<script type="math/tex; mode=display">
+\operatorname{logRMSE}
+=
+\sqrt{
+\frac{1}{n}
+\sum_{i=1}^n
+\left(\log y_i-\log \hat y_i\right)^2
+}.</script><p>代码：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">log_rmse</span>(<span class="hljs-params">net, features, labels</span>):<br>    clipped_preds = torch.clamp(net(features), <span class="hljs-number">1</span>, <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;inf&#x27;</span>))<br>    rmse = torch.sqrt(loss(torch.log(clipped_preds),<br>                           torch.log(labels)))<br>    <span class="hljs-keyword">return</span> rmse.item()<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>训练与预测都log一下</p>
+</li>
+<li><p>把预测值截断到至少 1，避免 <code>log</code> 对非正数报错。</p>
+</li>
+<li><p>对预测和真实价格取对数，再计算 MSE，最后开方。</p>
+</li>
+<li><p><code>loss</code> 是 <code>nn.MSELoss()</code>。</p>
+</li>
+<li><p>真实标签 <code>SalePrice</code> 都是正数；如果数据中有 0 或负价格，<code>log</code> 会出问题，需要 <code>log1p</code> 或检查数据。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：训练时用的是原始价格的 MSE，评价时是 log RMSE，这两个指标不一致。原始 MSE 对大价格样本非常敏感，可能会牺牲小房子的相对误差；log RMSE 更关注相对误差。第 2 题要求直接最小化价格对数，这正是把训练目标与评价指标对齐的做法。现代实践中，房价回归通常会对目标做 <code>log1p</code> 变换，训练 MSE，再 <code>expm1</code> 还原，并用 log RMSE 或 RMSLE 评估。</p>
+</blockquote>
+<h3 id="训练循环"><a href="#训练循环" class="headerlink" title="训练循环"></a>训练循环</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train</span>(<span class="hljs-params">net, train_features, train_labels, test_features, test_labels,</span><br><span class="hljs-params">          num_epochs, learning_rate, weight_decay, batch_size</span>):<br>    train_ls, test_ls = [], []<br>    train_iter = d2l.load_array((train_features, train_labels), batch_size)<br>    optimizer = torch.optim.Adam(net.parameters(),<br>                                 lr=learning_rate,<br>                                 weight_decay=weight_decay)<br>    <span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>            optimizer.zero_grad()<br>            l = loss(net(X), y)<br>            l.backward()<br>            optimizer.step()<br>        train_ls.append(log_rmse(net, train_features, train_labels))<br>        <span class="hljs-keyword">if</span> test_labels <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>:<br>            test_ls.append(log_rmse(net, test_features, test_labels))<br>    <span class="hljs-keyword">return</span> train_ls, test_ls<br></code></pre></td></tr></table></figure>
+<p>说明：</p>
+<ul>
+<li><p>用 Adam 优化器，学习率 5，weight_decay=0，batch_size=64，num_epochs=100。</p>
+</li>
+<li><p>Adam 对初始学习率不那么敏感，但学习率 5 仍然偏大；这是因为目标价格没有标准化，数值在十几万量级。现代做法通常会对目标取对数，再用 <script type="math/tex">10^{-3}</script> 到 <script type="math/tex">10^{-2}</script> 的学习率。</p>
+</li>
+<li><p><code>weight_decay</code> 传入 Adam，属于耦合 L2；现代更常用 AdamW 的解耦权重衰减。</p>
+</li>
+<li><p>每个 epoch 计算训练集和测试集的 log RMSE，记录曲线。</p>
+</li>
+<li><p>没有早停、没有学习率调度、没有梯度裁剪；这是教学基线。</p>
+</li>
+<li><p>没有调用 <code>net.train()</code>/<code>net.eval()</code>；这个模型没有 dropout/BatchNorm，暂时没有影响，但现代代码应该保留。</p>
+</li>
+<li><p><code>test_labels</code> 在最终训练全部数据时传 <code>None</code>，因为测试集没有标签。</p>
+</li>
+</ul>
+<h2 id="4-10-6-K-折交叉验证"><a href="#4-10-6-K-折交叉验证" class="headerlink" title="4.10.6 K 折交叉验证"></a>4.10.6 K 折交叉验证</h2><p>模型选择和超参数调整用 K 折交叉验证。这里 <script type="math/tex">K=5</script>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">get_k_fold_data</span>(<span class="hljs-params">k, i, X, y</span>):<br>    <span class="hljs-keyword">assert</span> k &gt; <span class="hljs-number">1</span>                          <span class="hljs-comment"># k 肯定要 &gt; 1 的</span><br>    fold_size = X.shape[<span class="hljs-number">0</span>] // k           <span class="hljs-comment"># 样本数 //  k</span><br>    X_train, y_train = <span class="hljs-literal">None</span>, <span class="hljs-literal">None</span>         <span class="hljs-comment"># </span><br>    <span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(k):<br>        idx = <span class="hljs-built_in">slice</span>(j * fold_size, (j + <span class="hljs-number">1</span>) * fold_size)<br>        X_part, y_part = X[idx, :], y[idx]<br>        <span class="hljs-keyword">if</span> j == i:<br>            X_valid, y_valid = X_part, y_part<br>        <span class="hljs-keyword">elif</span> X_train <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:<br>            X_train, y_train = X_part, y_part<br>        <span class="hljs-keyword">else</span>:<br>            X_train = torch.cat([X_train, X_part], <span class="hljs-number">0</span>)<br>            y_train = torch.cat([y_train, y_part], <span class="hljs-number">0</span>)<br>    <span class="hljs-keyword">return</span> X_train, y_train, X_valid, y_valid<br></code></pre></td></tr></table></figure>
+<h3 id="整体逻辑"><a href="#整体逻辑" class="headerlink" title="整体逻辑"></a>整体逻辑</h3><p>K 折：把数据集切成连续、大小差不多的 <code>k</code> 份（fold）。</p>
+<ul>
+<li><code>i</code>：当前选第几份当验证集（从 0 开始）</li>
+<li>第 <code>i</code> 份 → <code>X_valid, y_valid</code>（验证集）</li>
+<li>其余所有份拼在一起 → <code>X_train, y_train</code>（训练集）</li>
+</ul>
+<h3 id="逐行拆解"><a href="#逐行拆解" class="headerlink" title="逐行拆解"></a>逐行拆解</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">assert</span> k &gt; <span class="hljs-number">1</span><br></code></pre></td></tr></table></figure>
+<p>保证折数不能是 1，否则没有验证集。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">fold_size = X.shape[<span class="hljs-number">0</span>] // k<br></code></pre></td></tr></table></figure>
+<p><code>X.shape[0]</code> 是总样本数量；<code>//</code> 整数除法，每一折固定样本数量。</p>
+<blockquote>
+<p>注意：如果总样本不能被 k 整除，末尾少量样本会被丢掉，这是这个简单实现的局限。</p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">X_train, y_train = <span class="hljs-literal">None</span>, <span class="hljs-literal">None</span><br></code></pre></td></tr></table></figure>
+<p>先初始化训练集为空标记。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> j <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(k):<br>    idx = <span class="hljs-built_in">slice</span>(j * fold_size, (j + <span class="hljs-number">1</span>) * fold_size)<br>    X_part, y_part = X[idx, :], y[idx]<br></code></pre></td></tr></table></figure>
+<p>循环遍历每一折 <code>j</code>。<code>slice(a,b)</code> 等价切片，取出第 <code>j</code> 块对应的样本。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> j == i:<br>    X_valid, y_valid = X_part, y_part<br></code></pre></td></tr></table></figure>
+<p>如果当前块编号等于 <code>i</code>：这块拿出来做验证集，不进训练集。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">elif</span> X_train <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:<br>    X_train, y_train = X_part, y_part<br></code></pre></td></tr></table></figure>
+<p>否则：如果训练集还没东西，直接赋值为当前块。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">else</span>:<br>    X_train = torch.cat([X_train, X_part], <span class="hljs-number">0</span>)<br>    y_train = torch.cat([y_train, y_part], <span class="hljs-number">0</span>)<br></code></pre></td></tr></table></figure>
+<p>训练集已有数据，就把当前这一块<strong>沿着第 0 维（样本维度）拼接上去</strong>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">return</span> X_train, y_train, X_valid, y_valid<br></code></pre></td></tr></table></figure>
+<p>返回：训练特征、训练标签、验证特征、验证标签。</p>
+<h3 id="例子"><a href="#例子" class="headerlink" title="例子"></a>例子</h3><p><code>k=5, i=2</code>：</p>
+<ul>
+<li>j=0 → 加入训练</li>
+<li>j=1 → 加入训练</li>
+<li>j=2 → 验证集</li>
+<li>j=3 → 加入训练</li>
+<li>j=4 → 加入训练</li>
+</ul>
+<h3 id="缺点"><a href="#缺点" class="headerlink" title="缺点"></a>缺点</h3><ol>
+<li><p>按顺序切分，不是随机打散；如果样本有序（时间序列）会有分布问题，K 折一般要先 shuffle。</p>
+</li>
+<li><p>样本数不能整除 k 时，尾部样本舍弃。</p>
+</li>
+<li><p>每次 <code>torch.cat</code> 反复拼接，效率不算高，教学演示够用，工业代码一般提前分好。</p>
+</li>
+</ol>
+<p>一句话总结：给定 k 和折序号 i，把数据集切成 k 段，第 i 段当验证，其余拼起来当训练。</p>
+<p><code>k_fold</code> 对每个 fold 重新初始化模型，训练，记录最后 epoch 的训练/验证 log RMSE，求平均。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">k, num_epochs, lr, weight_decay, batch_size = <span class="hljs-number">5</span>, <span class="hljs-number">100</span>, <span class="hljs-number">5</span>, <span class="hljs-number">0</span>, <span class="hljs-number">64</span><br>train_l, valid_l = k_fold(k, train_features, train_labels, num_epochs, lr,<br>                          weight_decay, batch_size)<br></code></pre></td></tr></table></figure>
+<p>书中结果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">折1, 训练log rmse 0.170212, 验证log rmse 0.156864<br>折2, 训练log rmse 0.162003, 验证log rmse 0.188812<br>折3, 训练log rmse 0.163810, 验证log rmse 0.168171<br>折4, 训练log rmse 0.167946, 验证log rmse 0.154694<br>折5, 训练log rmse 0.163320, 验证log rmse 0.182928<br>5-折验证: 平均训练log rmse: 0.165458, 平均验证log rmse: 0.170293<br></code></pre></td></tr></table></figure>
+<p>训练和验证误差比较接近，平均差距约 0.005，没有严重过拟合。线性模型在 331 个特征、1460 个样本上做 baseline，能得到约 0.17 的 log RMSE；这是一个合理的起点，但离竞赛顶级成绩还有距离。</p>
+<blockquote>
+<p>注意：书中的 <code>get_k_fold_data</code> 按原始顺序连续切分，没有打乱；如果数据按 Id 或时间排序，连续折可能不代表整体分布。现代通常用 <code>KFold(n_splits=5, shuffle=True, random_state=...)</code>。如果样本数不能被 <script type="math/tex">K</script> 整除，最后几个样本会被丢弃；现代 <code>KFold</code> 会处理余数。如果数据有时间结构，房价场景要考虑时间切分，而不是随机 K 折。</p>
+</blockquote>
+<h3 id="k-fo"><a href="#k-fo" class="headerlink" title="k_fo"></a>k_fo</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">k_fold</span>(<span class="hljs-params">k, X_train, y_train, num_epochs, learning_rate, weight_decay,</span><br><span class="hljs-params">           batch_size</span>):<br>    train_l_sum, valid_l_sum = <span class="hljs-number">0</span>, <span class="hljs-number">0</span><br>    <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(k):<br>        data = get_k_fold_data(k, i, X_train, y_train)<br>        net = get_net()<br>        train_ls, valid_ls = train(net, *data, num_epochs, learning_rate,<br>                                   weight_decay, batch_size)<br>        train_l_sum += train_ls[-<span class="hljs-number">1</span>]<br>        valid_l_sum += valid_ls[-<span class="hljs-number">1</span>]<br>        <span class="hljs-keyword">if</span> i == <span class="hljs-number">0</span>:<br>            d2l.plot(<span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, num_epochs + <span class="hljs-number">1</span>)), [train_ls, valid_ls],<br>                     xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, ylabel=<span class="hljs-string">&#x27;rmse&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs],<br>                     legend=[<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;valid&#x27;</span>], yscale=<span class="hljs-string">&#x27;log&#x27;</span>)<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;折<span class="hljs-subst">&#123;i + <span class="hljs-number">1</span>&#125;</span>，训练log rmse<span class="hljs-subst">&#123;<span class="hljs-built_in">float</span>(train_ls[-<span class="hljs-number">1</span>]):f&#125;</span>, &#x27;</span><br>              <span class="hljs-string">f&#x27;验证log rmse<span class="hljs-subst">&#123;<span class="hljs-built_in">float</span>(valid_ls[-<span class="hljs-number">1</span>]):f&#125;</span>&#x27;</span>)<br>    <span class="hljs-keyword">return</span> train_l_sum / k, valid_l_sum / k<br></code></pre></td></tr></table></figure>
+<h3 id="整体功能"><a href="#整体功能" class="headerlink" title="整体功能"></a>整体功能</h3><p>这是<strong>K 折交叉验证的主流程函数</strong>：把传入的训练集划分成 k 折，循环训练 k 次模型，最后返回 k 折的平均训练误差、平均验证误差，用来评估模型效果、挑选超参数。</p>
+<h3 id="逐段解释"><a href="#逐段解释" class="headerlink" title="逐段解释"></a>逐段解释</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">train_l_sum, valid_l_sum = <span class="hljs-number">0</span>, <span class="hljs-number">0</span><br></code></pre></td></tr></table></figure>
+<p>两个累加变量：分别存 k 折每一轮<strong>最后一个 epoch 的训练误差、验证误差</strong>之和。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(k):<br></code></pre></td></tr></table></figure>
+<p>循环，<code>i</code> 是当前取第几折作为验证集（从 0 开始）。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">data = get_k_fold_data(k, i, X_train, y_train)<br></code></pre></td></tr></table></figure>
+<p>调用刚才那一段函数：第 <code>i</code> 折作为验证集，剩下的拼成训练集，返回 <code>(X_train, y_train, X_valid, y_valid)</code>。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">net = get_net()<br></code></pre></td></tr></table></figure>
+<p>每一折都<strong>新建一个全新模型</strong>，保证每折之间权重互不干扰，公平评估。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">train_ls, valid_ls = train(net, *data, num_epochs, learning_rate,<br>                           weight_decay, batch_size)<br></code></pre></td></tr></table></figure>
+<p>调用训练函数，把这一折的数据喂进去训练；</p>
+<ul>
+<li><code>train_ls</code>：列表，保存每一轮 epoch 的训练误差</li>
+<li><code>valid_ls</code>：列表，保存每一轮 epoch 的验证误差</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">train_l_sum += train_ls[-<span class="hljs-number">1</span>]<br>valid_l_sum += valid_ls[-<span class="hljs-number">1</span>]<br></code></pre></td></tr></table></figure>
+<p><code>[-1]</code> 取列表最后一项：也就是这一折训练结束时最终的训练、验证误差，加到总和里。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">if</span> i == <span class="hljs-number">0</span>:<br>    d2l.plot(<span class="hljs-built_in">list</span>(<span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, num_epochs + <span class="hljs-number">1</span>)), [train_ls, valid_ls],<br>             xlabel=<span class="hljs-string">&#x27;epoch&#x27;</span>, ylabel=<span class="hljs-string">&#x27;rmse&#x27;</span>, xlim=[<span class="hljs-number">1</span>, num_epochs],<br>             legend=[<span class="hljs-string">&#x27;train&#x27;</span>, <span class="hljs-string">&#x27;valid&#x27;</span>], yscale=<span class="hljs-string">&#x27;log&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p>只画<strong>第 1 折（i=0）</strong> 的误差曲线，不用画 k 张图；纵坐标用对数尺度 <code>yscale=&#39;log&#39;</code>，方便观察误差下降趋势。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">print</span>(<span class="hljs-string">f&#x27;折<span class="hljs-subst">&#123;i + <span class="hljs-number">1</span>&#125;</span>，训练log rmse<span class="hljs-subst">&#123;<span class="hljs-built_in">float</span>(train_ls[-<span class="hljs-number">1</span>]):f&#125;</span>, &#x27;</span><br>      <span class="hljs-string">f&#x27;验证log rmse<span class="hljs-subst">&#123;<span class="hljs-built_in">float</span>(valid_ls[-<span class="hljs-number">1</span>]):f&#125;</span>&#x27;</span>)<br></code></pre></td></tr></table></figure>
+<p>打印当前这一折结束后的最终训练、验证 RMSE。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">return</span> train_l_sum / k, valid_l_sum / k<br></code></pre></td></tr></table></figure>
+<p>全部 k 折跑完，求平均值，返回整组超参数对应的平均训练误差、平均验证误差。</p>
+<h3 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h3><ol>
+<li>每一折都初始化新网络：避免上一折的权重污染下一折。</li>
+<li>只拿每折<strong>最后 epoch 的误差</strong>做平均（不是所有 epoch）。</li>
+<li>只绘制第 0 折曲线做参考，不代表全部折效果。</li>
+<li>K 折交叉验证目的：降低单次划分训练/验证集带来的偶然性，更可靠评估泛化能力。</li>
+</ol>
+<h3 id="模型选择"><a href="#模型选择" class="headerlink" title="模型选择"></a>模型选择</h3><p>书中没有做大规模超参数搜索，而是给了一组未调优的超参数（100 epoch、lr=5、weight_decay=0、batch=64），把调参留给读者。K 折的结果可以作为后续调参的基线。</p>
+<blockquote>
+<p>原文：我们可以使用K折交叉验证来选择模型并调整超参数。</p>
+</blockquote>
+<p>训练误差低、K 折验证误差高很多，说明过拟合；验证误差接近训练误差，说明模型容量与数据量大致匹配。若两者都高，可能欠拟合或数据处理问题。</p>
+<h2 id="4-10-7-提交-Kaggle-预测"><a href="#4-10-7-提交-Kaggle-预测" class="headerlink" title="4.10.7 提交 Kaggle 预测"></a>4.10.7 提交 Kaggle 预测</h2><p>确定超参数后，用全部训练数据重新训练，再对测试集预测：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_and_pred</span>(<span class="hljs-params">train_features, test_features, train_labels, test_data,</span><br><span class="hljs-params">                   num_epochs, lr, weight_decay, batch_size</span>):<br>    net = get_net()<br>    train_ls, _ = train(net, train_features, train_labels, <span class="hljs-literal">None</span>, <span class="hljs-literal">None</span>,<br>                        num_epochs, lr, weight_decay, batch_size)<br>    preds = net(test_features).detach().numpy()<br>    test_data[<span class="hljs-string">&#x27;SalePrice&#x27;</span>] = pd.Series(preds.reshape(<span class="hljs-number">1</span>, -<span class="hljs-number">1</span>)[<span class="hljs-number">0</span>])<br>    submission = pd.concat([test_data[<span class="hljs-string">&#x27;Id&#x27;</span>], test_data[<span class="hljs-string">&#x27;SalePrice&#x27;</span>]], axis=<span class="hljs-number">1</span>)<br>    submission.to_csv(<span class="hljs-string">&#x27;submission.csv&#x27;</span>, index=<span class="hljs-literal">False</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>用全部 1460 个训练样本训练，而不是只用 K 折中的 <script type="math/tex">1-1/K</script>。</p>
+</li>
+<li><p>对测试集预测，去掉计算图，转成 NumPy。</p>
+</li>
+<li><p>把预测加到 <code>test_data</code> 的 <code>SalePrice</code> 列，和 <code>Id</code> 拼成提交文件。</p>
+</li>
+<li><p>保存为 <code>submission.csv</code>，不写索引。</p>
+</li>
+<li><p>书中最终训练 log RMSE 约 0.162354。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：如果模型输出负价格或 0，提交前应截断到正数（<code>clip</code>/<code>maximum</code>）；如果训练时用了 log 目标，预测后要用 <code>expm1</code> 还原，并检查是否溢出。Kaggle 提交文件必须有 1459 行预测、正确的 Id 顺序和表头；提交前用 <code>submission.shape</code>、<code>head()</code>、<code>isna().sum()</code> 检查。</p>
+</blockquote>
+<p>Kaggle 提交流程：登录比赛页面，点击 Submit Predictions 或 Late Submission，上传 <code>submission.csv</code>，填写描述，点击 Make Submission。平台会给出 public leaderboard 分数。</p>
+<blockquote>
+<p>注意：不要用 public leaderboard 反复挑模型。public 分数是测试集的一部分，反复根据它调参会过拟合；private leaderboard 才是最终排名。以本地 K 折验证为主要依据，public 分数只作为参考；提交次数有限，保留最终提交。</p>
+</blockquote>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="用-Pipeline-避免数据泄漏"><a href="#用-Pipeline-避免数据泄漏" class="headerlink" title="用 Pipeline 避免数据泄漏"></a>用 Pipeline 避免数据泄漏</h3><p>书中把训练集和测试集拼在一起计算均值/方差、做独热编码；比赛里特征无标签、可以直推式处理，但部署或严格评估时应该只在训练数据上拟合预处理。现代写法可以用 <code>Pipeline</code> 和 <code>ColumnTransformer</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> sklearn.compose <span class="hljs-keyword">import</span> ColumnTransformer<br><span class="hljs-keyword">from</span> sklearn.pipeline <span class="hljs-keyword">import</span> Pipeline<br><span class="hljs-keyword">from</span> sklearn.impute <span class="hljs-keyword">import</span> SimpleImputer<br><span class="hljs-keyword">from</span> sklearn.preprocessing <span class="hljs-keyword">import</span> OneHotEncoder, StandardScaler<br><span class="hljs-keyword">from</span> sklearn.linear_model <span class="hljs-keyword">import</span> Ridge<br><span class="hljs-keyword">from</span> sklearn.ensemble <span class="hljs-keyword">import</span> HistGradientBoostingRegressor<br><span class="hljs-keyword">from</span> sklearn.model_selection <span class="hljs-keyword">import</span> KFold, cross_val_score<br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><br><span class="hljs-comment"># train_df 包含 SalePrice；test_df 不包含</span><br>y = np.log1p(train_df[<span class="hljs-string">&quot;SalePrice&quot;</span>].values)<br>X = train_df.drop(columns=[<span class="hljs-string">&quot;Id&quot;</span>, <span class="hljs-string">&quot;SalePrice&quot;</span>])<br><br>numeric_cols = X.select_dtypes(include=[<span class="hljs-string">&quot;number&quot;</span>]).columns<br>categorical_cols = X.select_dtypes(exclude=[<span class="hljs-string">&quot;number&quot;</span>]).columns<br><br>numeric_transformer = Pipeline([<br>    (<span class="hljs-string">&quot;imputer&quot;</span>, SimpleImputer(strategy=<span class="hljs-string">&quot;median&quot;</span>, add_indicator=<span class="hljs-literal">True</span>)),<br>    (<span class="hljs-string">&quot;scaler&quot;</span>, StandardScaler()),<br>])<br><br>categorical_transformer = Pipeline([<br>    (<span class="hljs-string">&quot;imputer&quot;</span>, SimpleImputer(strategy=<span class="hljs-string">&quot;constant&quot;</span>, fill_value=<span class="hljs-string">&quot;Missing&quot;</span>)),<br>    (<span class="hljs-string">&quot;onehot&quot;</span>, OneHotEncoder(handle_unknown=<span class="hljs-string">&quot;ignore&quot;</span>)),<br>])<br><br>preprocess = ColumnTransformer([<br>    (<span class="hljs-string">&quot;num&quot;</span>, numeric_transformer, numeric_cols),<br>    (<span class="hljs-string">&quot;cat&quot;</span>, categorical_transformer, categorical_cols),<br>])<br><br>model = Pipeline([<br>    (<span class="hljs-string">&quot;preprocess&quot;</span>, preprocess),<br>    (<span class="hljs-string">&quot;regressor&quot;</span>, Ridge(alpha=<span class="hljs-number">10.0</span>)),<br>])<br><br>cv = KFold(n_splits=<span class="hljs-number">5</span>, shuffle=<span class="hljs-literal">True</span>, random_state=<span class="hljs-number">0</span>)<br>scores = cross_val_score(<br>    model, X, y, cv=cv, scoring=<span class="hljs-string">&quot;neg_root_mean_squared_error&quot;</span>)<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;CV log RMSE:&quot;</span>, -scores.mean())<br></code></pre></td></tr></table></figure>
+<p>要点：</p>
+<ul>
+<li><p>预处理只在每个训练折内拟合，验证折只做变换；避免测试/验证数据泄漏。</p>
+</li>
+<li><p><code>SimpleImputer(add_indicator=True)</code> 为缺失值增加指示变量，保留“是否缺失”这一信息。</p>
+</li>
+<li><p><code>OneHotEncoder(handle_unknown=&quot;ignore&quot;)</code> 处理部署时出现的新类别。</p>
+</li>
+<li><p>目标取 <code>log1p</code>，评估 log RMSE；预测后用 <code>expm1</code> 还原。</p>
+</li>
+<li><p>如果使用 <code>TransformedTargetRegressor</code>，注意它的默认评估是原始目标空间；需要自定义 scorer 才能得到 log RMSE。</p>
+</li>
+</ul>
+<h3 id="表格数据的现代模型"><a href="#表格数据的现代模型" class="headerlink" title="表格数据的现代模型"></a>表格数据的现代模型</h3><p>房价数据是典型的表格数据。现代强基线通常包括：</p>
+<ul>
+<li><p><strong>线性模型/岭回归</strong>：处理 331 个特征、共线性、正则化；可解释；快速。</p>
+</li>
+<li><p><strong>梯度提升树</strong>：LightGBM、XGBoost、CatBoost、HistGradientBoostingRegressor；对表格数据非常强，能处理缺失和非线性，CatBoost 还能原生处理类别特征。</p>
+</li>
+<li><p><strong>随机森林/ExtraTrees</strong>：稳健，但通常不如调好的 GBDT。</p>
+</li>
+<li><p><strong>MLP</strong>：配合标准化、缺失指示、类别嵌入、权重衰减、dropout、BatchNorm/LayerNorm、AdamW、早停；在表格数据上不一定比 GBDT 好，需要调参。</p>
+</li>
+<li><p><strong>集成/堆叠</strong>：多个模型的平均/stacking；Kaggle 高分方案常见。</p>
+</li>
+<li><p><strong>特征工程</strong>：总面积、房龄、房间数、地下室面积、整体质量、街区、销售月份、交互项；<code>MSSubClass</code>、<code>MoSold</code>、<code>YrSold</code> 的类别/周期编码；目标编码（target encoding，注意交叉验证防泄漏）。</p>
+</li>
+<li><p><strong>缺失值</strong>：<code>GarageYrBlt</code> 缺失表示无车库，填 0 并加指示；<code>PoolQC</code> 缺失表示无泳池，用类别；<code>LotFrontage</code> 可按街区中位数；<code>MasVnrArea</code> 缺失填 0；<code>SimpleImputer</code>/<code>IterativeImputer</code>；树模型原生缺失。</p>
+</li>
+<li><p><strong>目标变换</strong>：<code>log1p(SalePrice)</code>；右偏数据；相对误差。</p>
+</li>
+<li><p><strong>验证</strong>：<code>KFold(shuffle=True)</code>；若部署未来数据，用时间切分；public/private leaderboard；重复交叉验证；多个随机种子。</p>
+</li>
+</ul>
+<h3 id="下载与数据安全"><a href="#下载与数据安全" class="headerlink" title="下载与数据安全"></a>下载与数据安全</h3><p>现代代码应：</p>
+<ul>
+<li><p>使用 HTTPS 下载。</p>
+</li>
+<li><p>用 SHA-256 而不是 SHA-1 校验。</p>
+</li>
+<li><p>流式写入，避免 <code>r.content</code> 一次性占用内存。</p>
+</li>
+<li><p>检查 <code>r.raise_for_status()</code>，设置超时和重试。</p>
+</li>
+<li><p>下载后再次校验哈希。</p>
+</li>
+<li><p>解压时防止路径穿越。</p>
+</li>
+<li><p>对数据来源、许可、版本、预处理做文档记录。</p>
+</li>
+</ul>
+<p>Kaggle 数据可以用 <code>kagglehub</code> 或 Kaggle API 下载；比赛规则、外部数据许可、提交次数也要遵守。</p>
+<h3 id="Kaggle-与泛化"><a href="#Kaggle-与泛化" class="headerlink" title="Kaggle 与泛化"></a>Kaggle 与泛化</h3><p>Kaggle 排行榜容易导致：</p>
+<ul>
+<li><p>反复调参过拟合 public leaderboard。</p>
+</li>
+<li><p>使用泄漏或不可泛化的特征。</p>
+</li>
+<li><p>过度追求小数点后的分数，忽视数据理解、稳健性和可解释性。</p>
+</li>
+<li><p>依赖测试集分布，而真实部署分布可能不同。</p>
+</li>
+</ul>
+<p>Kaggle 的正确用法是：把它当作有明确指标和数据的实验平台，用交叉验证和稳健评估，学习别人的特征工程/模型/验证方法，而不是只追榜。房价预测这类表格任务，特征工程、验证策略和模型多样性往往比单个模型结构更重要。</p>
+<h2 id="小结-1"><a href="#小结-1" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：真实数据通常混合了不同的数据类型，需要进行预处理。</p>
+<p>原文：常用的预处理方法：将实值数据重新缩放到零均值和单位方法；用均值替换缺失值。</p>
+<p>原文：将类别特征转化为指标特征，可以使我们把这个特征当作一个独热向量来对待。</p>
+<p>原文：我们可以使用K折交叉验证来选择模型并调整超参数。</p>
+<p>原文：对数对于相对误差很有用。</p>
+</blockquote>
+<p>4.10 的流程：</p>
+<ol>
+<li><p>下载/缓存数据，检查形状、特征、标签、缺失值。</p>
+</li>
+<li><p>删除 Id；把训练/测试特征对齐。</p>
+</li>
+<li><p>数值特征标准化；缺失值填充；类别特征独热编码。</p>
+</li>
+<li><p>转换成 PyTorch 张量；目标 SalePrice 右偏，评价用 log RMSE。</p>
+</li>
+<li><p>线性模型做基线；Adam 训练；MSE 损失；100 epoch；lr=5。</p>
+</li>
+<li><p>5 折交叉验证；平均验证 log RMSE 约 0.170；训练约 0.165；差距小，没有严重过拟合。</p>
+</li>
+<li><p>用全部训练数据重新训练，预测测试集，生成 <code>submission.csv</code>，提交 Kaggle。</p>
+</li>
+</ol>
+<p>现代实践会把预处理放进 <code>Pipeline</code>，只在训练折上拟合；使用 log 目标与 log RMSE 对齐；用 <code>OneHotEncoder(handle_unknown=&#39;ignore&#39;)</code>、缺失指示、<code>KFold(shuffle=True)</code>；用岭回归、LightGBM/XGBoost/CatBoost、MLP 和集成；以交叉验证为主要依据，避免 public leaderboard 过拟合。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p><code>Id</code> 不是特征，必须删除；它可能携带顺序/时间信息，造成泄漏。</p>
+</li>
+<li><p>测试集没有 <code>SalePrice</code>；不要把目标列拼进特征，也不要用测试标签。</p>
+</li>
+<li><p>书中把训练和测试特征拼在一起计算均值/方差、做独热编码；比赛里是直推式处理，但严格评估/部署时应在训练折内拟合预处理，避免数据泄漏。</p>
+</li>
+<li><p>均值填充假设缺失是随机发生的；如果缺失有含义（无车库、无泳池、无小巷），均值填充会丢掉信息并产生偏差。应加缺失指示、按领域知识填值、使用模型/树模型。</p>
+</li>
+<li><p>独热编码所有类别再加偏置会产生共线性；可以 <code>drop_first=True</code>、加正则化，或用 <code>handle_unknown=&#39;ignore&#39;</code> 的 <code>OneHotEncoder</code>。</p>
+</li>
+<li><p><code>MSSubClass</code>、<code>MoSold</code>、<code>YrSold</code> 是整数但不一定是数值变量；要检查语义，可能需要类别/周期编码。</p>
+</li>
+<li><p>标准化要用训练集的均值和标准差；测试集/线上数据只做变换。书中的标准化用了训练+测试；这在比赛中可以接受，但部署时应改为训练统计量。</p>
+</li>
+<li><p>训练用原始价格 MSE，评价用 log RMSE，两者不一致；直接训练 log 目标通常更符合 Kaggle 指标，但要注意预测还原、<code>expm1</code>、裁剪、偏差修正和学习率调整。</p>
+</li>
+<li><p>Adam 学习率 5 偏大；这是因为原始价格尺度大、特征标准化后梯度尺度不同。现代更常用 log 目标 + 较小学习率 + AdamW；不要直接照搬 5。</p>
+</li>
+<li><p>K 折连续切分可能受数据顺序影响；现代用 <code>KFold(shuffle=True)</code>，时间序列用时间切分；样本数不能被 K 整除时，书中的代码会丢弃余数。</p>
+</li>
+<li><p>用全部数据重新训练后再预测测试集；提交文件要有 1459 行、正确的 Id 顺序、表头和正数价格；如果训练 log 目标，提交前要 <code>expm1</code> 并裁剪。</p>
+</li>
+<li><p>public leaderboard 不是验证集；反复根据它调参会过拟合，final private 才是最终排名；以本地 CV 为主。</p>
+</li>
+<li><p>下载函数要使用 HTTPS、流式写入、检查状态码、SHA-256 校验、超时/重试；SHA-1 不再适合安全校验。</p>
+</li>
+<li><p>线性模型是健全性检查，不是最终模型；如果线性基线异常，先查数据处理，再换复杂模型。</p>
+</li>
+<li><p>表格数据上 GBDT（LightGBM/XGBoost/CatBoost）通常很强；MLP 需要好的预处理、嵌入、正则化和调参，不一定优于 GBDT。</p>
+</li>
+<li><p>Kaggle 排行榜会诱导过拟合和泄漏；学习特征工程、验证、模型多样性，比追逐小数点更重要。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-把预测提交给-Kaggle，它有多好？"><a href="#1-把预测提交给-Kaggle，它有多好？" class="headerlink" title="1. 把预测提交给 Kaggle，它有多好？"></a>1. 把预测提交给 Kaggle，它有多好？</h3><p>书中线性基线在 5 折验证上的 log RMSE 约为 0.170，最终训练 log RMSE 约 0.162。提交后可以得到 public/private leaderboard 分数。这个水平是一个合理的线性基线，但通常远低于竞赛顶级方案。</p>
+<ul>
+<li><p>log RMSE 约 0.17 大致对应约 18% 的相对误差；不同样本差异很大，不能简单等同。</p>
+</li>
+<li><p>顶级方案通常使用梯度提升树、特征工程、目标编码、集成/堆叠，甚至结合 MLP；分数会比线性基线低很多。</p>
+</li>
+<li><p>public leaderboard 只有测试集的一部分，分数会波动；private 才是最终排名。</p>
+</li>
+<li><p>不要反复根据 public 分数调参；应以本地 K 折验证为准，保留最终提交。</p>
+</li>
+<li><p>提交前检查行数、Id 顺序、缺失值、负价格；确保 CSV 格式正确。</p>
+</li>
+</ul>
+<h3 id="2-直接最小化价格对数会怎样？"><a href="#2-直接最小化价格对数会怎样？" class="headerlink" title="2. 直接最小化价格对数会怎样？"></a>2. 直接最小化价格对数会怎样？</h3><p>可以把训练目标改为</p>
+<script type="math/tex; mode=display">
+\tilde y=\log(\text{SalePrice}),</script><p>用 MSE 损失训练模型预测 <script type="math/tex">\tilde y</script>，这样训练目标和 Kaggle 的 log RMSE 对齐。预测时再用 <code>exp</code> 或 <code>expm1</code> 还原为价格，提交前裁剪到正数。</p>
+<p>效果：</p>
+<ul>
+<li><p>大价格样本不再主导损失；模型更关注相对误差，与 log RMSE 一致。</p>
+</li>
+<li><p>目标分布更接近正态，右偏减轻，梯度尺度更稳定。</p>
+</li>
+<li><p>小价格和大价格的误差被相对化；可能提高 log RMSE。</p>
+</li>
+<li><p>需要重新调学习率、权重衰减和训练轮数；原始学习率 5 不适合 log 目标。</p>
+</li>
+<li><p>还原时 <script type="math/tex">e^{\hat y}</script> 预测的是条件几何均值/中位数附近；如果训练 MSE 在 log 空间，最优预测是条件对数均值；<script type="math/tex">e^{\mathbb{E}[\log y]}</script> 是几何均值，不是算术均值。若需要最小化原始均方误差，可能需要偏差修正，如 <script type="math/tex">\exp(\hat\mu+\hat\sigma^2/2)</script>；但 Kaggle 指标是 log RMSE，通常直接还原即可。</p>
+</li>
+<li><p><code>log1p</code>/<code>expm1</code> 更安全，尤其价格可能接近 0；本数据价格为正，普通 <code>log</code> 也可以，但 <code>log1p</code> 更通用。</p>
+</li>
+<li><p>预测值可能为负，取 <code>exp</code> 后为正；如果模型输出 log 空间，<code>exp</code> 会自动为正。裁剪仍建议用于提交。</p>
+</li>
+<li><p>训练 log 目标后，<code>log_rmse</code> 可以直接计算，或等价地计算 log 预测与 log 标签的 RMSE；如果模型直接输出 log，评估时不要再取对数。</p>
+</li>
+</ul>
+<h3 id="3-用均值替换缺失值总是好主意吗？"><a href="#3-用均值替换缺失值总是好主意吗？" class="headerlink" title="3. 用均值替换缺失值总是好主意吗？"></a>3. 用均值替换缺失值总是好主意吗？</h3><p>不是。均值填充假设缺失是随机发生的（MCAR），并且用均值代替缺失不会引入偏差。现实中缺失往往不是随机的：</p>
+<ul>
+<li><p><code>GarageYrBlt</code> 缺失表示“没有车库”，填均值会制造一个不存在的车库年份。</p>
+</li>
+<li><p><code>PoolQC</code> 缺失表示“没有泳池”，填均值或最频繁类别会误导。</p>
+</li>
+<li><p><code>Alley</code> 缺失表示“没有小巷”。</p>
+</li>
+<li><p><code>LotFrontage</code> 缺失可能和街区、房屋类型有关，均值填充会低估/高估。</p>
+</li>
+<li><p>医学数据中，没做某项检查的人可能本身更健康或更病重；均值填充会带来选择偏差。</p>
+</li>
+</ul>
+<p>均值填充的其他问题：</p>
+<ul>
+<li><p>方差被缩小，特征分布变窄。</p>
+</li>
+<li><p>特征之间的相关性被扭曲。</p>
+</li>
+<li><p>如果缺失本身与目标相关，均值填充会掩盖信号。</p>
+</li>
+<li><p>如果填充统计量用了验证/测试数据，会造成数据泄漏。</p>
+</li>
+</ul>
+<p>更好的做法：</p>
+<ul>
+<li><p>加缺失指示变量，保留“是否缺失”的信息。</p>
+</li>
+<li><p>按领域知识填特定值：无车库填 0，无泳池用单独类别。</p>
+</li>
+<li><p>用中位数、按组中位数、KNN/迭代填充。</p>
+</li>
+<li><p>用能原生处理缺失的树模型（LightGBM、XGBoost、HistGradientBoostingRegressor、CatBoost）。</p>
+</li>
+<li><p>对类别缺失用 <code>dummy_na=True</code> 或 <code>SimpleImputer(strategy=&#39;constant&#39;)</code> + <code>OneHotEncoder</code>。</p>
+</li>
+<li><p>在交叉验证的每个训练折内拟合填充器。</p>
+</li>
+<li><p>如果缺失机制很重要，考虑缺失机制建模或敏感性分析。</p>
+</li>
+</ul>
+<h3 id="4-通过-K-折交叉验证调整超参数，提高-Kaggle-得分"><a href="#4-通过-K-折交叉验证调整超参数，提高-Kaggle-得分" class="headerlink" title="4. 通过 K 折交叉验证调整超参数，提高 Kaggle 得分"></a>4. 通过 K 折交叉验证调整超参数，提高 Kaggle 得分</h3><p>可以调：</p>
+<ul>
+<li><p>学习率：SGD 和 Adam 的合适范围不同；log 目标下通常 <script type="math/tex">10^{-3}</script> 到 <script type="math/tex">10^{-2}</script>。</p>
+</li>
+<li><p>权重衰减：线性模型/Ridge 的 alpha；神经网络的 weight decay。</p>
+</li>
+<li><p>训练轮数：配合早停；避免固定 100 epoch 过拟合。</p>
+</li>
+<li><p>隐藏层数、宽度、激活函数、dropout、BatchNorm/LayerNorm。</p>
+</li>
+<li><p>特征：是否删除 <code>Id</code>、是否 log 目标、类别编码、缺失指示、特征工程、目标编码。</p>
+</li>
+<li><p>优化器：SGD + momentum、Adam、AdamW。</p>
+</li>
+<li><p>批量大小、数据增强、集成。</p>
+</li>
+</ul>
+<p>方法：</p>
+<ul>
+<li><p>用 <code>KFold(shuffle=True, random_state=...)</code>；时间相关数据用时间切分。</p>
+</li>
+<li><p>用 <code>Pipeline</code> 把预处理放进交叉验证，避免泄漏。</p>
+</li>
+<li><p>先粗调学习率/正则化，再调模型结构。</p>
+</li>
+<li><p>用随机搜索/贝叶斯优化/Hyperband；不要网格穷举。</p>
+</li>
+<li><p>多次随机种子，报告均值±标准差。</p>
+</li>
+<li><p>以验证集为主要依据，public leaderboard 只作参考；最终 private 才是排名。</p>
+</li>
+<li><p>避免“用同一个验证集试几百个模型”的验证集过拟合；可用嵌套交叉验证。</p>
+</li>
+</ul>
+<h3 id="5-通过改进模型提高分数"><a href="#5-通过改进模型提高分数" class="headerlink" title="5. 通过改进模型提高分数"></a>5. 通过改进模型提高分数</h3><p>可以尝试：</p>
+<ul>
+<li><p>线性模型：Ridge/Lasso/ElasticNet；特征标准化；多项式/交互项；目标 log 变换。</p>
+</li>
+<li><p>MLP：隐藏层、ReLU/GELU、dropout、权重衰减、BatchNorm/LayerNorm、AdamW、早停；类别嵌入；缺失指示。</p>
+</li>
+<li><p>树模型：LightGBM、XGBoost、CatBoost、HistGradientBoostingRegressor；它们通常比 MLP 在表格数据上更强。</p>
+</li>
+<li><p>特征工程：总面积、房龄、房间数、地下室、整体质量、街区、销售月份、交互项；<code>MSSubClass</code> 类别化；目标编码（交叉验证防泄漏）。</p>
+</li>
+<li><p>缺失值：领域知识 + 指示变量 + 树模型原生缺失处理。</p>
+</li>
+<li><p>集成：多个模型的平均、加权平均、stacking；CatBoost + LightGBM + Ridge + MLP。</p>
+</li>
+<li><p>验证：K 折、重复 K 折、时间切分；public/private leaderboard；多个随机种子。</p>
+</li>
+<li><p>超参数优化：Optuna、Hyperband、随机搜索；早停。</p>
+</li>
+<li><p>注意：更复杂的模型不一定更好；先保证数据预处理和验证正确。Kaggle 上高分方案往往依赖特征工程、模型多样性和集成，而不是单个深层 MLP。</p>
+</li>
+</ul>
+<h3 id="6-如果不标准化连续数值特征，会发生什么？"><a href="#6-如果不标准化连续数值特征，会发生什么？" class="headerlink" title="6. 如果不标准化连续数值特征，会发生什么？"></a>6. 如果不标准化连续数值特征，会发生什么？</h3><p>数值特征的尺度差异很大：</p>
+<ul>
+<li><p><code>LotArea</code> 可能上万。</p>
+</li>
+<li><p><code>YearBuilt</code> 是 1800—2010。</p>
+</li>
+<li><p><code>OverallQual</code> 是 1—10。</p>
+</li>
+<li><p>房间数是 0—10。</p>
+</li>
+<li><p>价格是十几万。</p>
+</li>
+</ul>
+<p>不标准化时：</p>
+<ul>
+<li><p>线性模型/SGD/Adam 的梯度会被大尺度特征主导，优化路径病态，收敛慢，学习率难调。</p>
+</li>
+<li><p>不同特征的权重尺度差异巨大；权重衰减对不同特征不公平，因为惩罚的权重大小和特征尺度相关。</p>
+</li>
+<li><p>神经网络的预激活值可能过大，ReLU/GELU 饱和或爆炸；也可能因为小特征梯度过小而学不到。</p>
+</li>
+<li><p>权重初始化（Xavier/He）假设输入尺度合适；不标准化会破坏方差传播。</p>
+</li>
+<li><p>条件数变差，数值稳定性下降。</p>
+</li>
+<li><p>对树模型影响较小，因为树只关心分裂顺序，单调缩放通常不改变分裂；但线性模型和 MLP 对尺度敏感。</p>
+</li>
+<li><p>标准化后，特征均值为 0、方差为 1，Adam/SGD 更容易选择合适学习率；权重衰减公平；K 折/Kaggle 验证更稳定。</p>
+</li>
+<li><p>标准化的统计量应在训练集上拟合，再应用到验证/测试；不要用测试数据计算均值/方差。</p>
+</li>
+<li><p>目标 <code>SalePrice</code> 不需要标准化，但通常取对数；目标尺度会影响损失和学习率。</p>
+</li>
+<li><p>如果使用树模型/梯度提升，标准化不是必须；但混合模型/神经网络时需要。</p>
+</li>
+</ul>
+<p>因此，对于书中的线性模型和 MLP，标准化连续特征是必要步骤；对于现代 GBDT，可以省略，但做也无害。关键是预处理要和模型类型匹配，并在训练折内拟合，避免数据泄漏。</p>
+<h1 id="QA"><a href="#QA" class="headerlink" title="QA"></a>QA</h1><h2 id="问题-30：图像识别中”减均值除方差”有什么作用？训练时做、测试时不做，为什么结果差别很大"><a href="#问题-30：图像识别中”减均值除方差”有什么作用？训练时做、测试时不做，为什么结果差别很大" class="headerlink" title="问题 30：图像识别中”减均值除方差”有什么作用？训练时做、测试时不做，为什么结果差别很大"></a>问题 30：图像识别中”减均值除方差”有什么作用？训练时做、测试时不做，为什么结果差别很大</h2><h3 id="1-这个操作在数学上到底做了什么"><a href="#1-这个操作在数学上到底做了什么" class="headerlink" title="1. 这个操作在数学上到底做了什么"></a>1. 这个操作在数学上到底做了什么</h3><p>设第 <script type="math/tex">j</script> 个特征的样本均值为 <script type="math/tex">\mu_j</script>、标准差为 <script type="math/tex">\sigma_j</script>，标准化定义为</p>
+<script type="math/tex; mode=display">
+x_j' = \frac{x_j - \mu_j}{\sigma_j}</script><p>它包含两件事：中心化（把均值搬到 0）与尺度归一（把标准差搬到 1）。于是</p>
+<script type="math/tex; mode=display">
+\mathbb{E}[x_j'] = 0, \qquad \mathrm{Var}(x_j') = 1</script><p>对 <script type="math/tex">d</script> 维输入向量整体操作（每个特征各配一套 <script type="math/tex">\mu,\sigma</script>），可写成 <script type="math/tex">\mathbf{x}' = (\mathbf{x} - \boldsymbol\mu) \oslash \boldsymbol\sigma</script>，其中 <script type="math/tex">\oslash</script> 表示逐元素相除。</p>
+<p>中心化本身不改变模型的表达能力，因为</p>
+<script type="math/tex; mode=display">
+\mathbf{w}^\top(\mathbf{x} - \boldsymbol\mu) + b = \mathbf{w}^\top\mathbf{x} + \big(b - \mathbf{w}^\top\boldsymbol\mu\big)</script><p>偏置项照常存在，所以”减均值”不等于”可以删掉偏置”。真正带来差别的是<strong>除以标准差</strong>：它改变了各输入维度之间的相对尺度，而后面所有分析的关键都在这个尺度差上。</p>
+<h3 id="2-为什么它能帮助优化"><a href="#2-为什么它能帮助优化" class="headerlink" title="2. 为什么它能帮助优化"></a>2. 为什么它能帮助优化</h3><p>书中 4.10.4 节给出的两条理由是：标准化方便优化；我们不知道哪些特征彼此相关，所以不想让正则化把更大的系数压到某一个特征上。这两条说法背后的机制可以展开成三点。</p>
+<p><strong>梯度尺度随输入尺度成比例。</strong> 对线性模型 <script type="math/tex">z = \mathbf{w}^\top \mathbf{x} + b</script>，损失 <script type="math/tex">\ell</script> 关于权重第 <script type="math/tex">j</script> 个分量的梯度是</p>
+<script type="math/tex; mode=display">
+\frac{\partial \ell}{\partial w_j} = \sum_{i} \frac{\partial \ell}{\partial z_i} \, x_{ij}</script><p>若特征 <script type="math/tex">j</script> 的量级是特征 <script type="math/tex">k</script> 的 100 倍，那么它对应的梯度分量也大约是 100 倍。后果是：用同一个学习率更新所有分量时，等效于给不同特征施加了差别巨大的有效学习率；同时 L2 正则 <script type="math/tex">\|\mathbf{w}\|_2^2</script> 对大尺度特征的权重几乎没有约束力，对小尺度特征的权重却可能过强。等价地说，未经标准化的模型等价于给不同特征施加了不同的正则强度。</p>
+<p><strong>条件数变差。</strong> 平方损失下的 Hessian 是 <script type="math/tex">2\mathbf{X}^\top\mathbf{X}</script>，其特征值由输入协方差的谱决定。当各特征方差相差 <script type="math/tex">100</script> 倍时，等高线在参数空间中被拉成 <script type="math/tex">100:1</script> 的极扁椭圆。梯度下降只能垂直于长轴方向快速下降，在长轴方向上爬行极慢，表现为大幅震荡加缓慢收敛。标准化把这个扁椭圆拉回接近圆形。</p>
+<p><strong>图像数据的额外理由。</strong> 像素值落在 <script type="math/tex">0\sim255</script>，量级大；RGB 三个通道的统计量各不相同。标准化之后，不同来源的图像进入同一个数值空间，与 ImageNet 预训练权重所期望的输入分布一致，迁移学习才能直接复用。torchvision 的 <code>transforms.Normalize</code> 用的就是 ImageNet 训练集的逐通道均值与标准差。</p>
+<h3 id="3-“训练做、测试不做”为什么差别很大"><a href="#3-“训练做、测试不做”为什么差别很大" class="headerlink" title="3. “训练做、测试不做”为什么差别很大"></a>3. “训练做、测试不做”为什么差别很大</h3><p>先厘清一个容易混淆的点：<strong>批量规范化（BatchNorm）在测试阶段依然要做减均值除方差</strong>，只是换了一套统计量。书中 7.5 节写得很明确：”批量规范化层和暂退层一样，在训练模式和预测模式下的计算结果也是不一样的”，而预测模式下的归一化用的是整个数据集的均值方差（用移动平均估计），并不是不做归一化。</p>
+<p>因此”训练做、测试不做”通常对应下面三种不同的错误，需要分别定位。</p>
+<p><strong>情形 A：手工标准化时，测试集没有沿用训练集统计过的 <script type="math/tex">\mu, \sigma</script>。</strong> 这是最常见的一种。此时模型在测试时收到的输入分布和训练时完全不同：训练输入各维近似 <script type="math/tex">\mathcal{N}(0,1)</script>，测试输入各维可能近似 <script type="math/tex">\mathcal{N}(12, 40)</script>。第一层的权重是按前者适配的，输入分布一偏移，输出的可用信号立刻下降，后续层再把这个偏移继续放大。正确做法是：<script type="math/tex">\mu,\sigma</script> 只在训练集上估计一次，训练和测试共用同一组值；绝不能用测试集自己的统计量去标准化测试集，那属于把测试信息泄漏进了训练过程。</p>
+<p><strong>情形 B：用了 BatchNorm，但测试时忘了切到 <code>net.eval()</code>。</strong> BN 在训练模式下用的是当前小批量的均值方差，推理模式下用移动平均。忘记切模式时，测试输出会随”这一批数据的组成”而抖动，精度自然大幅下降。书里还专门提到：批量大小为 1 时减均值之后每个隐藏单元都变成 0，什么也学不到，所以 BN 下 batch size 是必须考虑的设计约束。</p>
+<p><strong>情形 C：把”训练时才归一化”当成一种正则化技巧。</strong> 这是把统计口径不一致误当成正则化，属于把模型的推理路径改掉了，任何精度损失都无法归因。</p>
+<h3 id="4-现代做法：为什么-LayerNorm-GroupNorm-更省心"><a href="#4-现代做法：为什么-LayerNorm-GroupNorm-更省心" class="headerlink" title="4. 现代做法：为什么 LayerNorm / GroupNorm 更省心"></a>4. 现代做法：为什么 LayerNorm / GroupNorm 更省心</h3><p>LayerNorm、GroupNorm、RMSNorm 的归一化统计量来自<strong>单个样本自身的特征维</strong>，不依赖 batch 统计量，因此训练与推理的计算完全一致，不存在”忘了切 eval()”这一类问题，也不受 batch size 选择的强约束。现代 Transformer 几乎全部使用 LayerNorm 或 RMSNorm，ConvNeXt 用的是 LayerNorm。BatchNorm 在 CNN 中依然常见，但必须显式管理模式切换。</p>
+<p>另一处容易忽略的细节是移动平均的收敛速度。PyTorch 的 <code>nn.BatchNorm2d</code> 默认 momentum 为 <script type="math/tex">0.1</script>，更新规则是 <code>running = (1 - momentum) * running + momentum * batch_stat</code>；书中自己实现的版本写成 <code>moving = momentum * moving + (1 - momentum) * batch</code> 并取 momentum <script type="math/tex">= 0.9</script>，两者数值等价，但这个参数直接决定移动统计量追上真实分布的速度。</p>
+<h3 id="5-注意"><a href="#5-注意" class="headerlink" title="5. 注意"></a>5. 注意</h3><ul>
+<li><p>统计量泄漏：用包含测试集的数据估计 <script type="math/tex">\mu,\sigma</script>，会让测试分数虚高，且线上线下不一致。</p>
+</li>
+<li><p>训练初期 train/eval 差距天然很大：BN 的移动统计量从初始值（均值 0、方差 1）开始积累，前几百步它和真实分布差别明显，此时训练准确率与验证准确率相差很多属于正常现象，不能据此判断模型有问题。</p>
+</li>
+<li><p><code>net.eval()</code> 只负责切换层的训练/推理行为，推理时还应配合 <code>torch.no_grad()</code> 省显存。</p>
+</li>
+<li><p>标准化只改尺度不改信息，不会自动解决特征间强相关带来的病态问题，必要时仍需 PCA 或特征选择。</p>
+</li>
+</ul>
+<h3 id="可复制代码"><a href="#可复制代码" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torchvision <span class="hljs-keyword">import</span> transforms<br><br><span class="hljs-comment"># ---- 手工标准化：统计量只能来自训练集，并且训练/测试共用 ----</span><br>train_mean = X_train.mean(dim=<span class="hljs-number">0</span>, keepdim=<span class="hljs-literal">True</span>)<br>train_std = X_train.std(dim=<span class="hljs-number">0</span>, keepdim=<span class="hljs-literal">True</span>).clamp_min(<span class="hljs-number">1e-6</span>)<br><br>X_train_n = (X_train - train_mean) / train_std<br>X_test_n = (X_test - train_mean) / train_std   <span class="hljs-comment"># 注意：不是 X_test.mean() / X_test.std()</span><br><br><span class="hljs-comment"># ---- 图像的逐通道标准化（迁移学习常用 ImageNet 统计量）----</span><br>normalize = transforms.Normalize(<br>    mean=[<span class="hljs-number">0.485</span>, <span class="hljs-number">0.456</span>, <span class="hljs-number">0.406</span>],<br>    std=[<span class="hljs-number">0.229</span>, <span class="hljs-number">0.224</span>, <span class="hljs-number">0.225</span>],<br>)<br><br><span class="hljs-comment"># ---- BatchNorm 的模式切换 ----</span><br>net = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">6</span>, kernel_size=<span class="hljs-number">5</span>), nn.BatchNorm2d(<span class="hljs-number">6</span>), nn.Sigmoid(),<br>    nn.AvgPool2d(kernel_size=<span class="hljs-number">2</span>, stride=<span class="hljs-number">2</span>),<br>    nn.Flatten(), nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>),<br>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate</span>(<span class="hljs-params">net, loader, device</span>):<br>    net.<span class="hljs-built_in">eval</span>()                      <span class="hljs-comment"># 关键：切换到预测模式</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        total = correct = <span class="hljs-number">0</span><br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> loader:<br>            X, y = X.to(device), y.to(device)<br>            correct += (net(X).argmax(<span class="hljs-number">1</span>) == y).<span class="hljs-built_in">sum</span>().item()<br>            total += y.numel()<br>    net.train()<br>    <span class="hljs-keyword">return</span> correct / total<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="问题-31：减少特征维度，能用-label-encoding-吗"><a href="#问题-31：减少特征维度，能用-label-encoding-吗" class="headerlink" title="问题 31：减少特征维度，能用 label encoding 吗"></a>问题 31：减少特征维度，能用 label encoding 吗</h2><h3 id="1-问题背景"><a href="#1-问题背景" class="headerlink" title="1. 问题背景"></a>1. 问题背景</h3><p>书中 4.10.4 节用 <code>pd.get_dummies</code> 把类别特征转成独热编码，特征数从 79 涨到 331。这引出一个很自然的疑问：独热编码让维度爆炸，能不能改用 label encoding 把维度压回 1？</p>
+<p>答案是：<strong>技术上能，但只在特定条件下才是好选择</strong>，而对无序类别变量，label encoding 往往是错的。</p>
+<h3 id="2-label-encoding-做了什么，代价是什么"><a href="#2-label-encoding-做了什么，代价是什么" class="headerlink" title="2. label encoding 做了什么，代价是什么"></a>2. label encoding 做了什么，代价是什么</h3><p>label encoding 把每个类别映射成一个整数：<script type="math/tex">\{\text{red}, \text{blue}, \text{green}\} \to \{0, 1, 2\}</script>。</p>
+<p>维度确实从 <script type="math/tex">C</script> 降到 1，但它额外引入了<strong>人为的大小关系和距离关系</strong>：数值 2 的类别和数值 0 的类别之间的距离被定义为 2 倍，类别 1 恰好在中间。这不是数据本身的性质，而是编码顺序的副产品。</p>
+<p>对 MLP、逻辑回归这类”把输入当数值”的模型，这个假结构会直接进入计算：</p>
+<script type="math/tex; mode=display">
+z_j = \sum_i w_{ji} x_i + b_j</script><p>当 <script type="math/tex">x</script> 是整数编码的类别时，<script type="math/tex">w_{j,\text{red}}, w_{j,\text{blue}}, w_{j,\text{green}}</script> 只相差一个常数偏移，等价于模型被迫假设”green 比 red 高一个固定量”。这不是数据提供的信息。</p>
+<p>树模型对 label encoding 宽容得多：树只需要一个一致的切分顺序，只要编码在训练与推理之间保持一致即可。这解释了为什么 label encoding 在传统机器学习表格任务里很常见，但在深度学习里问题更突出。</p>
+<h3 id="3-什么时候-label-encoding-是对的"><a href="#3-什么时候-label-encoding-是对的" class="headerlink" title="3. 什么时候 label encoding 是对的"></a>3. 什么时候 label encoding 是对的</h3><ul>
+<li><p><strong>真实的有序变量</strong>：尺码 S/M/L、学历层级、年龄段、满意度 1–5。这类变量本身就带顺序，label encoding（或叫 ordinal encoding）表达了真实语义。</p>
+</li>
+<li><p><strong>作为其它方法的输入</strong>：先用 label encoding 得到整数 id，再交给嵌入层或独热层去展开，这正是 <code>nn.Embedding</code> 的输入形式。</p>
+</li>
+</ul>
+<h3 id="4-现代更主流的做法"><a href="#4-现代更主流的做法" class="headerlink" title="4. 现代更主流的做法"></a>4. 现代更主流的做法</h3><p><strong>嵌入（Embedding）——无序类别的主流答案。</strong> 为每个类别学一个稠密的低维向量 <script type="math/tex">e_c \in \mathbb{R}^d</script>，输入是类别 id，输出是向量。参数量为 <script type="math/tex">C \times d</script>，维度从 <script type="math/tex">C</script> 降到 <script type="math/tex">d</script>，而且不引入假顺序。书中 9.5 节的练习”独热编码等价于为每个对象选择不同的嵌入表示”说的正是同一个事实：独热向量乘嵌入矩阵，与直接查表取那一行完全等价。</p>
+<p><strong>目标编码 / 均值编码（Target / Mean Encoding）——高基数类别的常用方案。</strong> 用该类别在训练集上的目标均值替代类别 id，维度降到 1。必须用 out-of-fold 方式计算，否则编码值里直接包含了当前样本的标签，模型会严重过拟合。</p>
+<p><strong>哈希编码（Hashing Trick）——维度固定。</strong> 把类别映射到固定维度的哈希桶里，冲突概率可控。适合极高基数、类别本身没有语义的场景（如用户 ID）。sklearn 的 <code>FeatureHasher</code> 是现成实现。</p>
+<p><strong>数值特征降维是另一类问题</strong>：PCA（线性）、自编码器（非线性）、方差过滤与相关性过滤、L1 特征选择、树模型重要性排序。类别特征的”降维”和数值特征的”降维”是两件事，不要混在一起讨论。</p>
+<p><strong>现代表格模型的标准做法</strong>：CatBoost 的 ordered target encoding、TabNet、FT-Transformer 等，都在”类别 id + 嵌入”和”目标编码 + 防泄漏”这两条路线上做文章。</p>
+<h3 id="5-选择建议"><a href="#5-选择建议" class="headerlink" title="5. 选择建议"></a>5. 选择建议</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>类别数很少（<script type="math/tex">C \le 10</script>）且无序</td>
+<td>独热编码，最简单可靠</td>
+</tr>
+<tr>
+<td>类别数多且无序</td>
+<td>嵌入层</td>
+</tr>
+<tr>
+<td>类别数极大（ID 型）</td>
+<td>哈希编码或目标编码</td>
+</tr>
+<tr>
+<td>真实有序变量</td>
+<td>label / ordinal encoding</td>
+</tr>
+<tr>
+<td>数值特征过多</td>
+<td>PCA、特征选择、自编码器</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>独热编码”维度爆炸”在深度学习里通常不是主要矛盾：稀疏高维输入对梯度下降反而友好，而且当样本量有限时，维度越高越容易过拟合，这时候压缩维度是有价值的。</p>
+<h3 id="6-注意"><a href="#6-注意" class="headerlink" title="6. 注意"></a>6. 注意</h3><ul>
+<li>label encoding 在训练集和推理集上必须用同一套映射，否则同一个类别在两处对应不同数字，模型行为无法解释；用 <code>sklearn.preprocessing.LabelEncoder</code> 时要保存编码器对象而不是重新 fit。</li>
+<li>目标编码必须 out-of-fold，并且要加平滑（把类别计数拉向全局均值），否则低频类别的编码值方差极大。</li>
+<li>嵌入维度是超参，<script type="math/tex">d</script> 太小会欠拟合，太大只是把参数开销换了个地方。</li>
+</ul>
+<h3 id="可复制代码-1"><a href="#可复制代码-1" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> pandas <span class="hljs-keyword">as</span> pd<br><br><span class="hljs-comment"># ---- 方案一：独热编码（pandas）----</span><br>all_features = pd.get_dummies(all_features, dummy_na=<span class="hljs-literal">True</span>)<br><br><span class="hljs-comment"># ---- 方案二：label encoding，只在真实有序变量上使用 ----</span><br><span class="hljs-keyword">from</span> sklearn.preprocessing <span class="hljs-keyword">import</span> OrdinalEncoder<br>size_order = [<span class="hljs-string">&quot;S&quot;</span>, <span class="hljs-string">&quot;M&quot;</span>, <span class="hljs-string">&quot;L&quot;</span>]<br>enc = OrdinalEncoder(categories=[size_order])<br>df[<span class="hljs-string">&quot;size&quot;</span>] = enc.fit_transform(df[[<span class="hljs-string">&quot;size&quot;</span>]])<br><br><span class="hljs-comment"># ---- 方案三：嵌入层（无序类别的推荐方案）----</span><br>vocab_size, embed_dim = <span class="hljs-number">1000</span>, <span class="hljs-number">16</span><br>emb = nn.Embedding(vocab_size, embed_dim)<br><br>ids = torch.tensor([[<span class="hljs-number">3</span>, <span class="hljs-number">17</span>, <span class="hljs-number">42</span>]])          <span class="hljs-comment"># (batch, seq)</span><br>out = emb(ids)                            <span class="hljs-comment"># (batch, seq, embed_dim)</span><br><br><span class="hljs-comment"># 验证：独热编码乘嵌入矩阵 == 直接查表</span><br>one_hot = torch.zeros(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, vocab_size)<br>one_hot[<span class="hljs-number">0</span>, torch.arange(<span class="hljs-number">3</span>), ids[<span class="hljs-number">0</span>]] = <span class="hljs-number">1.0</span><br><span class="hljs-keyword">assert</span> torch.allclose(out, one_hot @ emb.weight)<br><br><span class="hljs-comment"># ---- 方案四：目标编码（必须 out-of-fold + 平滑）----</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">target_encode_oof</span>(<span class="hljs-params">df, col, target, n_folds=<span class="hljs-number">5</span>, smoothing=<span class="hljs-number">10.0</span>, seed=<span class="hljs-number">0</span></span>):<br>    rng = np.random.RandomState(seed)<br>    fold = rng.permutation(<span class="hljs-built_in">len</span>(df)) % n_folds<br>    global_mean = df[target].mean()<br>    out = np.zeros(<span class="hljs-built_in">len</span>(df))<br>    <span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n_folds):<br>        tr = df[fold != f]<br>        va = df[fold == f]<br>        stats = tr.groupby(col)[target].agg([<span class="hljs-string">&quot;count&quot;</span>, <span class="hljs-string">&quot;mean&quot;</span>])<br>        smoothed = ((stats[<span class="hljs-string">&quot;mean&quot;</span>] * stats[<span class="hljs-string">&quot;count&quot;</span>] + global_mean * smoothing)<br>                    / (stats[<span class="hljs-string">&quot;count&quot;</span>] + smoothing))<br>        out[va.index] = df.loc[va.index, col].<span class="hljs-built_in">map</span>(smoothed).fillna(global_mean).values<br>    <span class="hljs-keyword">return</span> out<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="问题-32：clip-preds-能不能起到-clip-grad-的效果？输出裁剪是不是就实现了梯度裁剪、避免了-inf"><a href="#问题-32：clip-preds-能不能起到-clip-grad-的效果？输出裁剪是不是就实现了梯度裁剪、避免了-inf" class="headerlink" title="问题 32：clip_preds 能不能起到 clip_grad 的效果？输出裁剪是不是就实现了梯度裁剪、避免了 inf"></a>问题 32：clip_preds 能不能起到 clip_grad 的效果？输出裁剪是不是就实现了梯度裁剪、避免了 inf</h2><h3 id="1-书中-clip-preds-的真实目的"><a href="#1-书中-clip-preds-的真实目的" class="headerlink" title="1. 书中 clip_preds 的真实目的"></a>1. 书中 clip_preds 的真实目的</h3><p>书中 4.10.5 节计算房价的对数均方根误差时用到：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">log_rmse</span>(<span class="hljs-params">net, features, labels</span>):<br>    <span class="hljs-comment"># 为了在取对数时进一步稳定该值，将小于1的值设置为1</span><br>    clipped_preds = torch.clamp(net(features), <span class="hljs-number">1</span>, <span class="hljs-built_in">float</span>(<span class="hljs-string">&#x27;inf&#x27;</span>))<br>    rmse = torch.sqrt(loss(torch.log(clipped_preds), torch.log(labels)))<br>    <span class="hljs-keyword">return</span> rmse.item()<br></code></pre></td></tr></table></figure>
+<p>它的动机写在注释里：为了取对数时数值稳定。线性模型可能输出 0 或负数，而 <script type="math/tex">\log</script> 在非正数上无定义或产生 <script type="math/tex">-\infty</script>，所以先把预测值下限截到 1。<strong>这是一个关于前向数值合法性的操作，与梯度尺度控制是两回事。</strong></p>
+<h3 id="2-为什么它不能替代梯度裁剪"><a href="#2-为什么它不能替代梯度裁剪" class="headerlink" title="2. 为什么它不能替代梯度裁剪"></a>2. 为什么它不能替代梯度裁剪</h3><p><strong>第一，裁剪的对象根本不是梯度。</strong> 梯度裁剪作用在反向传播得到的 <script type="math/tex">\partial \ell / \partial \mathbf{w}</script> 上，书中 8.5.5 节的写法是</p>
+<script type="math/tex; mode=display">
+\mathbf{g} \leftarrow \min\left(1, \frac{\theta}{\lVert \mathbf{g} \rVert}\right)\mathbf{g}</script><p>它把梯度整体缩放到范数不超过 <script type="math/tex">\theta</script>，方向保持不变。而 clip_preds 动的是前向输出的数值，既没有约束梯度的范数，也没有保持梯度的方向。</p>
+<p><strong>第二，被裁掉的样本梯度直接变成 0，而不是被缩放。</strong> clamp 的导数在区间外为 0。预测值 <script type="math/tex">\le 1</script> 的样本经过 clamp 后，反向传播到这里梯度为 0，等价于”这些样本完全不参与学习”。这是 clip_preds 的意外副作用，不是设计意图。而落在区间内的样本，梯度一点也没有被限制：若损失的局部导数很大，梯度照旧很大。</p>
+<p><strong>第三，深层梯度爆炸完全不受输出裁剪影响。</strong> 梯度爆炸的根源是反向传播中雅可比矩阵连乘的范数膨胀，与最后一层输出长什么样无关。把输出截断只是把最后一层之后的输入信号改小，中间层激活的放大、乃至中间层梯度的爆炸依然照旧。</p>
+<p><strong>第四，clip 对 inf 完全无效。</strong> <script type="math/tex">\mathrm{clamp}(\infty, 1, \infty) = \infty</script>。它能避免的是”对非正数取对数产生 <script type="math/tex">-\infty</script> 或 NaN”，而不是避免数值溢出成 inf。</p>
+<h3 id="3-顺带一个容易被忽略的坑：对-inf-做范数裁剪会制造-NaN"><a href="#3-顺带一个容易被忽略的坑：对-inf-做范数裁剪会制造-NaN" class="headerlink" title="3. 顺带一个容易被忽略的坑：对 inf 做范数裁剪会制造 NaN"></a>3. 顺带一个容易被忽略的坑：对 inf 做范数裁剪会制造 NaN</h3><p>如果梯度里已经出现了 <script type="math/tex">\mathrm{inf}</script>，范数 <script type="math/tex">\|\mathbf{g}\| = \mathrm{inf}</script>，缩放因子 <script type="math/tex">\theta / \lVert \mathbf{g} \rVert = 0</script>，于是更新变成 <script type="math/tex">0 \times \mathrm{inf} = \mathrm{NaN}</script>。NaN 一旦写进参数，模型就永久损坏，必须从 checkpoint 恢复。</p>
+<p>所以工程上正确的顺序是：<strong>先检测梯度是否有限，有限才裁剪、才 step，不有限就跳过这一步</strong>。这与”用裁剪来防 inf”的直觉正好相反——裁剪防的是”梯度太大”，inf 需要的是”检测并跳过”。</p>
+<h3 id="4-两种梯度裁剪方式的区别"><a href="#4-两种梯度裁剪方式的区别" class="headerlink" title="4. 两种梯度裁剪方式的区别"></a>4. 两种梯度裁剪方式的区别</h3><ul>
+<li><strong>范数裁剪（norm clipping）</strong>：计算所有参数梯度的整体 L2 范数，超过阈值就整体缩放。保持方向，不改变各参数之间的相对大小，是主流默认。</li>
+<li><strong>逐元素值裁剪（value clipping）</strong>：把每个梯度分量截断到 <script type="math/tex">[-\theta, \theta]</script>。会破坏梯度方向，也会破坏不同参数组（权重与偏置）之间的相对尺度，实践中通常不如范数裁剪。</li>
+</ul>
+<h3 id="5-注意-1"><a href="#5-注意-1" class="headerlink" title="5. 注意"></a>5. 注意</h3><ul>
+<li><p>用 AMP（混合精度）时必须先 <code>scaler.unscale_(optimizer)</code> 把梯度还原成 fp32，再做裁剪，否则裁剪的是被放大过的梯度，阈值失去意义。</p>
+</li>
+<li><p>裁剪阈值 <script type="math/tex">\theta</script> 通常取 1.0 作为起点，再根据实际梯度范数分布调整。</p>
+</li>
+<li><p>梯度裁剪是”快速修复梯度爆炸”的手段，不能替代残差连接、归一化层、合理的初始化这些结构性方案。</p>
+</li>
+<li><p>梯度消失是裁剪完全无能为力的问题：梯度裁剪只缩小梯度，放大一个极小的梯度只会让它更小。</p>
+</li>
+</ul>
+<h3 id="可复制代码-2"><a href="#可复制代码-2" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">clip_grads_norm</span>(<span class="hljs-params">net, theta=<span class="hljs-number">1.0</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;把全体参数梯度的 L2 范数限制到 theta 以内，保持方向。</span><br><span class="hljs-string">    返回 (总范数, 是否全部有限)。&quot;&quot;&quot;</span><br>    params = [p <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters() <span class="hljs-keyword">if</span> p.requires_grad <span class="hljs-keyword">and</span> p.grad <span class="hljs-keyword">is</span> <span class="hljs-keyword">not</span> <span class="hljs-literal">None</span>]<br>    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> params:<br>        <span class="hljs-keyword">return</span> torch.tensor(<span class="hljs-number">0.0</span>), <span class="hljs-literal">True</span><br>    total_norm = torch.sqrt(<span class="hljs-built_in">sum</span>(torch.<span class="hljs-built_in">sum</span>(p.grad ** <span class="hljs-number">2</span>) <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> params))<br>    finite = <span class="hljs-built_in">bool</span>(torch.isfinite(total_norm))<br>    <span class="hljs-keyword">if</span> finite <span class="hljs-keyword">and</span> total_norm &gt; theta:<br>        <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> params:<br>            p.grad.mul_(theta / (total_norm + <span class="hljs-number">1e-6</span>))<br>    <span class="hljs-keyword">return</span> total_norm, finite<br><br><span class="hljs-comment"># ---- 普通训练循环：先裁剪、再判断有限、最后 step ----</span><br><span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>    optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>    loss = criterion(net(X), y)<br>    loss.backward()<br><br>    total_norm, finite = clip_grads_norm(net, <span class="hljs-number">1.0</span>)<br>    <span class="hljs-keyword">if</span> finite:<br>        optimizer.step()<br>    <span class="hljs-keyword">else</span>:<br>        <span class="hljs-comment"># 梯度里已经出现 inf/NaN：跳过这一步，否则 NaN 会写进参数</span><br>        optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br><br><span class="hljs-comment"># ---- PyTorch 内置版本 ----</span><br>torch.nn.utils.clip_grad_norm_(net.parameters(), max_norm=<span class="hljs-number">1.0</span>)<br>torch.nn.utils.clip_grad_value_(net.parameters(), clip_value=<span class="hljs-number">0.01</span>)<br><br><span class="hljs-comment"># ---- AMP 场景：必须先 unscale_ 再裁剪 ----</span><br>scaler = torch.amp.GradScaler(<span class="hljs-string">&quot;cuda&quot;</span>)<br><span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>    optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>    loss = criterion(net(X), y)<br>    scaler.scale(loss).backward()<br>    scaler.unscale_(optimizer)      <span class="hljs-comment"># 还原成 fp32 梯度</span><br>    torch.nn.utils.clip_grad_norm_(net.parameters(), <span class="hljs-number">1.0</span>)<br>    scaler.step(optimizer)<br>    scaler.update()<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="问题-33：如果权重是每个-batch-更新一次，具体是怎么更新的"><a href="#问题-33：如果权重是每个-batch-更新一次，具体是怎么更新的" class="headerlink" title="问题 33：如果权重是每个 batch 更新一次，具体是怎么更新的"></a>问题 33：如果权重是每个 batch 更新一次，具体是怎么更新的</h2><h3 id="1-firstly"><a href="#1-firstly" class="headerlink" title="1. firstly"></a>1. firstly</h3><p>标准的小批量随机梯度下降，<strong>每个 batch 结束就更新一次权重</strong>，而不是等到 epoch 结束。</p>
+<p>用户描述的”每个 batch 计算误差，累计到一个 epoch 结束然后再更新权重”，混淆了两件事：<strong>误差是标量，梯度是向量</strong>。标量误差累加得不到任何梯度信息；能累加的是梯度向量。这种”累加梯度、延迟更新”的做法确实存在，它叫<strong>梯度累积（gradient accumulation）</strong>，见下面第 4 节。</p>
+<p>而”每个 epoch 只更新一次、每次用全部数据”，是批量梯度下降（batch gradient descent）的极限情形，此时更新规则为</p>
+<script type="math/tex; mode=display">
+\mathbf{w} \leftarrow \mathbf{w} - \eta\,\nabla_{\mathbf{w}}\ell(\mathbf{w}; \mathcal{D})</script><p>小批量版本则是</p>
+<script type="math/tex; mode=display">
+\mathbf{w} \leftarrow \mathbf{w} - \eta \cdot \frac{1}{\lvert B\rvert} \sum_{i \in B} \nabla_{\mathbf{w}} \ell(\mathbf{w}; \mathbf{x}_i, \mathbf{y}_i)</script><h3 id="2-一次更新的完整四步"><a href="#2-一次更新的完整四步" class="headerlink" title="2. 一次更新的完整四步"></a>2. 一次更新的完整四步</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)   <span class="hljs-comment"># 1 清空上一步累积的梯度</span><br>loss = criterion(net(X), y)             <span class="hljs-comment"># 2 前向传播 + 计算损失</span><br>loss.backward()                         <span class="hljs-comment"># 3 反向传播，梯度累加进 p.grad</span><br>optimizer.step()                        <span class="hljs-comment"># 4 用 p.grad 更新参数</span><br></code></pre></td></tr></table></figure>
+<p>第 3 步里，反向传播计算出的每个梯度分量被<strong>累加</strong>到对应参数的 <code>.grad</code> 属性上（PyTorch 默认行为），第 4 步的 <code>optimizer.step()</code> 读取 <code>.grad</code> 并修改参数。所以严格说，”权重更新”发生在第 4 步，而”梯度计算并累加”发生在第 3 步。每一步都是每个 batch 一次。</p>
+<h3 id="3-一次-epoch-里更新多少次"><a href="#3-一次-epoch-里更新多少次" class="headerlink" title="3. 一次 epoch 里更新多少次"></a>3. 一次 epoch 里更新多少次</h3><p>设训练样本数 <script type="math/tex">N</script>、batch size 为 <script type="math/tex">B</script>，则</p>
+<script type="math/tex; mode=display">
+\text{每个 epoch 的更新次数} = \left\lceil \frac{N}{B} \right\rceil</script><p>总更新次数 <script type="math/tex">= \text{epoch 数} \times \lceil N/B \rceil</script>。例如 <script type="math/tex">N = 60000</script>、<script type="math/tex">B = 128</script>，每个 epoch 更新 469 次；训练 10 个 epoch 就是 4690 次参数更新。这个数字比 epoch 数更能刻画”模型实际走了多远”，很多超参数的直觉（学习率要配多少 epoch）都要基于它。</p>
+<p>带 momentum 的优化器（SGD with momentum、Adam）还要在每次更新时同步更新动量缓冲区：</p>
+<script type="math/tex; mode=display">
+\mathbf{v} \leftarrow \beta \mathbf{v} + \mathbf{g}, \qquad
+\mathbf{w} \leftarrow \mathbf{w} - \eta \mathbf{v}</script><p>所以”每个 batch 更新一次”不只是权重，动量状态也是每个 batch 更新一次。</p>
+<h3 id="4-梯度累积：问题描述的那种做法"><a href="#4-梯度累积：问题描述的那种做法" class="headerlink" title="4. 梯度累积：问题描述的那种做法"></a>4. 梯度累积：问题描述的那种做法</h3><p>梯度累积用多个小 batch 拼出一个大 batch 的效果，但每个 batch 之后不更新参数：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">accum_steps = <span class="hljs-number">4</span><br>optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br><br><span class="hljs-keyword">for</span> i, (X, y) <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(train_iter):<br>    loss = criterion(net(X), y) / accum_steps   <span class="hljs-comment"># 除以累积步数，保持梯度尺度</span><br>    loss.backward()                             <span class="hljs-comment"># 只累加梯度，不更新参数</span><br>    <span class="hljs-keyword">if</span> (i + <span class="hljs-number">1</span>) % accum_steps == <span class="hljs-number">0</span>:<br>        optimizer.step()                        <span class="hljs-comment"># 累积够了才真正更新</span><br>        optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br></code></pre></td></tr></table></figure>
+<p>有效 batch size <script type="math/tex">= B \times</script> accum_steps。注意两点：损失要除以累积步数，否则梯度被放大 accum_steps 倍，等效学习率也随之放大；如果模型里有 BatchNorm，它的统计量仍然按小 batch 计算，梯度累积并不会让 BN 看到大 batch，这与累积前后的行为并不完全等价。</p>
+<h3 id="5-注意-2"><a href="#5-注意-2" class="headerlink" title="5. 注意"></a>5. 注意</h3><ul>
+<li><p>忘记 <code>optimizer.zero_grad()</code> 是最常见的错误：梯度会跨 batch 累加，等于把学习率悄悄放大好几倍。</p>
+</li>
+<li><p>batch size 与学习率不是独立的。经验线性缩放法则（Goyal et al., 2017）给出 <script type="math/tex">\eta' = \eta \cdot \frac{B'}{B}</script>：batch size 放大 <script type="math/tex">k</script> 倍，学习率相应放大约 <script type="math/tex">k</script> 倍，可保持训练稳定。batch size 变小时通常也要相应调小学习率。</p>
+</li>
+<li><p>小 batch 的梯度噪声本身有正则化作用；batch 越大噪声越小，模型越容易收敛到尖锐极小值，因此大 batch 往往需要更多正则化补偿。</p>
+</li>
+<li><p>调试时可以直接打印参数的相对变化量，比打印 loss 更容易发现”参数根本没动”或”一步走太远”。</p>
+</li>
+</ul>
+<h3 id="可复制代码-3"><a href="#可复制代码-3" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">10</span>, <span class="hljs-number">64</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">64</span>, <span class="hljs-number">1</span>))<br>optimizer = torch.optim.SGD(net.parameters(), lr=<span class="hljs-number">0.05</span>, momentum=<span class="hljs-number">0.9</span>)<br>criterion = nn.MSELoss()<br><br><span class="hljs-keyword">for</span> epoch <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(num_epochs):<br>    <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_iter:<br>        optimizer.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>        loss = criterion(net(X), y)<br>        loss.backward()<br>        optimizer.step()<br></code></pre></td></tr></table></figure>
+<p>想量化”每一步参数实际移动了多大”，可以在 <code>optimizer.step()</code> 前后各留一份参数快照再求相对变化量：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> torch.no_grad():<br>    before = [p.detach().clone() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters()]<br>optimizer.step()<br><span class="hljs-keyword">with</span> torch.no_grad():<br>    delta = <span class="hljs-built_in">sum</span>(((p - b).norm() ** <span class="hljs-number">2</span> <span class="hljs-keyword">for</span> p, b <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(net.parameters(), before))) ** <span class="hljs-number">0.5</span><br>    scale = <span class="hljs-built_in">sum</span>((p.norm() ** <span class="hljs-number">2</span> <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> net.parameters())) ** <span class="hljs-number">0.5</span><br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;相对更新量:&quot;</span>, (delta / scale).item())<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="问题-34：用-K-折交叉验证选超参数，能在浅层网络上调好再用到深层网络上吗？或者在少量随机抽取的数据上调好，再用到全部大量数据上？"><a href="#问题-34：用-K-折交叉验证选超参数，能在浅层网络上调好再用到深层网络上吗？或者在少量随机抽取的数据上调好，再用到全部大量数据上？" class="headerlink" title="问题 34：用 K 折交叉验证选超参数，能在浅层网络上调好再用到深层网络上吗？或者在少量随机抽取的数据上调好，再用到全部大量数据上？"></a>问题 34：用 K 折交叉验证选超参数，能在浅层网络上调好再用到深层网络上吗？或者在少量随机抽取的数据上调好，再用到全部大量数据上？</h2><h3 id="1-结论"><a href="#1-结论" class="headerlink" title="1. 结论"></a>1. 结论</h3><p>这两种做法<strong>都可以做，但只能当作”粗筛”，不能当作”直接照搬”</strong>。</p>
+<p>原因是超参数并不只由数据和任务决定，它还与模型架构、batch size、优化器状态直接耦合。浅层网络上找到的最优学习率，搬到深层网络上通常偏大；小数据上调好的正则强度，搬到全量数据上通常偏弱。直接把粗筛结果当成最终配置，是把运气当结论。</p>
+<p>另一方面，”先在便宜的地方选，再在贵的地方选”这条思路本身是现代超参搜索的标准形态，只不过需要配上”粗筛给量级、精选定数值”的正确分工。</p>
+<h3 id="2-为什么学习率不能跨架构直接迁移"><a href="#2-为什么学习率不能跨架构直接迁移" class="headerlink" title="2. 为什么学习率不能跨架构直接迁移"></a>2. 为什么学习率不能跨架构直接迁移</h3><p>学习率决定每一步参数沿梯度方向走多远，而梯度尺度由各层雅可比连乘的乘积决定。网络更深时，这个乘积的量级随深度改变，同样的初始化和同样的学习率会产生差别很大的实际步长。深网上学习率偏大的典型症状是：前几个 epoch 损失剧烈震荡甚至直接发散成 NaN。</p>
+<p>书中给出的学习率取值也可以印证这种耦合：AlexNet 用 <script type="math/tex">0.01</script>（书 7.1.4 节），VGG-11 用 <script type="math/tex">0.05</script>（书 7.2.3 节），房价预测用 Adam 且学习率取 <script type="math/tex">5</script>（书 4.10.5 节）。深度、宽度、优化器、数据规模任一改变，这个数字都要重新看。</p>
+<p>相对而言，<strong>优化器类型、权重衰减的量级、正则强度的大致档位、batch size 的数量级</strong>在任务相近时迁移性更好一些，但仍然只是”量级可参考”，不是”数值可照搬”。</p>
+<h3 id="3-为什么换数据量不能直接迁移"><a href="#3-为什么换数据量不能直接迁移" class="headerlink" title="3. 为什么换数据量不能直接迁移"></a>3. 为什么换数据量不能直接迁移</h3><ul>
+<li><p><strong>验证指标方差变大。</strong> 训练数据变少，验证误差的估计噪声变大，很容易选出一个”噪声赢家”。缓解办法是固定随机种子、用分层抽样保持类别比例、对每组超参数跑多个种子取均值。</p>
+</li>
+<li><p><strong>正则强度需要反向调整。</strong> 数据少时模型更容易过拟合，同样的权重衰减在大数据上可能太弱，需要上调；反之在大数据上调好的强正则搬到小数据上则可能欠拟合。</p>
+</li>
+<li><p><strong>更新步数变了。</strong> 数据量从 <script type="math/tex">N</script> 减到 <script type="math/tex">N'</script>，每个 epoch 的更新次数从 <script type="math/tex">\lceil N/B\rceil</script> 变成 <script type="math/tex">\lceil N'/B\rceil</script>，训练预算（总步数）随之变化，学习率和 epoch 数需要一起调整。</p>
+</li>
+<li><p><strong>batch size 与学习率的耦合。</strong> 若粗筛阶段用小 batch、精调阶段用大 batch，学习率要按线性缩放法则相应放大：<script type="math/tex">\eta' = \eta \cdot \frac{B'}{B}</script>。</p>
+</li>
+<li><p><strong>分布必须一致。</strong> 抽出的子集要来自同一来源、同一预处理流程，否则结论不可迁移。类别不平衡任务要做分层抽样；时间序列不能随机划分。</p>
+</li>
+</ul>
+<h3 id="4-现代的标准做法：连续减半与异步提前停止"><a href="#4-现代的标准做法：连续减半与异步提前停止" class="headerlink" title="4. 现代的标准做法：连续减半与异步提前停止"></a>4. 现代的标准做法：连续减半与异步提前停止</h3><p>“在浅层/小数据上调，再到深层/全量数据上用”的正式化版本是<strong>逐级淘汰</strong>：</p>
+<ol>
+<li><p>粗筛阶段用便宜配置（浅模型或少 epoch、少数据子集）评估大量候选超参数；</p>
+</li>
+<li><p>按结果排序，只把前一部分候选晋级到更贵的配置；</p>
+</li>
+<li><p>重复，直到在目标配置上完成精调。</p>
+</li>
+</ol>
+<p>这类方法的代表是 HyperBand（对预算做几何间隔分配，配合早停）与 ASHA（异步地提前终止表现差的 trial）、以及群体训练（population based training，同时维护一组超参数并让弱者向强者靠拢）。它们与梯度下降的关系是：把超参数搜索也变成一个可以用”噪声 + 提前退出”加速的随机优化过程。</p>
+<p>网格搜索在高维超参空间里效率很差，随机搜索在同样预算下通常更好（只有超参维度是 1–3 时网格搜索才划算）。现代工具链（Optuna、Ray Tune、Weights &amp; Biases Sweeps）默认就是随机/贝叶斯搜索。</p>
+<h3 id="5-什么时候该做-K-折，什么时候不该"><a href="#5-什么时候该做-K-折，什么时候不该" class="headerlink" title="5. 什么时候该做 K 折，什么时候不该"></a>5. 什么时候该做 K 折，什么时候不该</h3><p>书中 4.4.2 节说得很清楚：”当训练数据稀缺时，我们甚至可能无法提供足够的数据来构成一个合适的验证集”，K 折交叉验证正是针对这种情况的解决方案。同时 4.10.6 节也承认：”这并不是处理数据的最有效方法，如果我们的数据集大得多，会有其他解决办法。”</p>
+<p>于是分工是：</p>
+<ul>
+<li><p><strong>数据稀缺（几千条量级）</strong>：K 折有意义，用多折平均压低单折噪声。</p>
+</li>
+<li><p><strong>数据充足（几万条以上）</strong>：K 折的成本是 K 倍训练，通常不划算；更常见的做法是固定留出一个验证集，配合多个随机种子取平均。</p>
+</li>
+<li><p><strong>时间序列</strong>：不能随机 K 折（会泄露未来信息），要用前向滚动切分（训练用较早时段、验证用紧邻其后的一段），逐段向前推进。</p>
+</li>
+<li><p><strong>最终评测</strong>：测试集只用于最后一次评估，绝不参与任何选择过程。</p>
+</li>
+</ul>
+<h3 id="6-注意-1"><a href="#6-注意-1" class="headerlink" title="6. 注意"></a>6. 注意</h3><ul>
+<li><p>交叉验证选出的是”在这份数据、这个折划分、这个种子下的最优”，换折、换种子结论可能翻转。书 4.10.7 节提到”K 折交叉验证往往对多次测试具有相当的稳定性”，但前提是超参数设置本身合理。</p>
+</li>
+<li><p>验证误差明显低于训练误差是过拟合信号，说明应该加强正则化而不是继续调学习率。</p>
+</li>
+<li><p>粗筛阶段用”少 epoch”评估时，被低估的是收敛慢的配置（例如需要 warmup 的学习率、后期才起效的调度），可能误杀好配置。可以用”按比例截断 epoch”或”学习率预热 + 短程评估”来缓解。</p>
+</li>
+<li><p>任何跨规模迁移的超参数，都必须在目标配置上重新验证；把粗筛结果当作起点而不是结论。</p>
+</li>
+</ul>
+<h3 id="可复制代码-4"><a href="#可复制代码-4" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> numpy <span class="hljs-keyword">as</span> np<br><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> torch.utils.data <span class="hljs-keyword">import</span> DataLoader, Subset<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">evaluate</span>(<span class="hljs-params">model, loader, device=<span class="hljs-string">&quot;cpu&quot;</span></span>):<br>    model.<span class="hljs-built_in">eval</span>()<br>    correct = total = <span class="hljs-number">0</span><br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> loader:<br>            X, y = X.to(device), y.to(device)<br>            correct += (model(X).argmax(<span class="hljs-number">1</span>) == y).<span class="hljs-built_in">sum</span>().item()<br>            total += y.numel()<br>    model.train()<br>    <span class="hljs-keyword">return</span> correct / <span class="hljs-built_in">max</span>(total, <span class="hljs-number">1</span>)<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">train_once</span>(<span class="hljs-params">model, train_loader, valid_loader, lr, wd, epochs,</span><br><span class="hljs-params">               device=<span class="hljs-string">&quot;cpu&quot;</span>, seed=<span class="hljs-number">0</span></span>):<br>    torch.manual_seed(seed)<br>    model = model.to(device)<br>    opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=<span class="hljs-number">0.9</span>,<br>                          weight_decay=wd)<br>    <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(epochs):<br>        <span class="hljs-keyword">for</span> X, y <span class="hljs-keyword">in</span> train_loader:<br>            opt.zero_grad(set_to_none=<span class="hljs-literal">True</span>)<br>            nn.functional.cross_entropy(model(X.to(device)), y.to(device)).backward()<br>            opt.step()<br>    <span class="hljs-keyword">return</span> evaluate(model, valid_loader, device)<br><br><span class="hljs-comment"># ---- Stage 1：粗筛（小子集 + 浅模型 + 少 epoch），只淘汰明显差的配置 ----</span><br>subset = np.random.RandomState(<span class="hljs-number">0</span>).choice(<span class="hljs-built_in">len</span>(train_set), size=<span class="hljs-number">5000</span>, replace=<span class="hljs-literal">False</span>)<br>sub_loader = DataLoader(Subset(train_set, subset), batch_size=<span class="hljs-number">128</span>, shuffle=<span class="hljs-literal">True</span>)<br><br>coarse_grid = [(lr, wd) <span class="hljs-keyword">for</span> lr <span class="hljs-keyword">in</span> (<span class="hljs-number">0.01</span>, <span class="hljs-number">0.05</span>, <span class="hljs-number">0.1</span>) <span class="hljs-keyword">for</span> wd <span class="hljs-keyword">in</span> (<span class="hljs-number">0.0</span>, <span class="hljs-number">1e-4</span>)]<br>scored = []<br><span class="hljs-keyword">for</span> lr, wd <span class="hljs-keyword">in</span> coarse_grid:<br>    acc = train_once(build_model(shallow=<span class="hljs-literal">True</span>), sub_loader, valid_loader,<br>                     lr=lr, wd=wd, epochs=<span class="hljs-number">5</span>, seed=<span class="hljs-number">0</span>)<br>    scored.append((acc, lr, wd))<br>scored.sort(reverse=<span class="hljs-literal">True</span>)<br>top_k = scored[:<span class="hljs-number">2</span>]                      <span class="hljs-comment"># 只让前两名晋级</span><br><br><span class="hljs-comment"># ---- Stage 2：精调（完整数据 + 目标深度 + 完整 epoch，多种子取均值）----</span><br>final = []<br><span class="hljs-keyword">for</span> _, lr, wd <span class="hljs-keyword">in</span> top_k:<br>    accs = [train_once(build_model(shallow=<span class="hljs-literal">False</span>), train_loader, valid_loader,<br>                       lr=lr, wd=wd, epochs=<span class="hljs-number">50</span>, seed=s) <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">3</span>)]<br>    final.append((<span class="hljs-built_in">float</span>(np.mean(accs)), <span class="hljs-built_in">float</span>(np.std(accs)), lr, wd))<br>final.sort(reverse=<span class="hljs-literal">True</span>)<br><span class="hljs-built_in">print</span>(final)<br></code></pre></td></tr></table></figure>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-17/">← 下一篇 模型构造</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-15/">环境与分步偏移 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#4-10-%E5%AE%9E%E6%88%98-Kaggle-%E6%AF%94%E8%B5%9B%EF%BC%9A%E9%A2%84%E6%B5%8B%E6%88%BF%E4%BB%B7"><span class="toc-number">1.</span> <span class="toc-text">4.10 实战 Kaggle 比赛：预测房价</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-1-%E4%B8%8B%E8%BD%BD%E5%92%8C%E7%BC%93%E5%AD%98%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.1.</span> <span class="toc-text">4.10.1 下载和缓存数据集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-2-Kaggle-%E5%B9%B3%E5%8F%B0"><span class="toc-number">1.2.</span> <span class="toc-text">4.10.2 Kaggle 平台</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-3-%E8%AE%BF%E9%97%AE%E5%92%8C%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.3.</span> <span class="toc-text">4.10.3 访问和读取数据集</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-4-%E6%95%B0%E6%8D%AE%E9%A2%84%E5%A4%84%E7%90%86"><span class="toc-number">1.4.</span> <span class="toc-text">4.10.4 数据预处理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E5%80%BC%E7%89%B9%E5%BE%81%E6%A0%87%E5%87%86%E5%8C%96"><span class="toc-number">1.4.1.</span> <span class="toc-text">数值特征标准化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B1%BB%E5%88%AB%E7%89%B9%E5%BE%81%E7%8B%AC%E7%83%AD%E7%BC%96%E7%A0%81"><span class="toc-number">1.4.2.</span> <span class="toc-text">类别特征独热编码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BD%AC%E6%88%90%E5%BC%A0%E9%87%8F"><span class="toc-number">1.4.3.</span> <span class="toc-text">转成张量</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-5-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.5.</span> <span class="toc-text">4.10.5 训练</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9F%BA%E7%BA%BF%E7%BA%BF%E6%80%A7%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.1.</span> <span class="toc-text">基线线性模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#log-RMSE"><span class="toc-number">1.5.2.</span> <span class="toc-text">log RMSE</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E5%BE%AA%E7%8E%AF"><span class="toc-number">1.5.3.</span> <span class="toc-text">训练循环</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-6-K-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81"><span class="toc-number">1.6.</span> <span class="toc-text">4.10.6 K 折交叉验证</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B4%E4%BD%93%E9%80%BB%E8%BE%91"><span class="toc-number">1.6.1.</span> <span class="toc-text">整体逻辑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%90%E8%A1%8C%E6%8B%86%E8%A7%A3"><span class="toc-number">1.6.2.</span> <span class="toc-text">逐行拆解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%8B%E5%AD%90"><span class="toc-number">1.6.3.</span> <span class="toc-text">例子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9"><span class="toc-number">1.6.4.</span> <span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#k-fo"><span class="toc-number">1.6.5.</span> <span class="toc-text">k_fo</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B4%E4%BD%93%E5%8A%9F%E8%83%BD"><span class="toc-number">1.6.6.</span> <span class="toc-text">整体功能</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%90%E6%AE%B5%E8%A7%A3%E9%87%8A"><span class="toc-number">1.6.7.</span> <span class="toc-text">逐段解释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.6.8.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A8%A1%E5%9E%8B%E9%80%89%E6%8B%A9"><span class="toc-number">1.6.9.</span> <span class="toc-text">模型选择</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-10-7-%E6%8F%90%E4%BA%A4-Kaggle-%E9%A2%84%E6%B5%8B"><span class="toc-number">1.7.</span> <span class="toc-text">4.10.7 提交 Kaggle 预测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.8.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8-Pipeline-%E9%81%BF%E5%85%8D%E6%95%B0%E6%8D%AE%E6%B3%84%E6%BC%8F"><span class="toc-number">1.8.1.</span> <span class="toc-text">用 Pipeline 避免数据泄漏</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A8%E6%A0%BC%E6%95%B0%E6%8D%AE%E7%9A%84%E7%8E%B0%E4%BB%A3%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.8.2.</span> <span class="toc-text">表格数据的现代模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8B%E8%BD%BD%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8"><span class="toc-number">1.8.3.</span> <span class="toc-text">下载与数据安全</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Kaggle-%E4%B8%8E%E6%B3%9B%E5%8C%96"><span class="toc-number">1.8.4.</span> <span class="toc-text">Kaggle 与泛化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">1.9.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.10.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.11.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%8A%8A%E9%A2%84%E6%B5%8B%E6%8F%90%E4%BA%A4%E7%BB%99-Kaggle%EF%BC%8C%E5%AE%83%E6%9C%89%E5%A4%9A%E5%A5%BD%EF%BC%9F"><span class="toc-number">1.11.1.</span> <span class="toc-text">1. 把预测提交给 Kaggle，它有多好？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E7%9B%B4%E6%8E%A5%E6%9C%80%E5%B0%8F%E5%8C%96%E4%BB%B7%E6%A0%BC%E5%AF%B9%E6%95%B0%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">1.11.2.</span> <span class="toc-text">2. 直接最小化价格对数会怎样？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E7%94%A8%E5%9D%87%E5%80%BC%E6%9B%BF%E6%8D%A2%E7%BC%BA%E5%A4%B1%E5%80%BC%E6%80%BB%E6%98%AF%E5%A5%BD%E4%B8%BB%E6%84%8F%E5%90%97%EF%BC%9F"><span class="toc-number">1.11.3.</span> <span class="toc-text">3. 用均值替换缺失值总是好主意吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E9%80%9A%E8%BF%87-K-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E8%B0%83%E6%95%B4%E8%B6%85%E5%8F%82%E6%95%B0%EF%BC%8C%E6%8F%90%E9%AB%98-Kaggle-%E5%BE%97%E5%88%86"><span class="toc-number">1.11.4.</span> <span class="toc-text">4. 通过 K 折交叉验证调整超参数，提高 Kaggle 得分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E9%80%9A%E8%BF%87%E6%94%B9%E8%BF%9B%E6%A8%A1%E5%9E%8B%E6%8F%90%E9%AB%98%E5%88%86%E6%95%B0"><span class="toc-number">1.11.5.</span> <span class="toc-text">5. 通过改进模型提高分数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E5%A6%82%E6%9E%9C%E4%B8%8D%E6%A0%87%E5%87%86%E5%8C%96%E8%BF%9E%E7%BB%AD%E6%95%B0%E5%80%BC%E7%89%B9%E5%BE%81%EF%BC%8C%E4%BC%9A%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">1.11.6.</span> <span class="toc-text">6. 如果不标准化连续数值特征，会发生什么？</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA"><span class="toc-number">2.</span> <span class="toc-text">QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-30%EF%BC%9A%E5%9B%BE%E5%83%8F%E8%AF%86%E5%88%AB%E4%B8%AD%E2%80%9D%E5%87%8F%E5%9D%87%E5%80%BC%E9%99%A4%E6%96%B9%E5%B7%AE%E2%80%9D%E6%9C%89%E4%BB%80%E4%B9%88%E4%BD%9C%E7%94%A8%EF%BC%9F%E8%AE%AD%E7%BB%83%E6%97%B6%E5%81%9A%E3%80%81%E6%B5%8B%E8%AF%95%E6%97%B6%E4%B8%8D%E5%81%9A%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E7%BB%93%E6%9E%9C%E5%B7%AE%E5%88%AB%E5%BE%88%E5%A4%A7"><span class="toc-number">2.1.</span> <span class="toc-text">问题 30：图像识别中”减均值除方差”有什么作用？训练时做、测试时不做，为什么结果差别很大</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E8%BF%99%E4%B8%AA%E6%93%8D%E4%BD%9C%E5%9C%A8%E6%95%B0%E5%AD%A6%E4%B8%8A%E5%88%B0%E5%BA%95%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88"><span class="toc-number">2.1.1.</span> <span class="toc-text">1. 这个操作在数学上到底做了什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%83%E8%83%BD%E5%B8%AE%E5%8A%A9%E4%BC%98%E5%8C%96"><span class="toc-number">2.1.2.</span> <span class="toc-text">2. 为什么它能帮助优化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E2%80%9C%E8%AE%AD%E7%BB%83%E5%81%9A%E3%80%81%E6%B5%8B%E8%AF%95%E4%B8%8D%E5%81%9A%E2%80%9D%E4%B8%BA%E4%BB%80%E4%B9%88%E5%B7%AE%E5%88%AB%E5%BE%88%E5%A4%A7"><span class="toc-number">2.1.3.</span> <span class="toc-text">3. “训练做、测试不做”为什么差别很大</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E7%8E%B0%E4%BB%A3%E5%81%9A%E6%B3%95%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-LayerNorm-GroupNorm-%E6%9B%B4%E7%9C%81%E5%BF%83"><span class="toc-number">2.1.4.</span> <span class="toc-text">4. 现代做法：为什么 LayerNorm &#x2F; GroupNorm 更省心</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E6%B3%A8%E6%84%8F"><span class="toc-number">2.1.5.</span> <span class="toc-text">5. 注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81"><span class="toc-number">2.1.6.</span> <span class="toc-text">可复制代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-31%EF%BC%9A%E5%87%8F%E5%B0%91%E7%89%B9%E5%BE%81%E7%BB%B4%E5%BA%A6%EF%BC%8C%E8%83%BD%E7%94%A8-label-encoding-%E5%90%97"><span class="toc-number">2.2.</span> <span class="toc-text">问题 31：减少特征维度，能用 label encoding 吗</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E9%97%AE%E9%A2%98%E8%83%8C%E6%99%AF"><span class="toc-number">2.2.1.</span> <span class="toc-text">1. 问题背景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-label-encoding-%E5%81%9A%E4%BA%86%E4%BB%80%E4%B9%88%EF%BC%8C%E4%BB%A3%E4%BB%B7%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">2.2.2.</span> <span class="toc-text">2. label encoding 做了什么，代价是什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99-label-encoding-%E6%98%AF%E5%AF%B9%E7%9A%84"><span class="toc-number">2.2.3.</span> <span class="toc-text">3. 什么时候 label encoding 是对的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E7%8E%B0%E4%BB%A3%E6%9B%B4%E4%B8%BB%E6%B5%81%E7%9A%84%E5%81%9A%E6%B3%95"><span class="toc-number">2.2.4.</span> <span class="toc-text">4. 现代更主流的做法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E9%80%89%E6%8B%A9%E5%BB%BA%E8%AE%AE"><span class="toc-number">2.2.5.</span> <span class="toc-text">5. 选择建议</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F"><span class="toc-number">2.2.6.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-1"><span class="toc-number">2.2.7.</span> <span class="toc-text">可复制代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-32%EF%BC%9Aclip-preds-%E8%83%BD%E4%B8%8D%E8%83%BD%E8%B5%B7%E5%88%B0-clip-grad-%E7%9A%84%E6%95%88%E6%9E%9C%EF%BC%9F%E8%BE%93%E5%87%BA%E8%A3%81%E5%89%AA%E6%98%AF%E4%B8%8D%E6%98%AF%E5%B0%B1%E5%AE%9E%E7%8E%B0%E4%BA%86%E6%A2%AF%E5%BA%A6%E8%A3%81%E5%89%AA%E3%80%81%E9%81%BF%E5%85%8D%E4%BA%86-inf"><span class="toc-number">2.3.</span> <span class="toc-text">问题 32：clip_preds 能不能起到 clip_grad 的效果？输出裁剪是不是就实现了梯度裁剪、避免了 inf</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%B9%A6%E4%B8%AD-clip-preds-%E7%9A%84%E7%9C%9F%E5%AE%9E%E7%9B%AE%E7%9A%84"><span class="toc-number">2.3.1.</span> <span class="toc-text">1. 书中 clip_preds 的真实目的</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%83%E4%B8%8D%E8%83%BD%E6%9B%BF%E4%BB%A3%E6%A2%AF%E5%BA%A6%E8%A3%81%E5%89%AA"><span class="toc-number">2.3.2.</span> <span class="toc-text">2. 为什么它不能替代梯度裁剪</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E9%A1%BA%E5%B8%A6%E4%B8%80%E4%B8%AA%E5%AE%B9%E6%98%93%E8%A2%AB%E5%BF%BD%E7%95%A5%E7%9A%84%E5%9D%91%EF%BC%9A%E5%AF%B9-inf-%E5%81%9A%E8%8C%83%E6%95%B0%E8%A3%81%E5%89%AA%E4%BC%9A%E5%88%B6%E9%80%A0-NaN"><span class="toc-number">2.3.3.</span> <span class="toc-text">3. 顺带一个容易被忽略的坑：对 inf 做范数裁剪会制造 NaN</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E4%B8%A4%E7%A7%8D%E6%A2%AF%E5%BA%A6%E8%A3%81%E5%89%AA%E6%96%B9%E5%BC%8F%E7%9A%84%E5%8C%BA%E5%88%AB"><span class="toc-number">2.3.4.</span> <span class="toc-text">4. 两种梯度裁剪方式的区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E6%B3%A8%E6%84%8F-1"><span class="toc-number">2.3.5.</span> <span class="toc-text">5. 注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-2"><span class="toc-number">2.3.6.</span> <span class="toc-text">可复制代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-33%EF%BC%9A%E5%A6%82%E6%9E%9C%E6%9D%83%E9%87%8D%E6%98%AF%E6%AF%8F%E4%B8%AA-batch-%E6%9B%B4%E6%96%B0%E4%B8%80%E6%AC%A1%EF%BC%8C%E5%85%B7%E4%BD%93%E6%98%AF%E6%80%8E%E4%B9%88%E6%9B%B4%E6%96%B0%E7%9A%84"><span class="toc-number">2.4.</span> <span class="toc-text">问题 33：如果权重是每个 batch 更新一次，具体是怎么更新的</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-firstly"><span class="toc-number">2.4.1.</span> <span class="toc-text">1. firstly</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%80%E6%AC%A1%E6%9B%B4%E6%96%B0%E7%9A%84%E5%AE%8C%E6%95%B4%E5%9B%9B%E6%AD%A5"><span class="toc-number">2.4.2.</span> <span class="toc-text">2. 一次更新的完整四步</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%B8%80%E6%AC%A1-epoch-%E9%87%8C%E6%9B%B4%E6%96%B0%E5%A4%9A%E5%B0%91%E6%AC%A1"><span class="toc-number">2.4.3.</span> <span class="toc-text">3. 一次 epoch 里更新多少次</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E6%A2%AF%E5%BA%A6%E7%B4%AF%E7%A7%AF%EF%BC%9A%E9%97%AE%E9%A2%98%E6%8F%8F%E8%BF%B0%E7%9A%84%E9%82%A3%E7%A7%8D%E5%81%9A%E6%B3%95"><span class="toc-number">2.4.4.</span> <span class="toc-text">4. 梯度累积：问题描述的那种做法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E6%B3%A8%E6%84%8F-2"><span class="toc-number">2.4.5.</span> <span class="toc-text">5. 注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-3"><span class="toc-number">2.4.6.</span> <span class="toc-text">可复制代码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-34%EF%BC%9A%E7%94%A8-K-%E6%8A%98%E4%BA%A4%E5%8F%89%E9%AA%8C%E8%AF%81%E9%80%89%E8%B6%85%E5%8F%82%E6%95%B0%EF%BC%8C%E8%83%BD%E5%9C%A8%E6%B5%85%E5%B1%82%E7%BD%91%E7%BB%9C%E4%B8%8A%E8%B0%83%E5%A5%BD%E5%86%8D%E7%94%A8%E5%88%B0%E6%B7%B1%E5%B1%82%E7%BD%91%E7%BB%9C%E4%B8%8A%E5%90%97%EF%BC%9F%E6%88%96%E8%80%85%E5%9C%A8%E5%B0%91%E9%87%8F%E9%9A%8F%E6%9C%BA%E6%8A%BD%E5%8F%96%E7%9A%84%E6%95%B0%E6%8D%AE%E4%B8%8A%E8%B0%83%E5%A5%BD%EF%BC%8C%E5%86%8D%E7%94%A8%E5%88%B0%E5%85%A8%E9%83%A8%E5%A4%A7%E9%87%8F%E6%95%B0%E6%8D%AE%E4%B8%8A%EF%BC%9F"><span class="toc-number">2.5.</span> <span class="toc-text">问题 34：用 K 折交叉验证选超参数，能在浅层网络上调好再用到深层网络上吗？或者在少量随机抽取的数据上调好，再用到全部大量数据上？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E7%BB%93%E8%AE%BA"><span class="toc-number">2.5.1.</span> <span class="toc-text">1. 结论</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AD%A6%E4%B9%A0%E7%8E%87%E4%B8%8D%E8%83%BD%E8%B7%A8%E6%9E%B6%E6%9E%84%E7%9B%B4%E6%8E%A5%E8%BF%81%E7%A7%BB"><span class="toc-number">2.5.2.</span> <span class="toc-text">2. 为什么学习率不能跨架构直接迁移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%8D%A2%E6%95%B0%E6%8D%AE%E9%87%8F%E4%B8%8D%E8%83%BD%E7%9B%B4%E6%8E%A5%E8%BF%81%E7%A7%BB"><span class="toc-number">2.5.3.</span> <span class="toc-text">3. 为什么换数据量不能直接迁移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E7%8E%B0%E4%BB%A3%E7%9A%84%E6%A0%87%E5%87%86%E5%81%9A%E6%B3%95%EF%BC%9A%E8%BF%9E%E7%BB%AD%E5%87%8F%E5%8D%8A%E4%B8%8E%E5%BC%82%E6%AD%A5%E6%8F%90%E5%89%8D%E5%81%9C%E6%AD%A2"><span class="toc-number">2.5.4.</span> <span class="toc-text">4. 现代的标准做法：连续减半与异步提前停止</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E8%AF%A5%E5%81%9A-K-%E6%8A%98%EF%BC%8C%E4%BB%80%E4%B9%88%E6%97%B6%E5%80%99%E4%B8%8D%E8%AF%A5"><span class="toc-number">2.5.5.</span> <span class="toc-text">5. 什么时候该做 K 折，什么时候不该</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E6%B3%A8%E6%84%8F-1"><span class="toc-number">2.5.6.</span> <span class="toc-text">6. 注意</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-4"><span class="toc-number">2.5.7.</span> <span class="toc-text">可复制代码</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

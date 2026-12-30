@@ -1,0 +1,1764 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>现代卷积神经网络——AlexNet | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="第 7 章 现代卷积神经网络第 6 章讲了卷积层、填充、步幅、多通道和池化的基本原理；第 7 章按时间顺序介绍一系列现代 CNN 架构，它们都曾在 ImageNet 竞赛中占据主导地位：  AlexNet：第一个在大规模视觉竞赛中击败传统计算机视觉模型的大型神经网络。  VGG：使用大量重复的 3\times3 卷积块，结构规整。  NiN（Network in Network）：用 1\time">
+<meta property="og:type" content="article">
+<meta property="og:title" content="现代卷积神经网络——AlexNet">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-24/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="第 7 章 现代卷积神经网络第 6 章讲了卷积层、填充、步幅、多通道和池化的基本原理；第 7 章按时间顺序介绍一系列现代 CNN 架构，它们都曾在 ImageNet 竞赛中占据主导地位：  AlexNet：第一个在大规模视觉竞赛中击败传统计算机视觉模型的大型神经网络。  VGG：使用大量重复的 3\times3 卷积块，结构规整。  NiN（Network in Network）：用 1\time">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-18-43.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-19-13.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-19-13.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-03.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-03.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-55.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-55.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-24-24.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-13.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-37.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-02.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-38.png">
+<meta property="og:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-50.png">
+<meta property="article:published_time" content="2026-12-21T13:18:29.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:01.628Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/21/d2l-24/Snipaste_2026-12-24_13-18-43.png"><link rel="canonical" href="http://example.com/2026/12/21/d2l-24/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>现代卷积神经网络——AlexNet</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T13:18:29.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:01.628Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">23.6k</div></span><br><span>预计阅读时间: <div class="control">93 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="第-7-章-现代卷积神经网络"><a href="#第-7-章-现代卷积神经网络" class="headerlink" title="第 7 章 现代卷积神经网络"></a>第 7 章 现代卷积神经网络</h1><p>第 6 章讲了卷积层、填充、步幅、多通道和池化的基本原理；第 7 章按时间顺序介绍一系列现代 CNN 架构，它们都曾在 ImageNet 竞赛中占据主导地位：</p>
+<ul>
+<li><p><strong>AlexNet</strong>：第一个在大规模视觉竞赛中击败传统计算机视觉模型的大型神经网络。</p>
+</li>
+<li><p><strong>VGG</strong>：使用大量重复的 <script type="math/tex">3\times3</script> 卷积块，结构规整。</p>
+</li>
+<li><p><strong>NiN（Network in Network）</strong>：用 <script type="math/tex">1\times1</script> 卷积替代部分全连接层，并加入全局平均池化。</p>
+</li>
+<li><p><strong>GoogLeNet</strong>：使用并行分支的 Inception 模块，不同窗口的卷积/池化同时提取特征。</p>
+</li>
+<li><p><strong>ResNet</strong>：残差网络，通过跨层连接训练极深网络，是现代视觉系统最常用的主干之一。</p>
+</li>
+<li><p><strong>DenseNet</strong>：密集连接，计算成本高但特征复用强。</p>
+</li>
+</ul>
+<p>这些架构都建立在第 6 章基础上。ImageNet 竞赛自 2010 年以来一直是计算机视觉监督学习的风向标；网络结构的差异、超参数选择、计算工具和数据规模共同推动了性能提升。本章按时间顺序讲解，目的是建立对网络架构演进的直觉；批量归一化（batch normalization）和残差网络（ResNet）是两个特别重要的设计思想，后续会详细介绍。</p>
+<h2 id="7-1-深度卷积神经网络（AlexNet）"><a href="#7-1-深度卷积神经网络（AlexNet）" class="headerlink" title="7.1 深度卷积神经网络（AlexNet）"></a>7.1 深度卷积神经网络（AlexNet）</h2><h3 id="7-1-1-学习表征"><a href="#7-1-1-学习表征" class="headerlink" title="7.1.1 学习表征"></a>7.1.1 学习表征</h3><p>LeNet 在小数据集上取得了成功，但在更真实、更大的数据上，卷积神经网络还没有成为主流。20 世纪 90 年代初到 2012 年，很多任务上神经网络被 SVM 等传统机器学习方法超过。</p>
+<p>直接比较神经网络和传统方法并不公平：传统计算机视觉流水线通常先人工设计特征，再训练分类器；神经网络则从原始像素端到端学习。</p>
+<p>传统视觉流水线大致是：</p>
+<ol>
+<li><p>收集数据集。早期图像传感器昂贵，图像分辨率也低。</p>
+</li>
+<li><p>根据光学、几何学、其他领域知识和偶然发现做预处理。</p>
+</li>
+<li><p>使用标准特征提取算法，如 SIFT（尺度不变特征变换，Lowe, 2004）、SURF（加速鲁棒特征，Bay et al., 2006）、HOG（方向梯度直方图，Dalal &amp; Triggs, 2005）、视觉词袋（bag of visual words）等，或手工设计特征流水线。</p>
+</li>
+<li><p>把特征送入分类器（线性模型、核方法、SVM 等）。</p>
+</li>
+</ol>
+<p>当时计算机视觉研究者普遍认为：对最终精度影响更大的，往往不是学习算法，而是更大/更干净的数据集和更好的特征提取。SIFT/SURF/HOG 等手工特征长期占据主导地位。</p>
+<p>另一条路线是让<strong>特征本身被学习</strong>。Yann LeCun、Geoff Hinton、Yoshua Bengio、Andrew Ng、Shun-ichi Amari、Juergen Schmidhuber 等人认为：</p>
+<ul>
+<li><p>特征应由多个可学习的神经网络层组成。</p>
+</li>
+<li><p>每层都有可学习参数。</p>
+</li>
+<li><p>底层学习边缘、颜色、纹理，中层学习部件，高层学习物体/语义。</p>
+</li>
+<li><p>通过反向传播端到端学习整个层次。</p>
+</li>
+</ul>
+<p>AlexNet 的第一层卷积核可视化后，确实学到类似 Gabor 滤波器、边缘、颜色斑块的特征；更高层学习眼睛、鼻子、物体等更复杂结构。虽然“学习视觉层次表征”的想法存在很久，真正突破出现在 2012 年，关键因素有两个：<strong>数据</strong>和<strong>硬件</strong>。</p>
+<h4 id="数据"><a href="#数据" class="headerlink" title="数据"></a>数据</h4><p>深度模型需要大量有标签数据。早期计算机存储有限、研究预算有限，很多数据集只有几百到几千张低分辨率自然场景图像；ImageNet 改变了这一点。</p>
+<p>2009 年，ImageNet 数据集发布，并举办 ImageNet 挑战赛：用 100 万个训练样本，区分 1000 个类别。李飞飞团队利用 Google 图像搜索预筛选，通过 Amazon Mechanical Turk 众包标注。ImageNet 的规模前所未有，推动了计算机视觉和机器学习研究，也迫使研究者关注“哪些模型能在大规模数据上表现好”。</p>
+<h4 id="硬件"><a href="#硬件" class="headerlink" title="硬件"></a>硬件</h4><p>深度学习计算量大，需要数百轮训练，每轮都做大量矩阵/向量运算。20 世纪 90 年代到 21 世纪初，凸优化方法更受欢迎，因为计算便宜、理论清晰。GPU 改变了这一点。</p>
+<p>GPU 与 CPU 的差异：</p>
+<ul>
+<li><p>CPU：少量强核心（常见 4–64 核），高频、大缓存（L3）、分支预测、深层流水线；适合通用程序和串行/分支密集任务；核心成本高、芯片面积大。</p>
+</li>
+<li><p>GPU：数百到数千个较弱核心（NVIDIA 称线程组为 warps），低频但高度并行；适合高吞吐的矩阵乘法、向量运算；功耗/时钟频率、芯片面积效率高；显存带宽远高于 CPU。</p>
+</li>
+<li><p>深度学习的卷积、矩阵乘法正是高度并行、规则的运算，适合 GPU。</p>
+</li>
+</ul>
+<p>书中的数字：较早的 Ampere 架构 GPU 单卡可达约 312 TFLOPS 浮点性能，而 CPU 通常不到 1 TFLOPS；这不是说每个任务都差 300 倍，而是大规模并行计算下 GPU 有数量级优势。GPU 的功耗增长近似与频率平方相关，因此用更多低频率核心比用少量高频核心更高效。GPU 还有约 10 倍于 CPU 的内存带宽，对深度学习的大张量读写很重要。</p>
+<p>2012 年，Alex Krizhevsky 和 Ilya Sutskever 实现了能在 GPU 上运行的深度卷积网络；他们认识到卷积和矩阵乘法可以在硬件上并行，用两块 3GB 的 NVIDIA GTX 580 训练 AlexNet，代码 <code>cuda-convnet</code> 后来成为行业标准之一。GPU 让深度卷积网络的训练从不可行变为可行。</p>
+<h3 id="7-1-2-AlexNet"><a href="#7-1-2-AlexNet" class="headerlink" title="7.1.2 AlexNet"></a>7.1.2 AlexNet</h3><p>2012 年，AlexNet 在 ImageNet 挑战赛中以很大优势获胜，证明了<strong>学到的特征可以超过手工设计的特征</strong>。AlexNet 的架构与 LeNet 类似，但更深、更宽：</p>
+<ul>
+<li><p>8 层：5 个卷积层 + 3 个全连接层（2 个隐藏层 + 1 个输出层）。</p>
+</li>
+<li><p>第一层：<script type="math/tex">11\times11</script> 卷积，步幅 4，96 个输出通道。</p>
+</li>
+<li><p>第二层：<script type="math/tex">5\times5</script> 卷积，256 个通道。</p>
+</li>
+<li><p>第三至第五层：<script type="math/tex">3\times3</script> 卷积，384、384、256 个通道。</p>
+</li>
+<li><p>卷积后接 <script type="math/tex">3\times3</script> 最大池化，步幅 2（在部分卷积层后）。</p>
+</li>
+<li><p>全连接层：4096、4096、1000（ImageNet 原始）。</p>
+</li>
+<li><p>激活函数：ReLU，取代 LeNet 的 sigmoid。</p>
+</li>
+<li><p>使用 dropout 于全连接层，使用数据增强（翻转、裁剪、颜色扰动）。</p>
+</li>
+<li><p>原始 AlexNet 用了两块 GPU 分摊模型；还使用了局部响应归一化（LRN）。</p>
+</li>
+<li><p>本书为了简化，使用单 GPU、去掉 LRN，输入适配为 Fashion-MNIST（1 通道、10 类），但保留主要结构。</p>
+</li>
+</ul>
+<p>与 LeNet 的差异：</p>
+<ol>
+<li><p>AlexNet 更深：5 个卷积层 + 3 个全连接层，而非 2 个卷积层 + 3 个全连接层。</p>
+</li>
+<li><p>AlexNet 使用 ReLU 而非 sigmoid。</p>
+</li>
+<li><p>卷积核更大、通道更多、输入分辨率更高（<script type="math/tex">224\times224</script>）。</p>
+</li>
+<li><p>使用 dropout、数据增强、权重衰减等正则化。</p>
+</li>
+<li><p>使用 GPU 加速；原始使用两块 GPU。</p>
+</li>
+</ol>
+<h4 id="模型设计"><a href="#模型设计" class="headerlink" title="模型设计"></a>模型设计</h4><ul>
+<li><p>第一层 <script type="math/tex">11\times11</script> 大卷积核、步幅 4：ImageNet 图像比 MNIST 大得多，需要更大感受野和更快降采样；步幅 4 快速降低分辨率。</p>
+</li>
+<li><p>第二层 <script type="math/tex">5\times5</script>，之后 <script type="math/tex">3\times3</script>；激活函数 ReLU。</p>
+</li>
+<li><p>池化：第一、二、五卷积层后 <script type="math/tex">3\times3</script> 最大池化、步幅 2。</p>
+</li>
+<li><p>通道数 96、256、384、384、256，远多于 LeNet 的 6/16。</p>
+</li>
+<li><p>最后一个卷积层后接两个 4096 全连接层；参数量大（原始约 60M 参数）。</p>
+</li>
+<li><p>原始 AlexNet 输入 <script type="math/tex">3\times224\times224</script>、1000 类；本书为 Fashion-MNIST 用 1 通道、<script type="math/tex">224\times224</script>、10 类。</p>
+</li>
+<li><p>原始模型两块 GPU 分摊，因为 3GB 显存有限；现代 GPU 显存更大，单卡即可运行这个小版本。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：原始 AlexNet 使用 <script type="math/tex">3\times224\times224</script> RGB 输入、1000 类、两块 GPU；书中代码是简化版：1 通道（Fashion-MNIST 灰度）、10 类、单 GPU、去掉 LRN。不要把书中输出维度/输入通道当成原论文配置。</p>
+<p>注意：书中说两个 4096 全连接层“有将近 1GB 模型参数”。按 FP32 计算，6400×4096 + 4096×4096 ≈ 43M 个参数，约 172MB；原始 AlexNet 约 60M 参数，权重约 240MB。书中的“1GB”更接近<strong>训练时参数+梯度+激活等总显存占用</strong>或原始双 GPU 配置的粗略说法，不能理解为权重文件本身就有 1GB。实际显存还取决于批量、激活、梯度和框架缓存。</p>
+</blockquote>
+<h4 id="激活函数：ReLU"><a href="#激活函数：ReLU" class="headerlink" title="激活函数：ReLU"></a>激活函数：ReLU</h4><p>AlexNet 用 ReLU 取代 sigmoid：</p>
+<ul>
+<li><p>计算简单：ReLU 只需 max 比较，sigmoid 需要指数；GPU 上更快。</p>
+</li>
+<li><p>梯度性质：sigmoid 在输出接近 0/1 时导数接近 0，反向传播时梯度消失；ReLU 正区间导数恒为 1，缓解梯度消失。</p>
+</li>
+<li><p>稀疏性：负区间输出 0，产生稀疏激活；有利于表示和计算。</p>
+</li>
+<li><p>现代：ReLU 成为隐藏层默认基线；后续 GELU/SiLU 等平滑激活在 Transformer 中更常见。</p>
+</li>
+<li><p>ReLU 也有问题：死亡 ReLU、输出无上界、非零中心；后续用 LeakyReLU/PReLU/GELU 等改进。</p>
+</li>
+</ul>
+<h4 id="容量控制和预处理"><a href="#容量控制和预处理" class="headerlink" title="容量控制和预处理"></a>容量控制和预处理</h4><ul>
+<li><p>AlexNet 在全连接层使用 dropout（p=0.5），减少过拟合。</p>
+</li>
+<li><p>原始 AlexNet 使用权重衰减、动量、数据增强（随机裁剪、水平翻转、颜色扰动）；书中简化训练代码没有全部复现。</p>
+</li>
+<li><p>数据增强增加有效样本量，提升泛化；翻转/裁剪保持标签；颜色扰动改变光照/色彩。</p>
+</li>
+<li><p>现代正则化还有 batch normalization/layer normalization、label smoothing、mixup、CutMix、early stopping、ensembles 等。</p>
+</li>
+<li><p>AlexNet 的 dropout 和 ReLU 是后续 CNN 的常见配置；权重衰减/数据增强同样重要。</p>
+</li>
+</ul>
+<h3 id="AlexNet-代码"><a href="#AlexNet-代码" class="headerlink" title="AlexNet 代码"></a>AlexNet 代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><span class="hljs-keyword">from</span> d2l <span class="hljs-keyword">import</span> torch <span class="hljs-keyword">as</span> d2l<br><br>net = nn.Sequential(<br>    <span class="hljs-comment"># 第一层：1 个输入通道（Fashion-MNIST 灰度图），96 个输出通道</span><br>    <span class="hljs-comment"># 11x11 大卷积核，步幅 4，每侧 padding 1</span><br>    <span class="hljs-comment"># 224x224 输入 -&gt; 96x54x54</span><br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">96</span>, kernel_size=<span class="hljs-number">11</span>, stride=<span class="hljs-number">4</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># 3x3 最大池化，步幅 2；54 -&gt; 26</span><br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),<br><br>    <span class="hljs-comment"># 第二层：96 -&gt; 256 通道，5x5 卷积，padding=2</span><br>    <span class="hljs-comment"># 26x26 保持 26x26</span><br>    nn.Conv2d(<span class="hljs-number">96</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># 最大池化 3x3 步幅 2；26 -&gt; 12</span><br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),<br><br>    <span class="hljs-comment"># 第三层：256 -&gt; 384 通道，3x3 卷积，padding=1</span><br>    nn.Conv2d(<span class="hljs-number">256</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># 第四层：384 -&gt; 384，3x3 卷积，padding=1</span><br>    nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># 第五层：384 -&gt; 256，3x3 卷积，padding=1</span><br>    nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># 最大池化 3x3 步幅 2；12 -&gt; 5</span><br>    nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),<br><br>    <span class="hljs-comment"># 展平：256 * 5 * 5 = 6400</span><br>    nn.Flatten(),<br><br>    <span class="hljs-comment"># 全连接 6400 -&gt; 4096</span><br>    nn.Linear(<span class="hljs-number">6400</span>, <span class="hljs-number">4096</span>),<br>    nn.ReLU(),<br><br>    <span class="hljs-comment"># dropout 0.5，防止全连接层过拟合</span><br>    nn.Dropout(p=<span class="hljs-number">0.5</span>),<br><br>    <span class="hljs-comment"># 全连接 4096 -&gt; 4096</span><br>    nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>),<br>    nn.ReLU(),<br><br>    nn.Dropout(p=<span class="hljs-number">0.5</span>),<br><br>    <span class="hljs-comment"># 输出层：4096 -&gt; 10 类（Fashion-MNIST）</span><br>    nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">10</span>),<br>)<br></code></pre></td></tr></table></figure>
+<p>逐层说明：</p>
+<ol>
+<li><p><code>nn.Conv2d(1,96,kernel_size=11,stride=4,padding=1)</code>：</p>
+<ul>
+<li><p>输入通道 1；输出通道 96；<script type="math/tex">11\times11</script> 卷积核；步幅 4；每侧 padding 1。</p>
+</li>
+<li><p>权重形状 <code>(96,1,11,11)</code>，偏置 <code>(96,)</code>；参数 <script type="math/tex">96\cdot1\cdot11\cdot11+96=11712</script>。</p>
+</li>
+<li><p>输出：<script type="math/tex">\lfloor(224+2-11)/4\rfloor+1=\lfloor215/4\rfloor+1=53+1=54</script>。</p>
+</li>
+<li><p>大核/大步幅快速降低分辨率；原始 AlexNet 第一层也是 <script type="math/tex">11\times11</script>、步幅 4。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>：非线性；无参数。</p>
+</li>
+<li><p><code>nn.MaxPool2d(3,stride=2)</code>：窗口 3×3、步幅 2；输出 <script type="math/tex">\lfloor(54-3)/2\rfloor+1=26</script>。</p>
+</li>
+<li><p><code>nn.Conv2d(96,256,kernel_size=5,padding=2)</code>：</p>
+<ul>
+<li><p>输入 96、输出 256；<script type="math/tex">5\times5</script>；padding 2；参数 <script type="math/tex">256\cdot96\cdot5\cdot5+256=614656</script>。</p>
+</li>
+<li><p>输出 <script type="math/tex">26+4-5+1=26</script>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.MaxPool2d(3,2)</code>：<script type="math/tex">26\to12</script>（<script type="math/tex">\lfloor(26-3)/2\rfloor+1=12</script>）。</p>
+</li>
+<li><p><code>nn.Conv2d(256,384,3,padding=1)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">384\cdot256\cdot3\cdot3+384=885120</script>；输出 12×12。</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Conv2d(384,384,3,padding=1)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">384\cdot384\cdot3\cdot3+384=1327488</script>；输出 12×12。</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Conv2d(384,256,3,padding=1)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">256\cdot384\cdot3\cdot3+256=884992</script>；输出 12×12。</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.MaxPool2d(3,2)</code>：<script type="math/tex">12\to5</script>（<script type="math/tex">\lfloor(12-3)/2\rfloor+1=5</script>）。</p>
+</li>
+<li><p><code>nn.Flatten()</code>：<code>(1,256,5,5)-&gt;(1,6400)</code>；<script type="math/tex">256\cdot5\cdot5=6400</script>。</p>
+</li>
+<li><p><code>nn.Linear(6400,4096)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">6400\cdot4096+4096=26218496</script>；全连接最大权重。</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Dropout(0.5)</code>：训练时随机丢弃 50% 的 4096 维激活；评估时关闭。</p>
+</li>
+<li><p><code>nn.Linear(4096,4096)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">4096\cdot4096+4096=16781312</script>。</li>
+</ul>
+</li>
+<li><p><code>nn.ReLU()</code>。</p>
+</li>
+<li><p><code>nn.Dropout(0.5)</code>。</p>
+</li>
+<li><p><code>nn.Linear(4096,10)</code>：</p>
+<ul>
+<li>参数 <script type="math/tex">4096\cdot10+10=40970</script>；10 个 logits；没有 softmax。</li>
+</ul>
+</li>
+</ol>
+<ul>
+<li><p>总参数约 <script type="math/tex">46.8</script>M（10 类版本）；原始 1000 类约 60M；参数量主要在 FC 层。</p>
+</li>
+<li><p>原始 AlexNet 有 LRN、双 GPU 拆分；本书简化去掉。</p>
+</li>
+<li><p>原始输入 RGB 3 通道；本书 Fashion-MNIST 1 通道，所以第一层 <code>in_channels=1</code>；如果输入 RGB，应改成 3。</p>
+</li>
+<li><p>没有 BatchNorm；BatchNorm 在 2015 年才普及；原始 AlexNet 用 LRN，现代通常用 BatchNorm/LayerNorm 替代。</p>
+</li>
+<li><p>没有权重衰减/momentum 在 <code>d2l.train_ch6</code> 中；原始 AlexNet 有 momentum/weight decay。</p>
+</li>
+<li><p>Dropout 只在全连接层；卷积层没有 dropout（原始 AlexNet 也是 FC dropout）。</p>
+</li>
+<li><p>输出 10 类；原始 1000 类；类别数不同。</p>
+</li>
+<li><p>图像 224×224；Fashion-MNIST 原始 28×28 被上采样；这不是最佳做法，只是为了复用 AlexNet 结构。</p>
+</li>
+<li><p>ReLU 替代 sigmoid；现代 CNN 标准。</p>
+</li>
+<li><p>大卷积核 <script type="math/tex">11\times11</script> 和 stride 4 早期用于快速降采样；现代常用 <script type="math/tex">3\times3</script>/<script type="math/tex">5\times5</script> + stride/pooling。</p>
+</li>
+</ul>
+<h3 id="打印每层形状"><a href="#打印每层形状" class="headerlink" title="打印每层形状"></a>打印每层形状</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 1 个样本、1 通道、224x224</span><br>X = torch.randn(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>)<br><br><span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> net:<br>    X = layer(X)<br>    <span class="hljs-built_in">print</span>(layer.__class__.__name__, <span class="hljs-string">&#x27;output shape:\t&#x27;</span>, X.shape)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs text">Conv2d output shape:     torch.Size([1, 96, 54, 54])<br>ReLU output shape:       torch.Size([1, 96, 54, 54])<br>MaxPool2d output shape:  torch.Size([1, 96, 26, 26])<br>Conv2d output shape:     torch.Size([1, 256, 26, 26])<br>ReLU output shape:       torch.Size([1, 256, 26, 26])<br>MaxPool2d output shape:  torch.Size([1, 256, 12, 12])<br>Conv2d output shape:     torch.Size([1, 384, 12, 12])<br>ReLU output shape:       torch.Size([1, 384, 12, 12])<br>Conv2d output shape:     torch.Size([1, 384, 12, 12])<br>ReLU output shape:       torch.Size([1, 384, 12, 12])<br>Conv2d output shape:     torch.Size([1, 256, 12, 12])<br>ReLU output shape:       torch.Size([1, 256, 12, 12])<br>MaxPool2d output shape:  torch.Size([1, 256, 5, 5])<br>Flatten output shape:    torch.Size([1, 6400])<br>Linear output shape:     torch.Size([1, 4096])<br>ReLU output shape:       torch.Size([1, 4096])<br>Dropout output shape:    torch.Size([1, 4096])<br>Linear output shape:     torch.Size([1, 4096])<br>ReLU output shape:       torch.Size([1, 4096])<br>Dropout output shape:    torch.Size([1, 4096])<br>Linear output shape:     torch.Size([1, 10])<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>空间 224→54→26→12→5；通道 1→96→256→384→384→256。</p>
+</li>
+<li><p>展平 256×5×5=6400。</p>
+</li>
+<li><p>FC 4096→4096→10。</p>
+</li>
+<li><p>Dropout 不改变形状。</p>
+</li>
+<li><p>没有最终 softmax。</p>
+</li>
+<li><p>224 输入、步幅 4 第一层、3×3 stride2 池化；形状依赖这些超参数；改输入尺寸需重算 FC 输入 6400。</p>
+</li>
+<li><p>如果输入 28×28，第一层输出会很小，后面可能无法池化；所以 AlexNet 需要 224 输入；Fashion-MNIST 上采样。</p>
+</li>
+<li><p>如果改输入通道/类别数，调整第一层/最后一层；全连接 6400 也依赖空间/通道。</p>
+</li>
+</ul>
+<h3 id="7-1-3-读取数据集"><a href="#7-1-3-读取数据集" class="headerlink" title="7.1.3 读取数据集"></a>7.1.3 读取数据集</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">batch_size = <span class="hljs-number">128</span><br>train_iter, test_iter = d2l.load_data_fashion_mnist(batch_size, resize=<span class="hljs-number">224</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>Fashion-MNIST 原始 28×28；<code>resize=224</code> 上采样到 224×224；单通道灰度。</p>
+</li>
+<li><p>这样做的目的只是适配 AlexNet 的架构；上采样不会增加信息，反而增加计算；对 Fashion-MNIST 不是明智选择。</p>
+</li>
+<li><p>原始 AlexNet 在 ImageNet 的 RGB 224×224、1000 类上训练；书中用 10 类、1 通道。</p>
+</li>
+<li><p>批量 128；比 LeNet 的 256 小，因为 224 分辨率/Activation 大，显存占用高。</p>
+</li>
+<li><p>训练集 60k；测试 10k；数据加载到 GPU。</p>
+</li>
+<li><p>原始 AlexNet 使用数据增强（随机裁剪、翻转、颜色）；<code>d2l.load_data_fashion_mnist</code> 没有做这些；书中 AlexNet 的 dropout 仍在，但数据增强省略。</p>
+</li>
+<li><p>无均值/方差归一化，只有 ToTensor [0,1]；现代通常 normalize。</p>
+</li>
+<li><p>224 输入产生 96×54×54 激活；批量 128 时显存很大；需 GPU。</p>
+</li>
+<li><p>现代：对 28×28 小数据，应使用小 CNN 而不是上采样；AlexNet 是历史架构演示。</p>
+</li>
+<li><p>原始 ImageNet 类别 1000；最后一层 1000；书中 10。</p>
+</li>
+<li><p>原始 RGB 3 通道；书中 1；第一层 <code>in_channels</code> 不同。</p>
+</li>
+<li><p>如果要复现 ImageNet AlexNet，需 3×224×224 输入、1000 类、更大批量/多 GPU。</p>
+</li>
+</ul>
+<h3 id="7-1-4-训练-AlexNet"><a href="#7-1-4-训练-AlexNet" class="headerlink" title="7.1.4 训练 AlexNet"></a>7.1.4 训练 AlexNet</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">lr, num_epochs = <span class="hljs-number">0.01</span>, <span class="hljs-number">10</span><br>d2l.train_ch6(net, train_iter, test_iter, num_epochs, lr, d2l.try_gpu())<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">loss 0.331, train acc 0.878, test acc 0.883<br>3941.8 examples/sec on cuda:0<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>学习率 0.01：比 LeNet 的 0.9 小得多；因为 AlexNet 更深、更宽、输入更高分辨率，训练更贵/更不稳定；大学习率会发散/震荡。</p>
+</li>
+<li><p>10 个 epoch；SGD；<code>d2l.train_ch6</code> 默认无 momentum/weight decay；原始 AlexNet 使用 momentum 0.9、weight decay 5e-4、dropout、数据增强。</p>
+</li>
+<li><p>训练损失 0.331；训练准确率 0.878；测试 0.883；测试略高于训练（训练精度是 epoch 内平均，测试是 epoch 末；dropout/训练波动）。</p>
+</li>
+<li><p>比 LeNet 的 0.779 高；AlexNet 更深、更宽、ReLU、dropout；但数据/输入是 224 上采样，Fashion-MNIST 不是 ImageNet。</p>
+</li>
+<li><p>吞吐 3941.8 examples/sec；比 LeNet 的 55k 慢很多；224 输入、更多通道/计算、FC 46M。</p>
+</li>
+<li><p>10 个 epoch；train/test 接近；没有严重过拟合（dropout 可能帮助）；但 AlexNet 对 Fashion-MNIST 过大。</p>
+</li>
+<li><p>训练曲线：loss 下降，acc 上升，10 epoch 后仍有提升空间；测试略高。</p>
+</li>
+<li><p>原始 AlexNet 在 ImageNet 上 120 万训练图像、1000 类、90 epoch；这里 60k、10 类、10 epoch；不是同一任务。</p>
+</li>
+<li><p>原始 AlexNet top-5 error 约 15.3%（2012），远超第二名；这是历史突破。</p>
+</li>
+<li><p>现代：AlexNet 已被 VGG/ResNet/ConvNeXt/ViT 超越；但它是浅层到深层的里程碑。</p>
+</li>
+<li><p>为什么 lr=0.01 而不是 0.9：深度/宽度/分辨率/参数；梯度尺度；ReLU；需更小步长。</p>
+</li>
+<li><p>为什么测试 &gt; 训练：训练准确率在 epoch 内随权重更新累计平均，测试在 epoch 结束；dropout；训练集更难/不同；不一定是泛化更好。</p>
+</li>
+<li><p>AlexNet 在 Fashion-MNIST 上 0.883 高于 LeNet 0.779；但 LeNet 只 10 epoch/旧结构；ReLU/dropout/更多参数帮助。</p>
+</li>
+<li><p>原始 AlexNet 用双 GPU；书中单 GPU；现代 GPU 显存足够。</p>
+</li>
+<li><p>原始 LRN 没有实现；BatchNorm 后来出现。</p>
+</li>
+<li><p>原始数据增强没有实现；现代正则化。</p>
+</li>
+<li><p>如果想提升：数据增强、BN、AdamW、更多 epochs、学习率调度、更小输入模型；但对 Fashion-MNIST 不应上采样。</p>
+</li>
+</ul>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="AlexNet-的历史地位"><a href="#AlexNet-的历史地位" class="headerlink" title="AlexNet 的历史地位"></a>AlexNet 的历史地位</h3><ul>
+<li><p>2012 年 ImageNet 冠军；首个大规模深度 CNN；证明了深度卷积网络 + ReLU + dropout + GPU + 大数据/数据增强的威力。</p>
+</li>
+<li><p>原始架构：5 卷积 + 3 FC；60M 参数；输入 3×224×224 RGB；1000 类；两块 GTX 580 3GB；LRN；局部响应归一化；动量 0.9；weight decay 5e-4；dropout 0.5；数据增强。</p>
+</li>
+<li><p>原始第一层 11×11 卷积核、步幅 4、96 通道；后续 5×5/3×3；3×3 maxpool stride2；4096 FC。</p>
+</li>
+<li><p>书中版本：单 GPU、1 通道、10 类、无 LRN、简化；不是原论文的完整复现。</p>
+</li>
+<li><p>AlexNet 之后的架构：</p>
+<ul>
+<li><p><strong>VGG</strong>：3×3 卷积堆叠，16–19 层，结构规整；参数多。</p>
+</li>
+<li><p><strong>NiN</strong>：1×1 卷积、全局平均池化；减少 FC。</p>
+</li>
+<li><p><strong>GoogLeNet/Inception</strong>：并行分支、1×1 瓶颈、全局平均池化；高效。</p>
+</li>
+<li><p><strong>ResNet</strong>：残差连接，训练上百层；BatchNorm；现代视觉主干。</p>
+</li>
+<li><p><strong>DenseNet</strong>：密集连接；特征复用。</p>
+</li>
+<li><p><strong>MobileNet</strong>：深度可分离卷积；移动端。</p>
+</li>
+<li><p><strong>EfficientNet</strong>：复合缩放。</p>
+</li>
+<li><p><strong>ConvNeXt</strong>：现代 CNN；大卷积核、LayerNorm、GELU、残差。</p>
+</li>
+<li><p><strong>Vision Transformer（ViT）</strong>：patch embedding + 自注意力 + 位置编码；大规模数据下强；CNN 不再是唯一选择。</p>
+</li>
+<li><p><strong>混合架构</strong>：CNN+Transformer、ConvNeXt、CoAtNet 等。</p>
+</li>
+</ul>
+</li>
+<li><p>现代 CNN 的常见组件：ReLU/GELU/SiLU、BatchNorm/LayerNorm、残差、dropout、权重衰减、数据增强、AdamW/SGD+momentum、学习率调度、混合精度、分布式训练、预训练/迁移学习。</p>
+</li>
+<li><p>原始 AlexNet 的 LRN 已被 BatchNorm/LayerNorm 取代；双 GPU 拆分在现代单 GPU/FSDP 下不同；大 FC 层被全局平均池化/1×1 卷积替代。</p>
+</li>
+<li><p>今天 AlexNet 已不是最佳架构；但它是从浅层到深层、从手工特征到学习特征的关键转折。</p>
+</li>
+</ul>
+<h3 id="关于-1GB-参数与显存"><a href="#关于-1GB-参数与显存" class="headerlink" title="关于 1GB 参数与显存"></a>关于 1GB 参数与显存</h3><ul>
+<li><p>书中说两个 4096 FC 层“将近 1GB 模型参数”；按本书 10 类版本，6400×4096 + 4096×4096 ≈ 43M 参数，FP32 约 172MB；原始 1000 类约 60M 参数，约 240MB。单纯权重不到 1GB。</p>
+</li>
+<li><p>训练时还有梯度、优化器状态、激活、临时缓冲、数据/框架开销；批量 128、224 输入、中间的 96×54×54、256×26×26 等激活会占大量显存；1GB 更接近训练总占用/原始双 GPU 配置的粗略说法。</p>
+</li>
+<li><p>原始双 GPU 3GB 显存；现代训练用 FP16/BF16、梯度检查点、FSDP/ZeRO 等；AlexNet 本身小。</p>
+</li>
+<li><p>推理时不需要梯度/优化器，显存小；批量可以更大；量化/剪枝。</p>
+</li>
+<li><p>计算：卷积/FC 的乘加；第一层 11×11 大核/高通道；FC 参数多；GPU 吞吐；书中 3941 examples/sec vs LeNet 55k。</p>
+</li>
+<li><p>带宽：卷积权重/激活的反复读写；FC 权重；GPU 内存带宽；融合/缓存；im2col/GEMM。</p>
+</li>
+<li><p>现代 <code>torch.compile</code>/混合精度/FlashAttention 等优化；AlexNet 不是重点。</p>
+</li>
+</ul>
+<h3 id="训练与数据"><a href="#训练与数据" class="headerlink" title="训练与数据"></a>训练与数据</h3><ul>
+<li><p>原始 AlexNet 使用数据增强：随机裁剪、水平翻转、颜色扰动；现代还有 RandAugment、AutoAugment、Mixup、CutMix、Cutout。</p>
+</li>
+<li><p>原始 AlexNet 使用 dropout 0.5 于 FC；现代 CNN 可能用 dropout、BN、weight decay、标签平滑、早停。</p>
+</li>
+<li><p>原始 AlexNet 用 SGD+momentum+weight decay；现代常用 AdamW、余弦退火、warmup、梯度裁剪。</p>
+</li>
+<li><p>原始 AlexNet 用 ReLU；现代可用 GELU/SiLU；sigmoid 基本不用在深层。</p>
+</li>
+<li><p>原始 AlexNet 用 LRN；现代 BatchNorm/LayerNorm/RMSNorm；LRN 已被弃用。</p>
+</li>
+<li><p>原始 AlexNet 双 GPU；现代数据并行 DDP、FSDP、张量/流水线并行；单卡小模型。</p>
+</li>
+<li><p>AlexNet 在 ImageNet 上 1000 类；书中 Fashion-MNIST 10 类；输入通道/尺寸/类别不同。</p>
+</li>
+<li><p>上采样 Fashion-MNIST 到 224 不是好主意；小数据用更小 CNN；AlexNet 只是架构演示。</p>
+</li>
+<li><p>现代迁移学习：预训练 AlexNet/VGG/ResNet 特征；小数据用冻结/微调；Fashion-MNIST 也可用预训练模型。</p>
+</li>
+<li><p>评估：top-1/top-5；ImageNet；Fashion-MNIST 10 类；准确率；混淆矩阵；鲁棒性。</p>
+</li>
+<li><p>计算资源：AlexNet 原始两块 GTX 580；现代单 GPU 可训练；ImageNet 训练仍需时间；书中 10 epoch 小版本。</p>
+</li>
+<li><p>AlexNet 的 dropout/ReLU/数据增强/GPU 是深度学习爆发的关键；不是单一架构。</p>
+</li>
+<li><p>现代 CNN 设计：深度、宽度、通道、核大小、stride、归一化、残差、注意力；批量归一化和残差是后续关键。</p>
+</li>
+<li><p>Vision Transformer 用 patch/attention；CNN 仍有局部/平移先验；大规模数据下 ViT；混合模型。</p>
+</li>
+<li><p>没有万能架构；数据/计算/任务/正则化决定性能。</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：AlexNet的架构与LeNet相似，但使用了更多的卷积层和更多的参数来拟合大规模的ImageNet数据集。</p>
+<p>原文：今天，AlexNet已经被更有效的架构所超越，但它是从浅层网络到深层网络的关键一步。</p>
+<p>原文：尽管AlexNet的代码只比LeNet多出几行，但学术界花了很多年才接受深度学习这一概念，并应用其出色的实验结果。这也是由于缺乏有效的计算工具。</p>
+<p>原文：Dropout、ReLU和预处理是提升计算机视觉任务性能的其他关键步骤。</p>
+</blockquote>
+<p>AlexNet 的要点：</p>
+<ul>
+<li><p>8 层：5 卷积 + 3 全连接；5 个 <script type="math/tex">11\times11</script>、<script type="math/tex">5\times5</script>、<script type="math/tex">3\times3</script> 卷积；通道 96/256/384/384/256；FC 4096/4096/10（书中）。</p>
+</li>
+<li><p>使用 ReLU、dropout、数据增强、GPU；原始用 LRN、双 GPU、1000 类。</p>
+</li>
+<li><p>输入 224×224；书中把 Fashion-MNIST 上采样到 224；这是为了复用 AlexNet，不是最佳选择。</p>
+</li>
+<li><p>训练 lr=0.01、10 epoch、SGD；测试 0.883，训练 0.878；比 LeNet 0.779 高；但 AlexNet 对 Fashion-MNIST 过大。</p>
+</li>
+<li><p>参数约 46.8M（10 类）或原始 60M；FC 层占大头；原始约 1GB 训练显存/权重的粗略说法需具体计算。</p>
+</li>
+<li><p>现代 CNN：VGG、NiN、GoogLeNet、ResNet、DenseNet、MobileNet、EfficientNet、ConvNeXt、ViT；BatchNorm/残差/数据增强/AdamW/混合精度等。</p>
+</li>
+<li><p>AlexNet 是深度学习爆发的关键一步；不是今天的最佳模型。</p>
+</li>
+</ul>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>书中 AlexNet 是简化版：输入 1 通道、10 类、单 GPU、无 LRN、无原始双 GPU 拆分；原始是 3 通道 RGB、1000 类、双 GPU、LRN。</p>
+</li>
+<li><p>书中把 Fashion-MNIST 从 28×28 上采样到 224×224；上采样不增加信息、增加计算；对 Fashion-MNIST 不是好主意，只是复用 AlexNet。</p>
+</li>
+<li><p>AlexNet 输入 224：第一层 <script type="math/tex">11\times11</script>、stride 4、padding 1 -&gt; 54；池化 3×3 stride2 -&gt; 26；第二卷积 padding2 -&gt; 26；池化 -&gt; 12；3×3 卷积 -&gt; 12；池化 -&gt; 5；展平 256×5×5=6400；如果输入尺寸/通道改变，6400 会变。</p>
+</li>
+<li><p>AlexNet 最后一层输出 10 个 logits，没有 softmax；<code>CrossEntropyLoss</code> 内部处理；不要加 softmax。</p>
+</li>
+<li><p>书中 AlexNet 参数约 46.8M（10 类）；原始约 60M（1000 类）；FC 层占参数大头；书中“1GB 参数”是粗略/训练显存说法，权重本身约 172–240MB FP32。</p>
+</li>
+<li><p><code>nn.Dropout(0.5)</code> 只在训练时生效；<code>net.eval()</code> 关闭；评估/推理要切换模式；LeNet 没有 dropout，AlexNet 有。</p>
+</li>
+<li><p>ReLU 取代 sigmoid：更快、缓解梯度消失、稀疏；现代隐藏层默认；但 ReLU 有死亡问题。</p>
+</li>
+<li><p>学习率 0.01 比 LeNet 0.9 小很多：AlexNet 更深/更宽/224 输入，训练更敏感；不要直接套用 LeNet 学习率。</p>
+</li>
+<li><p>原始 AlexNet 用 momentum、weight decay、数据增强、LRN、双 GPU；书中 <code>d2l.train_ch6</code> 没有 momentum/weight decay/数据增强/LRN；训练配置简化。</p>
+</li>
+<li><p>AlexNet 在 Fashion-MNIST 上测试 0.883 高于 LeNet 0.779；但 LeNet 只 10 epoch/旧结构；不能据此得出“AlexNet 一定适合小数据”。AlexNet 是过参数化，小数据可能不需要。</p>
+</li>
+<li><p>原始 AlexNet 用 LRN；BatchNorm 后来（2015）出现；现代用 BN/LN/RMSNorm；LRN 已过时。</p>
+</li>
+<li><p>原始 AlexNet 双 GPU 分摊是因为 3GB 显存；现代单 GPU 24GB+/FSDP/张量并行；书中单 GPU 简化。</p>
+</li>
+<li><p>AlexNet 是 2012 ImageNet 冠军，证明“学习特征 &gt; 手工特征”；但今天已被 VGG/ResNet/ConvNeXt/ViT 超越；仍有历史/教学价值。</p>
+</li>
+<li><p>数据增强/预处理是 AlexNet 成功的重要因素；书中代码没有实现完整增强；现代更系统（RandAugment/AutoAugment/Mixup/CutMix）。</p>
+</li>
+<li><p>输入 224 时显存/计算大；批量 128；更大批量会增加激活显存；需要调整学习率/批量；GPU 内存监控。</p>
+</li>
+<li><p>现代训练：mixed precision、gradient clipping、learning rate schedule、AdamW、BatchNorm、residual、预训练/迁移；AlexNet 无这些。</p>
+</li>
+<li><p>AlexNet 的第一层大卷积核/步幅是早期设计；现代多用 3×3 堆叠/深度可分离/注意力；感受野和参数效率不同。</p>
+</li>
+<li><p>不要将 Fashion-MNIST 的 28×28 上采样误认为”更好数据”；它只是架构适配；小数据用更小模型/更强正则化/预训练迁移可能更好。</p>
+</li>
+<li><p>AlexNet 的 dropout 只对 FC 层；卷积层没有 dropout；现代可对卷积/attention 使用 Dropout/DropPath。</p>
+</li>
+<li><p>计算性能：AlexNet 3941 examples/sec vs LeNet 55k；224 输入/更多通道/FC 参数使计算成本高；GPU 显存/带宽/计算要平衡。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-增加训练轮数，对比-LeNet-的结果"><a href="#1-增加训练轮数，对比-LeNet-的结果" class="headerlink" title="1. 增加训练轮数，对比 LeNet 的结果"></a>1. 增加训练轮数，对比 LeNet 的结果</h3><ul>
+<li><p>LeNet 10 epoch 测试 0.779；AlexNet 10 epoch 测试 0.883；AlexNet 更深/更宽/ReLU/dropout，容量更大。</p>
+</li>
+<li><p>AlexNet 增加 epoch：训练/测试可能继续提升，但 Fashion-MNIST 只有 60k、224 上采样、46M 参数；容易过拟合；需要验证集/早停。</p>
+</li>
+<li><p>训练轮数增加后，训练损失下降，训练准确率提高；测试准确率可能先升后降/平台；dropout 能延缓过拟合但不能消除。</p>
+</li>
+<li><p>LeNet 增加 epoch 也有提升空间，但容量小；10 epoch 可能欠拟合/收敛不足；LeNet 最终也低于 AlexNet。</p>
+</li>
+<li><p>AlexNet 每 epoch 吞吐 3941 examples/sec，比 LeNet 慢很多；多训练成本高。</p>
+</li>
+<li><p>比较时应固定其他超参数/数据/输入尺寸；AlexNet 使用 224 上采样，LeNet 使用 28，数据管线不同；不是完全公平。</p>
+</li>
+<li><p>为什么 AlexNet 更好：ReLU、更多通道/层、更大参数、dropout、更大输入；但数据/正则化/预训练/训练轮数也影响。</p>
+</li>
+<li><p>建议用验证集，不用测试集调 epoch；多个种子；早停。</p>
+</li>
+</ul>
+<h3 id="2-AlexNet-对-Fashion-MNIST-可能太复杂"><a href="#2-AlexNet-对-Fashion-MNIST-可能太复杂" class="headerlink" title="2. AlexNet 对 Fashion-MNIST 可能太复杂"></a>2. AlexNet 对 Fashion-MNIST 可能太复杂</h3><h4 id="2-1-简化模型加速训练"><a href="#2-1-简化模型加速训练" class="headerlink" title="2.1 简化模型加速训练"></a>2.1 简化模型加速训练</h4><ul>
+<li><p>减少卷积通道（96/256/384 → 32/64/128/256）；减少卷积层（5→2–3）；减少 FC（4096→128/256）；去掉大输入上采样；使用 28×28 输入。</p>
+</li>
+<li><p>用 3×3 卷积、stride 1/2、padding 1；maxpool；ReLU；dropout；全局平均池化替代大 FC。</p>
+</li>
+<li><p>例子：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">net_small = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">32</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(), nn.MaxPool2d(<span class="hljs-number">2</span>),<br>    nn.Conv2d(<span class="hljs-number">32</span>, <span class="hljs-number">64</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(), nn.MaxPool2d(<span class="hljs-number">2</span>),<br>    nn.Flatten(),<br>    nn.Linear(<span class="hljs-number">64</span> * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">128</span>), nn.ReLU(), nn.Dropout(<span class="hljs-number">0.5</span>),<br>    nn.Linear(<span class="hljs-number">128</span>, <span class="hljs-number">10</span>),<br>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>28×28 输入；两个卷积块；64×7×7=3136；FC 128；参数少、速度快；Fashion-MNIST 上可接近/超过 AlexNet 的 0.883。</p>
+</li>
+<li><p>可加 BatchNorm、AdamW、数据增强；但避免过拟合。</p>
+</li>
+<li><p>原 AlexNet 上采样到 224 增加了大量计算/参数，对 28×28 数据集不划算；用更小网络更合理。</p>
+</li>
+</ul>
+<h4 id="2-2-设计更适合-28×28-的模型"><a href="#2-2-设计更适合-28×28-的模型" class="headerlink" title="2.2 设计更适合 28×28 的模型"></a>2.2 设计更适合 28×28 的模型</h4><ul>
+<li><p>两个/三个 <script type="math/tex">3\times3</script> 卷积 + ReLU + BN + maxpool；通道 32/64/128；全局平均池化；FC 10。</p>
+</li>
+<li><p>或现代 LeNet（ReLU/maxpool/BN/dropout/AdamW）；轻量 CNN。</p>
+</li>
+<li><p>数据增强：随机水平翻转、随机裁剪/填充、小角度旋转；注意 Fashion-MNIST 类别语义（翻转仍合理；上下翻转可能不自然）。</p>
+</li>
+<li><p>归一化输入；批归一化；学习率调度；权重衰减；早停。</p>
+</li>
+<li><p>预训练模型/迁移学习（例如 ImageNet 预训练 ResNet）可能在小数据上更好；但 Fashion-MNIST 与自然图像差异大，需微调/特征提取。</p>
+</li>
+<li><p>目标：验证集准确率、参数量、速度、显存；不是越大越好。</p>
+</li>
+<li><p>不要用测试集调模型；K 折/验证集。</p>
+</li>
+</ul>
+<h3 id="3-修改批量大小，观察精度和-GPU-显存"><a href="#3-修改批量大小，观察精度和-GPU-显存" class="headerlink" title="3. 修改批量大小，观察精度和 GPU 显存"></a>3. 修改批量大小，观察精度和 GPU 显存</h3><ul>
+<li><p>批量大小增大：每次前向的激活张量更大；显存占用增加（尤其 224 输入、96/256 通道）；可能 OOM；GPU 利用率可能提高；每 epoch 更新次数减少；学习率可能需要按比例/平方根缩放；泛化可能变化。</p>
+</li>
+<li><p>批量减小：显存降低；更新次数增加；梯度噪声更大；训练可能慢/不稳；BatchNorm 对 batch size 敏感（AlexNet 无 BN，但现代有）。</p>
+</li>
+<li><p>AlexNet FC 参数固定；激活/梯度/优化器状态与 batch 相关；权重显存固定。</p>
+</li>
+<li><p>批量 128、224 输入：激活大；显存占用量级；可测 <code>torch.cuda.max_memory_allocated()</code>；OOM 时减 batch/混合精度/梯度检查点/FSDP。</p>
+</li>
+<li><p>精度：批量大小影响优化轨迹；不一定单调；需验证/多 seed；学习率联动。</p>
+</li>
+<li><p>数据加载：批量大可能数据不均衡；最后 batch 大小；dropout；BN。</p>
+</li>
+<li><p>书中 AlexNet 批量 128；LeNet 256；比较时注意输入尺寸/模型不同。</p>
+</li>
+</ul>
+<h3 id="4-分析-AlexNet-的计算性能"><a href="#4-分析-AlexNet-的计算性能" class="headerlink" title="4. 分析 AlexNet 的计算性能"></a>4. 分析 AlexNet 的计算性能</h3><ol>
+<li><p><strong>哪部分占用显存</strong>：</p>
+<ul>
+<li><p>权重：FC1 6400×4096≈26.2M、FC2 4096×4096≈16.8M、FC3 4096×10≈41k；卷积权重约 3.7M；总约 46.8M 参数（10 类），FP32 约 187MB。</p>
+</li>
+<li><p>激活：批量 128、224 输入，第一层 96×54×54、第二层 256×26×26、第三层 256×12×12×3 等；激活内存远大于权重（批量大时）；还有 dropout、ReLU、池化输出、反向保存。</p>
+</li>
+<li><p>梯度：与参数同量；优化器状态（SGD 无 momentum 时少；Adam 2×）。</p>
+</li>
+<li><p>框架缓存/临时 im2col/GEMM；显存占用峰值在反向。</p>
+</li>
+<li><p>原始 AlexNet 两块 3GB GPU 分摊；书中单 GPU 可能仍需几 GB；批量 128/224 输入激活大。</p>
+</li>
+<li><p>现代混合精度/梯度检查点/FSDP 降低。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>哪部分计算更多</strong>：</p>
+<ul>
+<li><p>卷积层：第一层 11×11、stride4、96 通道；第二层 5×5×96×256；第三/四/五层 3×3；卷积乘加多；FC1 26.2M、FC2 16.8M 乘加/图像；FC 参数大，但每图像计算量与卷积相比取决于空间尺寸；卷积在空间上重复。</p>
+</li>
+<li><p>第一层卷积 FLOPs 可能很高；第二层；FC1/FC2；需要算每层乘加；批量为 128 时总计算。</p>
+</li>
+<li><p>ReLU/池化/BN 计算少；数据移动/内存带宽也可能瓶颈。</p>
+</li>
+<li><p>现代 GPU 上卷积/矩阵乘用 Tensor Cores；FP16/BF16 加速；im2col/Winograd。</p>
+</li>
+<li><p>原始 AlexNet 双 GPU 并行；书中单 GPU。</p>
+</li>
+<li><p>具体比例随实现/硬件；用 profiler 测，不要只看参数。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>显存带宽</strong>：</p>
+<ul>
+<li><p>卷积权重/激活反复读写；大核/高通道；FC 权重矩阵大；带宽可能成为瓶颈；GPU 内存带宽高但仍有上限；算子融合/缓存/分块（tiling）减少重复读取。</p>
+</li>
+<li><p>Batch/输入分辨率/通道影响激活读写；im2col 扩展内存；Winograd 减少乘加但可能增加带宽。</p>
+</li>
+<li><p>现代用 <code>channels_last</code>、融合、Tensor Cores、混合精度；内存带宽与计算比（arithmetic intensity）；大矩阵乘/卷积通常计算密集，FC 也是；但逐元素/归一化/池化带宽密集。</p>
+</li>
+<li><p>AlexNet 原始第一层 11×11 大核/stride4；数据重用；GPU 带宽重要。</p>
+</li>
+<li><p>书中 3941 examples/sec；比 LeNet 慢；计算/带宽/显存综合。</p>
+</li>
+<li><p>用 <code>nvidia-smi</code>/profiler 测量；batch 大小/混合精度影响。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>原练习 4 的 1/2/3 对应</strong>：显存、计算、带宽；需要综合看算术强度、数据复用、GPU 利用率、profiler。</p>
+</li>
+<li><p>现代：内存墙/计算墙；FlashAttention、融合算子、量化、稀疏；AlexNet 早期大核/FC。</p>
+</li>
+</ol>
+<h3 id="5-将-dropout-和-ReLU-应用于-LeNet-5，效果是否提升？预处理会怎样？"><a href="#5-将-dropout-和-ReLU-应用于-LeNet-5，效果是否提升？预处理会怎样？" class="headerlink" title="5. 将 dropout 和 ReLU 应用于 LeNet-5，效果是否提升？预处理会怎样？"></a>5. 将 dropout 和 ReLU 应用于 LeNet-5，效果是否提升？预处理会怎样？</h3><ul>
+<li><p>LeNet 原始 sigmoid/平均池化；替换 ReLU：梯度更好、训练更快、准确率可能提高；死亡 ReLU 可能出现；可加 LeakyReLU。</p>
+</li>
+<li><p>LeNet 全连接层加 dropout（如 0.5/0.2）：减少过拟合；LeNet 只有 60k 参数，Fashion-MNIST 60k 样本，可能提升有限；训练/测试 gap。</p>
+</li>
+<li><p>将平均池化替换为最大池化：特征选择更强；可能提高；也可用 stride 卷积。</p>
+</li>
+<li><p>预处理：输入归一化（均值/方差）、数据增强（随机翻转/裁剪/旋转）、标准化；Fashion-MNIST 可水平翻转；上下翻转可能改变语义；小角度旋转；颜色通道（grayscale）；数据增强提高泛化。</p>
+</li>
+<li><p>LeNet 原始输入 28×28；不要像 AlexNet 上采样到 224；小模型在 28 上更快。</p>
+</li>
+<li><p>使用 BN/AdamW/学习率调度；现代 LeNet 可到 0.9+。</p>
+</li>
+<li><p>实验：控制变量，分别只换 ReLU、只加 dropout、只换 maxpool、只做预处理、组合；验证集/多 seed；不要只试一次。</p>
+</li>
+<li><p>注意：dropout 在训练时开、eval 时关；LeNet 的 FC 可加；卷积层 dropout 可能不必要；过强 dropout 欠拟合。</p>
+</li>
+<li><p>预处理要拟合训练集统计量；数据增强在训练集；验证/测试只做确定性变换。</p>
+</li>
+<li><p>现代：LeNet 已小；这些改动就是现代 CNN 的基本要素；效果提升但 LeNet 仍受浅层限制；CIFAR/ImageNet 上需要更深/BN/残差。</p>
+</li>
+</ul>
+<h2 id="现代补充-1"><a href="#现代补充-1" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="从-AlexNet-到现代视觉模型"><a href="#从-AlexNet-到现代视觉模型" class="headerlink" title="从 AlexNet 到现代视觉模型"></a>从 AlexNet 到现代视觉模型</h3><ul>
+<li><p><strong>AlexNet（2012）</strong>：ReLU、dropout、数据增强、GPU；5 卷积 + 3 FC；60M 参数；ImageNet 1000 类；原始双 GPU、LRN。</p>
+</li>
+<li><p><strong>VGG（2014）</strong>：堆叠 <script type="math/tex">3\times3</script> 卷积；16–19 层；结构简单；参数多（约 138M）；maxpool；后续 BN。</p>
+</li>
+<li><p><strong>NiN（2013）</strong>：<script type="math/tex">1\times1</script> 卷积替代 FC 部分；全局平均池化；减少参数。</p>
+</li>
+<li><p><strong>GoogLeNet/Inception（2014）</strong>：并行多分支；<script type="math/tex">1\times1</script> 瓶颈；全局平均池化；22 层；参数效率高。</p>
+</li>
+<li><p><strong>ResNet（2015）</strong>：残差连接 <script type="math/tex">y=x+F(x)</script>；BatchNorm；训练 152 层；ImageNet top-5 3.57%；现代视觉主干。</p>
+</li>
+<li><p><strong>DenseNet（2016）</strong>：密集连接；特征复用；参数/计算。</p>
+</li>
+<li><p><strong>MobileNet</strong>：深度可分离卷积；移动端；width multiplier/resolution multiplier。</p>
+</li>
+<li><p><strong>EfficientNet</strong>：复合缩放（深度/宽度/分辨率）；神经架构搜索。</p>
+</li>
+<li><p><strong>ConvNeXt</strong>：现代化 CNN；<script type="math/tex">7\times7</script> 深度卷积、LayerNorm、GELU、residual、inverted bottleneck；与 ViT 竞争。</p>
+</li>
+<li><p><strong>Vision Transformer（ViT）</strong>：patch embedding、自注意力、位置编码、MLP；大数据下强；CNN 局部先验不再是唯一；混合模型。</p>
+</li>
+<li><p><strong>现代组件</strong>：BatchNorm/LayerNorm/RMSNorm、残差、ReLU/GELU/SiLU、dropout/DropPath、weight decay、AdamW、数据增强、label smoothing、mixup/CutMix、混合精度、预训练/迁移学习。</p>
+</li>
+<li><p><strong>LRN</strong>：AlexNet 原始，已被 BN/LN 取代；现代几乎不用。</p>
+</li>
+<li><p><strong>双 GPU 拆分</strong>：原始 3GB 显存限制；现代单 GPU 24GB+/FSDP/ZeRO/张量/流水线并行。</p>
+</li>
+<li><p><strong>大 FC 层</strong>：原始 4096×4096；现代用 global average pooling + 1×1 conv/线性层；减少参数/过拟合。</p>
+</li>
+<li><p><strong>输入尺寸</strong>：AlexNet 224；现代 CNN 可用 224/256/384/512；小数据集用 28/32；不要盲目上采样。</p>
+</li>
+<li><p><strong>计算</strong>：GPU、Tensor Cores、混合精度、cuDNN、Winograd、FFT、im2col；注意力模型用 FlashAttention；内存带宽/算术强度。</p>
+</li>
+<li><p><strong>数据</strong>：ImageNet 1M/1000 类；Fashion-MNIST 60k/10 类；数据规模决定模型容量；预训练/迁移学习。</p>
+</li>
+<li><p><strong>评估</strong>：top-1/top-5；鲁棒性；OOD；偏差/公平；计算/参数效率；延迟。</p>
+</li>
+<li><p><strong>AlexNet 的历史意义</strong>：从手工特征到学习特征、从浅层到深层、从 CPU 到 GPU、从传统 CV 到深度学习；论文 2012；模型本身过时，但思路影响深远。</p>
+</li>
+</ul>
+<h3 id="现代-AlexNet-代码注意"><a href="#现代-AlexNet-代码注意" class="headerlink" title="现代 AlexNet 代码注意"></a>现代 AlexNet 代码注意</h3><ul>
+<li><p>原始 AlexNet 使用 LRN；书中没有；现代用 BatchNorm/LayerNorm，而不是 LRN。</p>
+</li>
+<li><p>原始两路 GPU；书中单路；现代 DDP/FSDP 训练大模型时用多 GPU，不是手动拆分。</p>
+</li>
+<li><p>原始输入 3×224×224，书中 1×224×224；<code>Conv2d(1,...)</code> 只适合灰度；RGB 要改 3。</p>
+</li>
+<li><p>原始 1000 类；书中 10；最后一层不同；FC 参数/FLOPs 不同。</p>
+</li>
+<li><p>原始数据增强/权重衰减/动量；书中训练函数可能没有；复现需补齐。</p>
+</li>
+<li><p>原始 <code>d2l.train_ch6</code> 用 Xavier 初始化；ReLU 网络现代用 He/Kaiming；Xavier 是给 sigmoid 的；书中 AlexNet 却用 ReLU + train_ch6（init_weights 是 Xavier）；这是简化/可能不最优，现代应 Kaiming。</p>
+</li>
+<li><p>原始 AlexNet 没有 BN；现代加 BN 会改变架构/训练；不要直接把 BN 加到预训练权重上。</p>
+</li>
+<li><p>原始双 GPU 拆分与图片通道分组；现代单 GPU 训练；参数分组/数据并行不同。</p>
+</li>
+<li><p>AlexNet 的 11×11 大核/stride4 在 224 输入有用；在小输入 28 上不合适；上采样只是适配。</p>
+</li>
+<li><p>1GB 参数说法要按 FP32/类别/训练状态计算；现代混合精度/模型并行。</p>
+</li>
+</ul>
+<h2 id="小结-1"><a href="#小结-1" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：AlexNet的架构与LeNet相似，但使用了更多的卷积层和更多的参数来拟合大规模的ImageNet数据集。</p>
+<p>原文：今天，AlexNet已经被更有效的架构所超越，但它是从浅层网络到深层网络的关键一步。</p>
+<p>原文：尽管AlexNet的代码只比LeNet多出几行，但学术界花了很多年才接受深度学习这一概念，并应用其出色的实验结果。这也是由于缺乏有效的计算工具。</p>
+<p>原文：Dropout、ReLU和预处理是提升计算机视觉任务性能的其他关键步骤。</p>
+</blockquote>
+<p>AlexNet 的要点：</p>
+<ul>
+<li><p>8 层、5 卷积 + 3 全连接；ReLU、dropout、数据增强、GPU；原始 1000 类、RGB 224、双 GPU；书中 10 类、1 通道、单 GPU、无 LRN。</p>
+</li>
+<li><p>书中参数约 46.8M（10 类）；原始约 60M；FC 层占大头；输入 224 上采样 Fashion-MNIST 只是适配。</p>
+</li>
+<li><p>训练 lr=0.01、10 epoch、SGD；测试 0.883，训练 0.878；比 LeNet 0.779 高；但 AlexNet 对 Fashion-MNIST 过大。</p>
+</li>
+<li><p>现代 CNN 架构：VGG、NiN、GoogLeNet、ResNet、DenseNet、MobileNet、EfficientNet、ConvNeXt、ViT；BatchNorm/残差/数据增强/AdamW/混合精度。</p>
+</li>
+<li><p>AlexNet 是深度学习爆发的关键转折；不是今天的最佳模型；其思想（ReLU、dropout、GPU、数据增强、端到端学习）影响至今。</p>
+</li>
+<li><p>批量归一化（BatchNorm）和残差网络（ResNet）是后续重要设计；第 7 章后续会讲。</p>
+</li>
+</ul>
+<h2 id="注意-1"><a href="#注意-1" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>书中 AlexNet 是简化版：1 通道、10 类、单 GPU、无 LRN、无双 GPU 拆分；原始 3 通道、1000 类、双 GPU、LRN、原始数据增强/动量/weight decay。</p>
+</li>
+<li><p>书中把 Fashion-MNIST 从 28×28 上采样到 224×224；上采样不增加信息、增加计算；对 Fashion-MNIST 不是好主意；只为适配 AlexNet。</p>
+</li>
+<li><p>AlexNet 输入尺寸/通道/类别改变会改变第一层/最后一层、展平 6400 等；不要混用。</p>
+</li>
+<li><p>AlexNet 最后一层输出 10 个 logits，没有 softmax；CrossEntropyLoss 内部处理；加 softmax 会双重归一化。</p>
+</li>
+<li><p>书中参数约 46.8M（10 类）；原始约 60M（1000 类）；FC 层占主要参数；书中“1GB 参数”是粗略/训练显存说法，FP32 权重约 172–240MB。</p>
+</li>
+<li><p><code>Dropout</code> 只在训练时生效；评估/推理 <code>eval()</code>；两处 dropout 0.5；LeNet 没有。</p>
+</li>
+<li><p>ReLU 取代 sigmoid：更快、缓解梯度消失、稀疏；现代隐藏层默认；有死亡 ReLU 问题。</p>
+</li>
+<li><p>lr=0.01 比 LeNet 0.9 小；AlexNet 更深/宽/224 输入；不要直接套用 LeNet 学习率。</p>
+</li>
+<li><p>原始 AlexNet 用 momentum、weight decay、数据增强、LRN、双 GPU；书中 <code>d2l.train_ch6</code> 简化，没有这些；训练结果不同。</p>
+</li>
+<li><p>AlexNet 在 Fashion-MNIST 上测试 0.883 高于 LeNet 0.779；但 AlexNet 过参数化；小数据用更小 CNN/正则化可能更好。</p>
+</li>
+<li><p>原始 AlexNet LRN 已被 BN/LN 取代；现代不要用 LRN。</p>
+</li>
+<li><p>原始双 GPU 3GB；现代单 GPU/FSDP；书中单 GPU；不要以为 AlexNet 必须双 GPU。</p>
+</li>
+<li><p>AlexNet 2012 ImageNet 冠军；已过时；教学/历史价值；现代 VGG/ResNet/ConvNeXt/ViT。</p>
+</li>
+<li><p>数据增强/预处理是 AlexNet 成功关键；书中未完整实现；现代 RandAugment/AutoAugment/Mixup/CutMix。</p>
+</li>
+<li><p>输入 224/批量 128 显存/计算大；注意 GPU OOM；混合精度/梯度检查点/FSDP。</p>
+</li>
+<li><p>现代训练：AdamW、学习率调度、BN、残差、混合精度、预训练；AlexNet 无。</p>
+</li>
+<li><p>AlexNet 第一层 11×11 大核；小输入 28 上不行；现代 3×3/深度可分离。</p>
+</li>
+<li><p>不要将 28→224 上采样当成更好数据；小数据用更小模型/更强正则/预训练迁移。</p>
+</li>
+<li><p>AlexNet dropout 只在 FC；现代卷积/attention 可能用 Dropout/DropPath。</p>
+</li>
+<li><p>计算：AlexNet 3941 examples/sec vs LeNet 55k；224/更多通道/FC 参数使计算/显存高；要平衡 GPU 计算/带宽/显存。</p>
+</li>
+</ol>
+<h2 id="练习-1"><a href="#练习-1" class="headerlink" title="练习"></a>练习</h2><h3 id="1-增加训练轮数，对比-LeNet"><a href="#1-增加训练轮数，对比-LeNet" class="headerlink" title="1. 增加训练轮数，对比 LeNet"></a>1. 增加训练轮数，对比 LeNet</h3><ul>
+<li><p>LeNet 10 epoch：test 0.779；AlexNet 10 epoch：test 0.883；AlexNet 更深更宽、ReLU/dropout，容量大。</p>
+</li>
+<li><p>AlexNet 增加 epoch：训练/测试可能继续提升；但 Fashion-MNIST 60k、224 上采样、46M 参数，过拟合风险；测试可能先升后降/平台；需验证集/早停。</p>
+</li>
+<li><p>LeNet 增加 epoch：也有提升空间；但容量小/旧激活/池化，最终低于 AlexNet。</p>
+</li>
+<li><p>AlexNet 每 epoch 吞吐 3941 examples/sec，LeNet 55k；多训练成本高。</p>
+</li>
+<li><p>比较时固定数据/输入/超参数；AlexNet 224，LeNet 28；不完全公平。</p>
+</li>
+<li><p>为什么 AlexNet 更好：ReLU、更多通道/层、更多参数、dropout、更大输入；但过参数化/小数据/上采样要注意。</p>
+</li>
+<li><p>建议验证集、多个 seed、早停；不要用测试集调 epoch。</p>
+</li>
+</ul>
+<h3 id="2-AlexNet-对-Fashion-MNIST-太复杂"><a href="#2-AlexNet-对-Fashion-MNIST-太复杂" class="headerlink" title="2. AlexNet 对 Fashion-MNIST 太复杂"></a>2. AlexNet 对 Fashion-MNIST 太复杂</h3><h4 id="2-1-简化模型"><a href="#2-1-简化模型" class="headerlink" title="2.1 简化模型"></a>2.1 简化模型</h4><ul>
+<li><p>减少通道（96/256/384 → 32/64/128）；减少卷积层（5→2–3）；减少 FC（4096→128/256）；用 28×28 不上采样。</p>
+</li>
+<li><p>用 3×3 卷积、maxpool、ReLU、dropout、全局平均池化。</p>
+</li>
+<li><p>示例：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python">net_small = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">32</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(), nn.MaxPool2d(<span class="hljs-number">2</span>),<br>    nn.Conv2d(<span class="hljs-number">32</span>, <span class="hljs-number">64</span>, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(), nn.MaxPool2d(<span class="hljs-number">2</span>),<br>    nn.Flatten(),<br>    nn.Linear(<span class="hljs-number">64</span> * <span class="hljs-number">7</span> * <span class="hljs-number">7</span>, <span class="hljs-number">128</span>), nn.ReLU(), nn.Dropout(<span class="hljs-number">0.5</span>),<br>    nn.Linear(<span class="hljs-number">128</span>, <span class="hljs-number">10</span>),<br>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>28 输入；64×7×7=3136；参数少、速度快；Fashion-MNIST 上可接近/超过 AlexNet 0.883。</p>
+</li>
+<li><p>可加 BN/AdamW/数据增强；避免过拟合；小数据不需要 224。</p>
+</li>
+<li><p>AlexNet 上采样到 224 增加计算/参数，对 28 数据不划算。</p>
+</li>
+</ul>
+<h4 id="2-2-更适合-28×28-的模型"><a href="#2-2-更适合-28×28-的模型" class="headerlink" title="2.2 更适合 28×28 的模型"></a>2.2 更适合 28×28 的模型</h4><ul>
+<li><p>两/三个 3×3 卷积 + ReLU + BN + maxpool；通道 32/64/128；全局平均池化 + FC 10。</p>
+</li>
+<li><p>现代 LeNet（ReLU/maxpool/BN/dropout/AdamW）或轻量 CNN。</p>
+</li>
+<li><p>数据增强：随机水平翻转、裁剪/填充、小角度旋转；Fashion-MNIST 翻转合理；上下翻转可能不自然。</p>
+</li>
+<li><p>归一化输入、BN、学习率调度、权重衰减、早停。</p>
+</li>
+<li><p>预训练/迁移学习（ImageNet 预训练 ResNet）可能更好；但 Fashion-MNIST 与自然图像差异大，需微调/特征提取。</p>
+</li>
+<li><p>目标：验证准确率/参数量/速度/显存；不是越大越好；不要用测试集调模型；K 折/验证集。</p>
+</li>
+</ul>
+<h3 id="3-修改批量大小"><a href="#3-修改批量大小" class="headerlink" title="3. 修改批量大小"></a>3. 修改批量大小</h3><ul>
+<li><p>批量增大：激活显存增大；更可能 OOM；每 epoch 更新次数减少；学习率可能需要缩放；泛化变化；GPU 利用率提高。</p>
+</li>
+<li><p>批量减小：显存降低；更新次数增加；梯度噪声大；训练慢/不稳；BN 对 batch 敏感（AlexNet 无 BN）。</p>
+</li>
+<li><p>FC 参数固定；激活/梯度/优化器状态与 batch 相关；权重显存固定。</p>
+</li>
+<li><p>批量 128/224 输入激活大；测 <code>torch.cuda.max_memory_allocated()</code>；OOM 时减 batch/混合精度/梯度检查点/FSDP。</p>
+</li>
+<li><p>精度不单调；学习率联动；多 seed/验证；数据加载最后 batch。</p>
+</li>
+<li><p>书中 AlexNet 128、LeNet 256；模型/输入不同，不能直接比较。</p>
+</li>
+</ul>
+<h3 id="4-分析-AlexNet-计算性能"><a href="#4-分析-AlexNet-计算性能" class="headerlink" title="4. 分析 AlexNet 计算性能"></a>4. 分析 AlexNet 计算性能</h3><ol>
+<li><p><strong>显存</strong>：</p>
+<ul>
+<li><p>权重：FC1 6400×4096≈26.2M、FC2 4096×4096≈16.8M、FC3 4096×10≈41k；卷积约 3.7M；总约 46.8M（10 类）；FP32 约 187MB。</p>
+</li>
+<li><p>激活：批量 128、224 输入；第一层 96×54×54、第二层 256×26×26、第三层 256×12×12 等；激活内存可能大于权重；反向保存更多。</p>
+</li>
+<li><p>梯度/优化器/框架缓存；峰值在反向；原始双 GPU 3GB；书中单 GPU；混合精度/梯度检查点/FSDP 降低。</p>
+</li>
+<li><p>现代 Adam 优化器状态 2× 参数；书中 SGD 无 momentum；显存不同。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>计算</strong>：</p>
+<ul>
+<li><p>卷积乘加：第一层 11×11、stride4、96 通道；第二层 5×5×96×256；第三/四/五 3×3；FC1/FC2 参数大；批量 128。</p>
+</li>
+<li><p>第一层/第二层卷积、FC 是大头；具体比例依赖实现/hardware；用 profiler。</p>
+</li>
+<li><p>ReLU/池化/BN 计算少；数据移动/内存带宽可能瓶颈。</p>
+</li>
+<li><p>现代 GPU Tensor Cores、混合精度、cuDNN/Winograd/im2col；FlashAttention 不用于 AlexNet。</p>
+</li>
+<li><p>原始双 GPU 并行；书中单 GPU。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>带宽</strong>：</p>
+<ul>
+<li><p>卷积权重/激活反复读写；大核/高通道；FC 大权重矩阵；带宽可能成为瓶颈；算子融合/tiling/缓存减少读写。</p>
+</li>
+<li><p>im2col 扩展内存；Winograd 减少乘加但可能增加带宽；混合精度减少带宽；channels_last/融合；算术强度。</p>
+</li>
+<li><p>AlexNet 第一层大核/stride4 数据重用；GPU 带宽高；书中 3941 examples/sec；LeNet 55k；计算/带宽/显存综合。</p>
+</li>
+<li><p>用 <code>nvidia-smi</code>/profiler 测量；batch/混合精度影响。</p>
+</li>
+</ul>
+</li>
+<li><p>结论：显存、计算、带宽相互制约；不能只看参数量；原始双 GPU/现代单 GPU 不同；现代优化让 AlexNet 更快但已过时。</p>
+</li>
+</ol>
+<h3 id="5-把-dropout-ReLU-应用到-LeNet-5，效果？预处理？"><a href="#5-把-dropout-ReLU-应用到-LeNet-5，效果？预处理？" class="headerlink" title="5. 把 dropout/ReLU 应用到 LeNet-5，效果？预处理？"></a>5. 把 dropout/ReLU 应用到 LeNet-5，效果？预处理？</h3><ul>
+<li><p>ReLU 替换 sigmoid：梯度更好、训练更快、准确率可能提升；死亡 ReLU；可加 LeakyReLU。</p>
+</li>
+<li><p>全连接层加 dropout（0.2/0.5）：减少过拟合；LeNet 参数少/数据 60k，提升可能有限；训练/测试 gap。</p>
+</li>
+<li><p>平均池化换最大池化：特征选择更强；可能提升；也可用 stride 卷积。</p>
+</li>
+<li><p>预处理：输入归一化、数据增强（水平翻转/裁剪/小旋转）、标准化；Fashion-MNIST 灰度；水平翻转合理；上下翻转可能改变语义。</p>
+</li>
+<li><p>不要像 AlexNet 上采样 224；LeNet 用 28。</p>
+</li>
+<li><p>加 BN/AdamW/学习率调度；LeNet 可到 0.9+；但浅层限制。</p>
+</li>
+<li><p>实验：控制变量，分别只换 ReLU、只加 dropout、只换 maxpool、只做预处理、组合；验证集/多 seed；不要只试一次。</p>
+</li>
+<li><p>Dropout 训练开/评估关；卷积层 dropout 可能不必要；过强欠拟合。</p>
+</li>
+<li><p>预处理统计量仅训练集；增强仅训练；验证/测试确定性。</p>
+</li>
+<li><p>结论：这些现代组件能提升 LeNet/Fashion-MNIST；但 LeNet 仍是浅层；现代 CNN 更深/BN/残差/ViT。</p>
+</li>
+</ul>
+<h1 id="课件-——-AlexNet"><a href="#课件-——-AlexNet" class="headerlink" title="课件 —— AlexNet"></a>课件 —— AlexNet</h1 class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-18-43.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-18-43.png" class="" title="AlexNet">
+<img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-19-13.png" class="" title="机器学习" class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-19-13.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-19-13.png" class="" title="机器学习">
+<img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-03.png" class="" title="特征工程" class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-03.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-03.png" class="" title="特征工程">
+<img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-55.png" class="" title="ImageNet" class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-55.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-20-55.png" class="" title="ImageNet">
+<blockquote>
+<p>直接学习特征，一起训练</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-24-24.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-24-24.png" class="" title="AlexNet架构">
+<blockquote>
+<p>稍微大一点的池化窗口，而且是maxpool</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-13.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-13.png" class="" title="AlexNet架构">
+<blockquote>
+<p>卷积层多了，输出通道多了，卷积核一样大</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-37.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-22-37.png" class="" title="AlexNet架构">
+<blockquote>
+<p>隐藏层的大小</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-02.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-02.png" class="" title="更多细节">
+<blockquote>
+<p>激活函数变了</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-38.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-38.png" class="" title="复杂度">
+<blockquote>
+<p>参数不一</p>
+</blockquote class='item-img' data-src='/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-50.png'><img src="/2026/12/21/d2l-24/Snipaste_2026-12-24_13-25-50.png" class="" title="总结">
+<h1 id="QA环节"><a href="#QA环节" class="headerlink" title="QA环节"></a>QA环节</h1><h2 id="问题-1：ImageNet-数据集是怎么构建的？现在看是不是要成为历史了？"><a href="#问题-1：ImageNet-数据集是怎么构建的？现在看是不是要成为历史了？" class="headerlink" title="问题 1：ImageNet 数据集是怎么构建的？现在看是不是要成为历史了？"></a>问题 1：ImageNet 数据集是怎么构建的？现在看是不是要成为历史了？</h2><blockquote>
+<p>不是</p>
+<p>ImageNet数据集由斯坦福教授李飞飞小组的研究人员开发，利用谷歌图像搜索（Google Image Search）对每一类图像进行预筛选，并利用亚马逊众包（Amazon Mechanical Turk）来标注每张图片的相关类别。</p>
+</blockquote>
+<h2 id="问题-2：为什么-2000-年神经网络被核方法取代？是算力、数据还是硬件的问题？"><a href="#问题-2：为什么-2000-年神经网络被核方法取代？是算力、数据还是硬件的问题？" class="headerlink" title="问题 2：为什么 2000 年神经网络被核方法取代？是算力、数据还是硬件的问题？"></a>问题 2：为什么 2000 年神经网络被核方法取代？是算力、数据还是硬件的问题？</h2><blockquote>
+<p>三个都有。</p>
+<p>虽然那时在90年代已有神经网络加速卡，但不足以开发出有大量参数的深度多通道多层卷积神经网络。此外，当时的数据集仍然相对较小。除了这些障碍，训练神经网络的一些关键技巧仍然缺失，包括启发式参数初始化、随机梯度下降的变体、非挤压激活函数和有效的正则化技术</p>
+</blockquote>
+<h2 id="问题-3：NLP-里-CNN-也替代了人工特征工程吗？Transformer、BERT、DeepFM-和-CV-的-CNN-有什么区别？"><a href="#问题-3：NLP-里-CNN-也替代了人工特征工程吗？Transformer、BERT、DeepFM-和-CV-的-CNN-有什么区别？" class="headerlink" title="问题 3：NLP 里 CNN 也替代了人工特征工程吗？Transformer、BERT、DeepFM 和 CV 的 CNN 有什么区别？"></a>问题 3：NLP 里 CNN 也替代了人工特征工程吗？Transformer、BERT、DeepFM 和 CV 的 CNN 有什么区别？</h2><h3 id="CNN-在-NLP-里的位置"><a href="#CNN-在-NLP-里的位置" class="headerlink" title="CNN 在 NLP 里的位置"></a>CNN 在 NLP 里的位置</h3><p>早期 NLP 是人工特征加线性模型（词袋、n-gram、词性、句法模板）。CNN 确实进到过特征工程内部：TextCNN（Kim, 2014）用不同宽度的卷积核在词序列上滑动，相当于可学习的 n-gram 滤波器，池化后作为分类特征。</p>
+<p>但 NLP 的主流最终是 Transformer：语言任务的核心是长程依赖与组合性，卷积要堆很多层才能扩大感受野，注意力一层就能全局交互；加上 BERT 这类自监督预训练能吃下海量无标注文本。CNN 在 NLP 里退回到局部特征提取器的位置。</p>
+<h3 id="差异对照"><a href="#差异对照" class="headerlink" title="差异对照"></a>差异对照</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>CNN（视觉）</th>
+<th>Transformer / BERT</th>
+<th>DeepFM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入结构</td>
+<td>像素网格</td>
+<td>离散 token 序列 + 位置编码</td>
+<td>稀疏高维类别特征（ID 化）</td>
+</tr>
+<tr>
+<td>内置先验</td>
+<td>局部性 + 平移等变</td>
+<td>置换等变，顺序靠位置编码注入</td>
+<td>显式建模二阶特征交叉</td>
+</tr>
+<tr>
+<td>感受野</td>
+<td>随深度线性增长</td>
+<td>一层即全局</td>
+<td>FM 二阶 + DNN 高阶</td>
+</tr>
+<tr>
+<td>权重</td>
+<td>卷积核固定</td>
+<td>注意力权重随输入动态变化</td>
+<td>因子分解机的权重向量</td>
+</tr>
+<tr>
+<td>预训练方式</td>
+<td>有监督或自监督（MAE、DINO）</td>
+<td>MLM / 自回归，大规模无标注文本</td>
+<td>监督训练 + embedding 预训练</td>
+</tr>
+<tr>
+<td>数据需求</td>
+<td>大量标注或大规模自监督数据</td>
+<td>巨量文本</td>
+<td>大量用户行为日志</td>
+</tr>
+<tr>
+<td>典型任务</td>
+<td>分类、检测、分割</td>
+<td>理解、生成、检索</td>
+<td>CTR 预估、推荐排序</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="差异从哪来"><a href="#差异从哪来" class="headerlink" title="差异从哪来"></a>差异从哪来</h3><ul>
+<li><p>视觉输入有天然网格和局部相关性，先验能直接写进算子，卷积因此高效。</p>
+</li>
+<li><p>文本的局部规律（n-gram）只是弱规律，真正重要的是长程依赖和组合结构，所以注意力更合适。</p>
+</li>
+<li><p>DeepFM 处理的是推荐场景的稀疏类别特征：既不是网格也不是序列，先验是”不同特征之间存在二阶甚至高阶交互”，于是用因子分解机显式表达二阶交叉、用 DNN 表达更高阶交互。</p>
+</li>
+</ul>
+<p>三者共享的是同一套范式：表示学习 + 端到端训练 + 预训练微调。两个领域也在互相靠拢：ViT 把图像切成 patch 序列交给 Transformer，ConvBERT 之类把卷积塞进注意力做局部增强。</p>
+<h2 id="问题-4：AlexNet-学到的特征都符合人类逻辑吗？不符合的话怎么解释？"><a href="#问题-4：AlexNet-学到的特征都符合人类逻辑吗？不符合的话怎么解释？" class="headerlink" title="问题 4：AlexNet 学到的特征都符合人类逻辑吗？不符合的话怎么解释？"></a>问题 4：AlexNet 学到的特征都符合人类逻辑吗？不符合的话怎么解释？</h2><p>部分符合。</p>
+<h3 id="符合的部分"><a href="#符合的部分" class="headerlink" title="符合的部分"></a>符合的部分</h3><p>第一层学出来的核就像人工滤波器。</p>
+<blockquote>
+<p>在网络的最底层，模型学习到了一些类似于传统滤波器的特征抽取器。图7.1.1是从AlexNet论文复制的，描述了底层图像特征。</p>
+</blockquote>
+<p>这是 2012 年最反直觉的发现之一：这些滤波器没有人设计过，是从数据里长出来的。</p>
+<h3 id="不符合的部分"><a href="#不符合的部分" class="headerlink" title="不符合的部分"></a>不符合的部分</h3><ul>
+<li><p><strong>深层单个单元不可命名</strong>：HMAX 那类模型有整齐的”边缘单元 → 形状单元”层次，CNN 没有。Zeiler &amp; Fergus 的反卷积可视化显示第二层是若干边缘的组合（弧、环、角），第三层是纹理与部件的组合——这是整组模式，不是单个通道的语义。</p>
+</li>
+<li><p><strong>通道高度冗余</strong>：第一层存在近乎重复的核，特征之间高度相关，同一语义由很多通道共同编码。这正是后来通道剪枝的对象。</p>
+</li>
+<li><p><strong>特征纠缠</strong>：一个通道往往同时对多个概念有响应（”狗”与”草地”纠缠在一起），线性探针难以分离概念。后续的不变性约束、正交化方法、概念瓶颈模型都在针对这一点。</p>
+</li>
+</ul>
+<h3 id="怎么解释"><a href="#怎么解释" class="headerlink" title="怎么解释"></a>怎么解释</h3><ol>
+<li><p><strong>目标不同</strong>：卷积学的是对数据分布最有效的判别表示，对任务有用就够，不必与人类概念同构。人类概念是为沟通与泛化压缩出来的产物，与判别任务的最优表示不必然一致。</p>
+</li>
+<li><p><strong>用先验换数据</strong>：CNN 把”局部 + 平移共享”写进架构，因此不需要语义命名也能高效泛化。可解释性是这个交换的副产品，不是目标。</p>
+</li>
+<li><p><strong>可解释性可以单独优化</strong>：概念瓶颈模型（Koh et al., 2020）显式指定中间层对应人类概念，再检验其余部分是否仍保留信息；也有工作发现不同 CNN 在形状编码上收敛到与人类相似的表征。</p>
+</li>
+</ol>
+<h3 id="可复制代码"><a href="#可复制代码" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>检查 AlexNet 第一层有多少核近乎重复：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torchvision.models <span class="hljs-keyword">import</span> alexnet, AlexNet_Weights<br><br>net = alexnet(weights=AlexNet_Weights.IMAGENET1K_V1)<br>w = net.features[<span class="hljs-number">0</span>].weight.detach()        <span class="hljs-comment"># (96, 3, 11, 11)</span><br>f = w.flatten(<span class="hljs-number">1</span>)<br>f = f / (f.norm(dim=<span class="hljs-number">1</span>, keepdim=<span class="hljs-literal">True</span>) + <span class="hljs-number">1e-8</span>)<br>sim = f @ f.T                              <span class="hljs-comment"># 核之间余弦相似度</span><br>pairs = <span class="hljs-built_in">int</span>(((sim &gt; <span class="hljs-number">0.95</span>).<span class="hljs-built_in">sum</span>() - <span class="hljs-number">96</span>) / <span class="hljs-number">2</span>)<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;相似度 &gt; 0.95 的核对数:&#x27;</span>, pairs)<br>redundant = (sim &gt; <span class="hljs-number">0.95</span>).<span class="hljs-built_in">sum</span>(dim=<span class="hljs-number">1</span>) - <span class="hljs-number">1</span><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;冗余最严重的通道:&#x27;</span>, redundant.topk(<span class="hljs-number">5</span>).indices.tolist())<br></code></pre></td></tr></table></figure>
+<h3 id="注意-2"><a href="#注意-2" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“符合人类逻辑”对单个深层通道基本不成立，对浅层核和整组模式成立。</p>
+</li>
+<li><p>冗余不等于无用，它意味着还有压缩和剪枝的空间。</p>
+</li>
+<li><p>不可解释说明模型的组织方式与人脑不同，不代表它没学到有意义的结构。</p>
+</li>
+</ul>
+<h2 id="问题-5：把-AlexNet-的池化层放到不同卷积层后面，效果一样吗？为什么是放在第一个和最后一个卷积层后面？"><a href="#问题-5：把-AlexNet-的池化层放到不同卷积层后面，效果一样吗？为什么是放在第一个和最后一个卷积层后面？" class="headerlink" title="问题 5：把 AlexNet 的池化层放到不同卷积层后面，效果一样吗？为什么是放在第一个和最后一个卷积层后面？"></a>问题 5：把 AlexNet 的池化层放到不同卷积层后面，效果一样吗？为什么是放在第一个和最后一个卷积层后面？</h2><h3 id="AlexNet-的池化位置"><a href="#AlexNet-的池化位置" class="headerlink" title="AlexNet 的池化位置"></a>AlexNet 的池化位置</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>配置</th>
+<th>输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>—</td>
+<td>224 × 224 × 3</td>
+</tr>
+<tr>
+<td>conv1</td>
+<td>11 × 11, stride 4</td>
+<td>55 × 55 × 96</td>
+</tr>
+<tr>
+<td><strong>pool1</strong></td>
+<td>3 × 3, stride 2（重叠）</td>
+<td>27 × 27 × 96</td>
+</tr>
+<tr>
+<td>conv2</td>
+<td>5 × 5, padding 2</td>
+<td>27 × 27 × 256</td>
+</tr>
+<tr>
+<td><strong>pool2</strong></td>
+<td>3 × 3, stride 2（重叠）</td>
+<td>13 × 13 × 256</td>
+</tr>
+<tr>
+<td>conv3</td>
+<td>3 × 3, padding 1</td>
+<td>13 × 13 × 384</td>
+</tr>
+<tr>
+<td>conv4</td>
+<td>3 × 3, padding 1</td>
+<td>13 × 13 × 384</td>
+</tr>
+<tr>
+<td>conv5</td>
+<td>3 × 3, padding 1</td>
+<td>13 × 13 × 256</td>
+</tr>
+<tr>
+<td><strong>pool3</strong></td>
+<td>3 × 3, stride 2（重叠）</td>
+<td>6 × 6 × 256</td>
+</tr>
+<tr>
+<td>flatten → 全连接</td>
+<td>9216 → 4096 → 4096 → 1000</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>池化出现在 conv1、conv2、conv5 之后，conv3、conv4 后面没有。</p>
+<h3 id="效果不一样"><a href="#效果不一样" class="headerlink" title="效果不一样"></a>效果不一样</h3><p><strong>一、相邻池化会过早丢细节。</strong> conv1 已经用 stride 4 把 224 压到 55，pool1 再压到 27；conv2 后再压到 13。如果 conv3、conv4 后面也各加池化，13×13 连续减半两次就只剩 3×3，中层的纹理与部件特征还没成型就被抹掉了。AlexNet 论文报告过，在 conv4 之后再加池化的变体错误率反而升高，因此放弃了这个改法。</p>
+<p><strong>二、最后的池化主要是为全连接层省参数。</strong> 这是最实际的理由：13×13×256 展平是 43264 维，接 4096 的全连接层要 1.77 亿参数；先池化成 6×6×256 再展平是 9216 维，同样接 4096 只要 3774 万参数，差了 4.7 倍。全连接层的参数量是 AlexNet 的主要来源，这一个池化层决定了模型是”训练得起”还是”训练不起”。</p>
+<p><strong>三、下采样时机影响感受野的覆盖效率。</strong> 卷积层越深感受野越大，把下采样集中在网络的前段和中段，可以让后面的层在较小分辨率上快速扩大感受野，覆盖原图更大范围。</p>
+<h3 id="一般原则"><a href="#一般原则" class="headerlink" title="一般原则"></a>一般原则</h3><ul>
+<li><p>进入全连接层前，特征图必须小到让 FC 的参数量可接受（这是硬约束）。</p>
+</li>
+<li><p>相邻卷积层之间不要连续池化，细节要留到中层之后再压缩。</p>
+</li>
+<li><p>总下采样倍数由输入分辨率和目标特征图大小倒推分配，而不是逐层随手加。</p>
+</li>
+</ul>
+<h3 id="细节"><a href="#细节" class="headerlink" title="细节"></a>细节</h3><p>AlexNet 的池化窗口 3×3、步长 2，是<strong>重叠</strong>的（重叠率 <script type="math/tex">1 - 2/3</script>）。重叠池化能提高信息利用率，但 ZFNet 的对照实验说明重叠池化会略微降低分类精度，VGG 之后主流改用不重叠的 2×2 stride 2。现代网络更进一步，用 stride 2 的卷积替代池化，把下采样变成可学习的操作。</p>
+<h3 id="可复制代码-1"><a href="#可复制代码-1" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>把最后一个池化去掉，看全连接层的参数量差多少：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">alexnet_features</span>(<span class="hljs-params">pool_after_conv5=<span class="hljs-literal">True</span></span>):<br>    layers = [<br>        nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">96</span>, kernel_size=<span class="hljs-number">11</span>, stride=<span class="hljs-number">4</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">96</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">256</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>    ]<br>    <span class="hljs-keyword">if</span> pool_after_conv5:<br>        layers.append(nn.MaxPool2d(kernel_size=<span class="hljs-number">3</span>, stride=<span class="hljs-number">2</span>))<br>    <span class="hljs-keyword">return</span> nn.Sequential(*layers)<br><br>x = torch.rand(<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>)<br><span class="hljs-keyword">for</span> flag <span class="hljs-keyword">in</span> [<span class="hljs-literal">True</span>, <span class="hljs-literal">False</span>]:<br>    feat = alexnet_features(flag)<br>    y = feat(x)<br>    flat = y[<span class="hljs-number">0</span>].numel()<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;conv5 后池化 =&#x27;</span>, flag,<br>          <span class="hljs-string">&#x27;| 特征图&#x27;</span>, <span class="hljs-built_in">tuple</span>(y.shape),<br>          <span class="hljs-string">&#x27;| 展平长度&#x27;</span>, flat,<br>          <span class="hljs-string">&#x27;| 接 4096 全连接的参数量 %.1f M&#x27;</span> % (flat * <span class="hljs-number">4096</span> / <span class="hljs-number">1e6</span>))<br></code></pre></td></tr></table></figure>
+<h3 id="注意-3"><a href="#注意-3" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>池化位置是”分辨率、感受野、全连接参数量”三者的折中，不是随意摆的。</p>
+</li>
+<li><p>AlexNet 三个池化层全部重叠，与后来 VGG 的 2×2 不重叠不同，迁移权重时不能混用。</p>
+</li>
+<li><p>最后一个池化的真正作用是压全连接层参数量，这点容易被忽略。</p>
+</li>
+</ul>
+<h2 id="问题-6：这两个网络的设计除了看论文，有没有其他方式了解到作者们的具体设计过程？"><a href="#问题-6：这两个网络的设计除了看论文，有没有其他方式了解到作者们的具体设计过程？" class="headerlink" title="问题 6：这两个网络的设计除了看论文，有没有其他方式了解到作者们的具体设计过程？"></a>问题 6：这两个网络的设计除了看论文，有没有其他方式了解到作者们的具体设计过程？</h2><p><strong>一、作者的代码。</strong> AlexNet 当年是 CUDA 手写实现（后整理成 cuda-convnet、cudnn-convnet 两个公开仓库），代码里能看到论文没写的东西：显存怎么切、梯度怎么同步、数据怎么预取、LRN 怎么实现。论文讲结论，代码讲工程取舍。</p>
+<p><strong>二、作者的公开讲述。</strong> NIPS 2012 的研讨会录像、后续 tutorial（Sutskever 2013 年的 Deep Learning for Computer Vision）、Ilya Sutskever 2014 年那条”A Few Useful Things to Know About Deep Learning”的整理，以及 Krizhevsky、Hinton、LeCun 各自的回顾文章与访谈。这些是少数人亲历者的一手说法。</p>
+<p><strong>三、同行与学生的复现。</strong> ZFNet 用可视化反推 AlexNet 的设计并给出改进；Stanford CS231n 的课程作业几乎按 AlexNet 复刻一遍，讲义里会讲”当初为什么这么选”。课程笔记、讲座 slides、录播里的讨论常常比论文更接地气。</p>
+<p><strong>四、后续论文里的消融实验与附录。</strong> 想研究”作者怎么试出来的”，最可靠的材料是 VGG、ResNet、ConvNeXt 这类论文的架构对比表和附录——它们把”我试过 A、B、C、D 结构”的结果摊开给你看。ResNet 作者关于”plain 网络深了反而退化”的分析，是从失败实验里长出来的设计。</p>
+<p><strong>五、深度学习社区的沉淀。</strong> 知乎、博客、Reddit、GitHub issue 里关于”为什么 AlexNet 用 11×11””为什么不用 3×3 堆三次”这类问题的长期讨论，往往包含论文没提的工程动因。</p>
+<h3 id="建议"><a href="#建议" class="headerlink" title="建议"></a>建议</h3><p>想了解设计过程，看三类材料最有效：<strong>作者的代码</strong>（真实取舍）、<strong>论文的附录与消融</strong>（试错轨迹）、<strong>复现者的失败记录</strong>（哪些看起来合理的想法其实不行）。只看正文结论，会把”试出来的”误当成”想出来的”。</p>
+<h3 id="注意-4"><a href="#注意-4" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>论文讲的是被保留下来的方案，没被否掉的方案通常留在附录、代码注释或同事的回忆里。</p>
+</li>
+<li><p>社区文章质量参差，涉及具体数字与因果归因时，尽量回到原始论文或代码核对。</p>
+</li>
+</ul>
+<h2 id="问题-7：从发展视角看，CNN-完爆-MLP-吗？未来-MLP-有没有可能因为某些技术成为主流？"><a href="#问题-7：从发展视角看，CNN-完爆-MLP-吗？未来-MLP-有没有可能因为某些技术成为主流？" class="headerlink" title="问题 7：从发展视角看，CNN 完爆 MLP 吗？未来 MLP 有没有可能因为某些技术成为主流？"></a>问题 7：从发展视角看，CNN 完爆 MLP 吗？未来 MLP 有没有可能因为某些技术成为主流？</h2><h3 id="“完爆”谈不上"><a href="#“完爆”谈不上" class="headerlink" title="“完爆”谈不上"></a>“完爆”谈不上</h3><ul>
+<li><p><strong>表格数据上 MLP 和树模型常常更好</strong>，Grinsztajn 等人（NeurIPS 2022）系统比较后给出的结论就是如此，原因是表格数据没有空间结构，卷积的先验是错的。</p>
+</li>
+<li><p><strong>小数据集上 MLP 也不吃亏</strong>，甚至因为参数少更好训。</p>
+</li>
+<li><p><strong>图像上 CNN 的优势来自数据效率</strong>。纯 MLP 架构要从零学到平移不变性，需要的数据和正则化都多得多。</p>
+</li>
+</ul>
+<h3 id="MLP-类架构的复兴"><a href="#MLP-类架构的复兴" class="headerlink" title="MLP 类架构的复兴"></a>MLP 类架构的复兴</h3><p>纯 MLP 架构近几年有过一波认真的尝试：MLP-Mixer（2021）、ResMLP、S²-MLP、ViT-MLP、gMLP、WaveMix、SynthMixer。MLP-Mixer 在 ImageNet 上做到约 76.4% top-1，与同期 ResNet 相当，证明了”没有卷积、没有注意力”也能打好视觉。但要看到它的两个前提：输入仍是 16×16 的 patch 序列（patchify 这一步本身带有卷积式的局部性先验），且训练配方非常重（300 epoch、Mixer-B/16 配方、大量增强与正则）。</p>
+<h3 id="MLP-可能在什么条件下占优"><a href="#MLP-可能在什么条件下占优" class="headerlink" title="MLP 可能在什么条件下占优"></a>MLP 可能在什么条件下占优</h3><ol>
+<li><p><strong>数据规模持续变大</strong>：归纳偏置的价值随数据量下降。当数据从百万张涨到十亿亿量级，”用先验换数据”的交易越来越不划算。</p>
+</li>
+<li><p><strong>token 化方案成熟</strong>：MLP 类架构需要把数据切成固定长度的向量块，视觉已有 patchify，文本与代码天然是 token，语音与视频的 tokenizer 仍在发展。</p>
+</li>
+<li><p><strong>注意力被更便宜的算子替代</strong>：如果线性注意力或状态空间模型在长序列上取代标准注意力，Transformer 一侧的优势会缩水，MLP 类架构的相对劣势随之减小。</p>
+</li>
+<li><p><strong>深度可分离 MLP</strong>：把”跨位置混合”与”跨通道混合”拆开（token-mixing 与 channel-mixing 分离），让 MLP 也能建模局部结构，这是 Mixer 之后的主要改进方向。</p>
+</li>
+<li><p><strong>硬件偏好</strong>：MLP 架构几乎全是大矩阵乘，对 Tensor Core 最友好，工程上容易跑满算力。</p>
+</li>
+</ol>
+<h2 id="问题-8：Local-Response-Normalization-的原理，以及它怎么”增强泛化能力”？"><a href="#问题-8：Local-Response-Normalization-的原理，以及它怎么”增强泛化能力”？" class="headerlink" title="问题 8：Local Response Normalization 的原理，以及它怎么”增强泛化能力”？"></a>问题 8：Local Response Normalization 的原理，以及它怎么”增强泛化能力”？</h2><h3 id="原理"><a href="#原理" class="headerlink" title="原理"></a>原理</h3><p>LRN 作用在卷积之后、池化之前，做的是<strong>跨通道</strong>归一化：把某个通道的响应除以邻近通道响应平方和的某种平均。</p>
+<script type="math/tex; mode=display">y_i = \frac{x_i}{\left(k + \alpha \sum_{j \in N(i)} x_j^2\right)^{\beta}}</script><p>其中 <script type="math/tex">i</script> 是被归一化的通道，<script type="math/tex">N(i)</script> 是通道 <script type="math/tex">i</script> 及其左右各两个通道（窗口大小 5），<script type="math/tex">k</script> 是防止除零的加性常数，<script type="math/tex">\alpha</script> 是比例系数，<script type="math/tex">\beta</script> 是幂次。AlexNet 用的超参是 <script type="math/tex">k=1</script>、<script type="math/tex">\alpha=0.0001</script>、<script type="math/tex">\beta=1</script>。</p>
+<p>直觉来自神经生物学里的<strong>侧抑制</strong>：一个神经元活动过强会抑制邻居。落到网络上，同一位置上一组通道互相竞争——某个通道响应特别强时，邻近通道被压低，于是不同通道的响应更分化、冗余更少。</p>
+<h3 id="它凭什么能提升泛化"><a href="#它凭什么能提升泛化" class="headerlink" title="它凭什么能提升泛化"></a>它凭什么能提升泛化</h3><p>论文里引用的说法是这种归一化”改善了泛化”，背后的机制大致三条：</p>
+<ul>
+<li><p><strong>制造竞争、抑制冗余</strong>：通道之间形成类似 winner-take-all 的关系，特征更稀疏，特征之间的相关性下降。</p>
+</li>
+<li><p><strong>提供一种尺度不变性</strong>：输入整体强度变化时，归一化后的响应保持相对关系，类似生物神经元对刺激强度的饱和。</p>
+</li>
+<li><p><strong>论文的消融支持这一点</strong>：AlexNet 论文给出的对照里，去掉 LRN 后训练误差和测试误差都上升。</p>
+</li>
+</ul>
+<h3 id="现状：LRN-已被-BatchNorm-取代"><a href="#现状：LRN-已被-BatchNorm-取代" class="headerlink" title="现状：LRN 已被 BatchNorm 取代"></a>现状：LRN 已被 BatchNorm 取代</h3><p>技术上 LRN 有缺点：</p>
+<ul>
+<li><p><strong>依赖通道顺序</strong>。通道编号是任意的，把通道换个次序，归一化结果就变了。BatchNorm 是逐通道独立归一化，不存在这个问题。</p>
+</li>
+<li><p><strong>没有可学习参数</strong>。<script type="math/tex">k</script>、<script type="math/tex">\alpha</script>、<script type="math/tex">\beta</script> 全是手调超参，无法适应不同层的数据尺度；BN 有可学习的 <script type="math/tex">\gamma</script>、<script type="math/tex">\beta</script>，能做到”该学的尺度自动学”。</p>
+</li>
+</ul>
+<p>后来的网络（VGG 起、ResNet 起）都不再用 LRN，AlexNet 用 BN 替换 LRN 的实验结果也更好。PyTorch 里的 <code>nn.LocalResponseNorm</code> 已标记为 deprecated。</p>
+<h3 id="可复制代码-2"><a href="#可复制代码-2" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>自己写一个简化版 LRN，看归一化前后的通道响应：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">import</span> torch.nn.functional <span class="hljs-keyword">as</span> F<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">lrn</span>(<span class="hljs-params">x, alpha=<span class="hljs-number">1e-4</span>, k=<span class="hljs-number">1.0</span>, beta=<span class="hljs-number">1.0</span>, window=<span class="hljs-number">5</span></span>):<br>    <span class="hljs-string">&quot;&quot;&quot;跨通道局部响应归一化，x 形状 (N, C, H, W)。&quot;&quot;&quot;</span><br>    n, c, h, w = x.shape<br>    half = window // <span class="hljs-number">2</span><br>    sq = x.<span class="hljs-built_in">pow</span>(<span class="hljs-number">2</span>).reshape(n, c, h * w)<br>    padded = F.pad(sq, (<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, half, half))          <span class="hljs-comment"># 在通道维两侧补零</span><br>    weight = torch.ones(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, window, device=x.device, dtype=x.dtype)<br>    neigh = F.conv1d(padded, weight, groups=c).reshape(n, c, h, w)<br>    <span class="hljs-keyword">return</span> x / (k + alpha * neigh).<span class="hljs-built_in">pow</span>(beta)<br><br>x = torch.rand(<span class="hljs-number">1</span>, <span class="hljs-number">8</span>, <span class="hljs-number">4</span>, <span class="hljs-number">4</span>)<br>x[<span class="hljs-number">0</span>, <span class="hljs-number">3</span>] *= <span class="hljs-number">50.0</span>          <span class="hljs-comment"># 人为制造一个特别强的通道</span><br>y = lrn(x)<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;归一化前各通道最大值:&#x27;</span>, x.amax(dim=(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>)).<span class="hljs-built_in">round</span>(decimals=<span class="hljs-number">2</span>).tolist())<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;归一化后各通道最大值:&#x27;</span>, y.amax(dim=(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>)).<span class="hljs-built_in">round</span>(decimals=<span class="hljs-number">2</span>).tolist())<br><span class="hljs-comment"># 强通道被压制，邻近通道相对被保留，通道之间的差距明显缩小</span><br></code></pre></td></tr></table></figure>
+<h3 id="注意-5"><a href="#注意-5" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>LRN 归一化的是<strong>通道方向</strong>，不是空间方向，这和 BatchNorm 的思路完全不同。</p>
+</li>
+<li><p>它依赖通道顺序这一点，是它被淘汰的技术原因，不只是”效果差一点”。</p>
+</li>
+<li><p>论文里的”提升泛化”在当时语境下成立；今天直接用 BN 更好。</p>
+</li>
+</ul>
+<h2 id="问题-9：为什么-AlexNet-最后要两个一样的全连接层-Dense-4096-？一个行吗？"><a href="#问题-9：为什么-AlexNet-最后要两个一样的全连接层-Dense-4096-？一个行吗？" class="headerlink" title="问题 9：为什么 AlexNet 最后要两个一样的全连接层 Dense(4096)？一个行吗？"></a>问题 9：为什么 AlexNet 最后要两个一样的全连接层 Dense(4096)？一个行吗？</h2><p>AlexNet 的全连接部分是 fc6（9216 → 4096）、fc7（4096 → 4096）、fc8（4096 → 1000）。</p>
+<h3 id="两个作用"><a href="#两个作用" class="headerlink" title="两个作用"></a>两个作用</h3><p><strong>一、非线性层数。</strong> 单个隐藏层加 softmax 只能拟合线性决策边界，无论隐藏层多宽。卷积部分给出的是”局部特征存在性”，要把它变成”整张图的类别判断”，需要几层非线性来做全局组合。去掉 fc7 就少了一层非线性变换。</p>
+<p><strong>二、参数量的取舍。</strong> fc6 约 3774 万参数、fc7 约 1678 万参数，是 AlexNet 全部参数（约 6000 万）的大头。删掉 fc7 能把模型砍掉近三分之一，但表达力也下降。</p>
+<p>换句话说，两层 4096 是当时在算力和数据条件下试出来的平衡点：不够深的全连接部分撑不起 ImageNet 级别的判别能力，再多则参数量与过拟合都吃不消。</p>
+<h3 id="一个行不行"><a href="#一个行不行" class="headerlink" title="一个行不行"></a>一个行不行</h3><p>技术上能训，一般会更差。经验上 CNN 后接 2–3 层全连接是那几年的标准配置，VGG 也是 fc6、fc7 两层 4096。</p>
+<p>不过这个结论有时代局限：ResNet、EfficientNet 用全局平均池化直接接一个线性分类头，没有大 FC，照样拿高准确率。原因是全局池化已经把空间信息压成了固定长度的向量，全连接的主要任务（把空间特征聚合成语义向量）被池化部分完成了。这也说明”两层 4096”是当时的解法，不是普适最优解。</p>
+<h3 id="注意-6"><a href="#注意-6" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>fc6 的输入是 9216 维（6×6×256），它承担的是从空间结构到语义向量的映射，这一层比 fc7 更关键。</p>
+</li>
+<li><p>现在做新模型时，全连接部分通常越薄越好，卷积/主干承担更多工作。</p>
+</li>
+</ul>
+<h2 id="问题-10：这些内容是不是只适用于-NLP-和-CV，推荐领域不适用？"><a href="#问题-10：这些内容是不是只适用于-NLP-和-CV，推荐领域不适用？" class="headerlink" title="问题 10：这些内容是不是只适用于 NLP 和 CV，推荐领域不适用？"></a>问题 10：这些内容是不是只适用于 NLP 和 CV，推荐领域不适用？</h2><p>不适用这种说法不成立，但推荐的输入和约束确实不一样。</p>
+<h3 id="通用的部分"><a href="#通用的部分" class="headerlink" title="通用的部分"></a>通用的部分</h3><p>表示学习、端到端训练、预训练加微调、正则化、归一化、嵌入表示、损失与评估、分布式训练，这些在推荐里全都用。推荐还是深度学习商业化最成功的领域之一。</p>
+<h3 id="必须替换的部分"><a href="#必须替换的部分" class="headerlink" title="必须替换的部分"></a>必须替换的部分</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>CV / NLP</th>
+<th>推荐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入结构</td>
+<td>像素网格、token 序列</td>
+<td>稀疏高维的类别特征集合（用户 ID、商品 ID、上下文）</td>
+</tr>
+<tr>
+<td>建模目标</td>
+<td>预测标签、生成序列</td>
+<td>预估 CTR / CVR 等概率，再排序</td>
+</tr>
+<tr>
+<td>标签来源</td>
+<td>人工标注，分布稳定</td>
+<td>行为日志，稀疏、有偏、延迟到达</td>
+</tr>
+<tr>
+<td>数据分布</td>
+<td>相对静态</td>
+<td>物品库与用户兴趣天天变，训练与服务分布不一致是常态</td>
+</tr>
+<tr>
+<td>评估</td>
+<td>准确率、mAP、mIoU</td>
+<td>离线 AUC/GAUC 与校准，线上 A/B 与业务指标；离线涨不等于线上涨</td>
+</tr>
+<tr>
+<td>工程约束</td>
+<td>离线批处理为主</td>
+<td>在线实时打分，延迟预算常在几十毫秒</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="推荐里的典型结构"><a href="#推荐里的典型结构" class="headerlink" title="推荐里的典型结构"></a>推荐里的典型结构</h3><ul>
+<li><p><strong>Wide &amp; Deep</strong>：一部分记忆、一部分泛化。</p>
+</li>
+<li><p><strong>DeepFM</strong>：因子分解机显式表达二阶特征交叉，DNN 表达高阶交互。</p>
+</li>
+<li><p><strong>DCN / DCN-V2</strong>：显式交叉网络。</p>
+</li>
+<li><p><strong>DIN / DIEN</strong>：用注意力对用户历史行为序列做加权池化——这是把 Transformer 的核心组件迁到推荐里最成功的例子。</p>
+</li>
+<li><p><strong>多任务学习</strong>：MMoE、PLE，处理点击、转化等多目标。</p>
+</li>
+<li><p>骨干普遍是 <strong>Embedding + MLP</strong>，而不是 CNN，这也解释了为什么”在表格类数据上 MLP 常赢”这条经验在推荐里体现得最直接。</p>
+</li>
+<li><p>近年的方向是生成式推荐：把召回排序改写成序列生成问题。</p>
+</li>
+</ul>
+<h3 id="结论"><a href="#结论" class="headerlink" title="结论"></a>结论</h3><p><strong>表征学习和训练方法通用，输入结构、标签机制、评估口径、在线约束这四件事不通用。</strong> 从 CV/NLP 搬过去的组件里，真正被推荐继承下来的是注意力（用于行为序列）和预训练，卷积和 ViT 那种空间先验在推荐里基本用不上。</p>
+<h3 id="注意-7"><a href="#注意-7" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>拿 ImageNet 上的经验去判断推荐效果，结论经常反着。</p>
+</li>
+<li><p>推荐里”离线指标提升”必须跟线上 A/B 实验挂钩，两者不一致是常态。</p>
+</li>
+<li><p>行为日志的曝光偏差与位置偏差是推荐特有的坑，图像领域没有对应物。</p>
+</li>
+</ul>
+<h2 id="问题-11：细胞识别里加了颜色增强后，效果反而不如只做几何变换，为什么？"><a href="#问题-11：细胞识别里加了颜色增强后，效果反而不如只做几何变换，为什么？" class="headerlink" title="问题 11：细胞识别里加了颜色增强后，效果反而不如只做几何变换，为什么？"></a>问题 11：细胞识别里加了颜色增强后，效果反而不如只做几何变换，为什么？</h2><p>最可能的原因是<strong>颜色在这个任务里承载了标签信息</strong>。</p>
+<p>细胞识别、病理切片、荧光显微这类任务里，颜色往往就是类别线索：染色剂种类、荧光通道、试剂批次都会改变颜色。把颜色抖动了，等于告诉模型”颜色不可靠”，甚至制造出”看着像 A 类、标注却是 B 类”的矛盾样本。模型被迫学习一种错误的不变性，精度自然掉。</p>
+<p>其它可能因素，按排查顺序：</p>
+<ul>
+<li><p><strong>增强幅度超出真实变异范围</strong>。真实数据里同一类的细胞颜色变化是有范围的，颜色抖动却能把它推到完全不同的色相。亮度、对比度的小幅扰动通常安全，色相大角度旋转、通道打乱、灰度化则危险。</p>
+</li>
+<li><p><strong>与预训练分布冲突</strong>。冻结的 ImageNet 骨干期待自然图像的颜色统计，剧烈颜色扰动让特征远离预训练分布，微调收益变负。</p>
+</li>
+<li><p><strong>颜色变换与几何变换叠加时顺序不当</strong>。先几何再颜色更安全；反过来容易在插值与色彩空间转换之间引入偏色。</p>
+</li>
+<li><p><strong>分割/检测任务里标注与图像不一致</strong>。颜色变了但掩码边界是按原图定义的，标签变噪声。</p>
+</li>
+<li><p><strong>少数类被放大偏移</strong>。样本少的类别加上强颜色扰动后离主流分布更远。</p>
+</li>
+<li><p><strong>增强管线不一致</strong>。训练有色增强、评估没有（或反过来），分布不匹配。</p>
+</li>
+</ul>
+<h3 id="排查方法"><a href="#排查方法" class="headerlink" title="排查方法"></a>排查方法</h3><ol>
+<li><p>做消融：固定其它增强，单独开关颜色增强；再把亮度、对比度、饱和度、色相分别单独试。</p>
+</li>
+<li><p>看混淆矩阵：如果错都发生在颜色相近的类之间，颜色被破坏这条基本成立。</p>
+</li>
+<li><p>训练一个只用颜色直方图的简单分类器：准确率高就说明颜色是强线索。</p>
+</li>
+<li><p>肉眼看增强后的样本：还像不像同一类。</p>
+</li>
+<li><p>换成保守方案：只调亮度与伽马，不动色相；或只在色相的小邻域内扰动。</p>
+</li>
+</ol>
+<h3 id="可复制代码-3"><a href="#可复制代码-3" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torchvision.transforms <span class="hljs-keyword">as</span> T<br><br><span class="hljs-comment"># 保守：不动色相，保持类别语义</span><br>conservative = T.ColorJitter(brightness=<span class="hljs-number">0.3</span>, contrast=<span class="hljs-number">0.3</span>, saturation=<span class="hljs-number">0.2</span>)<br><br><span class="hljs-comment"># 激进：色相大角度旋转 + 饱和度扰动</span><br>aggressive = T.ColorJitter(hue=<span class="hljs-number">0.5</span>, saturation=<span class="hljs-number">0.6</span>)<br><br><span class="hljs-comment"># 更可控：只做亮度与伽马</span><br>safe = T.RandomApply([<br>    T.RandomBrightness(<span class="hljs-number">0.3</span>),<br>    T.RandomAutocontrast(),<br>], p=<span class="hljs-number">0.5</span>)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-8"><a href="#注意-8" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>增强的合法性判据只有一条：<strong>变换后标签是否仍然成立</strong>。几何变换天然满足，颜色变换不满足，所以细胞、病理、遥感、材质这类任务上颜色增强要格外保守。</p>
+</li>
+<li><p>颜色增强在自然图像上很常用，不代表它可以照搬到颜色即标签的任务上。</p>
+</li>
+</ul>
+<h2 id="问题-12：AlexNet-和-LeNet-的参数对比-PPT-是不是写错了？46M-vs-0-6M，不是-11x-吧？"><a href="#问题-12：AlexNet-和-LeNet-的参数对比-PPT-是不是写错了？46M-vs-0-6M，不是-11x-吧？" class="headerlink" title="问题 12：AlexNet 和 LeNet 的参数对比 PPT 是不是写错了？46M vs 0.6M，不是 11x 吧？"></a>问题 12：AlexNet 和 LeNet 的参数对比 PPT 是不是写错了？46M vs 0.6M，不是 11x 吧？</h2><ul>
+<li><p>AlexNet：论文写”约 6000 万参数”，逐层加起来是 <strong>62.1M</strong>。</p>
+</li>
+<li><p>LeNet-5：逐层加起来是 <strong>61,706</strong>，约 <strong>0.062M</strong>。</p>
+</li>
+<li><p>两者比值约 <strong>1000 倍</strong>，不是 11 倍。</p>
+</li>
+</ul>
+<p>各层明细（AlexNet）：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conv1 (11×11×3 → 96)</td>
+<td>34,944</td>
+</tr>
+<tr>
+<td>conv2 (5×5×96 → 256)</td>
+<td>614,656</td>
+</tr>
+<tr>
+<td>conv3 (3×3×256 → 384)</td>
+<td>885,120</td>
+</tr>
+<tr>
+<td>conv4 (3×3×384 → 384)</td>
+<td>1,327,488</td>
+</tr>
+<tr>
+<td>conv5 (3×3×384 → 256)</td>
+<td>590,080</td>
+</tr>
+<tr>
+<td>fc6 (9216 → 4096)</td>
+<td>37,752,832</td>
+</tr>
+<tr>
+<td>fc7 (4096 → 4096)</td>
+<td>16,781,312</td>
+</tr>
+<tr>
+<td>fc8 (4096 → 1000)</td>
+<td>4,097,000</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>62,083,432</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>可见 <strong>94% 的参数在三个全连接层</strong>，卷积层只有 3.45M（6%）。</p>
+<p>那 11 倍、46M 是从哪来的？几种可能：PPT 的 46M 用了别的统计口径（比如某版实现只算部分层，或把参数量和别的量混了）；0.6M 与 0.062M 之间差了 10 倍，正好又是十倍关系。所以不管哪种口径，都推不出 11 倍。</p>
+<p>换几种口径对比，量级是稳定的：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>口径</th>
+<th>AlexNet</th>
+<th>LeNet-5</th>
+<th>比值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全部参数</td>
+<td>62.1M</td>
+<td>0.062M</td>
+<td>约 1000 倍</td>
+</tr>
+<tr>
+<td>只算卷积层</td>
+<td>3.45M</td>
+<td>0.0026M</td>
+<td>约 1300 倍</td>
+</tr>
+<tr>
+<td>层数</td>
+<td>8 个可学习层</td>
+<td>5 个权重层</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>参数量不等于计算量，也不等于显存</strong>。AlexNet 的乘加次数大头也在全连接层，但推理时全连接是高度并行的矩阵乘，实际瓶颈常常在显存带宽和输入分辨率上。</p>
+<h3 id="可复制代码-4"><a href="#可复制代码-4" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_alexnet</span>():<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">96</span>, kernel_size=<span class="hljs-number">11</span>, stride=<span class="hljs-number">4</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">96</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">256</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Flatten(),<br>        nn.Linear(<span class="hljs-number">6</span> * <span class="hljs-number">6</span> * <span class="hljs-number">256</span>, <span class="hljs-number">4096</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">1000</span>),<br>    )<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_lenet</span>():<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.Conv2d(<span class="hljs-number">1</span>, <span class="hljs-number">6</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>), nn.Sigmoid(),<br>        nn.AvgPool2d(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">6</span>, <span class="hljs-number">16</span>, kernel_size=<span class="hljs-number">5</span>), nn.Sigmoid(),<br>        nn.AvgPool2d(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>),<br>        nn.Flatten(),<br>        nn.Linear(<span class="hljs-number">16</span> * <span class="hljs-number">5</span> * <span class="hljs-number">5</span>, <span class="hljs-number">120</span>), nn.Sigmoid(),<br>        nn.Linear(<span class="hljs-number">120</span>, <span class="hljs-number">84</span>), nn.Sigmoid(),<br>        nn.Linear(<span class="hljs-number">84</span>, <span class="hljs-number">10</span>),<br>    )<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">breakdown</span>(<span class="hljs-params">net</span>):<br>    rows = []<br>    <span class="hljs-keyword">for</span> name, m <span class="hljs-keyword">in</span> net.named_children():<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, (nn.Conv2d, nn.Linear)):<br>            rows.append((name, <span class="hljs-built_in">type</span>(m).__name__, <span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> m.parameters())))<br>    <span class="hljs-keyword">return</span> rows<br><br>stats = &#123;&#125;<br><span class="hljs-keyword">for</span> name, net <span class="hljs-keyword">in</span> [(<span class="hljs-string">&#x27;AlexNet&#x27;</span>, build_alexnet()), (<span class="hljs-string">&#x27;LeNet-5&#x27;</span>, build_lenet())]:<br>    rows = breakdown(net)<br>    total = <span class="hljs-built_in">sum</span>(r[<span class="hljs-number">2</span>] <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows)<br>    conv = <span class="hljs-built_in">sum</span>(r[<span class="hljs-number">2</span>] <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows <span class="hljs-keyword">if</span> r[<span class="hljs-number">1</span>] == <span class="hljs-string">&#x27;Conv2d&#x27;</span>)<br>    stats[name] = total<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;%s: 总参数 %.3f M | 卷积层 %.3f M (占 %.1f%%)&#x27;</span><br>          % (name, total / <span class="hljs-number">1e6</span>, conv / <span class="hljs-number">1e6</span>, <span class="hljs-number">100</span> * conv / total))<br>    <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows:<br>        <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;    %-4s %-8s %10d&#x27;</span> % (r[<span class="hljs-number">0</span>], r[<span class="hljs-number">1</span>], r[<span class="hljs-number">2</span>]))<br><br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;参数量比值: %.0f 倍&#x27;</span> % (stats[<span class="hljs-string">&#x27;AlexNet&#x27;</span>] / stats[<span class="hljs-string">&#x27;LeNet-5&#x27;</span>]))<br></code></pre></td></tr></table></figure>
+<h3 id="注意-9"><a href="#注意-9" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>报参数量要说明口径（是否含偏置、是否含全连接层），否则不可以比校。</p>
+</li>
+<li><p>AlexNet 的 94% 参数在全连接层，所以”深”体现在层数与算力，不完全体现在参数上。</p>
+</li>
+</ul>
+<h2 id="问题-13：为什么-LeNet-不属于深度卷积神经网络？"><a href="#问题-13：为什么-LeNet-不属于深度卷积神经网络？" class="headerlink" title="问题 13：为什么 LeNet 不属于深度卷积神经网络？"></a>问题 13：为什么 LeNet 不属于深度卷积神经网络？</h2><blockquote>
+<p>学术黑话<br>我想个叫宽度学习，长度学习，高度学习，大度学习</p>
+</blockquote>
+<p>因为”深度”指的是<strong>可学习层数</strong>，LeNet 只有 5 个权重层，属于浅层网络。</p>
+<ul>
+<li><p>LeNet-5：5 个权重层（3 卷积 + 2 全连接）+ 1 个输出层。</p>
+</li>
+<li><p>AlexNet：8 个可学习层。</p>
+</li>
+<li><p>VGG-16：13 个卷积 + 3 个全连接 = 16 层。</p>
+</li>
+<li><p>ResNet-50：50 层。</p>
+</li>
+</ul>
+<p>按这个标准，AlexNet 其实也不算”深”，深度 CNN 的普及要等 VGG 和 ResNet。书的章节安排也体现了这个划分：第 6 章讲 LeNet，第 7 章标题直接是”深度卷积神经网络（AlexNet）”。</p>
+<p>容易混淆的地方在于两个”深”的用法：</p>
+<ul>
+<li><p><strong>深度学习</strong>（deep learning）泛指用多层非线性、从数据里学表示的方法。按这个宽泛定义，LeNet 用反向传播训练多层非线性网络，当然是深度学习的先驱。</p>
+</li>
+<li><p><strong>深度卷积神经网络</strong>指层数显著更多的卷积网络架构。按这个窄定义，LeNet 是浅层的。</p>
+</li>
+</ul>
+<p>所以 LeNet 的定位是：<strong>卷积神经网络的先驱与第一个成功落地的深度学习模型</strong>，但不是”深度 CNN”。</p>
+<h3 id="注意-10"><a href="#注意-10" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“深”是相对说法，判断时要说明比较基准和口径（可学习层数 vs 参数量）。</p>
+</li>
+<li><p>参数量和深度不是一回事：LeNet 浅但参数少且高效，AlexNet 也不深却参数巨大。</p>
+</li>
+</ul>
+<h2 id="问题-14：conv、全连接、dropout、池化、bn-这些层的先后顺序有什么讲究？"><a href="#问题-14：conv、全连接、dropout、池化、bn-这些层的先后顺序有什么讲究？" class="headerlink" title="问题 14：conv、全连接、dropout、池化、bn 这些层的先后顺序有什么讲究？"></a>问题 14：conv、全连接、dropout、池化、bn 这些层的先后顺序有什么讲究？</h2><h3 id="三条设计原则"><a href="#三条设计原则" class="headerlink" title="三条设计原则"></a>三条设计原则</h3><p><strong>一、卷积提特征，池化降分辨率，逐层加宽通道。</strong> 空间分辨率一路下降、通道数一路上升，是几乎所有 CNN 的通用节奏。</p>
+<p><strong>二、归一化紧跟卷积、放在激活之前。</strong> 现在的标准范式是 Conv → Norm → Activation。理由是 BN 要对激活前的值做统计；如果放在 ReLU 之后，输出全是非负数，均值中心化失效、方差也被压缩，BN 的作用会打折。</p>
+<p><strong>三、非线性必须放在卷积之后。</strong> 线性层堆叠再多还是线性变换。</p>
+<h3 id="不同时代的范式"><a href="#不同时代的范式" class="headerlink" title="不同时代的范式"></a>不同时代的范式</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>范式</th>
+<th>顺序</th>
+<th>出处</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AlexNet</td>
+<td>Conv → LRN → Pool → ReLU</td>
+<td>早期把激活放在池化之后</td>
+</tr>
+<tr>
+<td>VGG</td>
+<td>Conv → ReLU → Pool（BN 插在 ReLU 之后）</td>
+<td>堆叠式结构</td>
+</tr>
+<tr>
+<td>ResNet v1</td>
+<td>Conv → BN → ReLU → Conv → BN → (+ 残差) → ReLU</td>
+<td>激活在残差相加之后</td>
+</tr>
+<tr>
+<td>ConvNeXt</td>
+<td>Conv → LN → GELU，残差块内先激活后残差</td>
+<td>现代化简</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>ResNet 的细节值得注意：残差块里<strong>最后的激活放在相加之后</strong>，这样捷径路径上没有非线性，梯度可以直通。</p>
+<h3 id="池化放在哪"><a href="#池化放在哪" class="headerlink" title="池化放在哪"></a>池化放在哪</h3><ul>
+<li><p>早期（AlexNet）在高分辨率阶段就急着降采样，因为那时分辨率高、算力最贵。</p>
+</li>
+<li><p>现代 ResNet 类网络在第一个 stage 不做下采样，靠 stride 或 stage 边界的 maxpool 降一次分辨率，把细节保留得更久。</p>
+</li>
+<li><p>ConvNeXt 干脆用 stride 2 的 7×7 patchify 一次性把分辨率压到 4×4，后续 stage 全程保持分辨率。</p>
+</li>
+</ul>
+<h3 id="全连接与-dropout-的位置"><a href="#全连接与-dropout-的位置" class="headerlink" title="全连接与 dropout 的位置"></a>全连接与 dropout 的位置</h3><ul>
+<li><p>全连接（分类头）永远在最后：卷积负责特征提取，全连接负责决策，顺序不能反。</p>
+</li>
+<li><p>dropout 放在<strong>分类阶段</strong>（全连接层之间）。AlexNet 用 0.5，0.5；卷积层后很少再用 dropout。</p>
+</li>
+<li><p>现代替代是全局平均池化 + 单个线性层，参数少得多，ResNet 起成为标准。</p>
+</li>
+</ul>
+<h3 id="实用设计顺序"><a href="#实用设计顺序" class="headerlink" title="实用设计顺序"></a>实用设计顺序</h3><p>先定输入分辨率和最终特征图大小 → 决定几个 stage、每个 stage 缩几次、通道翻几倍 → 每个 stage 内堆 1–3 个卷积块 → stage 边界用 stride 2 或 maxpool 降采样 → 接 GAP + 线性分类头 → 插入归一化、激活、dropout。</p>
+<h3 id="可复制代码-5"><a href="#可复制代码-5" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>现代残差块的写法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">ConvBNAct</span>(nn.Sequential):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, cin, cout, k=<span class="hljs-number">3</span>, s=<span class="hljs-number">1</span>, act=<span class="hljs-string">&#x27;relu&#x27;</span></span>):<br>        layers = [nn.Conv2d(cin, cout, k, stride=s, padding=k // <span class="hljs-number">2</span>, bias=<span class="hljs-literal">False</span>),<br>                  nn.BatchNorm2d(cout)]<br>        layers.append(nn.ReLU(inplace=<span class="hljs-literal">True</span>) <span class="hljs-keyword">if</span> act == <span class="hljs-string">&#x27;relu&#x27;</span> <span class="hljs-keyword">else</span> nn.GELU())<br>        <span class="hljs-built_in">super</span>().__init__(*layers)<br><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">ResBlock</span>(nn.Module):<br>    <span class="hljs-string">&quot;&quot;&quot;Conv-Norm-Act -&gt; Conv-Norm -&gt; (+ 残差) -&gt; Act&quot;&quot;&quot;</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, cin, cout, stride=<span class="hljs-number">1</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.conv1 = ConvBNAct(cin, cout, <span class="hljs-number">3</span>, stride)<br>        <span class="hljs-variable language_">self</span>.conv2 = nn.Sequential(<br>            nn.Conv2d(cout, cout, <span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>, bias=<span class="hljs-literal">False</span>),<br>            nn.BatchNorm2d(cout),<br>        )<br>        <span class="hljs-variable language_">self</span>.act = nn.ReLU(inplace=<span class="hljs-literal">True</span>)<br>        <span class="hljs-variable language_">self</span>.shortcut = (nn.Identity() <span class="hljs-keyword">if</span> (cin == cout <span class="hljs-keyword">and</span> stride == <span class="hljs-number">1</span>)<br>                         <span class="hljs-keyword">else</span> nn.Sequential(nn.Conv2d(cin, cout, <span class="hljs-number">1</span>, stride=stride, bias=<span class="hljs-literal">False</span>),<br>                                           nn.BatchNorm2d(cout)))<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, x</span>):<br>        y = <span class="hljs-variable language_">self</span>.conv2(<span class="hljs-variable language_">self</span>.conv1(x))<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.act(y + <span class="hljs-variable language_">self</span>.shortcut(x))<br><br>net = nn.Sequential(<br>    nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">64</span>, kernel_size=<span class="hljs-number">7</span>, stride=<span class="hljs-number">2</span>, padding=<span class="hljs-number">3</span>, bias=<span class="hljs-literal">False</span>),<br>    nn.BatchNorm2d(<span class="hljs-number">64</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>    nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>),<br>    ResBlock(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>), ResBlock(<span class="hljs-number">64</span>, <span class="hljs-number">64</span>),<br>    ResBlock(<span class="hljs-number">64</span>, <span class="hljs-number">128</span>, stride=<span class="hljs-number">2</span>),<br>    ResBlock(<span class="hljs-number">128</span>, <span class="hljs-number">128</span>),<br>    nn.AdaptiveAvgPool2d(<span class="hljs-number">1</span>), nn.Flatten(), nn.Linear(<span class="hljs-number">128</span>, <span class="hljs-number">10</span>),<br>)<br><span class="hljs-built_in">print</span>(net(torch.rand(<span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">224</span>, <span class="hljs-number">224</span>)).shape)<br></code></pre></td></tr></table></figure>
+<h3 id="注意-11"><a href="#注意-11" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>BN 必须在激活前，这是顺序设计里最常被违反的一条。</p>
+</li>
+<li><p>卷积层带偏置会被 BN 完全抵消，所以有 BN 时 <code>bias=False</code>。</p>
+</li>
+<li><p>层的顺序不是自由排列，”为什么这样排”往往有归一化统计量、梯度路径、算力分布三个层面的理由。</p>
+</li>
+</ul>
+<h2 id="问题-15：为什么要有-dropout？能够提高计算性能吗？"><a href="#问题-15：为什么要有-dropout？能够提高计算性能吗？" class="headerlink" title="问题 15：为什么要有 dropout？能够提高计算性能吗？"></a>问题 15：为什么要有 dropout？能够提高计算性能吗？</h2><p><strong>不能提高计算性能。</strong> dropout 增加训练开销：每次前向都要生成随机掩码、缩放激活，训练时间变长；推理时按训练期望做缩放使用完整网络，推理速度不受影响。它的目标是<strong>正则化、提升泛化</strong>，不是提速。</p>
+<h3 id="原理-1"><a href="#原理-1" class="headerlink" title="原理"></a>原理</h3><p>训练时以概率 <script type="math/tex">p</script> 随机把激活置零，并按 <script type="math/tex">1/(1-p)</script> 缩放以保持期望不变。等价于每个 batch 都在训练一个随机子网络，推理时用这些子网络的期望。效果是<strong>打断神经元之间的协同适应</strong>，让网络不能依赖某几个特定特征，必须学到更分散的表示。</p>
+<p>AlexNet 的论文消融里，去掉 dropout 后错误率上升；它是 ILSVRC 2012 获胜的关键组件之一（与数据增强并列）。</p>
+<h3 id="现在的位置"><a href="#现在的位置" class="headerlink" title="现在的位置"></a>现在的位置</h3><ul>
+<li><p><strong>卷积层后基本不用了</strong>。卷积本身参数共享、感受野重叠，已有一定正则效果，而且空间维度上的 dropout 效果也不理想。</p>
+</li>
+<li><p><strong>全连接层还用</strong>，不过现在全连接层本身越来越薄（ResNet 直接 GAP + 线性头），dropout 的用武之地也在缩小。</p>
+</li>
+<li><p><strong>替代品</strong>：权重衰减、标签平滑、Mixup 与 CutMix、更强的数据增强、权重平均（EMA）、Stochastic Depth（DropPath，Transformer 里替代残差分支上的 dropout）、以及更大规模的数据本身。</p>
+</li>
+</ul>
+<p>顺带一个实践细节：dropout 和 BN 有交互，改变激活分布会影响 BN 的统计量，所以它们的相对顺序也有讲究（常见做法是 Conv → BN → Act → Dropout）。</p>
+<h3 id="注意-12"><a href="#注意-12" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>把 dropout 当提速手段是误解，它的方向正好相反。</p>
+</li>
+<li><p>看到”dropout + 归一化 + 残差”三件套时，要能说出各自解决什么问题：dropout 防过拟合，BN 稳定分布并改善梯度，残差让深层可训练。</p>
+</li>
+<li><p>现代实践中，卷积主干里去掉 dropout 往往不掉点甚至更好。</p>
+</li>
+</ul>
+<h2 id="问题-16：新的-CV-模型越来越少，大家都在搞-demo，怎么看？"><a href="#问题-16：新的-CV-模型越来越少，大家都在搞-demo，怎么看？" class="headerlink" title="问题 16：新的 CV 模型越来越少，大家都在搞 demo，怎么看？"></a>问题 16：新的 CV 模型越来越少，大家都在搞 demo，怎么看？</h2><blockquote>
+<p>事实如此，现在cnn的设计瓶颈已经来了</p>
+</blockquote>
+<p>观察基本准确：2015 年 ResNet 之后，CV 的<strong>架构创新</strong>确实放缓，ImageNet 竞赛 2017 年结束后也没有新的”某某Net”接棒，研究重心转向”更大模型 + 更多数据 + 更强训练配方 + 下游微调”。</p>
+<h3 id="为什么会这样"><a href="#为什么会这样" class="headerlink" title="为什么会这样"></a>为什么会这样</h3><ul>
+<li><p><strong>边际收益递减</strong>：把 ImageNet top-1 从 78% 推到 80% 的代价，远大于从 55% 推到 65%。而一个精巧的新模块带来的提升，常常被”把模型放大、数据加多、训练更久”轻松盖过，于是模块创新显得不划算。</p>
+</li>
+<li><p><strong>数据瓶颈</strong>：有标注的大规模数据有限，无标注数据的质量参差，扩数据比改结构更容易。</p>
+</li>
+<li><p><strong>算力门槛</strong>：新架构要在 ImageNet 级别验证需要大集群，多数团队做不起，于是转向小数据集或直接做下游任务。</p>
+</li>
+<li><p><strong>下游在消化红利</strong>：检测、分割、3D、医学影像、视频生成都在吸收基础模型的成果，”再造一个 backbone”的相对价值下降。</p>
+</li>
+</ul>
+<h3 id="但变化仍在发生，只是不再以”新-backbone”的形式出现"><a href="#但变化仍在发生，只是不再以”新-backbone”的形式出现" class="headerlink" title="但变化仍在发生，只是不再以”新 backbone”的形式出现"></a>但变化仍在发生，只是不再以”新 backbone”的形式出现</h3><p>高效架构（MobileNet、EfficientNet、FlashAttention、状态空间模型）、扩散模型带来的新范式（生成即表示、可编辑性）、3D 与多模态（点云、3D 高斯泼溅、视频生成）、视觉语言模型（CLIP、SAM、视觉 agent）、推理侧优化（蒸馏、量化、稀疏化）都是活跃方向。</p>
+<h3 id="关于”都在搞-demo”"><a href="#关于”都在搞-demo”" class="headerlink" title="关于”都在搞 demo”"></a>关于”都在搞 demo”</h3><p>这句话批评的其实不是研究内容，而是<strong>评价标准的转移</strong>：过去靠”新 backbone + ImageNet 榜单提升”衡量，现在靠”在真实任务上把指标做上去”。demo 数量多不必然等于进展慢，但<strong>论文 demo 与生产收益之间的差距</strong>是真实存在的问题——上线时真正决定成败的是延迟、成本、数据闭环和分布漂移，而论文很少报这些。</p>
+<h3 id="对学习者的含义"><a href="#对学习者的含义" class="headerlink" title="对学习者的含义"></a>对学习者的含义</h3><ul>
+<li><p>把有限的精力放在少数几个”骨架级”模型上：AlexNet → VGG → ResNet → ViT → Diffusion，能读懂它们的动机比追一百个变体有用。</p>
+</li>
+<li><p>学会做受控对比实验，而不是收集模型。</p>
+</li>
+<li><p>关注数据、评测方法与工程约束，这些才是决定实际效果的东西。</p>
+</li>
+</ul>
+<h3 id="注意-13"><a href="#注意-13" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“架构创新放缓”不等于 CV 没在进步，数据、训练方法、效率、3D 与生成方向的变化都很实质。</p>
+</li>
+<li><p>看论文时把”榜单提升”和”可落地收益”分开评估。</p>
+</li>
+<li><p>CV 仍有一堆没解决的问题：真实世界退化与鲁棒性、3D 与视频的理解、数据效率、极低算力部署、长尾与公平性。</p>
+</li>
+</ul>
+<h2 id="问题-17：网络要求固定输入-size，强行-resize-会不会让效果变差？"><a href="#问题-17：网络要求固定输入-size，强行-resize-会不会让效果变差？" class="headerlink" title="问题 17：网络要求固定输入 size，强行 resize 会不会让效果变差？"></a>问题 17：网络要求固定输入 size，强行 resize 会不会让效果变差？</h2><blockquote>
+<p>实际效果还好</p>
+</blockquote>
+<h3 id="resize-的三种做法，各有代价"><a href="#resize-的三种做法，各有代价" class="headerlink" title="resize 的三种做法，各有代价"></a>resize 的三种做法，各有代价</h3><ul>
+<li><p><strong>直接拉伸</strong>（忽略长宽比）：细长物体、文字、条码、票据会被压扁变形，长宽比本身是判别线索时错误率明显上升；各向异性体素的医学影像（体素间距不同）尤其危险。</p>
+</li>
+<li><p><strong>短边缩放 + 中心裁剪</strong>（ImageNet 标准协议：Resize 256 → CenterCrop 224）：保持长宽比，但会<strong>裁掉画面边缘</strong>，主体可能被裁掉；分类任务里通常无害，检测与定位任务里可能直接丢失目标。</p>
+</li>
+<li><p><strong>补边</strong>（letterbox）：保留全部内容，但引入边框。边框本身是训练分布里没有的信号，模型可能学到”黑边 = 某类”这种捷径；深色背景图像与黑边还会混在一起。</p>
+</li>
+</ul>
+<h3 id="尺度信息是不是判别依据"><a href="#尺度信息是不是判别依据" class="headerlink" title="尺度信息是不是判别依据"></a>尺度信息是不是判别依据</h3><p>图像分类默认尺度不变，所以固定尺寸是标准做法。但遥感、显微、票据、货架、细胞计数这类任务里，”目标多大”本身就是特征，强行缩到固定尺寸会抹掉尺度信息。这类任务应该：</p>
+<ul>
+<li><p>分类：多尺度训练与测试（TTA），而不是单一固定尺寸；</p>
+</li>
+<li><p>检测：多尺度训练、原图推理；</p>
+</li>
+<li><p>分割/密集预测：用全卷积网络（FCN、U-Net），本来就不需要固定输入尺寸；</p>
+</li>
+<li><p>体积类任务（细胞、颗粒计数）：保留原始分辨率或做尺度归一化后再判定。</p>
+</li>
+</ul>
+<h3 id="其它现实因素"><a href="#其它现实因素" class="headerlink" title="其它现实因素"></a>其它现实因素</h3><ul>
+<li><p><strong>上采样造不出信息</strong>。把 64×64 放大到 224×224 只是插值，细节的丢失不可逆。</p>
+</li>
+<li><p><strong>训练与推理的几何策略要一致</strong>。ImageNet 上常见的做法是训练用 RandomResizedCrop、推理用 Resize+CenterCrop，这两者本身就有 1–2% 的差距；如果连这个都没对齐，误差会更大。</p>
+</li>
+<li><p><strong>插值方式</strong>会影响伪影：双线性偏平滑，双三次更锐，最近邻保留像素但有锯齿。</p>
+</li>
+</ul>
+<h3 id="可复制代码-6"><a href="#可复制代码-6" class="headerlink" title="可复制代码"></a>可复制代码</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> PIL <span class="hljs-keyword">import</span> Image<br><span class="hljs-keyword">from</span> torchvision <span class="hljs-keyword">import</span> transforms<br><br><span class="hljs-comment"># 训练：随机缩放裁剪，保持长宽比</span><br>train_tf = transforms.Compose([<br>    transforms.RandomResizedCrop(<span class="hljs-number">224</span>, scale=(<span class="hljs-number">0.7</span>, <span class="hljs-number">1.0</span>)),<br>    transforms.RandomHorizontalFlip(),<br>    transforms.ToTensor(),<br>])<br><br><span class="hljs-comment"># 推理：短边缩放到 256 再中心裁 224，保持长宽比</span><br>test_tf = transforms.Compose([<br>    transforms.Resize(<span class="hljs-number">256</span>),<br>    transforms.CenterCrop(<span class="hljs-number">224</span>),<br>    transforms.ToTensor(),<br>])<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">letterbox</span>(<span class="hljs-params">img, size=<span class="hljs-number">224</span>, fill=(<span class="hljs-params"><span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span></span>)</span>):<br>    <span class="hljs-string">&quot;&quot;&quot;保留全部内容且不拉伸：等比缩放后居中补边。&quot;&quot;&quot;</span><br>    w, h = img.size<br>    scale = size / <span class="hljs-built_in">max</span>(w, h)<br>    nw, nh = <span class="hljs-built_in">int</span>(<span class="hljs-built_in">round</span>(w * scale)), <span class="hljs-built_in">int</span>(<span class="hljs-built_in">round</span>(h * scale))<br>    img = img.resize((nw, nh), Image.BICUBIC)<br>    canvas = Image.new(<span class="hljs-string">&#x27;RGB&#x27;</span>, (size, size), fill)<br>    canvas.paste(img, ((size - nw) // <span class="hljs-number">2</span>, (size - nh) // <span class="hljs-number">2</span>))<br>    <span class="hljs-keyword">return</span> canvas<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">letterbox_ratio</span>(<span class="hljs-params">img, size=<span class="hljs-number">224</span></span>):<br>    w, h = img.size<br>    <span class="hljs-keyword">return</span> w / h, w / h, size / <span class="hljs-built_in">max</span>(w, h)   <span class="hljs-comment"># 原始长宽比 vs 拉伸后的长宽比</span><br></code></pre></td></tr></table></figure>
+<h3 id="注意-14"><a href="#注意-14" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>resize 掉的信息模型补不回来，损失在上采样之前就已经发生。</p>
+</li>
+<li><p>判断”会不会变差”要问三件事：长宽比有没有失真、内容有没有被裁掉、训练与推理策略是否一致。</p>
+</li>
+<li><p>依赖尺度的任务用固定尺寸分类模型本身就是错配，应该换成多尺度或全卷积方案。</p>
+</li>
+</ul>
+<h2 id="问题-18：AlexNet-和-LeNet-后面都加全连接层，参数占了绝大多数，作用有那么大吗？"><a href="#问题-18：AlexNet-和-LeNet-后面都加全连接层，参数占了绝大多数，作用有那么大吗？" class="headerlink" title="问题 18：AlexNet 和 LeNet 后面都加全连接层，参数占了绝大多数，作用有那么大吗？"></a>问题 18：AlexNet 和 LeNet 后面都加全连接层，参数占了绝大多数，作用有那么大吗？</h2><p>作用关键，但<strong>实现方式完全不需要那么厚</strong>——这正是 CNN 二十年的演进方向。</p>
+<h3 id="全连接层具体在做什么"><a href="#全连接层具体在做什么" class="headerlink" title="全连接层具体在做什么"></a>全连接层具体在做什么</h3><p>卷积部分输出的是”某个位置有没有某种模式”的<strong>局部证据</strong>；分类需要的是”整张图上这些证据的组合”。这个从局部到全局的聚合，卷积层做不了（卷积是局部的），只能由全局结构承担。</p>
+<p>在 AlexNet 里：</p>
+<ul>
+<li><p>fc6（9216 → 4096）：把 6×6 的空间布局与 256 个通道做全连接混合，同时给了网络学习”哪些位置更重要”的机会（权重可以偏向某些空间位置）。它承担的是从空间特征到高维语义向量的转换。</p>
+</li>
+<li><p>fc7（4096 → 4096）：在语义空间里再做一次非线性组合与精炼。</p>
+</li>
+<li><p>fc8（4096 → 1000）：映射到类别 logits。</p>
+</li>
+</ul>
+<p>参数量大是因为<strong>输入维度高</strong>（9216），不是因为”作用大”。参数量和功能重要性是两件事：全连接层的参数量主要花在把 9216 维输入做线性组合上。</p>
+<h3 id="现代网络的反证"><a href="#现代网络的反证" class="headerlink" title="现代网络的反证"></a>现代网络的反证</h3><p>ResNet、EfficientNet 用全局平均池化把 7×7×2048 压成 2048 维，再接一个线性层，参数少几个数量级，精度不降反升。说明卷积特征本身已经足够线性可分，”厚全连接”是那个年代的便利方案，不是必需结构。</p>
+<h3 id="那当年为什么还需要"><a href="#那当年为什么还需要" class="headerlink" title="那当年为什么还需要"></a>那当年为什么还需要</h3><ul>
+<li><p>当时的特征远不如今天强（没有 BN、残差、也还没有 GAP 这种强聚合器），显式的可学习全局变换确实有用。</p>
+</li>
+<li><p>全连接层还能表达<strong>带位置关系</strong>的全局组合（”左上角有 X 且右下角有 Y”），而 GAP + 线性层把空间位置压平了，表达不了这类关系。现代有工作用可重参数化的 GAP 来补这个缺口。</p>
+</li>
+<li><p>AlexNet 继承了 LeNet 的”卷积提特征 + 全连接做分类”范式，当时没有替代方案。</p>
+</li>
+</ul>
+<h3 id="替代方案"><a href="#替代方案" class="headerlink" title="替代方案"></a>替代方案</h3><p>全局平均池化、注意力池化、多尺度特征融合后接 MLP、可学习池化。现在的共识是：分类头越薄越好，卷积主干承担更多工作。</p>
+<h3 id="注意-15"><a href="#注意-15" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>“参数多”和”作用大”没有因果关系，要看这一层承担了什么功能。</p>
+</li>
+<li><p>从 AlexNet 的三层大 FC 到 ResNet 的 GAP + 一层线性，参数量降了两个数量级，精度还涨了，这是判断”某个组件是否必要”的好例子。</p>
+</li>
+</ul>
+<h2 id="问题-19：AlexNet-为什么新增几个-384-通道的卷积层？为什么不是-5-层或更多-更少？靠试出来的吗？有理论依据吗？"><a href="#问题-19：AlexNet-为什么新增几个-384-通道的卷积层？为什么不是-5-层或更多-更少？靠试出来的吗？有理论依据吗？" class="headerlink" title="问题 19：AlexNet 为什么新增几个 384 通道的卷积层？为什么不是 5 层或更多/更少？靠试出来的吗？有理论依据吗？"></a>问题 19：AlexNet 为什么新增几个 384 通道的卷积层？为什么不是 5 层或更多/更少？靠试出来的吗？有理论依据吗？</h2><p>先厘清结构：AlexNet 相对 LeNet 多了 conv3、conv4、conv5 三层，其中 <strong>conv3 和 conv4 是 384 通道，conv5 回到 256</strong>。序列是 96 → 256 → 384 → 384 → 256。</p>
+<h3 id="几条设计考虑"><a href="#几条设计考虑" class="headerlink" title="几条设计考虑"></a>几条设计考虑</h3><p><strong>一、空间减半、通道翻倍。</strong> conv1 用 stride 4 把 224 压到 55，池化到 27，conv2 后到 13，之后三个卷积层保持 13×13。分辨率一路下降、通道一路上升，让”元素总数”大致稳定：96×27×27 ≈ 70K、256×13×13 ≈ 43K、384×13×13 ≈ 65K、256×13×13 ≈ 43K。</p>
+<p><strong>二、conv5 降回 256 是为了控制全连接层规模。</strong> 如果 conv5 用 384，池化后是 6×6×384 = 13824 维，接 4096 的全连接要多 26% 的参数，而精度收益很小。</p>
+<p><strong>三、三个 1×1 跨通道连接层。</strong> 论文的完整结构在 conv3、conv4、conv5 之后各有一个 1×1 卷积，作用是在不改变空间尺寸的前提下做跨通道的混合（论文里称为 cross-connectivity）。这是”通道数只是通道、还得有个专门的通道混合器”这一思路的最早实现。</p>
+<p><strong>四、层数靠消融确定。</strong> 论文给出了 1 到 8 层的对照结果，去掉任何一层都会变差；也试过在 conv4 之后再加池化等变体，误差反而上升。<strong>具体数字（384、层数）确实主要靠实验试出来，论文没有给出闭式推导。</strong></p>
+<h3 id="理论支撑在哪里"><a href="#理论支撑在哪里" class="headerlink" title="理论支撑在哪里"></a>理论支撑在哪里</h3><p>理论提供的是<strong>方向和约束</strong>，具体数值交给实验：</p>
+<ul>
+<li><p><strong>层级特征假说</strong>（Hubel &amp; Wiesel）：视觉系统分层处理，浅层响应边缘，中层组合成部件，深层对应物体。AlexNet 的层数与通道分布正是照这个思路设计的，这也是为什么论文强调”特征应该由多个共同学习的层组成”。</p>
+</li>
+<li><p><strong>感受野预算</strong>：5 层卷积加上池化，覆盖约 195 像素的感受野，对 224 的输入足够看到全图；层数太少则感受野不够。</p>
+</li>
+<li><p><strong>等变与不变的分工</strong>：卷积提供平移等变，池化与全连接提供不变性。要输出与位置无关的类别判断，必须有一层做全局聚合——AlexNet 靠全连接，ResNet 靠 GAP。</p>
+</li>
+<li><p><strong>逐层均衡</strong>：让各层的参数量与计算量大致处于同一量级，有助于各层梯度尺度相近、训练更稳定。</p>
+</li>
+</ul>
+<p>所以更准确的说法是：<strong>理论给出候选方向和必须满足的约束，消融实验定下具体数字。</strong>这也是深度学习结构设计的通行范式，AlexNet 属于做得比较彻底的一批（论文里的消融表相当完整）。</p>
+<h3 id="现代的后续"><a href="#现代的后续" class="headerlink" title="现代的后续"></a>现代的后续</h3><p>后来有人把这件事系统化了：RegNet 给出每层通道数的量化设计空间与采样规则，NAS 直接搜索整条结构，ConvNeXt、ResNeXt 等在统一范式下重整了”宽度-深度-分组”的权衡。</p>
+<h3 id="可复制代码-7"><a href="#可复制代码-7" class="headerlink" title="可复制代码"></a>可复制代码</h3><p>把完整结构（含三个 1×1 层）和每层的参数、乘加次数打出来：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">import</span> torch<br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">build_alexnet</span>():<br>    <span class="hljs-keyword">return</span> nn.Sequential(<br>        nn.Conv2d(<span class="hljs-number">3</span>, <span class="hljs-number">96</span>, kernel_size=<span class="hljs-number">11</span>, stride=<span class="hljs-number">4</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">96</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">5</span>, padding=<span class="hljs-number">2</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Conv2d(<span class="hljs-number">256</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),      <span class="hljs-comment"># 1x1 跨通道连接层</span><br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">384</span>, kernel_size=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">384</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">3</span>, padding=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Conv2d(<span class="hljs-number">256</span>, <span class="hljs-number">256</span>, kernel_size=<span class="hljs-number">1</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.MaxPool2d(<span class="hljs-number">3</span>, <span class="hljs-number">2</span>),<br>        nn.Flatten(),<br>        nn.Linear(<span class="hljs-number">6</span> * <span class="hljs-number">6</span> * <span class="hljs-number">256</span>, <span class="hljs-number">4096</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">4096</span>), nn.ReLU(inplace=<span class="hljs-literal">True</span>),<br>        nn.Linear(<span class="hljs-number">4096</span>, <span class="hljs-number">1000</span>),<br>    )<br><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">profile</span>(<span class="hljs-params">net, input_shape=(<span class="hljs-params"><span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">227</span>, <span class="hljs-number">227</span></span>)</span>):<br>    rows, handles = [], []<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">make_hook</span>(<span class="hljs-params">name, m</span>):<br>        <span class="hljs-keyword">def</span> <span class="hljs-title function_">hook</span>(<span class="hljs-params">mod, inp, out</span>):<br>            <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(mod, nn.Conv2d):<br>                macs = (out.numel() / out.shape[<span class="hljs-number">0</span>]) * (mod.in_channels // mod.groups) \<br>                       * mod.kernel_size[<span class="hljs-number">0</span>] * mod.kernel_size[<span class="hljs-number">1</span>]<br>            <span class="hljs-keyword">else</span>:<br>                macs = (out.numel() / out.shape[<span class="hljs-number">0</span>]) * mod.in_features<br>            rows.append((name, <span class="hljs-built_in">type</span>(m).__name__, <span class="hljs-built_in">tuple</span>(out.shape),<br>                         <span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> mod.parameters()), <span class="hljs-built_in">int</span>(macs)))<br>        <span class="hljs-keyword">return</span> hook<br><br>    <span class="hljs-keyword">for</span> name, m <span class="hljs-keyword">in</span> net.named_children():<br>        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(m, (nn.Conv2d, nn.Linear)):<br>            handles.append(m.register_forward_hook(make_hook(name, m)))<br>    net.<span class="hljs-built_in">eval</span>()<br>    <span class="hljs-keyword">with</span> torch.no_grad():<br>        net(torch.rand(*input_shape))<br>    <span class="hljs-keyword">for</span> h <span class="hljs-keyword">in</span> handles:<br>        h.remove()<br>    <span class="hljs-keyword">return</span> rows<br><br>net = build_alexnet()<br>tot_p = tot_m = <span class="hljs-number">0</span><br><span class="hljs-keyword">for</span> name, kind, out, p, macs <span class="hljs-keyword">in</span> profile(net):<br>    <span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;%-3s %-8s out %-20s params %10d  MACs %11d&#x27;</span> % (name, kind, <span class="hljs-built_in">str</span>(out), p, macs))<br>    tot_p += p<br>    tot_m += macs<br><span class="hljs-built_in">print</span>(<span class="hljs-string">&#x27;total params %d (%.2f M)   MACs %.1f M&#x27;</span> % (tot_p, tot_p / <span class="hljs-number">1e6</span>, tot_m / <span class="hljs-number">1e6</span>))<br></code></pre></td></tr></table></figure>
+<p>从输出可以看到：卷积层只占约 6% 的参数，却承担约 92% 的乘加次数；全连接层反过来。</p>
+<h3 id="注意-16"><a href="#注意-16" class="headerlink" title="注意"></a>注意</h3><ul>
+<li><p>别把 AlexNet 说成”三个 384 层”，是 conv3、conv4 两个 384，conv5 是 256。</p>
+</li>
+<li><p>论文自报”约 6000 万参数”；按完整单卡实现数是 62.4M 左右；torchvision 里的实现因为把 conv1 按双 GPU 分组实现，数字又略有不同。引用数字时要说清实现。</p>
+</li>
+<li><p>具体超参靠消融、方向靠理论，这是深度学习结构设计的常态，不必觉得”没理论”就不可信。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-25/">← 下一篇 VGG</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-23/">LeNet 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AC%AC-7-%E7%AB%A0-%E7%8E%B0%E4%BB%A3%E5%8D%B7%E7%A7%AF%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C"><span class="toc-number">1.</span> <span class="toc-text">第 7 章 现代卷积神经网络</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#7-1-%E6%B7%B1%E5%BA%A6%E5%8D%B7%E7%A7%AF%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%EF%BC%88AlexNet%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">7.1 深度卷积神经网络（AlexNet）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-1-%E5%AD%A6%E4%B9%A0%E8%A1%A8%E5%BE%81"><span class="toc-number">1.1.1.</span> <span class="toc-text">7.1.1 学习表征</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE"><span class="toc-number">1.1.1.1.</span> <span class="toc-text">数据</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%A1%AC%E4%BB%B6"><span class="toc-number">1.1.1.2.</span> <span class="toc-text">硬件</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-2-AlexNet"><span class="toc-number">1.1.2.</span> <span class="toc-text">7.1.2 AlexNet</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%A8%A1%E5%9E%8B%E8%AE%BE%E8%AE%A1"><span class="toc-number">1.1.2.1.</span> <span class="toc-text">模型设计</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%BF%80%E6%B4%BB%E5%87%BD%E6%95%B0%EF%BC%9AReLU"><span class="toc-number">1.1.2.2.</span> <span class="toc-text">激活函数：ReLU</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AE%B9%E9%87%8F%E6%8E%A7%E5%88%B6%E5%92%8C%E9%A2%84%E5%A4%84%E7%90%86"><span class="toc-number">1.1.2.3.</span> <span class="toc-text">容量控制和预处理</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#AlexNet-%E4%BB%A3%E7%A0%81"><span class="toc-number">1.1.3.</span> <span class="toc-text">AlexNet 代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%89%93%E5%8D%B0%E6%AF%8F%E5%B1%82%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.1.4.</span> <span class="toc-text">打印每层形状</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-3-%E8%AF%BB%E5%8F%96%E6%95%B0%E6%8D%AE%E9%9B%86"><span class="toc-number">1.1.5.</span> <span class="toc-text">7.1.3 读取数据集</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-4-%E8%AE%AD%E7%BB%83-AlexNet"><span class="toc-number">1.1.6.</span> <span class="toc-text">7.1.4 训练 AlexNet</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.2.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#AlexNet-%E7%9A%84%E5%8E%86%E5%8F%B2%E5%9C%B0%E4%BD%8D"><span class="toc-number">1.2.1.</span> <span class="toc-text">AlexNet 的历史地位</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E4%BA%8E-1GB-%E5%8F%82%E6%95%B0%E4%B8%8E%E6%98%BE%E5%AD%98"><span class="toc-number">1.2.2.</span> <span class="toc-text">关于 1GB 参数与显存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E4%B8%8E%E6%95%B0%E6%8D%AE"><span class="toc-number">1.2.3.</span> <span class="toc-text">训练与数据</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.3.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.4.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.5.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%A2%9E%E5%8A%A0%E8%AE%AD%E7%BB%83%E8%BD%AE%E6%95%B0%EF%BC%8C%E5%AF%B9%E6%AF%94-LeNet-%E7%9A%84%E7%BB%93%E6%9E%9C"><span class="toc-number">1.5.1.</span> <span class="toc-text">1. 增加训练轮数，对比 LeNet 的结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-AlexNet-%E5%AF%B9-Fashion-MNIST-%E5%8F%AF%E8%83%BD%E5%A4%AA%E5%A4%8D%E6%9D%82"><span class="toc-number">1.5.2.</span> <span class="toc-text">2. AlexNet 对 Fashion-MNIST 可能太复杂</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#2-1-%E7%AE%80%E5%8C%96%E6%A8%A1%E5%9E%8B%E5%8A%A0%E9%80%9F%E8%AE%AD%E7%BB%83"><span class="toc-number">1.5.2.1.</span> <span class="toc-text">2.1 简化模型加速训练</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-2-%E8%AE%BE%E8%AE%A1%E6%9B%B4%E9%80%82%E5%90%88-28%C3%9728-%E7%9A%84%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.5.2.2.</span> <span class="toc-text">2.2 设计更适合 28×28 的模型</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%BF%AE%E6%94%B9%E6%89%B9%E9%87%8F%E5%A4%A7%E5%B0%8F%EF%BC%8C%E8%A7%82%E5%AF%9F%E7%B2%BE%E5%BA%A6%E5%92%8C-GPU-%E6%98%BE%E5%AD%98"><span class="toc-number">1.5.3.</span> <span class="toc-text">3. 修改批量大小，观察精度和 GPU 显存</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%88%86%E6%9E%90-AlexNet-%E7%9A%84%E8%AE%A1%E7%AE%97%E6%80%A7%E8%83%BD"><span class="toc-number">1.5.4.</span> <span class="toc-text">4. 分析 AlexNet 的计算性能</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E5%B0%86-dropout-%E5%92%8C-ReLU-%E5%BA%94%E7%94%A8%E4%BA%8E-LeNet-5%EF%BC%8C%E6%95%88%E6%9E%9C%E6%98%AF%E5%90%A6%E6%8F%90%E5%8D%87%EF%BC%9F%E9%A2%84%E5%A4%84%E7%90%86%E4%BC%9A%E6%80%8E%E6%A0%B7%EF%BC%9F"><span class="toc-number">1.5.5.</span> <span class="toc-text">5. 将 dropout 和 ReLU 应用于 LeNet-5，效果是否提升？预处理会怎样？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85-1"><span class="toc-number">1.6.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BB%8E-AlexNet-%E5%88%B0%E7%8E%B0%E4%BB%A3%E8%A7%86%E8%A7%89%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.6.1.</span> <span class="toc-text">从 AlexNet 到现代视觉模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3-AlexNet-%E4%BB%A3%E7%A0%81%E6%B3%A8%E6%84%8F"><span class="toc-number">1.6.2.</span> <span class="toc-text">现代 AlexNet 代码注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93-1"><span class="toc-number">1.7.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-1"><span class="toc-number">1.8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1"><span class="toc-number">1.9.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%A2%9E%E5%8A%A0%E8%AE%AD%E7%BB%83%E8%BD%AE%E6%95%B0%EF%BC%8C%E5%AF%B9%E6%AF%94-LeNet"><span class="toc-number">1.9.1.</span> <span class="toc-text">1. 增加训练轮数，对比 LeNet</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-AlexNet-%E5%AF%B9-Fashion-MNIST-%E5%A4%AA%E5%A4%8D%E6%9D%82"><span class="toc-number">1.9.2.</span> <span class="toc-text">2. AlexNet 对 Fashion-MNIST 太复杂</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#2-1-%E7%AE%80%E5%8C%96%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.9.2.1.</span> <span class="toc-text">2.1 简化模型</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-2-%E6%9B%B4%E9%80%82%E5%90%88-28%C3%9728-%E7%9A%84%E6%A8%A1%E5%9E%8B"><span class="toc-number">1.9.2.2.</span> <span class="toc-text">2.2 更适合 28×28 的模型</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%BF%AE%E6%94%B9%E6%89%B9%E9%87%8F%E5%A4%A7%E5%B0%8F"><span class="toc-number">1.9.3.</span> <span class="toc-text">3. 修改批量大小</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%88%86%E6%9E%90-AlexNet-%E8%AE%A1%E7%AE%97%E6%80%A7%E8%83%BD"><span class="toc-number">1.9.4.</span> <span class="toc-text">4. 分析 AlexNet 计算性能</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E6%8A%8A-dropout-ReLU-%E5%BA%94%E7%94%A8%E5%88%B0-LeNet-5%EF%BC%8C%E6%95%88%E6%9E%9C%EF%BC%9F%E9%A2%84%E5%A4%84%E7%90%86%EF%BC%9F"><span class="toc-number">1.9.5.</span> <span class="toc-text">5. 把 dropout&#x2F;ReLU 应用到 LeNet-5，效果？预处理？</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-AlexNet"><span class="toc-number">2.</span> <span class="toc-text">课件 —— AlexNet</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QA%E7%8E%AF%E8%8A%82"><span class="toc-number">3.</span> <span class="toc-text">QA环节</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9AImageNet-%E6%95%B0%E6%8D%AE%E9%9B%86%E6%98%AF%E6%80%8E%E4%B9%88%E6%9E%84%E5%BB%BA%E7%9A%84%EF%BC%9F%E7%8E%B0%E5%9C%A8%E7%9C%8B%E6%98%AF%E4%B8%8D%E6%98%AF%E8%A6%81%E6%88%90%E4%B8%BA%E5%8E%86%E5%8F%B2%E4%BA%86%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：ImageNet 数据集是怎么构建的？现在看是不是要成为历史了？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-2000-%E5%B9%B4%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E8%A2%AB%E6%A0%B8%E6%96%B9%E6%B3%95%E5%8F%96%E4%BB%A3%EF%BC%9F%E6%98%AF%E7%AE%97%E5%8A%9B%E3%80%81%E6%95%B0%E6%8D%AE%E8%BF%98%E6%98%AF%E7%A1%AC%E4%BB%B6%E7%9A%84%E9%97%AE%E9%A2%98%EF%BC%9F"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：为什么 2000 年神经网络被核方法取代？是算力、数据还是硬件的问题？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9ANLP-%E9%87%8C-CNN-%E4%B9%9F%E6%9B%BF%E4%BB%A3%E4%BA%86%E4%BA%BA%E5%B7%A5%E7%89%B9%E5%BE%81%E5%B7%A5%E7%A8%8B%E5%90%97%EF%BC%9FTransformer%E3%80%81BERT%E3%80%81DeepFM-%E5%92%8C-CV-%E7%9A%84-CNN-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB%EF%BC%9F"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：NLP 里 CNN 也替代了人工特征工程吗？Transformer、BERT、DeepFM 和 CV 的 CNN 有什么区别？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#CNN-%E5%9C%A8-NLP-%E9%87%8C%E7%9A%84%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.3.1.</span> <span class="toc-text">CNN 在 NLP 里的位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B7%AE%E5%BC%82%E5%AF%B9%E7%85%A7"><span class="toc-number">3.3.2.</span> <span class="toc-text">差异对照</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B7%AE%E5%BC%82%E4%BB%8E%E5%93%AA%E6%9D%A5"><span class="toc-number">3.3.3.</span> <span class="toc-text">差异从哪来</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9AAlexNet-%E5%AD%A6%E5%88%B0%E7%9A%84%E7%89%B9%E5%BE%81%E9%83%BD%E7%AC%A6%E5%90%88%E4%BA%BA%E7%B1%BB%E9%80%BB%E8%BE%91%E5%90%97%EF%BC%9F%E4%B8%8D%E7%AC%A6%E5%90%88%E7%9A%84%E8%AF%9D%E6%80%8E%E4%B9%88%E8%A7%A3%E9%87%8A%EF%BC%9F"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：AlexNet 学到的特征都符合人类逻辑吗？不符合的话怎么解释？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%A6%E5%90%88%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-number">3.4.1.</span> <span class="toc-text">符合的部分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8D%E7%AC%A6%E5%90%88%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-number">3.4.2.</span> <span class="toc-text">不符合的部分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%8E%E4%B9%88%E8%A7%A3%E9%87%8A"><span class="toc-number">3.4.3.</span> <span class="toc-text">怎么解释</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81"><span class="toc-number">3.4.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-2"><span class="toc-number">3.4.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E6%8A%8A-AlexNet-%E7%9A%84%E6%B1%A0%E5%8C%96%E5%B1%82%E6%94%BE%E5%88%B0%E4%B8%8D%E5%90%8C%E5%8D%B7%E7%A7%AF%E5%B1%82%E5%90%8E%E9%9D%A2%EF%BC%8C%E6%95%88%E6%9E%9C%E4%B8%80%E6%A0%B7%E5%90%97%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF%E6%94%BE%E5%9C%A8%E7%AC%AC%E4%B8%80%E4%B8%AA%E5%92%8C%E6%9C%80%E5%90%8E%E4%B8%80%E4%B8%AA%E5%8D%B7%E7%A7%AF%E5%B1%82%E5%90%8E%E9%9D%A2%EF%BC%9F"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：把 AlexNet 的池化层放到不同卷积层后面，效果一样吗？为什么是放在第一个和最后一个卷积层后面？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#AlexNet-%E7%9A%84%E6%B1%A0%E5%8C%96%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.5.1.</span> <span class="toc-text">AlexNet 的池化位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%88%E6%9E%9C%E4%B8%8D%E4%B8%80%E6%A0%B7"><span class="toc-number">3.5.2.</span> <span class="toc-text">效果不一样</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E8%88%AC%E5%8E%9F%E5%88%99"><span class="toc-number">3.5.3.</span> <span class="toc-text">一般原则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%86%E8%8A%82"><span class="toc-number">3.5.4.</span> <span class="toc-text">细节</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-1"><span class="toc-number">3.5.5.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-3"><span class="toc-number">3.5.6.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9A%E8%BF%99%E4%B8%A4%E4%B8%AA%E7%BD%91%E7%BB%9C%E7%9A%84%E8%AE%BE%E8%AE%A1%E9%99%A4%E4%BA%86%E7%9C%8B%E8%AE%BA%E6%96%87%EF%BC%8C%E6%9C%89%E6%B2%A1%E6%9C%89%E5%85%B6%E4%BB%96%E6%96%B9%E5%BC%8F%E4%BA%86%E8%A7%A3%E5%88%B0%E4%BD%9C%E8%80%85%E4%BB%AC%E7%9A%84%E5%85%B7%E4%BD%93%E8%AE%BE%E8%AE%A1%E8%BF%87%E7%A8%8B%EF%BC%9F"><span class="toc-number">3.6.</span> <span class="toc-text">问题 6：这两个网络的设计除了看论文，有没有其他方式了解到作者们的具体设计过程？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BB%BA%E8%AE%AE"><span class="toc-number">3.6.1.</span> <span class="toc-text">建议</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-4"><span class="toc-number">3.6.2.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E4%BB%8E%E5%8F%91%E5%B1%95%E8%A7%86%E8%A7%92%E7%9C%8B%EF%BC%8CCNN-%E5%AE%8C%E7%88%86-MLP-%E5%90%97%EF%BC%9F%E6%9C%AA%E6%9D%A5-MLP-%E6%9C%89%E6%B2%A1%E6%9C%89%E5%8F%AF%E8%83%BD%E5%9B%A0%E4%B8%BA%E6%9F%90%E4%BA%9B%E6%8A%80%E6%9C%AF%E6%88%90%E4%B8%BA%E4%B8%BB%E6%B5%81%EF%BC%9F"><span class="toc-number">3.7.</span> <span class="toc-text">问题 7：从发展视角看，CNN 完爆 MLP 吗？未来 MLP 有没有可能因为某些技术成为主流？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E2%80%9C%E5%AE%8C%E7%88%86%E2%80%9D%E8%B0%88%E4%B8%8D%E4%B8%8A"><span class="toc-number">3.7.1.</span> <span class="toc-text">“完爆”谈不上</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#MLP-%E7%B1%BB%E6%9E%B6%E6%9E%84%E7%9A%84%E5%A4%8D%E5%85%B4"><span class="toc-number">3.7.2.</span> <span class="toc-text">MLP 类架构的复兴</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#MLP-%E5%8F%AF%E8%83%BD%E5%9C%A8%E4%BB%80%E4%B9%88%E6%9D%A1%E4%BB%B6%E4%B8%8B%E5%8D%A0%E4%BC%98"><span class="toc-number">3.7.3.</span> <span class="toc-text">MLP 可能在什么条件下占优</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9ALocal-Response-Normalization-%E7%9A%84%E5%8E%9F%E7%90%86%EF%BC%8C%E4%BB%A5%E5%8F%8A%E5%AE%83%E6%80%8E%E4%B9%88%E2%80%9D%E5%A2%9E%E5%BC%BA%E6%B3%9B%E5%8C%96%E8%83%BD%E5%8A%9B%E2%80%9D%EF%BC%9F"><span class="toc-number">3.8.</span> <span class="toc-text">问题 8：Local Response Normalization 的原理，以及它怎么”增强泛化能力”？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8E%9F%E7%90%86"><span class="toc-number">3.8.1.</span> <span class="toc-text">原理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%83%E5%87%AD%E4%BB%80%E4%B9%88%E8%83%BD%E6%8F%90%E5%8D%87%E6%B3%9B%E5%8C%96"><span class="toc-number">3.8.2.</span> <span class="toc-text">它凭什么能提升泛化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E7%8A%B6%EF%BC%9ALRN-%E5%B7%B2%E8%A2%AB-BatchNorm-%E5%8F%96%E4%BB%A3"><span class="toc-number">3.8.3.</span> <span class="toc-text">现状：LRN 已被 BatchNorm 取代</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-2"><span class="toc-number">3.8.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-5"><span class="toc-number">3.8.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-AlexNet-%E6%9C%80%E5%90%8E%E8%A6%81%E4%B8%A4%E4%B8%AA%E4%B8%80%E6%A0%B7%E7%9A%84%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82-Dense-4096-%EF%BC%9F%E4%B8%80%E4%B8%AA%E8%A1%8C%E5%90%97%EF%BC%9F"><span class="toc-number">3.9.</span> <span class="toc-text">问题 9：为什么 AlexNet 最后要两个一样的全连接层 Dense(4096)？一个行吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E4%B8%AA%E4%BD%9C%E7%94%A8"><span class="toc-number">3.9.1.</span> <span class="toc-text">两个作用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E4%B8%AA%E8%A1%8C%E4%B8%8D%E8%A1%8C"><span class="toc-number">3.9.2.</span> <span class="toc-text">一个行不行</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-6"><span class="toc-number">3.9.3.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9A%E8%BF%99%E4%BA%9B%E5%86%85%E5%AE%B9%E6%98%AF%E4%B8%8D%E6%98%AF%E5%8F%AA%E9%80%82%E7%94%A8%E4%BA%8E-NLP-%E5%92%8C-CV%EF%BC%8C%E6%8E%A8%E8%8D%90%E9%A2%86%E5%9F%9F%E4%B8%8D%E9%80%82%E7%94%A8%EF%BC%9F"><span class="toc-number">3.10.</span> <span class="toc-text">问题 10：这些内容是不是只适用于 NLP 和 CV，推荐领域不适用？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%9A%E7%94%A8%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-number">3.10.1.</span> <span class="toc-text">通用的部分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BF%85%E9%A1%BB%E6%9B%BF%E6%8D%A2%E7%9A%84%E9%83%A8%E5%88%86"><span class="toc-number">3.10.2.</span> <span class="toc-text">必须替换的部分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%A8%E8%8D%90%E9%87%8C%E7%9A%84%E5%85%B8%E5%9E%8B%E7%BB%93%E6%9E%84"><span class="toc-number">3.10.3.</span> <span class="toc-text">推荐里的典型结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%93%E8%AE%BA"><span class="toc-number">3.10.4.</span> <span class="toc-text">结论</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-7"><span class="toc-number">3.10.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E7%BB%86%E8%83%9E%E8%AF%86%E5%88%AB%E9%87%8C%E5%8A%A0%E4%BA%86%E9%A2%9C%E8%89%B2%E5%A2%9E%E5%BC%BA%E5%90%8E%EF%BC%8C%E6%95%88%E6%9E%9C%E5%8F%8D%E8%80%8C%E4%B8%8D%E5%A6%82%E5%8F%AA%E5%81%9A%E5%87%A0%E4%BD%95%E5%8F%98%E6%8D%A2%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.11.</span> <span class="toc-text">问题 11：细胞识别里加了颜色增强后，效果反而不如只做几何变换，为什么？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%92%E6%9F%A5%E6%96%B9%E6%B3%95"><span class="toc-number">3.11.1.</span> <span class="toc-text">排查方法</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-3"><span class="toc-number">3.11.2.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-8"><span class="toc-number">3.11.3.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9AAlexNet-%E5%92%8C-LeNet-%E7%9A%84%E5%8F%82%E6%95%B0%E5%AF%B9%E6%AF%94-PPT-%E6%98%AF%E4%B8%8D%E6%98%AF%E5%86%99%E9%94%99%E4%BA%86%EF%BC%9F46M-vs-0-6M%EF%BC%8C%E4%B8%8D%E6%98%AF-11x-%E5%90%A7%EF%BC%9F"><span class="toc-number">3.12.</span> <span class="toc-text">问题 12：AlexNet 和 LeNet 的参数对比 PPT 是不是写错了？46M vs 0.6M，不是 11x 吧？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-4"><span class="toc-number">3.12.1.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-9"><span class="toc-number">3.12.2.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88-LeNet-%E4%B8%8D%E5%B1%9E%E4%BA%8E%E6%B7%B1%E5%BA%A6%E5%8D%B7%E7%A7%AF%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%EF%BC%9F"><span class="toc-number">3.13.</span> <span class="toc-text">问题 13：为什么 LeNet 不属于深度卷积神经网络？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-10"><span class="toc-number">3.13.1.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9Aconv%E3%80%81%E5%85%A8%E8%BF%9E%E6%8E%A5%E3%80%81dropout%E3%80%81%E6%B1%A0%E5%8C%96%E3%80%81bn-%E8%BF%99%E4%BA%9B%E5%B1%82%E7%9A%84%E5%85%88%E5%90%8E%E9%A1%BA%E5%BA%8F%E6%9C%89%E4%BB%80%E4%B9%88%E8%AE%B2%E7%A9%B6%EF%BC%9F"><span class="toc-number">3.14.</span> <span class="toc-text">问题 14：conv、全连接、dropout、池化、bn 这些层的先后顺序有什么讲究？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E6%9D%A1%E8%AE%BE%E8%AE%A1%E5%8E%9F%E5%88%99"><span class="toc-number">3.14.1.</span> <span class="toc-text">三条设计原则</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8D%E5%90%8C%E6%97%B6%E4%BB%A3%E7%9A%84%E8%8C%83%E5%BC%8F"><span class="toc-number">3.14.2.</span> <span class="toc-text">不同时代的范式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B1%A0%E5%8C%96%E6%94%BE%E5%9C%A8%E5%93%AA"><span class="toc-number">3.14.3.</span> <span class="toc-text">池化放在哪</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E8%BF%9E%E6%8E%A5%E4%B8%8E-dropout-%E7%9A%84%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.14.4.</span> <span class="toc-text">全连接与 dropout 的位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%9E%E7%94%A8%E8%AE%BE%E8%AE%A1%E9%A1%BA%E5%BA%8F"><span class="toc-number">3.14.5.</span> <span class="toc-text">实用设计顺序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-5"><span class="toc-number">3.14.6.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-11"><span class="toc-number">3.14.7.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-15%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E6%9C%89-dropout%EF%BC%9F%E8%83%BD%E5%A4%9F%E6%8F%90%E9%AB%98%E8%AE%A1%E7%AE%97%E6%80%A7%E8%83%BD%E5%90%97%EF%BC%9F"><span class="toc-number">3.15.</span> <span class="toc-text">问题 15：为什么要有 dropout？能够提高计算性能吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8E%9F%E7%90%86-1"><span class="toc-number">3.15.1.</span> <span class="toc-text">原理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E5%9C%A8%E7%9A%84%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.15.2.</span> <span class="toc-text">现在的位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-12"><span class="toc-number">3.15.3.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-16%EF%BC%9A%E6%96%B0%E7%9A%84-CV-%E6%A8%A1%E5%9E%8B%E8%B6%8A%E6%9D%A5%E8%B6%8A%E5%B0%91%EF%BC%8C%E5%A4%A7%E5%AE%B6%E9%83%BD%E5%9C%A8%E6%90%9E-demo%EF%BC%8C%E6%80%8E%E4%B9%88%E7%9C%8B%EF%BC%9F"><span class="toc-number">3.16.</span> <span class="toc-text">问题 16：新的 CV 模型越来越少，大家都在搞 demo，怎么看？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%BC%9A%E8%BF%99%E6%A0%B7"><span class="toc-number">3.16.1.</span> <span class="toc-text">为什么会这样</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BD%86%E5%8F%98%E5%8C%96%E4%BB%8D%E5%9C%A8%E5%8F%91%E7%94%9F%EF%BC%8C%E5%8F%AA%E6%98%AF%E4%B8%8D%E5%86%8D%E4%BB%A5%E2%80%9D%E6%96%B0-backbone%E2%80%9D%E7%9A%84%E5%BD%A2%E5%BC%8F%E5%87%BA%E7%8E%B0"><span class="toc-number">3.16.2.</span> <span class="toc-text">但变化仍在发生，只是不再以”新 backbone”的形式出现</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B3%E4%BA%8E%E2%80%9D%E9%83%BD%E5%9C%A8%E6%90%9E-demo%E2%80%9D"><span class="toc-number">3.16.3.</span> <span class="toc-text">关于”都在搞 demo”</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AF%B9%E5%AD%A6%E4%B9%A0%E8%80%85%E7%9A%84%E5%90%AB%E4%B9%89"><span class="toc-number">3.16.4.</span> <span class="toc-text">对学习者的含义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-13"><span class="toc-number">3.16.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-17%EF%BC%9A%E7%BD%91%E7%BB%9C%E8%A6%81%E6%B1%82%E5%9B%BA%E5%AE%9A%E8%BE%93%E5%85%A5-size%EF%BC%8C%E5%BC%BA%E8%A1%8C-resize-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E8%AE%A9%E6%95%88%E6%9E%9C%E5%8F%98%E5%B7%AE%EF%BC%9F"><span class="toc-number">3.17.</span> <span class="toc-text">问题 17：网络要求固定输入 size，强行 resize 会不会让效果变差？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#resize-%E7%9A%84%E4%B8%89%E7%A7%8D%E5%81%9A%E6%B3%95%EF%BC%8C%E5%90%84%E6%9C%89%E4%BB%A3%E4%BB%B7"><span class="toc-number">3.17.1.</span> <span class="toc-text">resize 的三种做法，各有代价</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%BA%E5%BA%A6%E4%BF%A1%E6%81%AF%E6%98%AF%E4%B8%8D%E6%98%AF%E5%88%A4%E5%88%AB%E4%BE%9D%E6%8D%AE"><span class="toc-number">3.17.2.</span> <span class="toc-text">尺度信息是不是判别依据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B6%E5%AE%83%E7%8E%B0%E5%AE%9E%E5%9B%A0%E7%B4%A0"><span class="toc-number">3.17.3.</span> <span class="toc-text">其它现实因素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-6"><span class="toc-number">3.17.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-14"><span class="toc-number">3.17.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-18%EF%BC%9AAlexNet-%E5%92%8C-LeNet-%E5%90%8E%E9%9D%A2%E9%83%BD%E5%8A%A0%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%EF%BC%8C%E5%8F%82%E6%95%B0%E5%8D%A0%E4%BA%86%E7%BB%9D%E5%A4%A7%E5%A4%9A%E6%95%B0%EF%BC%8C%E4%BD%9C%E7%94%A8%E6%9C%89%E9%82%A3%E4%B9%88%E5%A4%A7%E5%90%97%EF%BC%9F"><span class="toc-number">3.18.</span> <span class="toc-text">问题 18：AlexNet 和 LeNet 后面都加全连接层，参数占了绝大多数，作用有那么大吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%A8%E8%BF%9E%E6%8E%A5%E5%B1%82%E5%85%B7%E4%BD%93%E5%9C%A8%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">3.18.1.</span> <span class="toc-text">全连接层具体在做什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E7%BD%91%E7%BB%9C%E7%9A%84%E5%8F%8D%E8%AF%81"><span class="toc-number">3.18.2.</span> <span class="toc-text">现代网络的反证</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%82%A3%E5%BD%93%E5%B9%B4%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E9%9C%80%E8%A6%81"><span class="toc-number">3.18.3.</span> <span class="toc-text">那当年为什么还需要</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88"><span class="toc-number">3.18.4.</span> <span class="toc-text">替代方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-15"><span class="toc-number">3.18.5.</span> <span class="toc-text">注意</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-19%EF%BC%9AAlexNet-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%96%B0%E5%A2%9E%E5%87%A0%E4%B8%AA-384-%E9%80%9A%E9%81%93%E7%9A%84%E5%8D%B7%E7%A7%AF%E5%B1%82%EF%BC%9F%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E6%98%AF-5-%E5%B1%82%E6%88%96%E6%9B%B4%E5%A4%9A-%E6%9B%B4%E5%B0%91%EF%BC%9F%E9%9D%A0%E8%AF%95%E5%87%BA%E6%9D%A5%E7%9A%84%E5%90%97%EF%BC%9F%E6%9C%89%E7%90%86%E8%AE%BA%E4%BE%9D%E6%8D%AE%E5%90%97%EF%BC%9F"><span class="toc-number">3.19.</span> <span class="toc-text">问题 19：AlexNet 为什么新增几个 384 通道的卷积层？为什么不是 5 层或更多&#x2F;更少？靠试出来的吗？有理论依据吗？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%87%A0%E6%9D%A1%E8%AE%BE%E8%AE%A1%E8%80%83%E8%99%91"><span class="toc-number">3.19.1.</span> <span class="toc-text">几条设计考虑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%90%86%E8%AE%BA%E6%94%AF%E6%92%91%E5%9C%A8%E5%93%AA%E9%87%8C"><span class="toc-number">3.19.2.</span> <span class="toc-text">理论支撑在哪里</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E7%9A%84%E5%90%8E%E7%BB%AD"><span class="toc-number">3.19.3.</span> <span class="toc-text">现代的后续</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E5%A4%8D%E5%88%B6%E4%BB%A3%E7%A0%81-7"><span class="toc-number">3.19.4.</span> <span class="toc-text">可复制代码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F-16"><span class="toc-number">3.19.5.</span> <span class="toc-text">注意</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

@@ -1,0 +1,732 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>模型构造 | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="第 5 章 深度学习计算第 5 章把重点从模型结构转向模型的组织方式：如何用层和块搭建网络，如何访问、初始化和共享参数，如何保存和读取模型，如何利用 GPU 和高效计算。书中用半导体设计作类比：从晶体管到逻辑门再到代码，抽象层次不断提高；神经网络的研究方式也从单个神经元、到整层向量化、再到由层组成的块，块可以重复组合成更大的结构。 Theano 在 2007 年提供了较早的符号式计算框架，之后 T">
+<meta property="og:type" content="article">
+<meta property="og:title" content="模型构造">
+<meta property="og:url" content="http://example.com/2026/12/21/d2l-17/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="第 5 章 深度学习计算第 5 章把重点从模型结构转向模型的组织方式：如何用层和块搭建网络，如何访问、初始化和共享参数，如何保存和读取模型，如何利用 GPU 和高效计算。书中用半导体设计作类比：从晶体管到逻辑门再到代码，抽象层次不断提高；神经网络的研究方式也从单个神经元、到整层向量化、再到由层组成的块，块可以重复组合成更大的结构。 Theano 在 2007 年提供了较早的符号式计算框架，之后 T">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-12-21T03:14:54.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:47:14.602Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary"><link rel="canonical" href="http://example.com/2026/12/21/d2l-17/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>模型构造</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-21T03:14:54.000Z" id="date"> 2026-12-21</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:47:14.602Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">10.4k</div></span><br><span>预计阅读时间: <div class="control">42 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="第-5-章-深度学习计算"><a href="#第-5-章-深度学习计算" class="headerlink" title="第 5 章 深度学习计算"></a>第 5 章 深度学习计算</h1><p>第 5 章把重点从模型结构转向模型的组织方式：如何用层和块搭建网络，如何访问、初始化和共享参数，如何保存和读取模型，如何利用 GPU 和高效计算。书中用半导体设计作类比：从晶体管到逻辑门再到代码，抽象层次不断提高；神经网络的研究方式也从单个神经元、到整层向量化、再到由层组成的块，块可以重复组合成更大的结构。</p>
+<p>Theano 在 2007 年提供了较早的符号式计算框架，之后 TensorFlow、PyTorch、JAX 等框架不断发展。框架把自动微分、参数管理、优化器、数据加载、GPU 加速和模型保存等重复工作封装起来，研究者可以专注于模型设计。但框架也隐藏了细节，本章要打开这些封装，理解模型构建、参数访问与初始化、自定义层和块、读写模型、GPU 加速等关键组件。</p>
+<p>第 5 章不引入新的模型或数据集，它是后面高级模型的基础。5.1 先讲层和块；5.2 讲参数；5.3 讲延迟初始化；5.4 讲自定义层；5.5 讲模型读写；5.6 讲 GPU；5.7 讲计算效率。</p>
+<h2 id="5-1-层和块"><a href="#5-1-层和块" class="headerlink" title="5.1 层和块"></a>5.1 层和块</h2><p>单个神经元：</p>
+<ol>
+<li><p>接收若干输入。</p>
+</li>
+<li><p>产生一个标量输出。</p>
+</li>
+<li><p>有一组可调整参数，优化这些参数可以改进目标函数。</p>
+</li>
+</ol>
+<p>一层可以看作“多个神经元同时计算”：它接收一组输入，产生一组输出，由一组参数描述。softmax 回归只有一个线性层，整个模型就是这个层；多层感知机则是多个层的组合。</p>
+<blockquote>
+<p>原文：整个模型接受原始输入（特征），生成输出（预测），并包含一些参数（所有组成层的参数集合）。同样，每个单独的层接收输入（由前一层提供），生成输出（到下一层的输入），并且具有一组可调参数，这些参数根据从下一层反向传播的信号进行更新。</p>
+</blockquote>
+<p>块（block）可以描述单个层、由多个层组成的组件，或者整个模型。块可以递归地组合：小层组成块，块组成更大的块，最终组成模型。图 5.1.1 表达的就是这个层次结构，块可以嵌套。</p>
+<p>ResNet-152 有数百层，但大量层按重复模式组织成块（He et al., 2016）。ResNet 在 2015 年 ImageNet 和 COCO 计算机视觉比赛中表现突出，后来成为许多视觉任务的常用架构。自然语言处理、语音等领域也广泛采用重复的块结构。块的抽象使复杂网络可以用相对简洁的代码构建。</p>
+<p>从编程角度，块是一个类：</p>
+<ul>
+<li><p>需要定义把输入转换为输出的前向传播函数 <code>forward</code>。</p>
+</li>
+<li><p>需要存储必要的参数；有些块没有可学习参数，例如 ReLU、Flatten、Dropout。</p>
+</li>
+<li><p>反向传播通常由自动微分完成，不需要手写；如果实现全新的不可微运算，才需要自定义 <code>autograd.Function</code>。</p>
+</li>
+</ul>
+<p>PyTorch 中所有神经网络块的基类是 <code>nn.Module</code>。自定义块继承 <code>nn.Module</code>，在 <code>__init__</code> 中定义子模块和参数，在 <code>forward</code> 中定义计算；调用时使用 <code>net(X)</code>，而不是直接调用 <code>net.forward(X)</code>。<code>net.__call__</code> 会在调用 <code>forward</code> 前后执行 hooks，并处理训练/评估状态等。</p>
+<blockquote>
+<p>注意：<code>nn.Module</code> 不要求你实现反向传播。只要 <code>forward</code> 使用 PyTorch 的可微操作，自动微分就会记录计算图并在 <code>backward()</code> 时完成梯度计算。只有在自定义底层算子、不可微操作或需要特殊梯度公式时，才需要继承 <code>torch.autograd.Function</code> 并实现 <code>backward</code>。</p>
+</blockquote>
+<h2 id="5-1-1-自定义块"><a href="#5-1-1-自定义块" class="headerlink" title="5.1.1 自定义块"></a>5.1.1 自定义块</h2><p>先回顾一个用 <code>nn.Sequential</code> 构建的简单网络：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 导入 PyTorch 主包；提供张量、自动求导、优化器等</span><br><span class="hljs-keyword">import</span> torch<br><br><span class="hljs-comment"># 导入 nn 命名空间；提供 Linear、ReLU、Sequential、Module 等</span><br><span class="hljs-keyword">from</span> torch <span class="hljs-keyword">import</span> nn<br><br><span class="hljs-comment"># 导入函数式接口；提供 F.relu、F.linear 等无状态函数</span><br><span class="hljs-keyword">from</span> torch.nn <span class="hljs-keyword">import</span> functional <span class="hljs-keyword">as</span> F<br><br><span class="hljs-comment"># 构建一个顺序容器：</span><br><span class="hljs-comment"># nn.Linear(20, 256)：输入 20 维，输出 256 维，带 weight 和 bias</span><br><span class="hljs-comment"># nn.ReLU()：逐元素 ReLU，无参数</span><br><span class="hljs-comment"># nn.Linear(256, 10)：输入 256 维，输出 10 维</span><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>))<br><br><span class="hljs-comment"># 创建 2 个样本、每个 20 维的随机输入</span><br><span class="hljs-comment"># torch.rand 从 [0,1) 的均匀分布采样，默认 float32、CPU、requires_grad=False</span><br>X = torch.rand(<span class="hljs-number">2</span>, <span class="hljs-number">20</span>)<br><br><span class="hljs-comment"># 前向传播：实际调用 net.__call__(X)，内部调用 forward</span><br><span class="hljs-comment"># 输出形状为 (2, 10)，是一个非叶子张量，带 grad_fn</span><br>net(X)<br></code></pre></td></tr></table></figure>
+<p>输出大致为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[ 0.0343,  0.0264,  0.2505, -0.0243,  0.0945,  0.0012, -0.0141,  0.0666,<br>         -0.0547, -0.0667],<br>        [ 0.0772, -0.0274,  0.2638, -0.0191,  0.0394, -0.0324,  0.0102,  0.0707,<br>         -0.1481, -0.1031]], grad_fn=&lt;AddmmBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>输出说明：</p>
+<ul>
+<li><p>形状 <code>(2, 10)</code>：2 个样本，每个样本 10 个 logits。</p>
+</li>
+<li><p><code>grad_fn=&lt;AddmmBackward0&gt;</code>：这个张量不是叶子，是自动微分图中的结果；最后一个操作来自 <code>nn.Linear</code> 内部的 <code>addmm</code>（矩阵乘再加偏置）。反向传播时会沿这个节点继续。</p>
+</li>
+<li><p>因为 <code>nn.Linear</code> 的参数 <code>requires_grad=True</code>，即使输入 <code>X</code> 没有梯度，输出 <code>net(X)</code> 仍然会带 <code>grad_fn</code>。如果放在 <code>torch.no_grad()</code> 中，输出就不带梯度。</p>
+</li>
+<li><p>数值本身是随机的，因为没有固定 <code>torch.manual_seed</code>。</p>
+</li>
+</ul>
+<h3 id="nn-Module-的参数注册机制"><a href="#nn-Module-的参数注册机制" class="headerlink" title="nn.Module 的参数注册机制"></a><code>nn.Module</code> 的参数注册机制</h3><blockquote>
+<p>任何一个神经网络模型都是nn.Module的子类</p>
+</blockquote>
+<p><code>nn.Linear(20, 256)</code> 是一个 <code>nn.Module</code> 的实例。它内部有：</p>
+<ul>
+<li><p><code>weight</code>：<code>nn.Parameter</code>，形状 <code>(256, 20)</code>。</p>
+</li>
+<li><p><code>bias</code>：<code>nn.Parameter</code>，形状 <code>(256,)</code>。</p>
+</li>
+</ul>
+<p><code>nn.Module</code> 在 <code>__setattr__</code> 中有特殊逻辑：如果一个属性被赋值为 <code>nn.Module</code>，它会被注册到 <code>self._modules</code>；如果被赋值为 <code>nn.Parameter</code>，会被注册到 <code>self._parameters</code>。因此：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">net = nn.Sequential(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>))<br><br>net[<span class="hljs-number">0</span>]          <span class="hljs-comment"># 第一个子模块：Linear(20, 256)</span><br>net[<span class="hljs-number">1</span>]          <span class="hljs-comment"># 第二个子模块：ReLU()</span><br>net[<span class="hljs-number">2</span>]          <span class="hljs-comment"># 第三个子模块：Linear(256, 10)</span><br>net[<span class="hljs-number">0</span>].weight   <span class="hljs-comment"># 形状 (256, 20)</span><br>net[<span class="hljs-number">0</span>].bias     <span class="hljs-comment"># 形状 (256,)</span><br>net[<span class="hljs-number">2</span>].weight   <span class="hljs-comment"># 形状 (10, 256)</span><br>net[<span class="hljs-number">2</span>].bias     <span class="hljs-comment"># 形状 (10,)</span><br></code></pre></td></tr></table></figure>
+<p><code>net.parameters()</code> 会递归遍历所有子模块的参数；<code>net.state_dict()</code> 会递归保存所有参数和缓冲区；<code>net.to(device)</code> 会把所有参数和缓冲区移动到设备；<code>net.train()</code>/<code>net.eval()</code> 会递归设置所有子模块的 <code>training</code> 状态；<code>net.children()</code>/<code>net.modules()</code> 也会递归遍历。后面会看到，如果只是把模块放进 Python 列表，这些管理功能都会失效。</p>
+<h3 id="自定义-MLP"><a href="#自定义-MLP" class="headerlink" title="自定义 MLP"></a>自定义 MLP</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 定义自定义块；继承 nn.Module</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">MLP</span>(nn.Module):<br>    <span class="hljs-comment"># __init__ 负责定义“网络结构”和“状态”，不负责前向计算</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-comment"># 必须调用父类构造函数；初始化 _parameters、_buffers、_modules、</span><br>        <span class="hljs-comment"># training 标志、hooks 等内部结构</span><br>        <span class="hljs-built_in">super</span>().__init__()<br><br>        <span class="hljs-comment"># 赋值 nn.Module 实例；nn.Module.__setattr__ 会自动把它注册到 _modules</span><br>        <span class="hljs-variable language_">self</span>.hidden = nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>)  <span class="hljs-comment"># 隐藏层</span><br>        <span class="hljs-variable language_">self</span>.out = nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>)     <span class="hljs-comment"># 输出层</span><br><br>    <span class="hljs-comment"># forward 定义“给定输入如何计算输出”；名字必须叫 forward</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-comment"># self.hidden(X)：线性变换，形状 (batch, 20) -&gt; (batch, 256)</span><br>        <span class="hljs-comment"># F.relu：逐元素 ReLU，形状不变</span><br>        <span class="hljs-comment"># self.out(...)：线性变换，形状 (batch, 256) -&gt; (batch, 10)</span><br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.out(F.relu(<span class="hljs-variable language_">self</span>.hidden(X)))<br></code></pre></td></tr></table></figure>
+<p>逐行解释：</p>
+<ol>
+<li><p><code>class MLP(nn.Module)</code>：让 MLP 成为 PyTorch 可识别的模块，拥有参数管理、训练/评估模式、hooks、state_dict 等能力。</p>
+</li>
+<li><p><code>super().__init__()</code>：初始化父类 <code>nn.Module</code> 的内部结构。没有这一步，后续 <code>self.hidden = ...</code> 会报错；<code>_modules</code> 和 <code>_parameters</code> 尚未建立。</p>
+</li>
+<li><p><code>self.hidden = nn.Linear(20, 256)</code>：创建隐藏层并注册为子模块。变量名 <code>hidden</code> 会成为 <code>state_dict</code> 中的前缀，例如 <code>hidden.weight</code>。</p>
+</li>
+<li><p><code>self.out = nn.Linear(256, 10)</code>：创建输出层并注册为子模块。</p>
+</li>
+<li><p><code>forward(self, X)</code>：定义输入到输出的计算。这里不使用 <code>nn.Sequential</code>，而是手动调用子模块和函数式 ReLU。</p>
+</li>
+<li><p><code>F.relu</code>：函数式激活，没有参数，也没有模块状态；<code>self.hidden(X)</code> 先做线性变换，<code>F.relu</code> 再逐元素激活，<code>self.out</code> 最后输出 logits。</p>
+</li>
+<li><p>返回张量形状 <code>(batch, 10)</code>；没有 softmax，因为没有在这里定义损失函数，分类任务通常把 logits 交给 <code>CrossEntropyLoss</code>。</p>
+</li>
+</ol>
+<p>实例化并调用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 创建 MLP 实例；__init__ 被执行，hidden/out 被注册</span><br>net = MLP()<br><br><span class="hljs-comment"># 调用 net(X) = net.__call__(X)，内部执行 forward(X)</span><br>net(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor([[ 0.0669,  0.2202, -0.0912, -0.0064,  0.1474, -0.0577, -0.3006,  0.1256,<br>         -0.0280,  0.4040],<br>        [ 0.0545,  0.2591, -0.0297,  0.1141,  0.1887,  0.0094, -0.2686,  0.0732,<br>         -0.0135,  0.3865]], grad_fn=&lt;AddmmBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>输出同样是 <code>(2, 10)</code>，带 <code>grad_fn</code>。</p>
+<blockquote>
+<p>注意：<code>net(X)</code> 是 <code>net.__call__(X)</code> 的简写；调用 <code>__call__</code> 会经过 PyTorch 的 <code>_call_impl</code>，执行注册的 hooks，再调用 <code>forward</code>。直接写 <code>net.forward(X)</code> 会绕过 hooks、profiling、某些分布式逻辑；除非有特殊需要，否则应使用 <code>net(X)</code>。</p>
+<p>注意：两个 <code>MLP()</code> 实例的参数完全独立。<code>net1 = MLP(); net2 = MLP()</code> 会分别创建 <code>hidden.weight</code>、<code>hidden.bias</code>、<code>out.weight</code>、<code>out.bias</code>。这与 4.2 节用全局变量 <code>W1</code>、<code>W2</code> 的写法不同；自定义模块能自然支持多个独立模型。</p>
+</blockquote>
+<h3 id="F-relu-与-nn-ReLU"><a href="#F-relu-与-nn-ReLU" class="headerlink" title="F.relu 与 nn.ReLU"></a><code>F.relu</code> 与 <code>nn.ReLU</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 方式一：函数式</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.hidden = nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>)<br>        <span class="hljs-variable language_">self</span>.out = nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>)<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.out(F.relu(<span class="hljs-variable language_">self</span>.hidden(X)))<br><br><span class="hljs-comment"># 方式二：模块式</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">B</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.hidden = nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>)<br>        <span class="hljs-variable language_">self</span>.relu = nn.ReLU()<br>        <span class="hljs-variable language_">self</span>.out = nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>)<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.out(<span class="hljs-variable language_">self</span>.relu(<span class="hljs-variable language_">self</span>.hidden(X)))<br></code></pre></td></tr></table></figure>
+<p>两者在数学上相同，差异在于：</p>
+<ul>
+<li><p><code>F.relu</code> 是函数，不产生模块对象，不进入 <code>state_dict</code>，不能单独注册 hook；适合简单无状态操作。</p>
+</li>
+<li><p><code>nn.ReLU</code> 是模块，可以注册到 <code>self._modules</code>，可被 <code>train/eval</code> 遍历，可挂 hook，可放在 <code>nn.Sequential</code> 中；它没有可学习参数。</p>
+</li>
+<li><p>如果只是固定使用 ReLU，两者都行；如果需要检查/替换/挂 hook，使用模块；<code>F.relu</code> 更轻量。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：<code>nn.ReLU(inplace=True)</code> 会原地修改输入，可能和自动求导或其他分支冲突。默认 <code>inplace=False</code> 更安全；只有在确认输入不再需要、且内存受限时才使用 in-place。</p>
+</blockquote>
+<h2 id="5-1-2-顺序块"><a href="#5-1-2-顺序块" class="headerlink" title="5.1.2 顺序块"></a>5.1.2 顺序块</h2><p><code>nn.Sequential</code> 是一种特殊的 <code>nn.Module</code>，它维护一个有序的模块列表，把每个块的输出作为下一个块的输入。</p>
+<blockquote>
+<p>原文：<code>nn.Sequential</code> 定义了一种特殊的 Module，即在 PyTorch 中表示一个块的类，它维护了一个由 Module 组成的有序列表。</p>
+</blockquote>
+<h3 id="自己实现-MySequential"><a href="#自己实现-MySequential" class="headerlink" title="自己实现 MySequential"></a>自己实现 MySequential</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 自定义顺序容器；继承 nn.Module</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">MySequential</span>(nn.Module):<br>    <span class="hljs-comment"># *args 接收任意多个位置参数，每个参数原则上是一个 Module</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, *args</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br><br>        <span class="hljs-comment"># enumerate 同时得到索引和模块</span><br>        <span class="hljs-keyword">for</span> idx, module <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(args):<br>            <span class="hljs-comment"># self._modules 是 nn.Module 内部的有序字典（OrderedDict）</span><br>            <span class="hljs-comment"># 把模块以字符串索引为键注册进去；之所以用 str(idx)，是</span><br>            <span class="hljs-comment"># 因为模块名需要是合法的 key，且 OrderedDict 保证顺序</span><br>            <span class="hljs-variable language_">self</span>._modules[<span class="hljs-built_in">str</span>(idx)] = module<br><br>    <span class="hljs-comment"># 前向传播：按注册顺序依次调用每个模块</span><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-comment"># OrderedDict.values() 按插入顺序迭代</span><br>        <span class="hljs-keyword">for</span> block <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>._modules.values():<br>            X = block(X)  <span class="hljs-comment"># 上一个块的输出作为下一个块的输入</span><br>        <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<p>逐行解释：</p>
+<ol>
+<li><p><code>class MySequential(nn.Module)</code>：继承 Module，获得参数注册、设备移动、状态保存等能力。</p>
+</li>
+<li><p><code>def __init__(self, *args)</code>：<code>*args</code> 把所有位置参数收集成一个元组，例如 <code>(nn.Linear(20,256), nn.ReLU(), nn.Linear(256,10))</code>。</p>
+</li>
+<li><p><code>super().__init__()</code>：初始化 <code>_modules</code> 等内部结构。没有这一步，<code>self._modules</code> 不存在。</p>
+</li>
+<li><p><code>for idx, module in enumerate(args)</code>：按传入顺序编号。</p>
+</li>
+<li><p><code>self._modules[str(idx)] = module</code>：把模块直接放入有序字典。这一步没有经过 <code>self.xxx = module</code> 的 <code>__setattr__</code>，而是直接修改 <code>_modules</code>；只要 <code>_modules</code> 是 OrderedDict，模块就被视为已注册，会出现在 <code>parameters()</code>、<code>children()</code>、<code>state_dict()</code> 等遍历中。</p>
+</li>
+<li><p><code>self._modules</code> 的键是 <code>&quot;0&quot;</code>、<code>&quot;1&quot;</code>、<code>&quot;2&quot;</code>；值是模块对象。</p>
+</li>
+<li><p><code>forward</code>：<code>self._modules.values()</code> 按插入顺序返回模块；逐个调用；输入形状在层间转换。</p>
+</li>
+<li><p>返回值是最后一个模块的输出。</p>
+</li>
+</ol>
+<p>使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 用自定义 MySequential 搭建与 nn.Sequential 相同的结构</span><br>net = MySequential(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>))<br><br><span class="hljs-comment"># 调用前向传播</span><br>net(X)<br></code></pre></td></tr></table></figure>
+<p>输出形状 <code>(2, 10)</code>，带 <code>grad_fn</code>。</p>
+<blockquote>
+<p>注意：<code>MySequential</code> 只实现了“按顺序追加”和“前向传播”，没有实现 <code>__getitem__</code>、<code>__len__</code>、<code>append</code>、<code>extend</code>。所以它不能像 <code>nn.Sequential</code> 那样写 <code>net[0]</code>、<code>len(net)</code>、<code>net.append(...)</code>。如果需要这些便利方法，应使用 <code>nn.Sequential</code>；如果需要自定义顺序容器，可以补充这些方法。</p>
+</blockquote>
+<h3 id="为什么不能用-Python-list-存模块"><a href="#为什么不能用-Python-list-存模块" class="headerlink" title="为什么不能用 Python list 存模块"></a>为什么不能用 Python list 存模块</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 错误示范：用普通 list 保存模块</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">BadSequential</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, *args</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.layers = <span class="hljs-built_in">list</span>(args)  <span class="hljs-comment"># 普通 Python 列表，不是 Module</span><br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">for</span> block <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.layers:<br>            X = block(X)<br>        <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<p>这段代码在 <code>forward</code> 里也许能跑，因为 Python 列表里的对象仍然是 <code>nn.Module</code>，调用 <code>block(X)</code> 也能前向传播；但它带来严重问题：</p>
+<ul>
+<li><p><code>net.parameters()</code> 为空或漏掉这些层的参数；优化器 <code>SGD(net.parameters())</code> 拿不到它们，训练不会更新。</p>
+</li>
+<li><p><code>net.state_dict()</code> 不包含这些层的参数，保存/加载模型会丢失。</p>
+</li>
+<li><p><code>net.to(device)</code> 不会移动这些层的参数；如果模型在 GPU 上，前向会报设备不一致。</p>
+</li>
+<li><p><code>net.train()</code>/<code>net.eval()</code> 不会递归设置这些层的 <code>training</code> 状态；dropout/BatchNorm 行为错误。</p>
+</li>
+<li><p><code>net.children()</code>、<code>net.modules()</code>、<code>net.named_modules()</code> 看不到这些层。</p>
+</li>
+<li><p>hooks 不会注册/触发；DDP/FSDP 等分布式封装可能忽略它们。</p>
+</li>
+<li><p>参数初始化（<code>net.apply</code>）不会遍历到这些层。</p>
+</li>
+<li><p>梯度、优化器、检查点、模型导出都可能出问题。</p>
+</li>
+</ul>
+<p>这是因为 <code>nn.Module.__setattr__</code> 只在属性值是 <code>nn.Module</code> 时把它注册到 <code>_modules</code>；普通 list 只是普通属性，PyTorch 不会递归遍历列表中的模块。</p>
+<p>正确做法：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 方式一：nn.Sequential（固定顺序，自动前向）</span><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">256</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">256</span>, <span class="hljs-number">10</span>))<br><br><span class="hljs-comment"># 方式二：nn.ModuleList（需要自定义循环/分支时）</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">MyNet</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.layers = nn.ModuleList([<br>            nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>),<br>            nn.ReLU(),<br>            nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>),<br>        ])<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.layers:<br>            X = layer(X)<br>        <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<p><code>nn.ModuleList</code> 和 <code>nn.Sequential</code> 都会把子模块注册到 <code>_modules</code>，但区别是：</p>
+<ul>
+<li><p><code>nn.Sequential</code> 实现 <code>forward</code>，按顺序自动调用；输出输入必须能串联。</p>
+</li>
+<li><p><code>nn.ModuleList</code> 只负责“注册和保存列表”，不实现 <code>forward</code>；你自己写循环，适合残差、分支、动态层数。</p>
+</li>
+<li><p><code>nn.ModuleDict</code> 用字典保存命名模块，适合按名字选择分支。</p>
+</li>
+<li><p><code>nn.ParameterList</code>/<code>nn.ParameterDict</code> 用于保存参数列表/字典，不是模块列表。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：<code>nn.Sequential</code> 要求每个模块的输出是单个张量，并且能作为下一个模块的输入。如果模块返回元组（例如某些注意力层返回 <code>(output, attention_weights)</code>）、输入有多个张量，或者需要条件分支/跳跃连接，就不能直接用 <code>nn.Sequential</code>，应自定义 <code>nn.Module</code> 的 <code>forward</code>。</p>
+</blockquote>
+<h3 id="nn-Sequential-的内部机制"><a href="#nn-Sequential-的内部机制" class="headerlink" title="nn.Sequential 的内部机制"></a><code>nn.Sequential</code> 的内部机制</h3><p><code>nn.Sequential</code> 也是 <code>nn.Module</code> 的子类，内部 <code>_modules</code> 是 OrderedDict。它提供：</p>
+<ul>
+<li><p><code>__getitem__</code>：<code>net[0]</code>、<code>net[2]</code>。</p>
+</li>
+<li><p><code>__len__</code>：<code>len(net)</code>。</p>
+</li>
+<li><p><code>append</code>/<code>extend</code>：动态添加模块。</p>
+</li>
+<li><p><code>forward</code>：按顺序遍历并调用子模块。</p>
+</li>
+<li><p>参数、缓冲区、<code>state_dict</code>、<code>to</code>、<code>train/eval</code>、hooks 都由 <code>nn.Module</code> 递归处理。</p>
+</li>
+</ul>
+<p><code>nn.Sequential</code> 的 <code>forward</code> 大致等价于：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>    <span class="hljs-keyword">for</span> module <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>:<br>        X = module(X)<br>    <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<p>因此它和 <code>MySequential</code> 的思路一样，只是更完整、更成熟。</p>
+<blockquote>
+<p>注意：<code>nn.Sequential</code> 中的模块必须是 <code>nn.Module</code>。<code>F.relu</code> 是函数，不是 Module，不能直接放进 <code>nn.Sequential</code>；要使用 <code>nn.ReLU()</code>。如果确实想放函数，需要自定义一个包装模块，或者在自定义 <code>forward</code> 中调用 <code>F.relu</code>。</p>
+</blockquote>
+<h2 id="5-1-3-在前向传播函数中执行代码"><a href="#5-1-3-在前向传播函数中执行代码" class="headerlink" title="5.1.3 在前向传播函数中执行代码"></a>5.1.3 在前向传播函数中执行代码</h2><p><code>nn.Sequential</code> 适合简单顺序结构，但真实网络经常需要：</p>
+<ul>
+<li><p>条件分支/循环。</p>
+</li>
+<li><p>残差连接、跳跃连接。</p>
+</li>
+<li><p>多个输入/多个输出。</p>
+</li>
+<li><p>权重共享。</p>
+</li>
+<li><p>常量矩阵/掩码。</p>
+</li>
+<li><p>自定义数学运算。</p>
+</li>
+</ul>
+<p>这些都需要自定义 <code>nn.Module</code> 的 <code>forward</code>。</p>
+<h3 id="FixedHiddenMLP"><a href="#FixedHiddenMLP" class="headerlink" title="FixedHiddenMLP"></a>FixedHiddenMLP</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">FixedHiddenMLP</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br><br>        <span class="hljs-comment"># 创建一个 20×20 的随机矩阵，requires_grad=False，不参与训练</span><br>        <span class="hljs-comment"># 注意：这是普通张量，不是 nn.Parameter，也不是 buffer</span><br>        <span class="hljs-variable language_">self</span>.rand_weight = torch.rand((<span class="hljs-number">20</span>, <span class="hljs-number">20</span>), requires_grad=<span class="hljs-literal">False</span>)<br><br>        <span class="hljs-comment"># 注册一个可训练的线性层，20 -&gt; 20</span><br>        <span class="hljs-variable language_">self</span>.linear = nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-comment"># 第一次线性变换：X (batch,20) -&gt; (batch,20)</span><br>        X = <span class="hljs-variable language_">self</span>.linear(X)<br><br>        <span class="hljs-comment"># torch.mm：二维矩阵乘法</span><br>        <span class="hljs-comment"># X (batch,20) @ rand_weight (20,20) -&gt; (batch,20)</span><br>        <span class="hljs-comment"># + 1：标量广播加法</span><br>        <span class="hljs-comment"># F.relu：逐元素 ReLU</span><br>        X = F.relu(torch.mm(X, <span class="hljs-variable language_">self</span>.rand_weight) + <span class="hljs-number">1</span>)<br><br>        <span class="hljs-comment"># 再次使用同一个 self.linear</span><br>        <span class="hljs-comment"># 这不是第二个线性层，而是参数共享：同一个 weight/bias 被调用两次</span><br>        X = <span class="hljs-variable language_">self</span>.linear(X)<br><br>        <span class="hljs-comment"># Python 控制流：动态循环</span><br>        <span class="hljs-comment"># X.abs().sum()：所有元素绝对值之和，标量</span><br>        <span class="hljs-comment"># 当 L1 范数大于 1 时，所有元素除以 2，直到不大于 1</span><br>        <span class="hljs-keyword">while</span> X.<span class="hljs-built_in">abs</span>().<span class="hljs-built_in">sum</span>() &gt; <span class="hljs-number">1</span>:<br>            X /= <span class="hljs-number">2</span>  <span class="hljs-comment"># 原地除法；可能和 autograd 冲突，生产中建议 X = X / 2</span><br><br>        <span class="hljs-comment"># 把整个张量求和，返回标量</span><br>        <span class="hljs-keyword">return</span> X.<span class="hljs-built_in">sum</span>()<br></code></pre></td></tr></table></figure>
+<p>逐行解释：</p>
+<ol>
+<li><p><code>self.rand_weight = torch.rand((20, 20), requires_grad=False)</code>：</p>
+<ul>
+<li><p><code>torch.rand</code> 生成 <script type="math/tex">[0,1)</script> 均匀分布的随机数，默认 float32，默认在 CPU 上。</p>
+</li>
+<li><p><code>requires_grad=False</code> 表示不对它求梯度，训练中不变。</p>
+</li>
+<li><p>它是<strong>普通张量属性</strong>，不是 <code>nn.Parameter</code>，不会被 <code>net.parameters()</code> 收集，不会被优化器更新；也不会被 <code>net.to(device)</code> 移动，不会被 <code>state_dict()</code> 保存；<code>net.train()/eval()</code> 也不会影响它（它没有训练状态）。</p>
+</li>
+<li><p>如果模型被 <code>.to(&#39;cuda&#39;)</code>，<code>self.linear</code> 会移动，但 <code>self.rand_weight</code> 仍在 CPU；<code>torch.mm(X_gpu, self.rand_weight_cpu)</code> 会报设备不一致。</p>
+</li>
+<li><p>如果保存 <code>state_dict</code> 再加载到新的 <code>FixedHiddenMLP</code> 实例，<code>rand_weight</code> 会重新随机初始化，结果不可复现。</p>
+</li>
+<li><p>正确做法：如果它是需要随模型移动、保存的常量，使用 <code>self.register_buffer(&quot;rand_weight&quot;, torch.rand(20, 20))</code>；如果它是可学习参数，使用 <code>self.rand_weight = nn.Parameter(torch.rand(20, 20))</code>；如果只是临时计算，在 <code>forward</code> 内部创建，不要存成属性。</p>
+</li>
+</ul>
+</li>
+<li><p><code>self.linear = nn.Linear(20, 20)</code>：可训练层，注册为子模块，参数在 <code>_parameters</code>，会被优化器更新。</p>
+</li>
+<li><p><code>X = self.linear(X)</code>：第一次调用；输入 <code>(batch, 20)</code>，输出 <code>(batch, 20)</code>。</p>
+</li>
+<li><p><code>torch.mm(X, self.rand_weight)</code>：二维矩阵乘法；<code>X</code> 形状 <code>(batch,20)</code>，<code>rand_weight</code> 形状 <code>(20,20)</code>，输出 <code>(batch,20)</code>。<code>torch.mm</code> 只支持二维；对高维张量应使用 <code>torch.matmul</code> 或 <code>@</code>。</p>
+</li>
+<li><p><code>+ 1</code>：标量广播，所有元素加 1。</p>
+</li>
+<li><p><code>F.relu(...)</code>：逐元素 ReLU，形状不变。</p>
+</li>
+<li><p><code>X = self.linear(X)</code>：再次调用同一个层。同一个 <code>nn.Linear</code> 对象被调用两次，权重和偏置共享；反向传播时两处产生的梯度会加到同一个 <code>weight.grad</code>/<code>bias.grad</code> 上。如果希望两个独立的线性层，应定义 <code>self.linear1</code> 和 <code>self.linear2</code>。</p>
+</li>
+<li><p><code>while X.abs().sum() &gt; 1:</code>：</p>
+<ul>
+<li><p><code>X.abs()</code> 逐元素取绝对值。</p>
+</li>
+<li><p><code>.sum()</code> 对整个张量求和，得到标量；如果是批量，会把所有样本、所有特征加在一起，不是每个样本单独判断。</p>
+</li>
+<li><p>条件为真时，<code>X /= 2</code>，即所有元素除以 2；循环直到 L1 范数不超过 1。</p>
+</li>
+<li><p>循环次数依赖数据；这是一个动态计算图。</p>
+</li>
+<li><p>条件判断本身不可微；梯度只通过每次执行的实际运算（除法）传播；循环次数的离散选择不传播梯度。</p>
+</li>
+<li><p>如果 <code>X</code> 含 <code>inf</code>，<code>inf / 2 = inf</code>，条件永远为真，可能死循环；如果含 <code>NaN</code>，<code>NaN &gt; 1</code> 为假，可能直接返回 <code>NaN</code>。生产代码应加保护。</p>
+</li>
+<li><p>在 GPU 上，<code>.sum()</code> 和布尔判断通常需要从 GPU 同步到 CPU，造成性能开销。</p>
+</li>
+<li><p><code>X /= 2</code> 是原地操作；对非叶子张量做原地修改有时会与 autograd 冲突；更安全的写法是 <code>X = X / 2</code>。</p>
+</li>
+</ul>
+</li>
+<li><p><code>return X.sum()</code>：把所有样本、所有特征求和，返回一个标量。这破坏了“每个样本一个输出”的常规约定；如果批量大小是 2，输出不是 <code>(2, ...)</code>，而是一个标量。这种模型不能直接用于常规的逐样本损失，除非损失目标也是标量；它只是演示“前向传播可以包含任意 Python 代码”。</p>
+</li>
+</ol>
+<p>调用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">net = FixedHiddenMLP()<br>net(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor(0.1862, grad_fn=&lt;SumBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p><code>grad_fn=&lt;SumBackward0&gt;</code> 表示最后一步是 <code>sum</code>；前面的线性层、ReLU、矩阵乘法的反向节点都在计算图和梯度路径上。输出是标量，因为最后 <code>X.sum()</code>。</p>
+<blockquote>
+<p>注意：<code>self.rand_weight</code> 在书中被称为“常量参数”，但在 PyTorch 的术语里，它只是一个普通常量张量，不是 <code>nn.Parameter</code>，也不是 buffer。普通张量不会被 <code>.to()</code>、<code>state_dict()</code>、<code>.train()/.eval()</code> 管理。持久化常量应使用 <code>register_buffer</code>。下面这个对比很重要：</p>
+</blockquote>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">WithBuffer</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-comment"># buffer：不参与优化，但会随 .to(device) 移动、会进入 state_dict</span><br>        <span class="hljs-variable language_">self</span>.register_buffer(<span class="hljs-string">&quot;rand_weight&quot;</span>, torch.rand(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>))<br>        <span class="hljs-variable language_">self</span>.linear = nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        X = <span class="hljs-variable language_">self</span>.linear(X)<br>        X = F.relu(torch.mm(X, <span class="hljs-variable language_">self</span>.rand_weight) + <span class="hljs-number">1</span>)<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.linear(X)<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>nn.Parameter</code>：可学习，进入 <code>parameters()</code>，优化器更新，进入 <code>state_dict</code>，随 <code>.to()</code> 移动。</p>
+</li>
+<li><p><code>register_buffer</code>：不可学习，不进入 <code>parameters()</code>，不优化，但随 <code>.to()</code> 移动、进入 <code>state_dict</code>；适合固定掩码、位置编码、运行统计量等。</p>
+</li>
+<li><p>普通 Tensor 属性：既不注册为参数，也不注册为 buffer；<code>parameters()</code>、<code>state_dict()</code>、<code>.to()</code> 都不会处理它。除非它只是一个临时缓存，否则不建议。</p>
+</li>
+</ul>
+<h3 id="嵌套块"><a href="#嵌套块" class="headerlink" title="嵌套块"></a>嵌套块</h3><p>嵌套构造</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">NestMLP</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br><br>        <span class="hljs-comment"># 注册一个子 Sequential；它内部还有两层 Linear 和两个 ReLU</span><br>        <span class="hljs-variable language_">self</span>.net = nn.Sequential(<br>            nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">64</span>),<br>            nn.ReLU(),<br>            nn.Linear(<span class="hljs-number">64</span>, <span class="hljs-number">32</span>),<br>            nn.ReLU(),<br>        )<br><br>        <span class="hljs-comment"># 注册另一个线性层，32 -&gt; 16</span><br>        <span class="hljs-variable language_">self</span>.linear = nn.Linear(<span class="hljs-number">32</span>, <span class="hljs-number">16</span>)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-comment"># self.net 把 (batch,20) 变成 (batch,32)</span><br>        <span class="hljs-comment"># self.linear 把 (batch,32) 变成 (batch,16)</span><br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.linear(<span class="hljs-variable language_">self</span>.net(X))<br></code></pre></td></tr></table></figure>
+<p>使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># chimera 是一个“嵌合体”网络：</span><br><span class="hljs-comment"># NestMLP：20 -&gt; 16</span><br><span class="hljs-comment"># nn.Linear(16, 20)：16 -&gt; 20</span><br><span class="hljs-comment"># FixedHiddenMLP：20 -&gt; 标量</span><br>chimera = nn.Sequential(<br>    NestMLP(),<br>    nn.Linear(<span class="hljs-number">16</span>, <span class="hljs-number">20</span>),<br>    FixedHiddenMLP(),<br>)<br><br><span class="hljs-comment"># 输出是标量，因为最后的 FixedHiddenMLP 返回 X.sum()</span><br>chimera(X)<br></code></pre></td></tr></table></figure>
+<p>输出：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">tensor(0.2183, grad_fn=&lt;SumBackward0&gt;)<br></code></pre></td></tr></table></figure>
+<p>逐段解释：</p>
+<ol>
+<li><p><code>NestMLP</code> 继承 <code>nn.Module</code>，<code>self.net</code> 是一个 <code>nn.Sequential</code> 子模块，被注册到 <code>_modules</code>；<code>self.linear</code> 也被注册。</p>
+</li>
+<li><p><code>NestMLP.forward</code> 先调用 <code>self.net</code>，得到 <code>(batch,32)</code>，再调用 <code>self.linear</code>，得到 <code>(batch,16)</code>。</p>
+</li>
+<li><p><code>chimera</code> 是另一个 <code>nn.Sequential</code>，它包含三个块：</p>
+<ul>
+<li><p><code>NestMLP</code>：<code>(batch,20)-&gt;(batch,16)</code>。</p>
+</li>
+<li><p><code>nn.Linear(16,20)</code>：<code>(batch,16)-&gt;(batch,20)</code>。</p>
+</li>
+<li><p><code>FixedHiddenMLP</code>：<code>(batch,20)-&gt;标量</code>。</p>
+</li>
+</ul>
+</li>
+<li><p>因为最后一个块输出标量，整个 <code>chimera</code> 输出标量；<code>grad_fn=&lt;SumBackward0&gt;</code>。</p>
+</li>
+<li><p>参数注册是递归的：<code>chimera.parameters()</code> 会包含 <code>NestMLP</code> 的所有参数、<code>nn.Linear(16,20)</code> 的参数、<code>FixedHiddenMLP.linear</code> 的参数；但不会包含 <code>FixedHiddenMLP.rand_weight</code>，因为它是普通张量。</p>
+</li>
+<li><p><code>FixedHiddenMLP</code> 的 <code>self.linear</code> 在一个 <code>forward</code> 中被调用两次，参数共享；<code>chimera</code> 里的 <code>NestMLP</code> 和 <code>FixedHiddenMLP</code> 是不同模块，参数独立。</p>
+</li>
+<li><p>参数数量可以这样检查：</p>
+</li>
+</ol>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-built_in">sum</span>(p.numel() <span class="hljs-keyword">for</span> p <span class="hljs-keyword">in</span> chimera.parameters())<br></code></pre></td></tr></table></figure>
+<p>在这个例子中：</p>
+<ul>
+<li><p><code>NestMLP</code>：<code>20*64+64=1344</code>，<code>64*32+32=2080</code>，<code>32*16+16=528</code>，合计 3952。</p>
+</li>
+<li><p><code>nn.Linear(16,20)</code>：<code>16*20+20=340</code>。</p>
+</li>
+<li><p><code>FixedHiddenMLP.linear</code>：<code>20*20+20=420</code>。</p>
+</li>
+<li><p>总参数：<code>3952+340+420=4712</code>。</p>
+</li>
+<li><p><code>rand_weight</code> 的 400 个元素是普通张量，不计入 <code>parameters()</code>；如果改成 buffer，会进入 <code>state_dict()</code>，但仍不计入 <code>parameters()</code>。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：<code>FixedHiddenMLP</code> 输出标量，所以只能放在整个网络的最后；如果放在中间，下一个线性层期望 <code>(batch, 20)</code>，却收到标量，会运行时形状错误。演示中 <code>chimera</code> 把它放在最后，所以能运行。</p>
+<p>注意：<code>FixedHiddenMLP</code> 里的 <code>while</code> 循环是数据依赖的动态控制流，不是常规的神经网络层。它能展示“块可以包含任意代码”，但在生产训练中会带来：</p>
+<ul>
+<li>循环次数不定，计算图动态；</li>
+<li>GPU 上标量条件判断可能同步 CPU，性能差；</li>
+<li><code>torch.compile</code>/TorchScript 可能无法完整捕获这种控制流，产生 graph break；</li>
+<li>含 <code>inf</code> 时可能死循环，含 <code>NaN</code> 时可能静默返回 NaN；</li>
+<li>原地 <code>X /= 2</code> 可能和自动求导冲突。</li>
+</ul>
+<p>实际模型应尽量避免数据依赖的 Python 循环；可以用向量化运算、固定次数的迭代、<code>torch.clamp</code>、归一化层、固定归一化常数等替代。</p>
+</blockquote>
+<h2 id="5-1-4-效率"><a href="#5-1-4-效率" class="headerlink" title="5.1.4 效率"></a>5.1.4 效率</h2><p>书中只用一段话提出担忧：</p>
+<blockquote>
+<p>原文：毕竟，我们在一个高性能的深度学习库中进行了大量的字典查找、代码执行和许多其他的 Python 代码。Python 的问题全局解释器锁是众所周知的。在深度学习环境中，我们担心速度极快的 GPU 可能要等到 CPU 运行完 Python 代码后才能运行另一个作业。</p>
+</blockquote>
+<p>这个问题有几层：</p>
+<h3 id="Python-全局解释器锁"><a href="#Python-全局解释器锁" class="headerlink" title="Python 全局解释器锁"></a>Python 全局解释器锁</h3><p>CPython 有 GIL：同一时刻只有一个线程执行 Python 字节码。多线程对纯 Python 计算不会带来真正的并行加速。但：</p>
+<ul>
+<li><p>CUDA 计算在 GPU 上异步执行，Python 调用 CUDA 算子时会返回，GPU 在后台执行；CPU 可以继续准备下一个算子。因此 GIL 并不直接阻止 GPU 计算，但如果 CPU 派发算子的速度跟不上 GPU，GPU 会空闲。</p>
+</li>
+<li><p>大多数张量操作由 C++/CUDA 实现，会释放 GIL；但 Python 层的调度、参数解析、字典查找、<code>nn.Module</code> 的 <code>__call__</code>、hooks 等仍有开销。</p>
+</li>
+<li><p>纯 Python 的数据预处理、循环、逐元素操作可能成为瓶颈；应尽量向量化，或用 <code>DataLoader</code> 的多进程 worker。</p>
+</li>
+</ul>
+<h3 id="小算子与框架开销"><a href="#小算子与框架开销" class="headerlink" title="小算子与框架开销"></a>小算子与框架开销</h3><p><code>nn.Sequential</code> 和 <code>nn.Module</code> 的每次调用都要经过 Python 层：属性查找、<code>__call__</code>、hooks、参数解析、算子派发。层数很多、每层很小、批量很小时，框架开销可能超过 GPU 计算时间。</p>
+<p>典型优化：</p>
+<ul>
+<li><p>增大批量，让 GPU 更饱和。</p>
+</li>
+<li><p>合并/融合算子（例如 bias + activation、LayerNorm + linear）。</p>
+</li>
+<li><p>减少 Python 循环，改用向量化张量操作。</p>
+</li>
+<li><p>使用 <code>torch.compile</code>、TorchScript、CUDA graphs、Triton 自定义 kernel、TensorRT/ONNX 等。</p>
+</li>
+<li><p>避免不必要的 <code>.item()</code>、<code>.cpu()</code>、<code>if tensor</code> 判断：这些会触发 CPU-GPU 同步。</p>
+</li>
+<li><p>日志/指标在 GPU 上累加，间隔若干步再转 CPU；不要每步都同步。</p>
+</li>
+<li><p>使用 <code>torch.no_grad()</code>/<code>inference_mode()</code> 做推理，减少计算图开销。</p>
+</li>
+<li><p>数据加载用 <code>DataLoader(num_workers=..., pin_memory=..., persistent_workers=True)</code>、<code>non_blocking=True</code>、预取，重叠数据读取与 GPU 计算。</p>
+</li>
+</ul>
+<h3 id="数据依赖控制流"><a href="#数据依赖控制流" class="headerlink" title="数据依赖控制流"></a>数据依赖控制流</h3><p><code>FixedHiddenMLP</code> 的 <code>while</code> 循环需要根据张量值决定是否继续，这会导致：</p>
+<ul>
+<li><p>每次循环都要做 GPU 标量同步；</p>
+</li>
+<li><p>计算图动态变化；</p>
+</li>
+<li><p><code>torch.compile</code>/TorchScript 难以完整捕获；</p>
+</li>
+<li><p>循环次数不可预测。</p>
+</li>
+</ul>
+<p>在性能敏感场景，应避免这种控制流；改用固定次数循环、向量化掩码、<code>torch.where</code>、归一化层等。</p>
+<h3 id="现代工具"><a href="#现代工具" class="headerlink" title="现代工具"></a>现代工具</h3><ul>
+<li><p><code>torch.compile</code>（PyTorch 2.x）把 Python 前向图捕获为图并交给编译器优化，能减少 Python 开销、融合算子；但遇到动态控制流、<code>.item()</code>、<code>if</code> 张量、NumPy 交互等会 graph break。<code>fullgraph=True</code> 可以检查是否有断点。</p>
+</li>
+<li><p><code>torch.jit.script</code>/TorchScript 把模型编译为静态图；对 Python 子集有限制，动态控制流支持有限。</p>
+</li>
+<li><p><code>torch.export</code> 导出干净的计算图，供部署/编译。</p>
+</li>
+<li><p>CUDA graphs 把多次 kernel 启动录制为图，减少 CPU 启动开销。</p>
+</li>
+<li><p>Triton、C++/CUDA 自定义算子可以融合计算；<code>torch.library</code> 可注册自定义算子。</p>
+</li>
+<li><p>混合精度、TF32、<code>channels_last</code>、cuDNN benchmark、FlashAttention 等优化计算和内存带宽。</p>
+</li>
+<li><p>用 <code>torch.profiler</code>、<code>torch.utils.bottleneck</code>、Nsight Systems/Compute 等工具测量，而不是凭直觉优化。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：第 5 章后面的 5.6/5.7 会继续讲 GPU 和计算性能；这里先建立概念：模型结构不仅影响精度，也影响 Python 调度开销、显存、并行度和编译能力。</p>
+</blockquote>
+<h2 id="现代补充"><a href="#现代补充" class="headerlink" title="现代补充"></a>现代补充</h2><h3 id="Module-的使用规范"><a href="#Module-的使用规范" class="headerlink" title="Module 的使用规范"></a><code>Module</code> 的使用规范</h3><ul>
+<li><p>所有子模块用属性赋值或 <code>nn.ModuleList</code>/<code>nn.Sequential</code>/<code>nn.ModuleDict</code> 注册；不要用 Python list/tuple 保存需要注册的模块。</p>
+</li>
+<li><p>可学习参数用 <code>nn.Parameter</code>；持久化常量用 <code>register_buffer</code>；临时张量在 <code>forward</code> 内创建，不要当状态保存。</p>
+</li>
+<li><p>继承 <code>nn.Module</code> 时，<code>__init__</code> 必须先 <code>super().__init__()</code>；然后定义结构；<code>forward</code> 定义计算。</p>
+</li>
+<li><p>调用用 <code>net(X)</code>，不要直接 <code>net.forward(X)</code>。</p>
+</li>
+<li><p>训练/评估用 <code>net.train()</code>/<code>net.eval()</code>；推理用 <code>torch.no_grad()</code>/<code>torch.inference_mode()</code>。</p>
+</li>
+<li><p>参数初始化可以用 <code>net.apply(init_weights)</code>；但不要用普通 Python 循环遍历 <code>net._modules</code>，优先用 <code>net.modules()</code>/<code>named_modules()</code>。</p>
+</li>
+<li><p>需要保存/加载模型时用 <code>state_dict()</code>/<code>load_state_dict()</code>；buffer 和参数都会保存，普通张量不会。</p>
+</li>
+<li><p>需要冻结参数时设置 <code>requires_grad=False</code> 并从优化器排除；<code>eval()</code> 只影响 dropout/BatchNorm 等训练状态，不会冻结梯度。</p>
+</li>
+<li><p>需要 hooks 做特征提取/调试时，用 <code>register_forward_hook</code>/<code>register_full_backward_hook</code>；调用 <code>net(X)</code> 才会触发。</p>
+</li>
+<li><p>需要自定义反向传播时，继承 <code>torch.autograd.Function</code>，实现 <code>forward</code>/<code>backward</code>；<code>nn.Module</code> 本身通常不需要写 <code>backward</code>。</p>
+</li>
+</ul>
+<h3 id="ModuleList、Sequential、ModuleDict"><a href="#ModuleList、Sequential、ModuleDict" class="headerlink" title="ModuleList、Sequential、ModuleDict"></a><code>ModuleList</code>、<code>Sequential</code>、<code>ModuleDict</code></h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 固定顺序：用 Sequential</span><br>net = nn.Sequential(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>), nn.ReLU(), nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">10</span>))<br><br><span class="hljs-comment"># 可变列表：用 ModuleList，自己写循环</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">Net</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.layers = nn.ModuleList([nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">20</span>) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)])<br>        <span class="hljs-variable language_">self</span>.relu = nn.ReLU()<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">for</span> layer <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.layers:<br>            X = <span class="hljs-variable language_">self</span>.relu(layer(X))<br>        <span class="hljs-keyword">return</span> X<br><br><span class="hljs-comment"># 命名分支：用 ModuleDict</span><br><span class="hljs-keyword">class</span> <span class="hljs-title class_">BranchNet</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.branches = nn.ModuleDict(&#123;<br>            <span class="hljs-string">&quot;a&quot;</span>: nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">10</span>),<br>            <span class="hljs-string">&quot;b&quot;</span>: nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">10</span>),<br>        &#125;)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.branches[<span class="hljs-string">&quot;a&quot;</span>](X) + <span class="hljs-variable language_">self</span>.branches[<span class="hljs-string">&quot;b&quot;</span>](X)<br></code></pre></td></tr></table></figure>
+<h3 id="现代块结构"><a href="#现代块结构" class="headerlink" title="现代块结构"></a>现代块结构</h3><ul>
+<li><p><strong>ResNet 残差块</strong>：<script type="math/tex">\mathbf{y}=\mathbf{x}+f(\mathbf{x})</script>；恒等路径改善梯度流；由多个残差块重复组成网络。</p>
+</li>
+<li><p><strong>Inception 并行块</strong>：多个分支（不同卷积核/池化）并行，输出在通道维拼接；对应练习 2 的并行块。</p>
+</li>
+<li><p><strong>Transformer 块</strong>：多头注意力 + 前馈网络 + 残差 + LayerNorm；通常用 <code>nn.ModuleList</code> 保存多个相同的块。</p>
+</li>
+<li><p><strong>ConvNeXt/MLP-Mixer 等</strong>：深度卷积/MLP 块的重复组合；残差、LayerNorm、GELU 等。</p>
+</li>
+<li><p>这些块的共同点是：由 <code>nn.Module</code> 组合、递归、可复用；并行/残差/分支需要自定义 <code>forward</code>。</p>
+</li>
+</ul>
+<h3 id="性能与编译"><a href="#性能与编译" class="headerlink" title="性能与编译"></a>性能与编译</h3><ul>
+<li><p>小模型/小批量时，Python 调度和 kernel 启动开销可能占主导；大模型/大批量时，GPU 计算和内存带宽主导。用 profiler 判断瓶颈。</p>
+</li>
+<li><p><code>torch.compile</code> 是 PyTorch 2 的重要优化；它也不是万能的，动态控制流、Python 副作用、<code>.item()</code>、条件分支可能导致 graph break。</p>
+</li>
+<li><p><code>torch.jit.script</code> 适合静态控制流和部署；对 Python 语言子集有限制。</p>
+</li>
+<li><p><code>CUDA graphs</code>、<code>Triton</code>、<code>TensorRT</code>、<code>ONNX Runtime</code> 适合生产部署；训练时还可用混合精度、FlashAttention、融合优化器。</p>
+</li>
+<li><p><code>DataLoader</code> 的 <code>num_workers</code>、<code>pin_memory</code>、<code>persistent_workers</code>、<code>prefetch_factor</code>、<code>non_blocking</code> 对数据管道很重要。</p>
+</li>
+<li><p>多 GPU 训练用 DDP/FSDP；模型/张量/流水线并行；buffer 和参数需要正确注册，否则分布式同步/保存会出问题。</p>
+</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><blockquote>
+<p>原文：一个块可以由许多层组成；一个块可以由许多块组成。</p>
+<p>原文：块可以包含代码。</p>
+<p>原文：块负责大量的内部处理，包括参数初始化和反向传播。</p>
+<p>原文：层和块的顺序连接由Sequential块处理。</p>
+</blockquote>
+<p>块是 PyTorch 模型的基本组织单位。<code>nn.Module</code> 提供参数注册、子模块管理、<code>state_dict</code>、设备移动、训练/评估模式、hooks 和自动微分。自定义块只需定义 <code>__init__</code> 和 <code>forward</code>；标准操作的反向传播由 autograd 完成。</p>
+<p><code>nn.Sequential</code> 是最简单的顺序块；<code>MySequential</code> 展示了它基于 <code>_modules</code> 有序字典的实现。Python 列表不能替代 <code>_modules</code>，因为列表中的模块不会被注册，导致 <code>parameters()</code>、<code>state_dict()</code>、<code>.to()</code>、<code>train/eval()</code>、hooks、优化器、分布式封装等全部或部分失效；需要列表时用 <code>nn.ModuleList</code>。</p>
+<p><code>FixedHiddenMLP</code> 展示了前向传播中的任意 Python 代码、常量张量、共享参数和动态循环；它也暴露了普通张量不是参数/buffer、动态控制流难以编译和优化的问题。<code>NestMLP</code> 和 <code>chimera</code> 展示了块的递归嵌套和组合。</p>
+<h2 id="注意"><a href="#注意" class="headerlink" title="注意"></a>注意</h2><ol>
+<li><p>继承 <code>nn.Module</code> 时，<code>__init__</code> 必须先调用 <code>super().__init__()</code>；否则 <code>_modules</code>、<code>_parameters</code> 等内部结构不存在，给 <code>self</code> 赋模块会报错。</p>
+</li>
+<li><p>子模块必须用属性赋值或 <code>nn.ModuleList</code>/<code>nn.Sequential</code>/<code>nn.ModuleDict</code> 注册；不要用普通 Python list/tuple 保存模块。普通列表不会出现在 <code>parameters()</code>、<code>state_dict()</code>、<code>.to()</code>、<code>.train()/.eval()</code>、hooks、优化器中。</p>
+</li>
+<li><p><code>nn.Linear</code> 的参数形状是 <code>(out_features, in_features)</code> 和 <code>(out_features,)</code>；<code>nn.Sequential(nn.Linear(20,256), ...)</code> 的第一层权重形状是 <code>(256,20)</code>，不要和 4.7 节列向量的 <code>(20,256)</code> 混淆。</p>
+</li>
+<li><p><code>net(X)</code> 调用 <code>__call__</code>，会经过 hooks；<code>net.forward(X)</code> 绕过 hooks，通常不要直接调用。</p>
+</li>
+<li><p><code>nn.Linear</code> 默认初始化参数并要求梯度；<code>torch.rand</code> 默认不要求梯度。<code>net(X)</code> 的 <code>grad_fn</code> 来自参数，而不是输入。</p>
+</li>
+<li><p><code>F.relu</code> 是函数，<code>nn.ReLU</code> 是模块；两者数学等价。<code>nn.ReLU</code> 可注册、可挂 hook、可放进 Sequential；<code>F.relu</code> 更轻量。<code>nn.ReLU(inplace=True)</code> 会原地修改，谨慎使用。</p>
+</li>
+<li><p><code>MySequential</code> 把模块放入 <code>_modules</code>，所以能正确注册；但 <code>MySequential</code> 没有 <code>__getitem__</code>、<code>__len__</code>、<code>append</code>，不像 <code>nn.Sequential</code> 完整。</p>
+</li>
+<li><p><code>nn.Sequential</code> 要求每个块输出单个张量并且能作为下一个块的输入；有分支、多输出、残差、条件判断时，应自定义 <code>forward</code>。</p>
+</li>
+<li><p><code>FixedHiddenMLP.rand_weight</code> 是普通 Tensor，不是 <code>nn.Parameter</code>，也不是 buffer：不进入 <code>parameters()</code>、不进入 <code>state_dict()</code>、不会被 <code>.to()</code> 移动、不会被优化器更新。需要持久化常量时用 <code>register_buffer</code>；需要学习时用 <code>nn.Parameter</code>。</p>
+</li>
+<li><p><code>FixedHiddenMLP</code> 两次调用同一个 <code>self.linear</code>，参数是共享的；反向传播时两处梯度会累加。如果要两个独立的线性层，定义两个不同的 <code>nn.Linear</code>。</p>
+</li>
+<li><p><code>while X.abs().sum() &gt; 1: X /= 2</code> 是数据依赖的动态控制流；循环次数不定，条件本身不可微，梯度只通过实际执行的除法传播。它还会造成 GPU 同步、编译困难、可能死循环（含 <code>inf</code>）或返回 <code>NaN</code>（含 <code>NaN</code>）。生产模型应避免这种写法。</p>
+</li>
+<li><p><code>X /= 2</code> 是原地操作；对需要梯度的张量进行原地修改可能导致 autograd 错误。建议用 <code>X = X / 2</code>。</p>
+</li>
+<li><p><code>FixedHiddenMLP</code> 最后的 <code>X.sum()</code> 把整个批量压成标量；如果批量大于 1，样本被混在一起，不能做逐样本损失。它只适合演示“前向可以执行任意代码”，不是常规分类/回归模型。</p>
+</li>
+<li><p><code>chimera</code> 最后是 <code>FixedHiddenMLP</code>，所以输出是标量；如果把它放在中间，下一层会因形状不匹配而报错。</p>
+</li>
+<li><p><code>nn.ModuleList</code> 会注册模块但不会自动前向；<code>nn.Sequential</code> 会自动前向但不能处理分支/多输入/多输出；<code>nn.ModuleDict</code> 按名字保存模块；它们都不能用 Python list 代替。</p>
+</li>
+<li><p><code>FixedHiddenMLP.rand_weight</code> 在 CPU；如果模型搬到 GPU 而它没搬，<code>torch.mm</code> 会报设备不一致。把它变成 buffer 可以解决 <code>.to()</code> 和 <code>state_dict()</code> 问题。</p>
+</li>
+<li><p>Python GIL 会限制纯 Python 多线程的并行度；GPU 算子是异步的，但 CPU 调度、小算子、逐元素 Python 循环可能成为瓶颈。用批量、向量化、<code>torch.compile</code>、TorchScript、CUDA graphs、Triton、DataLoader 多进程/profiler 等手段优化，避免在训练循环中频繁 <code>.item()</code>/<code>.cpu()</code>/<code>if tensor</code>。</p>
+</li>
+<li><p>反向传播不需要手写；<code>forward</code> 使用可微的 PyTorch 操作即可。只有自定义底层算子、不可微运算或需要特殊梯度时，才实现 <code>torch.autograd.Function</code>。</p>
+</li>
+</ol>
+<h2 id="练习"><a href="#练习" class="headerlink" title="练习"></a>练习</h2><h3 id="1-如果-MySequential-用-Python-列表存块，会出现什么问题？"><a href="#1-如果-MySequential-用-Python-列表存块，会出现什么问题？" class="headerlink" title="1. 如果 MySequential 用 Python 列表存块，会出现什么问题？"></a>1. 如果 <code>MySequential</code> 用 Python 列表存块，会出现什么问题？</h3><p>会出现以下问题：</p>
+<ul>
+<li><p><code>net.parameters()</code> 不会返回这些模块的参数；<code>optimizer = torch.optim.SGD(net.parameters())</code> 会拿不到它们，训练不会更新。</p>
+</li>
+<li><p><code>net.state_dict()</code> 不会保存这些参数；保存/加载模型会丢失。</p>
+</li>
+<li><p><code>net.to(device)</code> 不会移动这些模块的参数和缓冲区；GPU 训练会报设备不一致。</p>
+</li>
+<li><p><code>net.train()</code>/<code>net.eval()</code> 不会递归改变这些模块的 <code>training</code> 状态；dropout/BatchNorm 的行为会错。</p>
+</li>
+<li><p><code>net.children()</code>、<code>net.modules()</code>、<code>net.named_parameters()</code>、<code>net.named_buffers()</code> 都看不到它们。</p>
+</li>
+<li><p><code>net.apply(init_weights)</code> 不会遍历它们；参数初始化可能不生效。</p>
+</li>
+<li><p>hooks、DDP/FSDP、模型导出、检查点、剪枝、量化等工具可能无法发现它们。</p>
+</li>
+<li><p>虽然 Python 代码仍然可以调用列表中的模块做前向传播，但参数管理和训练基础设施已经失效，不能算一个正确的 <code>nn.Module</code>。</p>
+</li>
+</ul>
+<p>原因：<code>nn.Module.__setattr__</code> 只在属性值是 <code>nn.Module</code> 或 <code>nn.Parameter</code> 时注册；普通 list 只是普通属性，PyTorch 不会递归扫描 list 中的模块。</p>
+<p>正确做法：</p>
+<ul>
+<li><p>用 <code>nn.Sequential</code> 表示固定顺序。</p>
+</li>
+<li><p>用 <code>nn.ModuleList</code> 表示需要循环、条件、动态数量的模块列表；自己写 <code>forward</code>。</p>
+</li>
+<li><p>用 <code>nn.ModuleDict</code> 表示按名字访问的模块。</p>
+</li>
+<li><p><code>nn.ParameterList</code>/<code>nn.ParameterDict</code> 用于参数列表/字典，不适合模块列表。</p>
+</li>
+</ul>
+<h3 id="2-实现并行块"><a href="#2-实现并行块" class="headerlink" title="2. 实现并行块"></a>2. 实现并行块</h3><p>一个并行块接收两个块 <code>net1</code> 和 <code>net2</code>，对同一输入 <code>X</code> 分别计算，再把输出拼接或相加。</p>
+<p>拼接版：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">ParallelBlock</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, net1, net2</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-comment"># net1 和 net2 是 Module；赋值后自动注册为子模块</span><br>        <span class="hljs-variable language_">self</span>.net1 = net1<br>        <span class="hljs-variable language_">self</span>.net2 = net2<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-comment"># 两个分支接收同一个输入</span><br>        out1 = <span class="hljs-variable language_">self</span>.net1(X)<br>        out2 = <span class="hljs-variable language_">self</span>.net2(X)<br><br>        <span class="hljs-comment"># 沿特征维拼接；2D 输入时 dim=1，4D 图像时 dim=1 是通道维</span><br>        <span class="hljs-comment"># 要求 out1 和 out2 在除拼接维之外的维度一致</span><br>        <span class="hljs-keyword">return</span> torch.cat([out1, out2], dim=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<p>使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 两个 20 -&gt; 16 的线性分支，拼接后 32 维</span><br>parallel = ParallelBlock(nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">16</span>), nn.Linear(<span class="hljs-number">20</span>, <span class="hljs-number">16</span>))<br><br><span class="hljs-comment"># 每个分支 20*16+16=336 参数，共 672</span><br>net = nn.Sequential(<br>    parallel,<br>    nn.ReLU(),<br>    nn.Linear(<span class="hljs-number">32</span>, <span class="hljs-number">10</span>),<br>)<br></code></pre></td></tr></table></figure>
+<p>说明：</p>
+<ul>
+<li><p><code>ParallelBlock</code> 继承 <code>nn.Module</code>，<code>net1</code>、<code>net2</code> 作为属性注册；<code>parameters()</code>、<code>state_dict()</code>、<code>.to()</code>、<code>.train()/.eval()</code> 都会递归处理两个分支。</p>
+</li>
+<li><p>两个分支收到同一个 <code>X</code>；前向时分别计算；<code>torch.cat</code> 沿 <code>dim=1</code> 拼接。如果输入是 <code>(batch,20)</code>，输出是 <code>(batch,32)</code>。</p>
+</li>
+<li><p>如果用于 4D 图像张量 <code>(batch,C,H,W)</code>，<code>dim=1</code> 是通道维；要在通道维拼接；如果用于 3D 序列 <code>(batch,seq,feat)</code>，通常沿 <code>dim=-1</code> 或 <code>dim=2</code> 拼接，具体看语义。</p>
+</li>
+<li><p>两个分支的参数独立；如果传入同一个模块对象两次，那就是参数共享。</p>
+</li>
+<li><p>梯度会分别流向两个分支；如果使用加法而不是拼接，两个分支的梯度会在输出处相加。</p>
+</li>
+<li><p>如果分支输出形状不同、无法拼接，需要投影/裁剪/填充，或改为其他组合方式。</p>
+</li>
+<li><p>分支多时可以用 <code>nn.ModuleList</code>：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">MultiBranch</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, branches</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.branches = nn.ModuleList(branches)<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> torch.cat([branch(X) <span class="hljs-keyword">for</span> branch <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.branches], dim=<span class="hljs-number">1</span>)<br></code></pre></td></tr></table></figure>
+<ul>
+<li>并行块对应 Inception 的多分支、ResNet 的残差分支、多头注意力的多分支等结构。如果分支输出形状相同，也可以做残差相加：</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">ResidualBlock</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, net</span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.net = net<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> X + <span class="hljs-variable language_">self</span>.net(X)<br></code></pre></td></tr></table></figure>
+<p>要求 <code>X</code> 和 <code>self.net(X)</code> 形状一致；否则需要投影。</p>
+<blockquote>
+<p>注意：Python 的 <code>forward</code> 会按顺序调用两个分支；语义上是并行分支，但 GPU 上是否真的并行执行取决于 CUDA streams/内核调度，不会自动把两个 Python 调用变成并发。如果需要真正的并发，可以使用 CUDA streams 等更底层的手段；模型结构上，并行块描述的是计算图的分支结构。</p>
+</blockquote>
+<h3 id="3-生成同一块的多个实例并构建更大的网络"><a href="#3-生成同一块的多个实例并构建更大的网络" class="headerlink" title="3. 生成同一块的多个实例并构建更大的网络"></a>3. 生成同一块的多个实例并构建更大的网络</h3><p>关键点：<strong>每次实例化才得到独立参数</strong>；重复使用同一个实例是参数共享。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Block</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, dim=<span class="hljs-number">20</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.fc = nn.Linear(dim, dim)<br>        <span class="hljs-variable language_">self</span>.relu = nn.ReLU()<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>.relu(<span class="hljs-variable language_">self</span>.fc(X))<br><br><span class="hljs-comment"># 函数：生成 n 个独立的 Block 实例，顺序串联</span><br><span class="hljs-keyword">def</span> <span class="hljs-title function_">make_net</span>(<span class="hljs-params">n_blocks, dim=<span class="hljs-number">20</span></span>):<br>    <span class="hljs-comment"># 列表推导每次调用 Block(dim) 都会创建新实例</span><br>    <span class="hljs-keyword">return</span> nn.Sequential(*[Block(dim) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n_blocks)])<br><br>net = make_net(<span class="hljs-number">4</span>)<br></code></pre></td></tr></table></figure>
+<p>说明：</p>
+<ul>
+<li><p><code>Block(dim)</code> 每次调用都会创建新的 <code>nn.Linear</code> 和 <code>nn.ReLU</code>，参数独立；<code>nn.Sequential</code> 顺序连接。</p>
+</li>
+<li><p>每个 <code>Block</code> 内部是 <code>dim -&gt; dim</code>，所以可以连续串联；如果块改变输出维度，下一块的输入维度必须匹配，否则运行时报形状错误。</p>
+</li>
+<li><p>参数数量：每个 <code>Block</code> 有 <code>dim*dim+dim</code> 个参数；4 个就是 4 倍。ReLU 没有参数。</p>
+</li>
+<li><p><code>nn.Sequential</code> 会注册每个 <code>Block</code>；<code>state_dict</code> 键类似 <code>0.fc.weight</code>、<code>1.fc.weight</code> 等。</p>
+</li>
+<li><p>如果使用 Python 列表：</p>
+</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs python">blocks = [Block(dim) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">4</span>)]<br></code></pre></td></tr></table></figure>
+<p>  这是独立实例，但需要把它们注册到 Module 中，或者用 <code>nn.ModuleList(blocks)</code>、<code>nn.Sequential(*blocks)</code>。</p>
+<ul>
+<li>错误写法：</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python">block = Block(dim)<br>net = nn.Sequential(*[block] * <span class="hljs-number">4</span>)  <span class="hljs-comment"># 四个位置是同一个对象</span><br></code></pre></td></tr></table></figure>
+<p>  这会共享参数：虽然看起来有 4 个位置，实际只有 1 套权重；反向传播时 4 次调用的梯度累加到同一套参数。如果目的是参数共享（例如循环网络、权重绑定），这是可以的；但如果想要独立层，必须每次重新实例化。</p>
+<ul>
+<li>如果使用 <code>nn.ModuleList</code> 并自定义前向：</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Stack</span>(nn.Module):<br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, n_blocks, dim=<span class="hljs-number">20</span></span>):<br>        <span class="hljs-built_in">super</span>().__init__()<br>        <span class="hljs-variable language_">self</span>.blocks = nn.ModuleList([Block(dim) <span class="hljs-keyword">for</span> _ <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(n_blocks)])<br><br>    <span class="hljs-keyword">def</span> <span class="hljs-title function_">forward</span>(<span class="hljs-params">self, X</span>):<br>        <span class="hljs-keyword">for</span> block <span class="hljs-keyword">in</span> <span class="hljs-variable language_">self</span>.blocks:<br>            X = block(X)<br>        <span class="hljs-keyword">return</span> X<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>如果希望不同层输出/输入维度不同，可以传入维度列表，或者使用 <code>Block(in_dim, out_dim)</code>，并在 <code>make_net</code> 中按顺序匹配。</p>
+</li>
+<li><p>如果希望使用不同随机种子/相同初始化，需要在创建每个实例前后设置 <code>torch.manual_seed</code>，或者手动复制参数；默认每次实例化的随机权重不同。</p>
+</li>
+<li><p>如果希望权重共享，使用同一个模块对象，并在 <code>forward</code> 中多次调用它；不建议用 <code>[block]*n</code> 放进 Sequential，因为同一个对象在 <code>_modules</code> 中会出现多个键，<code>state_dict</code> 中可能出现重复项，行为不如自定义 forward 清晰。</p>
+</li>
+<li><p><code>nn.ModuleList</code> 不定义 <code>forward</code>，适合需要条件、残差、分支的模型；<code>nn.Sequential</code> 适合简单顺序模型。</p>
+</li>
+</ul>
+<blockquote>
+<p>注意：<code>*[Block(dim) for _ in range(n)]</code> 是独立实例；<code>*[block] * n</code> 是同一个实例重复引用。两者在参数数量、优化器更新、<code>state_dict</code>、梯度累积上完全不同。不要把“重复模块”误写成“同一对象重复”；除非你明确需要权重共享。</p>
+</blockquote>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/21/d2l-18/">← 下一篇 参数管理与延后初始化</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/21/d2l-16/">房价预测竞赛 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AC%AC-5-%E7%AB%A0-%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E8%AE%A1%E7%AE%97"><span class="toc-number">1.</span> <span class="toc-text">第 5 章 深度学习计算</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#5-1-%E5%B1%82%E5%92%8C%E5%9D%97"><span class="toc-number">1.1.</span> <span class="toc-text">5.1 层和块</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-1-1-%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9D%97"><span class="toc-number">1.2.</span> <span class="toc-text">5.1.1 自定义块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#nn-Module-%E7%9A%84%E5%8F%82%E6%95%B0%E6%B3%A8%E5%86%8C%E6%9C%BA%E5%88%B6"><span class="toc-number">1.2.1.</span> <span class="toc-text">nn.Module 的参数注册机制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89-MLP"><span class="toc-number">1.2.2.</span> <span class="toc-text">自定义 MLP</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#F-relu-%E4%B8%8E-nn-ReLU"><span class="toc-number">1.2.3.</span> <span class="toc-text">F.relu 与 nn.ReLU</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-1-2-%E9%A1%BA%E5%BA%8F%E5%9D%97"><span class="toc-number">1.3.</span> <span class="toc-text">5.1.2 顺序块</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E5%B7%B1%E5%AE%9E%E7%8E%B0-MySequential"><span class="toc-number">1.3.1.</span> <span class="toc-text">自己实现 MySequential</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%83%BD%E7%94%A8-Python-list-%E5%AD%98%E6%A8%A1%E5%9D%97"><span class="toc-number">1.3.2.</span> <span class="toc-text">为什么不能用 Python list 存模块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#nn-Sequential-%E7%9A%84%E5%86%85%E9%83%A8%E6%9C%BA%E5%88%B6"><span class="toc-number">1.3.3.</span> <span class="toc-text">nn.Sequential 的内部机制</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-1-3-%E5%9C%A8%E5%89%8D%E5%90%91%E4%BC%A0%E6%92%AD%E5%87%BD%E6%95%B0%E4%B8%AD%E6%89%A7%E8%A1%8C%E4%BB%A3%E7%A0%81"><span class="toc-number">1.4.</span> <span class="toc-text">5.1.3 在前向传播函数中执行代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#FixedHiddenMLP"><span class="toc-number">1.4.1.</span> <span class="toc-text">FixedHiddenMLP</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B5%8C%E5%A5%97%E5%9D%97"><span class="toc-number">1.4.2.</span> <span class="toc-text">嵌套块</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-1-4-%E6%95%88%E7%8E%87"><span class="toc-number">1.5.</span> <span class="toc-text">5.1.4 效率</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Python-%E5%85%A8%E5%B1%80%E8%A7%A3%E9%87%8A%E5%99%A8%E9%94%81"><span class="toc-number">1.5.1.</span> <span class="toc-text">Python 全局解释器锁</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B0%8F%E7%AE%97%E5%AD%90%E4%B8%8E%E6%A1%86%E6%9E%B6%E5%BC%80%E9%94%80"><span class="toc-number">1.5.2.</span> <span class="toc-text">小算子与框架开销</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E4%BE%9D%E8%B5%96%E6%8E%A7%E5%88%B6%E6%B5%81"><span class="toc-number">1.5.3.</span> <span class="toc-text">数据依赖控制流</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E5%B7%A5%E5%85%B7"><span class="toc-number">1.5.4.</span> <span class="toc-text">现代工具</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E8%A1%A5%E5%85%85"><span class="toc-number">1.6.</span> <span class="toc-text">现代补充</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Module-%E7%9A%84%E4%BD%BF%E7%94%A8%E8%A7%84%E8%8C%83"><span class="toc-number">1.6.1.</span> <span class="toc-text">Module 的使用规范</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ModuleList%E3%80%81Sequential%E3%80%81ModuleDict"><span class="toc-number">1.6.2.</span> <span class="toc-text">ModuleList、Sequential、ModuleDict</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%B0%E4%BB%A3%E5%9D%97%E7%BB%93%E6%9E%84"><span class="toc-number">1.6.3.</span> <span class="toc-text">现代块结构</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%A7%E8%83%BD%E4%B8%8E%E7%BC%96%E8%AF%91"><span class="toc-number">1.6.4.</span> <span class="toc-text">性能与编译</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">1.7.</span> <span class="toc-text">小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F"><span class="toc-number">1.8.</span> <span class="toc-text">注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0"><span class="toc-number">1.9.</span> <span class="toc-text">练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%A6%82%E6%9E%9C-MySequential-%E7%94%A8-Python-%E5%88%97%E8%A1%A8%E5%AD%98%E5%9D%97%EF%BC%8C%E4%BC%9A%E5%87%BA%E7%8E%B0%E4%BB%80%E4%B9%88%E9%97%AE%E9%A2%98%EF%BC%9F"><span class="toc-number">1.9.1.</span> <span class="toc-text">1. 如果 MySequential 用 Python 列表存块，会出现什么问题？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%AE%9E%E7%8E%B0%E5%B9%B6%E8%A1%8C%E5%9D%97"><span class="toc-number">1.9.2.</span> <span class="toc-text">2. 实现并行块</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E7%94%9F%E6%88%90%E5%90%8C%E4%B8%80%E5%9D%97%E7%9A%84%E5%A4%9A%E4%B8%AA%E5%AE%9E%E4%BE%8B%E5%B9%B6%E6%9E%84%E5%BB%BA%E6%9B%B4%E5%A4%A7%E7%9A%84%E7%BD%91%E7%BB%9C"><span class="toc-number">1.9.3.</span> <span class="toc-text">3. 生成同一块的多个实例并构建更大的网络</span></a></li></ol></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>

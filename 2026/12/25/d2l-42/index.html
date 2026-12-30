@@ -1,0 +1,1513 @@
+<!DOCTYPE html><html lang="en" theme-mode="auto"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>YOLO | juicer的工坊</title><meta name="keywords" content="note,DeepLearn,动手学系列"><meta name="description" content="13.8 补充：YOLO 系列本节不在原书内容中；下面资料依据 Ultralytics 官方文档与相关论文整理，数据截至 2026-12-28。YOLO 版本命名来自不同团队  1. YOLO 的核心思想YOLO（You Only Look Once）把目标检测写成一次前向的多任务预测： 12345678输入图像  → 骨干网络提取特征  → 多尺度特征融合（Neck）  → 检测头      ├">
+<meta property="og:type" content="article">
+<meta property="og:title" content="YOLO">
+<meta property="og:url" content="http://example.com/2026/12/25/d2l-42/index.html">
+<meta property="og:site_name" content="juicer的工坊">
+<meta property="og:description" content="13.8 补充：YOLO 系列本节不在原书内容中；下面资料依据 Ultralytics 官方文档与相关论文整理，数据截至 2026-12-28。YOLO 版本命名来自不同团队  1. YOLO 的核心思想YOLO（You Only Look Once）把目标检测写成一次前向的多任务预测： 12345678输入图像  → 骨干网络提取特征  → 多尺度特征融合（Neck）  → 检测头      ├">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-42/Snipaste_2026-12-28_16-36-49.png">
+<meta property="og:image" content="http://example.com/2026/12/25/d2l-42/Snipaste_2026-12-28_16-38-08.png">
+<meta property="article:published_time" content="2026-12-25T10:28:20.000Z">
+<meta property="article:modified_time" content="2026-12-30T15:48:56.572Z">
+<meta property="article:author" content="Juicer">
+<meta property="article:tag" content="DeepLearn">
+<meta property="article:tag" content="note">
+<meta property="article:tag" content="动手学系列">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/2026/12/25/d2l-42/Snipaste_2026-12-28_16-36-49.png"><link rel="canonical" href="http://example.com/2026/12/25/d2l-42/"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="preload" as="font" crossorigin="anonymous" href="/font/Bender.ttf"><link rel="preload" as="font" crossorigin="anonymous" href="/font/BenderLight.woff2"><link rel="preload" as="font" crossorigin="anonymous" href="/font/JetBrainsMono-Regular.woff2"><link rel="stylesheet" href="/css/arknights.css"><style>@font-face {
+  font-family: Bender;
+  src: local('Bender'), url("/font/Bender.ttf"), url("/font/Bender.otf");
+}
+@font-face {
+  font-family: BenderLight;
+  src: local('BenderLight'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}
+</style><meta name="page-config" content="{&quot;code_fold&quot;:null}"><script class="pjax-js">var config = {"root":"/","code_fold":15,"search":{"preload":true,"activeHolder":"键入以继续","blurHolder":"数据检索","noResult":"无 $0 相关数据"},"code":{"codeInfo":"$0 - $1 行","copy":"复制"}};
+var page_config = {
+  code_fold: null
+};
+function updatePageConfig() {
+  var newPageConfig = document.querySelector('meta[name="page-config"]');
+  if (newPageConfig) {
+    page_config = JSON.parse(newPageConfig.content);
+  }
+}
+document.addEventListener('pjax:complete', function() { updatePageConfig(); });
+updatePageConfig();</script><link type="text/css" rel="stylesheet" href="/lib/encrypt/hbe.style.css"><script src="//unpkg.com/mermaid@11.12.2/dist/mermaid.min.js"></script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+ menuSettings: {
+   zoom: "None"
+ },
+ showMathMenu: false,
+ jax: ["input/TeX","output/CommonHTML"],
+ extensions: ["tex2jax.js"],
+ TeX: {
+   extensions: ["AMSmath.js","AMSsymbols.js"],
+   equationNumbers: {
+     autoNumber: "AMS"
+   }
+ },
+ tex2jax: {
+   inlineMath: [["\\(", "\\)"]],
+   displayMath: [["\\[", "\\]"]]
+ }
+});</script><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lightgallery.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-zoom.css"><link type="text/css" rel="stylesheet" href="//unpkg.com/lightgallery@2.7.1/css/lg-thumbnail.css"><link type="text/css" rel="stylesheet" href="/lib/fontawesome/css/all.min.css"><script>if (window.localStorage.getItem('theme-mode') === 'light' || window.matchMedia('(prefers-color-scheme:light)').matches)
+ document.documentElement.setAttribute('theme-mode', 'light')
+if (window.localStorage.getItem('theme-mode') === 'dark' || window.matchMedia('(prefers-color-scheme:dark)').matches)
+ document.documentElement.setAttribute('theme-mode', 'dark')</script><style>@font-face {
+ font-family: BenderLight;
+ src: local('Bender'), url("/font/BenderLight.woff2") format('woff2');
+}
+@font-face {
+ font-family: 'JetBrains Mono';
+ src: local('JetBrains Mono'), url('/font/JetBrainsMono-Regular.woff2') format('woff2');
+}</style><style>:root {
+ --dark-background: url('https://ak.hypergryph.com/assets/index/images/ak/pc/bk.jpg');
+ --light-background: url('/img/bk.jpg');
+ --theme-encrypt-confirm: '确认'
+}</style><script defer src="/js/arknights.js"></script><script defer src="/js/search.js"></script><script defer src="https://vercount.one/js"></script><script defer type="module">import mermaid from '//unpkg.com/mermaid@11.12.2/dist/mermaid.esm.min.mjs';
+window.mermaid = mermaid;
+code.paintMermaid();
+</script><script src="//cdnjs.cloudflare.com/ajax/libs/mathjax/2.6.1/MathJax.js"></script><script>MathJax.Hub.Config({
+  menuSettings: {
+    zoom: "None"
+  },
+  showMathMenu: false,
+  jax: ["input/TeX","output/CommonHTML"],
+  extensions: ["tex2jax.js"],
+  TeX: {
+    extensions: ["AMSmath.js","AMSsymbols.js"],
+    equationNumbers: {
+      autoNumber: "AMS"
+    }
+  },
+  tex2jax: {
+    inlineMath: [["\\(", "\\)"]],
+    displayMath: [["\\[", "\\]"]]
+  }
+});
+</script><script async src="//unpkg.com/lightgallery@2.7.1/lightgallery.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/zoom/lg-zoom.min.js"></script><script async src="//unpkg.com/lightgallery@2.7.1/plugins/thumbnail/lg-thumbnail.min.js"></script><script async src="/lib/encrypt/hbe.js"></script><script async src="/js/pjax.js"></script><script class="pjax-js">reset= () => {document.querySelector('.lg-container')?.remove()
+lightGallery(document.getElementById('post-bg'), {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><script class="pjax-js">reset= () => {window.giscusSettings = {
+ repo: 'juicer0801/juicer0801.github.io',
+ repoId: 'R_kgDOUcAR_w',
+ category: 'Announcements',
+ categoryId: 'DIC_kwDOUcAR_84DIlqM',
+ mapping: 'pathname',
+ strict: '0',
+ reactionsEnabled: '1',
+ emitMetadata: '0',
+ inputPosition: 'bottom',
+ lang: 'zh-CN',
+ crossorigin: 'anonymous' , loading: 'lazy'};window.giscusThemeConfig = { theme: 'preferred_color_scheme' };MathJax.Hub.Queue(["Typeset", MathJax.Hub]);document.querySelector('.lg-container')?.remove()
+const postBg = document.querySelector('#post-bg');
+if (postBg) lightGallery(postBg, {
+  plugins: [lgZoom,lgThumbnail],
+  selector: '.item-img'})}</script><script>window.addEventListener("load",() => {pjax = new Pjax({
+ cacheBust: false,
+ selectors: ['title','article','#aside-block','.pjax-js','data-pjax','.vercount','meta[name=page-config]'],
+ switches: {'article': Pjax.switches.sideBySide},
+ switchesOptions: {
+   'article': {
+     classNames: {
+       remove: "pjax-out",
+       add: "pjax-in"
+     }
+   }
+ }
+});
+document.addEventListener("pjax:complete", reset);document.addEventListener('pjax:success', _ => {
+ const script = document.createElement('script');
+ script.src = 'https://vercount.one/js';
+ document.head.appendChild(script);
+});reset()})</script><meta name="generator" content="Hexo 8.1.2"></head><body><div class="loading" style="opacity: 0;"><div class="loadingBar left"></div><div class="loadingBar right"></div></div><main><header class="closed"><div class="navBtn"><i class="navBtnIcon"><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span><span class="navBtnIconBar"></span></i></div><nav><div class="navItem" id="search-header"><span class="navItemTitle"><input autocomplete="off" autocorrect="off" autocapitalize="none" placeholder="数据检索" spellcheck="false" maxlength="50" type="text" id="search-input"></span></div><div class="navItem" id="search-holder"></div><div class="search-popup" tabindex="0"><div id="search-result"></div></div><ol class="navContent"><li class="navItem"><a class="navBlock" href="/"><span class="navItemTitle">Home</span></a></li><li class="navItem" matchdata="categories,tags"><a class="navBlock" href="/archives/"><span class="navItemTitle">Archives</span></a></li><li class="navItem"><a class="navBlock" href="/tags/"><span class="navItemTitle">Tags</span></a></li><li class="navItem"><a class="navBlock" href="/categories/"><span class="navItemTitle">Categories</span></a></li><li class="navItem"><a class="navBlock" href="/friends"><span class="navItemTitle">友链</span></a></li></ol></nav></header><article><div id="post-bg"><div id="post-title"><h1>YOLO</h1><div id="post-info"><span>文章发布时间: <div class="control"><time datetime="2026-12-25T10:28:20.000Z" id="date"> 2026-12-25</time></div></span><br><span>最后更新时间: <div class="control"><time datetime="2026-12-30T15:48:56.572Z" id="updated"> 2026-12-30</time></div></span><br><span>文章总字数: <div class="control">14.8k</div></span><br><span>预计阅读时间: <div class="control">58 分钟</div></span><br><span id="vercount_container_page_pv">页面浏览: <span class="control" id="vercount_value_page_pv">加载中...</span></span></div></div><hr><div id="post-content"><h1 id="13-8-补充：YOLO-系列"><a href="#13-8-补充：YOLO-系列" class="headerlink" title="13.8 补充：YOLO 系列"></a>13.8 补充：YOLO 系列</h1><p>本节不在原书内容中；下面资料依据 Ultralytics 官方文档与相关论文整理，数据截至 2026-12-28。YOLO 版本命名来自不同团队</p>
+<hr>
+<h2 id="1-YOLO-的核心思想"><a href="#1-YOLO-的核心思想" class="headerlink" title="1. YOLO 的核心思想"></a>1. YOLO 的核心思想</h2><p>YOLO（You Only Look Once）把目标检测写成一次前向的多任务预测：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">输入图像<br>  → 骨干网络提取特征<br>  → 多尺度特征融合（Neck）<br>  → 检测头<br>      ├── 类别概率/类别分数<br>      ├── 边界框坐标<br>      └── 部分版本有 objectness<br>  → 后处理（阈值、NMS 或 NMS-free）<br></code></pre></td></tr></table></figure>
+<p>与 R-CNN 系列的区别：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>方面</th>
+<th>R-CNN 系列</th>
+<th>YOLO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阶段</td>
+<td>两阶段</td>
+<td>一阶段</td>
+</tr>
+<tr>
+<td>候选区域</td>
+<td>选择性搜索/RPN</td>
+<td>不生成 proposal，直接密集预测</td>
+</tr>
+<tr>
+<td>推理</td>
+<td>先 proposals 再 RoI 精修</td>
+<td>一次前向</td>
+</tr>
+<tr>
+<td>速度</td>
+<td>较慢，Faster R-CNN 已改善</td>
+<td>通常更快</td>
+</tr>
+<tr>
+<td>代表</td>
+<td>Faster R-CNN、Mask R-CNN</td>
+<td>YOLOv5、YOLOv8、YOLO11、YOLO26</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>YOLO 预测的是“每个位置/每个锚框/每个查询”的类别和框，再通过阈值、NMS 或端到端头去重。</p>
+<hr>
+<h2 id="2-版本演进"><a href="#2-版本演进" class="headerlink" title="2. 版本演进"></a>2. 版本演进</h2><h3 id="2-1-早期"><a href="#2-1-早期" class="headerlink" title="2.1 早期"></a>2.1 早期</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>时间</th>
+<th>关键点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLOv1</td>
+<td>2016</td>
+<td>把图像分成 S×S 网格；每格预测 B 个框 + 置信度 + 类别概率；无锚框；一次前向；小目标/密集目标较弱</td>
+</tr>
+<tr>
+<td>YOLOv2 / YOLO9000</td>
+<td>2017</td>
+<td>引入 anchor boxes、BatchNorm、高分辨率分类器、多尺度训练；Darknet-19；YOLO9000 扩展到 9000 类</td>
+</tr>
+<tr>
+<td>YOLOv3</td>
+<td>2018</td>
+<td>Darknet-53；3 个尺度预测；类似 FPN 的多尺度；objectness + 类别；小目标改善</td>
+</tr>
+<tr>
+<td>YOLOv4</td>
+<td>2020</td>
+<td>CSPDarknet53、SPP、PANet、Mosaic、CIoU、bag-of-freebies；工程化强</td>
+</tr>
+<tr>
+<td>YOLOv5</td>
+<td>2020</td>
+<td>Ultralytics；PyTorch；anchor-based；autoanchor、Mosaic；部署生态好</td>
+</tr>
+<tr>
+<td>YOLOv6</td>
+<td>2022</td>
+<td>美团；面向工业部署；重参数化、解耦头等</td>
+</tr>
+<tr>
+<td>YOLOv7</td>
+<td>2022</td>
+<td>E-ELAN、模型重参数化、动态标签分配；CVPR 2023；当时 56.8 AP</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>注意：</p>
+<ul>
+<li><p>YOLOv1 是“无锚框”的网格回归；YOLOv2 开始引入 anchor；</p>
+</li>
+<li><p>YOLOv3 的多尺度检测是重要转折；</p>
+</li>
+<li><p>YOLOv4/v5 主要是工程和训练技巧的集大成；</p>
+</li>
+<li><p>YOLOv6、v7、v9、v10 来自不同团队，不是 Ultralytics 的连续官方版本；</p>
+</li>
+<li><p>“YOLO”已经成为一个模型家族，不是单一谱系。</p>
+</li>
+</ul>
+<h3 id="2-2-常用与前沿"><a href="#2-2-常用与前沿" class="headerlink" title="2.2 常用与前沿"></a>2.2 常用与前沿</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>时间</th>
+<th>关键点</th>
+<th>现状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLOv8</td>
+<td>2023-01</td>
+<td>Ultralytics；anchor-free split head；C2f；多任务</td>
+<td>广泛部署，但官方推荐新项目用 YOLO26</td>
+</tr>
+<tr>
+<td>YOLOv9</td>
+<td>2024-02</td>
+<td>PGI（可编程梯度信息）+ GELAN；缓解信息瓶颈</td>
+<td>有研究价值，非 Ultralytics 主线</td>
+</tr>
+<tr>
+<td>YOLOv10</td>
+<td>2024-05</td>
+<td>一致双分配；one-to-one head；NMS-free；轻量头</td>
+<td>NMS-free 先驱，现非最新</td>
+</tr>
+<tr>
+<td>YOLO11</td>
+<td>2024-09</td>
+<td>Ultralytics；改进 backbone/neck；更少参数；多任务</td>
+<td>稳定，适合生产</td>
+</tr>
+<tr>
+<td>YOLO12</td>
+<td>2025</td>
+<td>注意力为中心；Area Attention；R-ELAN</td>
+<td>社区模型；训练稳定性/内存/CPU 有 trade-off，不推荐生产</td>
+</tr>
+<tr>
+<td>YOLO26</td>
+<td>2026-01</td>
+<td>NMS-free、DFL-free、ProgLoss/STAL、MuSGD</td>
+<td>当前官方最新，推荐新项目</td>
+</tr>
+<tr>
+<td>YOLO27</td>
+<td>预计 2027 初</td>
+<td>N/S 用 CNN；M/L 用 query-based Transformer；部分 NMS-free</td>
+<td>未发布，无权重/代码，不能使用</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>YOLO26 官方发布新闻为 2026-01-14；YOLO27 文档明确写着“coming soon”，权重、代码、包支持均不可用，预计 2027 年初。</p>
+<h3 id="2-3-当前选择建议"><a href="#2-3-当前选择建议" class="headerlink" title="2.3 当前选择建议"></a>2.3 当前选择建议</h3><p>2026 年底这个时间点：</p>
+<ul>
+<li><p><strong>新项目首选</strong>：YOLO26n / YOLO26s；</p>
+</li>
+<li><p><strong>要稳定、生态成熟</strong>：YOLO11n / YOLO11s；</p>
+</li>
+<li><p><strong>已有 YOLOv8 项目</strong>：继续维护，迁移到 YOLO26 前重新评估；</p>
+</li>
+<li><p><strong>NMS-free 部署</strong>：YOLO26 的 <code>nms=False</code>，或 YOLOv10 的 one-to-one head；</p>
+</li>
+<li><p><strong>研究/注意力架构</strong>：YOLO12，但不建议生产；</p>
+</li>
+<li><p><strong>2027 再考虑</strong>：YOLO27，目前没有可用权重；</p>
+</li>
+<li><p><strong>老项目</strong>：YOLOv5 仍可用，但原始 v5 仓库与 Ultralytics 新包不完全兼容，升级要注意；</p>
+</li>
+<li><p><strong>YOLOv7</strong>：Ultralytics 现在主要支持导入其 ONNX/TensorRT，不提供原生训练；要用上游仓库。</p>
+</li>
+</ul>
+<hr>
+<h2 id="3-YOLO26"><a href="#3-YOLO26" class="headerlink" title="3. YOLO26"></a>3. YOLO26</h2><h3 id="3-1-关键变化"><a href="#3-1-关键变化" class="headerlink" title="3.1 关键变化"></a>3.1 关键变化</h3><p>截至 2026-12，YOLO26 是 Ultralytics 当前官方最新模型。它不是单纯加参数，而是从检测头、训练配方和部署路径上改：</p>
+<ol>
+<li><p><strong>端到端 NMS-free</strong></p>
+<ul>
+<li><p>可选 one-to-one 检测头，直接输出最终检测；</p>
+</li>
+<li><p>不再需要单独的 NMS 后处理；</p>
+</li>
+<li><p>默认仍保留 one-to-many 头 + NMS，精度略高；</p>
+</li>
+<li><p>两个头都训练；用 <code>nms=False</code> 切换。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>DFL-free</strong></p>
+<ul>
+<li><p>去掉 Distribution Focal Loss；</p>
+</li>
+<li><p>检测头更简单；</p>
+</li>
+<li><p>更容易导出到边缘设备；</p>
+</li>
+<li><p>不改变“每个位置回归框”的基本方式。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>ProgLoss + STAL</strong></p>
+<ul>
+<li><p>ProgLoss：渐进式损失，训练时把监督逐步转向推理时使用的头；</p>
+</li>
+<li><p>STAL：Small-Target-Aware Label Assignment，针对小目标提高正样本覆盖；</p>
+</li>
+<li><p>对小目标、远距离目标更友好。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>MuSGD</strong></p>
+<ul>
+<li><p>SGD 与 Muon 结合的混合优化器；</p>
+</li>
+<li><p>借鉴大模型训练中的正交化动量思想；</p>
+</li>
+<li><p>目标是训练更稳定、收敛更快；</p>
+</li>
+<li><p>不是让 YOLO 用 Transformer；YOLO26 仍是 CNN 检测器。</p>
+</li>
+</ul>
+</li>
+</ol>
+<ol>
+<li><p><strong>多任务统一</strong></p>
+<ul>
+<li><p>检测、实例分割、语义分割、深度估计、分类、姿态、旋转框 OBB；</p>
+</li>
+<li><p>YOLO26-OCR 只支持推理/导出；</p>
+</li>
+<li><p>YOLOE-26 支持开放词汇检测/分割。</p>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="3-2-YOLO26-的-COCO-检测结果"><a href="#3-2-YOLO26-的-COCO-检测结果" class="headerlink" title="3.2 YOLO26 的 COCO 检测结果"></a>3.2 YOLO26 的 COCO 检测结果</h3><p>Ultralytics 官方文档在 RTX PRO 6000、TensorRT 11.5 FP16、640 输入下的结果：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">mAP 50-95</th>
+<th style="text-align:right">NMS-free E2E mAP</th>
+<th style="text-align:right">GPU 延迟</th>
+<th style="text-align:right">参数</th>
+<th style="text-align:right">FLOPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO26n</td>
+<td style="text-align:right">40.9</td>
+<td style="text-align:right">40.1</td>
+<td style="text-align:right">0.447 ms</td>
+<td style="text-align:right">2.4M</td>
+<td style="text-align:right">5.5B</td>
+</tr>
+<tr>
+<td>YOLO26s</td>
+<td style="text-align:right">48.6</td>
+<td style="text-align:right">47.8</td>
+<td style="text-align:right">0.592 ms</td>
+<td style="text-align:right">9.5M</td>
+<td style="text-align:right">20.9B</td>
+</tr>
+<tr>
+<td>YOLO26m</td>
+<td style="text-align:right">53.1</td>
+<td style="text-align:right">52.5</td>
+<td style="text-align:right">0.924 ms</td>
+<td style="text-align:right">20.4M</td>
+<td style="text-align:right">68.4B</td>
+</tr>
+<tr>
+<td>YOLO26l</td>
+<td style="text-align:right">55.0</td>
+<td style="text-align:right">54.4</td>
+<td style="text-align:right">1.251 ms</td>
+<td style="text-align:right">24.8M</td>
+<td style="text-align:right">86.8B</td>
+</tr>
+<tr>
+<td>YOLO26x</td>
+<td style="text-align:right">57.5</td>
+<td style="text-align:right">56.9</td>
+<td style="text-align:right">1.859 ms</td>
+<td style="text-align:right">55.7M</td>
+<td style="text-align:right">194.4B</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>说明：</p>
+<ul>
+<li><p>默认 one-to-many 头 + NMS 精度略高；</p>
+</li>
+<li><p><code>nms=False</code> 的 E2E 头精度略低，但省掉 NMS；</p>
+</li>
+<li><p>官方称 YOLO26n 的 CPU 延迟比 YOLO11n 低约 37%；</p>
+</li>
+<li><p>这些是 RTX PRO 6000/EPYC 9655 上的数据，不是 RTX 5050 Laptop 上的实测；自己的设备必须重新 benchmark。</p>
+</li>
+</ul>
+<h3 id="3-3-输出形状"><a href="#3-3-输出形状" class="headerlink" title="3.3 输出形状"></a>3.3 输出形状</h3><p>YOLO26 检测模型是双头：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">默认 one-to-many 头（需要 NMS）：<br>  (N, nc + 4, 8400)<br><br>NMS-free one-to-one 头：<br>  (N, 1000, 6)<br></code></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li><p>8400 = 多尺度特征图的位置数；</p>
+</li>
+<li><p>nc = 类别数；</p>
+</li>
+<li><p>NMS-free 头最多 1000 个检测；</p>
+</li>
+<li><p>6 个值通常包含框和类别/置信度，但实际使用不要手工解析，直接读 <code>results[0].boxes</code>；</p>
+</li>
+<li><p>两个头都训练；预测/验证默认走 one-to-many + NMS，设置 <code>nms=False</code> 走 one-to-one。</p>
+</li>
+</ul>
+<hr>
+<h2 id="4-YOLO12"><a href="#4-YOLO12" class="headerlink" title="4. YOLO12"></a>4. YOLO12</h2><p>YOLO12 是 2025 年初的社区版本，主线是“注意力为中心”：</p>
+<ul>
+<li><p>Area Attention：把特征图划分为 <script type="math/tex">l</script> 个区域（默认 4），水平或垂直划分，以较低成本获得较大有效感受野；</p>
+</li>
+<li><p>R-ELAN：在 ELAN 基础上加残差连接和缩放，改善大尺度注意力模型优化；</p>
+</li>
+<li><p>去除位置编码；</p>
+</li>
+<li><p>可选 FlashAttention；</p>
+</li>
+<li><p>用 7×7 深度可分离卷积做 position perceiver；</p>
+</li>
+<li><p>MLP ratio 调为 1.2 或 2；</p>
+</li>
+<li><p>支持检测、分割、分类、姿态、OBB。</p>
+</li>
+</ul>
+<p>但 Ultralytics 官方明确写了：</p>
+<ul>
+<li><p>YOLO12 是社区模型，主要供 benchmarking/research；</p>
+</li>
+<li><p>可能存在训练不稳定、显存占用高、CPU 吞吐慢；</p>
+</li>
+<li><p>只发布了检测权重；分割/分类/姿态/OBB 只有 YAML，无预训练；</p>
+</li>
+<li><p>大多数生产场景推荐 YOLO11 或 YOLO26。</p>
+</li>
+</ul>
+<p>YOLO12 的 COCO 结果（640，官方 docs）：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">mAP</th>
+<th style="text-align:right">参数</th>
+<th style="text-align:right">GPU 延迟</th>
+<th style="text-align:right">CPU 延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLO12n</td>
+<td style="text-align:right">40.6</td>
+<td style="text-align:right">2.6M</td>
+<td style="text-align:right">0.809 ms</td>
+<td style="text-align:right">10.80 ms</td>
+</tr>
+<tr>
+<td>YOLO12s</td>
+<td style="text-align:right">48.0</td>
+<td style="text-align:right">9.3M</td>
+<td style="text-align:right">1.172 ms</td>
+<td style="text-align:right">21.01 ms</td>
+</tr>
+<tr>
+<td>YOLO12m</td>
+<td style="text-align:right">52.5</td>
+<td style="text-align:right">20.2M</td>
+<td style="text-align:right">1.570 ms</td>
+<td style="text-align:right">57.08 ms</td>
+</tr>
+<tr>
+<td>YOLO12l</td>
+<td style="text-align:right">53.7</td>
+<td style="text-align:right">26.4M</td>
+<td style="text-align:right">2.655 ms</td>
+<td style="text-align:right">79.33 ms</td>
+</tr>
+<tr>
+<td>YOLO12x</td>
+<td style="text-align:right">55.2</td>
+<td style="text-align:right">59.1M</td>
+<td style="text-align:right">3.378 ms</td>
+<td style="text-align:right">156.88 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>对比同规模：</p>
+<ul>
+<li><p>YOLO12n 40.6，YOLO26n 40.9；</p>
+</li>
+<li><p>YOLO12s 48.0，YOLO26s 48.6；</p>
+</li>
+<li><p>YOLO12x 55.2，YOLO26x 57.5；</p>
+</li>
+<li><p>YOLO12 的注意力并没有在当前版本上全面超过 YOLO26；</p>
+</li>
+<li><p>YOLO12 的 CPU 延迟明显偏高，不适合 CPU/边缘部署。</p>
+</li>
+</ul>
+<hr>
+<h2 id="5-YOLO27"><a href="#5-YOLO27" class="headerlink" title="5. YOLO27"></a>5. YOLO27</h2><p>截至 2026-12，YOLO27 尚未发布。官方文档明确：</p>
+<ul>
+<li><p>权重、代码、包支持都没有；</p>
+</li>
+<li><p>预计 2027 年初发布，没有确认日期；</p>
+</li>
+<li><p>现在不能使用 <code>yolo27n.pt</code>。</p>
+</li>
+</ul>
+<p>预览特性：</p>
+<ul>
+<li><p>N/S 规模：CNN，使用双尺度检测（去掉中等尺度，保留细粒度和粗粒度）；</p>
+</li>
+<li><p>M/L 规模：query-based Transformer，直接输出检测，不需要 NMS；</p>
+</li>
+<li><p>M/L 使用 UltraViT backbone + FPN/PAN；</p>
+</li>
+<li><p>目标：小目标更好、两尺度更快、One-to-many 到 One-to-one 的精度差距更小；</p>
+</li>
+<li><p>预发布 COCO 结果：42.6—60.5 mAP，YOLO27l 在 800 输入下 61.4 mAP；</p>
+</li>
+<li><p>任务包括 detection、instance seg、semantic seg、depth、classification、pose、OBB；</p>
+</li>
+<li><p>只有 N/S 默认仍保留 one-to-many + NMS，可用 <code>nms=False</code>；M/L 是 query-based、无需 NMS；</p>
+</li>
+<li><p>没有 x 规模，只有 N/S/M/L。</p>
+</li>
+</ul>
+<p>注意：这些是预发布研究结果；当前不要在生产中使用，也不要照文档写 <code>yolo27n.pt</code> 训练。</p>
+<hr>
+<h2 id="6-YOLO-与其他前沿检测器"><a href="#6-YOLO-与其他前沿检测器" class="headerlink" title="6. YOLO 与其他前沿检测器"></a>6. YOLO 与其他前沿检测器</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>归属</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLOX</td>
+<td>Megvii</td>
+<td>anchor-free、解耦头、SimOTA</td>
+</tr>
+<tr>
+<td>YOLO-NAS</td>
+<td>Deci</td>
+<td>神经架构搜索</td>
+</tr>
+<tr>
+<td>PP-YOLOE</td>
+<td>百度</td>
+<td>工业部署、anchors/neck 优化</td>
+</tr>
+<tr>
+<td>RT-DETR</td>
+<td>百度</td>
+<td>实时 Transformer 检测，端到端，NMS-free</td>
+</tr>
+<tr>
+<td>YOLO-World</td>
+<td>Ultralytics/社区</td>
+<td>开放词汇检测</td>
+</tr>
+<tr>
+<td>YOLOE</td>
+<td>Ultralytics</td>
+<td>开放词汇检测/分割</td>
+</tr>
+<tr>
+<td>DETR</td>
+<td>Facebook</td>
+<td>Transformer 集合预测，二分匹配，不用 NMS</td>
+</tr>
+<tr>
+<td>Deformable DETR</td>
+<td>社区</td>
+<td>可变形注意力，加速收敛</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>趋势：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs text">anchor-based → anchor-free<br>CNN → CNN + attention / Transformer<br>大量候选框 → label assignment 动态化<br>NMS 后处理 → NMS-free / set prediction<br>封闭类别 → 开放词汇<br></code></pre></td></tr></table></figure>
+<p>YOLO26 仍主要是 CNN + 端到端 NMS-free；YOLO12 是 attention-centric；YOLO27 M/L 是 query-based Transformer。YOLO 系列正在从“纯 CNN 单阶段检测”向“CNN + attention/Transformer + 端到端”演化。</p>
+<hr>
+<h2 id="7-现代-YOLO-的输出布局"><a href="#7-现代-YOLO-的输出布局" class="headerlink" title="7. 现代 YOLO 的输出布局"></a>7. 现代 YOLO 的输出布局</h2><p>用 Ultralytics 时不需要手工解码，但理解布局很重要。</p>
+<h3 id="7-1-早期-anchor-based"><a href="#7-1-早期-anchor-based" class="headerlink" title="7.1 早期 anchor-based"></a>7.1 早期 anchor-based</h3><p>YOLOv5/v7 一类：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">每个位置/锚框：<br>  [x, y, w, h, objectness, class_1, ..., class_C]<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>objectness</code>：有没有目标；</p>
+</li>
+<li><p><code>class</code>：类别概率；</p>
+</li>
+<li><p>每个 anchor 预测 5+C 个数；</p>
+</li>
+<li><p>后处理要 NMS。</p>
+</li>
+</ul>
+<h3 id="7-2-YOLOv8-YOLO11"><a href="#7-2-YOLOv8-YOLO11" class="headerlink" title="7.2 YOLOv8 / YOLO11"></a>7.2 YOLOv8 / YOLO11</h3><p>anchor-free split head：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">每个位置：<br>  [box 4] + [class C]<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>没有 objectness；</p>
+</li>
+<li><p>分类和框回归是分开的头；</p>
+</li>
+<li><p>依赖标签分配 + NMS；</p>
+</li>
+<li><p>输出通常为 <code>(N, 4+nc, 8400)</code> 或类似布局；</p>
+</li>
+<li><p>8400 = 多尺度特征图的位置数。</p>
+</li>
+</ul>
+<h3 id="7-3-YOLO26"><a href="#7-3-YOLO26" class="headerlink" title="7.3 YOLO26"></a>7.3 YOLO26</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">默认 one-to-many：<br>  (N, nc+4, 8400)<br>  需要 NMS<br><br>nms=False one-to-one：<br>  (N, 1000, 6)<br>  直接输出，不需要 NMS<br>  最多 1000 个检测<br></code></pre></td></tr></table></figure>
+<p>实际项目中使用：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">for</span> box <span class="hljs-keyword">in</span> results[<span class="hljs-number">0</span>].boxes:<br>    xyxy = box.xyxy<br>    conf = box.conf<br>    cls = box.cls<br></code></pre></td></tr></table></figure>
+<p>不要自己从 <code>(N, nc+4, 8400)</code> 里手工拆，因为不同版本的输出布局、坐标归一化、DFL 解码、NMS 逻辑不同；<code>results</code> API 已经处理了。</p>
+<hr>
+<h2 id="8-自定义数据集的-YOLO-格式"><a href="#8-自定义数据集的-YOLO-格式" class="headerlink" title="8. 自定义数据集的 YOLO 格式"></a>8. 自定义数据集的 YOLO 格式</h2><h3 id="8-1-目录"><a href="#8-1-目录" class="headerlink" title="8.1 目录"></a>8.1 目录</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs text">mydataset/<br>  images/<br>    train/<br>      img001.jpg<br>    val/<br>      img001.jpg<br>  labels/<br>    train/<br>      img001.txt<br>    val/<br>      img001.txt<br>  data.yaml<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>图像和标签文件名相同、扩展名不同；</p>
+</li>
+<li><p><code>labels/train</code> 对应 <code>images/train</code>；</p>
+</li>
+<li><p>每张图一个 txt；</p>
+</li>
+<li><p>没有目标也要有空的 txt（推荐）；</p>
+</li>
+<li><p><code>data.yaml</code> 指向数据集根目录。</p>
+</li>
+</ul>
+<h3 id="8-2-data-yaml"><a href="#8-2-data-yaml" class="headerlink" title="8.2 data.yaml"></a>8.2 data.yaml</h3><figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><code class="hljs yaml"><span class="hljs-attr">path:</span> <span class="hljs-string">D:/datasets/mydataset</span><br><span class="hljs-comment"># 数据集根目录；使用正斜杠或原始 Windows 路径均可</span><br><br><span class="hljs-attr">train:</span> <span class="hljs-string">images/train</span><br><span class="hljs-comment"># 训练图像目录，相对于 path</span><br><br><span class="hljs-attr">val:</span> <span class="hljs-string">images/val</span><br><span class="hljs-comment"># 验证图像目录，相对于 path</span><br><br><span class="hljs-attr">names:</span><br>  <span class="hljs-attr">0:</span> <span class="hljs-string">banana</span><br>  <span class="hljs-comment"># 类别 id 从 0 开始；顺序必须和标签中的类别 id 一致</span><br></code></pre></td></tr></table></figure>
+<p>如果多类：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs yaml"><span class="hljs-attr">names:</span><br>  <span class="hljs-attr">0:</span> <span class="hljs-string">banana</span><br>  <span class="hljs-attr">1:</span> <span class="hljs-string">apple</span><br>  <span class="hljs-attr">2:</span> <span class="hljs-string">orange</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>类别 id 从 0 开始；</p>
+</li>
+<li><p><code>names</code> 的顺序就是 id 的顺序；</p>
+</li>
+<li><p>不要用类别名字符串写进标签，标签必须是整数 id；</p>
+</li>
+<li><p><code>train</code>/<code>val</code> 可以是目录，也可以是包含图片路径的 txt；</p>
+</li>
+<li><p>不要在验证集里混入训练图片；</p>
+</li>
+<li><p>训练前先检查标签和可视化。</p>
+</li>
+</ul>
+<h3 id="8-3-标签格式"><a href="#8-3-标签格式" class="headerlink" title="8.3 标签格式"></a>8.3 标签格式</h3><p>每个对象一行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">class_id cx cy w h<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p><code>class_id</code>：0-based 整数；</p>
+</li>
+<li><p><code>cx, cy</code>：框中心，归一化到 [0,1]；</p>
+</li>
+<li><p><code>w, h</code>：框宽高，归一化到 [0,1]；</p>
+</li>
+<li><p>每行一个对象；</p>
+</li>
+<li><p>一张图多个对象就多行。</p>
+</li>
+</ul>
+<p>例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">0 0.512 0.431 0.210 0.345<br>0 0.820 0.610 0.180 0.200<br></code></pre></td></tr></table></figure>
+<p>含义：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">第 0 类，中心(0.512,0.431)，宽0.210，高0.345<br>第 0 类，中心(0.820,0.610)，宽0.180，高0.200<br></code></pre></td></tr></table></figure>
+<hr>
+<h2 id="9-标签转换代码"><a href="#9-标签转换代码" class="headerlink" title="9. 标签转换代码"></a>9. 标签转换代码</h2><h3 id="9-1-xyxy-→-YOLO"><a href="#9-1-xyxy-→-YOLO" class="headerlink" title="9.1 xyxy → YOLO"></a>9.1 xyxy → YOLO</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">xyxy_to_yolo</span>(<span class="hljs-params">x1, y1, x2, y2, width, height, eps=<span class="hljs-number">1e-6</span></span>):<br>    <span class="hljs-comment"># 输入：左上/右下像素坐标，图像宽高</span><br>    <span class="hljs-comment"># 输出：归一化的 cx, cy, w, h</span><br><br>    x1 = <span class="hljs-built_in">max</span>(<span class="hljs-number">0.0</span>, <span class="hljs-built_in">min</span>(<span class="hljs-built_in">float</span>(x1), <span class="hljs-built_in">float</span>(width)))<br>    y1 = <span class="hljs-built_in">max</span>(<span class="hljs-number">0.0</span>, <span class="hljs-built_in">min</span>(<span class="hljs-built_in">float</span>(y1), <span class="hljs-built_in">float</span>(height)))<br>    x2 = <span class="hljs-built_in">max</span>(<span class="hljs-number">0.0</span>, <span class="hljs-built_in">min</span>(<span class="hljs-built_in">float</span>(x2), <span class="hljs-built_in">float</span>(width)))<br>    y2 = <span class="hljs-built_in">max</span>(<span class="hljs-number">0.0</span>, <span class="hljs-built_in">min</span>(<span class="hljs-built_in">float</span>(y2), <span class="hljs-built_in">float</span>(height)))<br>    <span class="hljs-comment"># 裁剪到图像范围</span><br><br>    w = <span class="hljs-built_in">max</span>(x2 - x1, eps)<br>    h = <span class="hljs-built_in">max</span>(y2 - y1, eps)<br>    <span class="hljs-comment"># 防止宽高为 0</span><br><br>    cx = (x1 + x2) / <span class="hljs-number">2.0</span> / width<br>    cy = (y1 + y2) / <span class="hljs-number">2.0</span> / height<br>    bw = w / width<br>    bh = h / height<br>    <span class="hljs-comment"># 转成 YOLO 的归一化中心宽高</span><br><br>    <span class="hljs-keyword">return</span> cx, cy, bw, bh<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p>YOLO 坐标不是像素，是归一化到 [0,1]；</p>
+</li>
+<li><p>中心不是左上角；</p>
+</li>
+<li><p>宽高是相对整个图像；</p>
+</li>
+<li><p>使用图像宽高归一化，不是除以 255；</p>
+</li>
+<li><p>裁剪到图像范围，避免越界；</p>
+</li>
+<li><p>宽高加 <code>eps</code>，避免无效框。</p>
+</li>
+</ul>
+<h3 id="9-2-COCO-bbox-→-YOLO"><a href="#9-2-COCO-bbox-→-YOLO" class="headerlink" title="9.2 COCO bbox → YOLO"></a>9.2 COCO bbox → YOLO</h3><p>COCO 的 <code>bbox</code> 是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[x, y, width, height]<br></code></pre></td></tr></table></figure>
+<p>左上角 + 宽高，不是中心。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">coco_bbox_to_yolo</span>(<span class="hljs-params">bbox, image_width, image_height</span>):<br>    x, y, w, h = bbox<br>    <span class="hljs-comment"># COCO：左上角 + 宽高</span><br><br>    x1, y1 = x, y<br>    x2, y2 = x + w, y + h<br>    <span class="hljs-comment"># 转成 xyxy</span><br><br>    <span class="hljs-keyword">return</span> xyxy_to_yolo(<br>        x1, y1, x2, y2, image_width, image_height<br>    )<br></code></pre></td></tr></table></figure>
+<h3 id="9-3-Pascal-VOC-→-YOLO"><a href="#9-3-Pascal-VOC-→-YOLO" class="headerlink" title="9.3 Pascal VOC → YOLO"></a>9.3 Pascal VOC → YOLO</h3><p>VOC 是 <code>xml</code> 里的：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">xmin, ymin, xmax, ymax<br></code></pre></td></tr></table></figure>
+<p>直接：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">cx, cy, bw, bh = xyxy_to_yolo(<br>    xmin, ymin, xmax, ymax, image_width, image_height<br>)<br></code></pre></td></tr></table></figure>
+<h3 id="9-4-写入标签文件"><a href="#9-4-写入标签文件" class="headerlink" title="9.4 写入标签文件"></a>9.4 写入标签文件</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs python">line = (<br>    <span class="hljs-string">f&quot;<span class="hljs-subst">&#123;class_id&#125;</span> &quot;</span><br>    <span class="hljs-string">f&quot;<span class="hljs-subst">&#123;cx:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;cy:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;bw:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;bh:<span class="hljs-number">.6</span>f&#125;</span>\n&quot;</span><br>)<br><span class="hljs-comment"># 一行一个对象；类别 id 0-based</span><br><br><span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;labels/train/img001.txt&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>) <span class="hljs-keyword">as</span> f:<br>    f.write(line)<br><span class="hljs-comment"># 空图也要创建空 txt</span><br></code></pre></td></tr></table></figure>
+<p>另一个对象：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;labels/train/img001.txt&quot;</span>, <span class="hljs-string">&quot;a&quot;</span>) <span class="hljs-keyword">as</span> f:<br>    f.write(...)<br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p>写入 <code>a</code> 是追加；<code>w</code> 会覆盖；</p>
+</li>
+<li><p>如果一张图有多个对象，逐行追加；</p>
+</li>
+<li><p>不要重复写同一行；</p>
+</li>
+<li><p>坐标不要超出 [0,1]；</p>
+</li>
+<li><p>不要用类别名；</p>
+</li>
+<li><p>如果图像和标签文件名不一致，训练会找不到标签。</p>
+</li>
+</ul>
+<h3 id="9-5-使用-13-6-香蕉数据"><a href="#9-5-使用-13-6-香蕉数据" class="headerlink" title="9.5 使用 13.6 香蕉数据"></a>9.5 使用 13.6 香蕉数据</h3><p>13.6 的 banana CSV 是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">[class, x1, y1, x2, y2]<br></code></pre></td></tr></table></figure>
+<p>像素坐标，图像 256×256，类别 0，一张图一个框。</p>
+<p>转换：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs python">cx, cy, bw, bh = xyxy_to_yolo(<br>    x1, y1, x2, y2, <span class="hljs-number">256</span>, <span class="hljs-number">256</span><br>)<br>line = <span class="hljs-string">f&quot;0 <span class="hljs-subst">&#123;cx:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;cy:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;bw:<span class="hljs-number">.6</span>f&#125;</span> <span class="hljs-subst">&#123;bh:<span class="hljs-number">.6</span>f&#125;</span>\n&quot;</span><br></code></pre></td></tr></table></figure>
+<p>香蕉数据集只有单类单框，转换简单；但真实数据集要处理多框、类别、空图、越界、损坏标注。</p>
+<hr>
+<h2 id="10-训练代码"><a href="#10-训练代码" class="headerlink" title="10. 训练代码"></a>10. 训练代码</h2><h3 id="10-1-安装"><a href="#10-1-安装" class="headerlink" title="10.1 安装"></a>10.1 安装</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs bash">pip install -U ultralytics<br><span class="hljs-comment"># 安装/更新 Ultralytics</span><br><br>python -c <span class="hljs-string">&quot;import torch; print(torch.cuda.is_available())&quot;</span><br><span class="hljs-comment"># 检查 PyTorch/CUDA</span><br></code></pre></td></tr></table></figure>
+<p>YOLO26 需要较新的 Ultralytics；如果 <code>yolo26n.pt</code> 找不到，先升级包。</p>
+<h3 id="10-2-Python-训练"><a href="#10-2-Python-训练" class="headerlink" title="10.2 Python 训练"></a>10.2 Python 训练</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> ultralytics <span class="hljs-keyword">import</span> YOLO<br><span class="hljs-comment"># 导入 YOLO 类</span><br><br>model = YOLO(<span class="hljs-string">&quot;yolo26n.pt&quot;</span>)<br><span class="hljs-comment"># 加载 COCO 预训练的 YOLO26n</span><br><span class="hljs-comment"># 首次会自动下载权重；需要联网</span><br><br>results = model.train(<br>    data=<span class="hljs-string">&quot;D:/datasets/mydataset/data.yaml&quot;</span>,<br>    <span class="hljs-comment"># 数据集配置</span><br><br>    epochs=<span class="hljs-number">100</span>,<br>    <span class="hljs-comment"># 训练轮数</span><br><br>    imgsz=<span class="hljs-number">640</span>,<br>    <span class="hljs-comment"># 输入尺寸；640 是常见默认</span><br><br>    batch=<span class="hljs-number">8</span>,<br>    <span class="hljs-comment"># batch 大小；8GB 显存先从 8 开始</span><br><br>    device=<span class="hljs-number">0</span>,<br>    <span class="hljs-comment"># 单 GPU，cuda:0</span><br><br>    workers=<span class="hljs-number">4</span>,<br>    <span class="hljs-comment"># DataLoader 进程数</span><br><br>    project=<span class="hljs-string">&quot;runs/train&quot;</span>,<br>    <span class="hljs-comment"># 输出根目录</span><br><br>    name=<span class="hljs-string">&quot;banana_yolo26n&quot;</span>,<br>    <span class="hljs-comment"># 实验名；输出在 runs/train/banana_yolo26n</span><br><br>    exist_ok=<span class="hljs-literal">False</span>,<br>    <span class="hljs-comment"># 同名目录存在时是否覆盖；False 会新建</span><br><br>    amp=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 自动混合精度；8GB 显存建议开</span><br><br>    cache=<span class="hljs-literal">False</span>,<br>    <span class="hljs-comment"># 不把全部图片缓存到 RAM；大数据集用 False</span><br><br>    seed=<span class="hljs-number">42</span>,<br>    <span class="hljs-comment"># 随机种子</span><br><br>    deterministic=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 尽量确定性训练；可能降低速度</span><br><br>    patience=<span class="hljs-number">20</span>,<br>    <span class="hljs-comment"># 验证指标连续 20 轮不提升则早停</span><br><br>    cos_lr=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 余弦学习率调度</span><br><br>    lr0=<span class="hljs-number">0.01</span>,<br>    <span class="hljs-comment"># 初始学习率</span><br><br>    optimizer=<span class="hljs-string">&quot;auto&quot;</span>,<br>    <span class="hljs-comment"># 自动选择优化器</span><br><br>    close_mosaic=<span class="hljs-number">10</span>,<br>    <span class="hljs-comment"># 最后 10 轮关闭 Mosaic</span><br><br>    val=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 训练时做验证</span><br><br>    plots=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 画训练曲线、混淆矩阵等</span><br><br>    save_period=<span class="hljs-number">10</span>,<br>    <span class="hljs-comment"># 每 10 轮保存一次</span><br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>model = YOLO(&quot;yolo26n.pt&quot;)</code> 加载 COCO 80 类预训练模型；</p>
+</li>
+<li><p>自定义类别数由 <code>data.yaml</code> 决定，Ultralytics 会自动替换检测头；</p>
+</li>
+<li><p><code>model.train</code> 会训练、验证、保存 <code>best.pt</code> / <code>last.pt</code>；</p>
+</li>
+<li><p>输出目录：</p>
+</li>
+</ul>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs text">runs/train/banana_yolo26n/<br>  weights/<br>    best.pt<br>    last.pt<br>  results.csv<br>  ...<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>8GB 显存先试 <code>batch=8</code>、<code>imgsz=640</code>；</p>
+</li>
+<li><p>如果 OOM，降 <code>batch</code> 到 4、<code>imgsz</code> 到 512，或换更小模型；</p>
+</li>
+<li><p>单 GPU 不需要 DataParallel；Ultralytics 默认单卡训练；</p>
+</li>
+<li><p>多卡时 <code>device=[0,1]</code> 会自动 DDP；你是单 GPU，不需要；</p>
+</li>
+<li><p><code>pretrained=True</code> 在加载 <code>.pt</code> 时已隐含；不用手动设置；</p>
+</li>
+<li><p>如果从 YAML 从零训练，可以用 <code>YOLO(&quot;yolo26n.yaml&quot;)</code>，小数据不推荐；</p>
+</li>
+<li><p><code>YOLO26</code> 训练同时训练 one-to-many 和 one-to-one 两个头；<code>nms</code> 是预测/验证/导出参数，不是训练参数。</p>
+</li>
+</ul>
+<h3 id="10-3-断点续训"><a href="#10-3-断点续训" class="headerlink" title="10.3 断点续训"></a>10.3 断点续训</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><code class="hljs python">model = YOLO(<span class="hljs-string">&quot;runs/train/banana_yolo26n/weights/last.pt&quot;</span>)<br><span class="hljs-comment"># 加载上次训练的最后一轮权重</span><br><br>model.train(resume=<span class="hljs-literal">True</span>)<br><span class="hljs-comment"># 继续训练；data/epochs 等从 checkpoint 恢复</span><br></code></pre></td></tr></table></figure>
+<p>注意：</p>
+<ul>
+<li><p><code>resume=True</code> 要配合 <code>last.pt</code>；</p>
+</li>
+<li><p>修改数据集或超参数后不一定能从旧 checkpoint 恢复；</p>
+</li>
+<li><p><code>best.pt</code> 是最佳验证权重，<code>last.pt</code> 是最后一轮；</p>
+</li>
+<li><p>预测/导出通常用 <code>best.pt</code>。</p>
+</li>
+</ul>
+<hr>
+<h2 id="11-验证代码"><a href="#11-验证代码" class="headerlink" title="11. 验证代码"></a>11. 验证代码</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> ultralytics <span class="hljs-keyword">import</span> YOLO<br><br>model = YOLO(<span class="hljs-string">&quot;runs/train/banana_yolo26n/weights/best.pt&quot;</span>)<br><span class="hljs-comment"># 加载最佳权重</span><br><br>metrics = model.val(<br>    data=<span class="hljs-string">&quot;D:/datasets/mydataset/data.yaml&quot;</span>,<br>    <span class="hljs-comment"># 验证集</span><br><br>    imgsz=<span class="hljs-number">640</span>,<br>    <span class="hljs-comment"># 输入尺寸</span><br><br>    batch=<span class="hljs-number">8</span>,<br>    <span class="hljs-comment"># batch</span><br><br>    device=<span class="hljs-number">0</span>,<br>    <span class="hljs-comment"># GPU</span><br><br>    conf=<span class="hljs-number">0.001</span>,<br>    <span class="hljs-comment"># 计算 mAP 时低置信度阈值；不要用预测时的 0.25 来算 mAP</span><br><br>    iou=<span class="hljs-number">0.7</span>,<br>    <span class="hljs-comment"># NMS/匹配 IoU 阈值</span><br><br>    plots=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 画 PR 曲线、混淆矩阵</span><br><br>    nms=<span class="hljs-literal">False</span><br>    <span class="hljs-comment"># YOLO26 的 NMS-free one-to-one 头；默认 one-to-many + NMS</span><br>    <span class="hljs-comment"># YOLO11/YOLOv8 不要传这个参数</span><br>)<br><br><span class="hljs-built_in">print</span>(metrics.box.<span class="hljs-built_in">map</span>)<br><span class="hljs-comment"># mAP50-95</span><br><span class="hljs-built_in">print</span>(metrics.box.map50)<br><span class="hljs-comment"># mAP50</span><br><span class="hljs-built_in">print</span>(metrics.box.map75)<br><span class="hljs-comment"># mAP75</span><br><span class="hljs-built_in">print</span>(metrics.box.maps)<br><span class="hljs-comment"># 每个类别的 mAP</span><br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>conf=0.001</code> 是 mAP 评估常用低阈值；</p>
+</li>
+<li><p>预测可视化时通常 <code>conf=0.25</code>；</p>
+</li>
+<li><p><code>metrics.box.map</code> 是 mAP50-95；</p>
+</li>
+<li><p><code>metrics.box.map50</code> 是 IoU=0.5 的 mAP；</p>
+</li>
+<li><p><code>metrics.box.map75</code> 是 IoU=0.75；</p>
+</li>
+<li><p><code>nms=False</code> 只适用于支持 NMS-free 的 YOLO26/YOLOv10；</p>
+</li>
+<li><p>YOLO11/YOLOv8 使用默认 NMS；</p>
+</li>
+<li><p>不要用训练集报告 mAP；</p>
+</li>
+<li><p>不要只看 mAP，还要看每类 AP、召回、误检、漏检、混淆矩阵；</p>
+</li>
+<li><p>验证集要独立，不要和训练重复；</p>
+</li>
+<li><p>自己的数据集 mAP 不可能直接等于 COCO 40.9；COCO 80 类、复杂场景。</p>
+</li>
+</ul>
+<hr>
+<h2 id="12-预测代码"><a href="#12-预测代码" class="headerlink" title="12. 预测代码"></a>12. 预测代码</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> ultralytics <span class="hljs-keyword">import</span> YOLO<br><br>model = YOLO(<span class="hljs-string">&quot;runs/train/banana_yolo26n/weights/best.pt&quot;</span>)<br><br>results = model.predict(<br>    source=<span class="hljs-string">&quot;test.jpg&quot;</span>,<br>    <span class="hljs-comment"># 图片路径；也可以是视频、目录、URL、摄像头 0</span><br><br>    imgsz=<span class="hljs-number">640</span>,<br>    <span class="hljs-comment"># 输入尺寸</span><br><br>    conf=<span class="hljs-number">0.25</span>,<br>    <span class="hljs-comment"># 置信度阈值</span><br><br>    iou=<span class="hljs-number">0.7</span>,<br>    <span class="hljs-comment"># NMS IoU 阈值；nms=False 时可能不生效</span><br><br>    save=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 保存可视化图片</span><br><br>    save_txt=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 保存 YOLO 格式的预测结果</span><br><br>    save_conf=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 在 txt 中保存置信度</span><br><br>    nms=<span class="hljs-literal">False</span><br>    <span class="hljs-comment"># YOLO26 用 NMS-free 头；默认 one-to-many + NMS</span><br>    <span class="hljs-comment"># YOLO11/YOLOv8 不要传</span><br>)<br><br><span class="hljs-keyword">for</span> box <span class="hljs-keyword">in</span> results[<span class="hljs-number">0</span>].boxes:<br>    <span class="hljs-comment"># 遍历第一张图的框</span><br><br>    xyxy = box.xyxy<br>    <span class="hljs-comment"># 左上/右下像素坐标</span><br><br>    conf = box.conf<br>    <span class="hljs-comment"># 置信度</span><br><br>    cls = box.cls<br>    <span class="hljs-comment"># 类别 id</span><br><br>    <span class="hljs-built_in">print</span>(xyxy, conf, cls)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>results[0]</code> 对应第一张图；</p>
+</li>
+<li><p><code>boxes.xyxy</code> 是像素坐标；</p>
+</li>
+<li><p><code>boxes.conf</code>、<code>boxes.cls</code> 是张量；</p>
+</li>
+<li><p><code>results[0].names</code> 是类别名映射；</p>
+</li>
+<li><p><code>save_txt=True</code> 生成 YOLO 格式 <code>labels/</code>；</p>
+</li>
+<li><p><code>save_conf=True</code> 在 txt 里加置信度；</p>
+</li>
+<li><p><code>conf</code> 越低，检出更多但误检更多；</p>
+</li>
+<li><p><code>iou</code> 只影响 NMS，不影响模型前向；</p>
+</li>
+<li><p><code>nms=False</code> 只用于 YOLO26/YOLOv10 的端到端头；</p>
+</li>
+<li><p>默认 one-to-many + NMS 通常精度略高；</p>
+</li>
+<li><p>NMS-free 头最多 1000 个检测；</p>
+</li>
+<li><p>对视频/流式数据用 <code>stream=True</code>，不要一次加载全部帧；</p>
+</li>
+<li><p>多类可用 <code>classes=[0,1]</code> 过滤；</p>
+</li>
+<li><p>不要把 <code>conf</code> 设得太高后再报告 mAP。</p>
+</li>
+</ul>
+<h3 id="12-1-不用手动解码"><a href="#12-1-不用手动解码" class="headerlink" title="12.1 不用手动解码"></a>12.1 不用手动解码</h3><p>不要自己写：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 不要这样做；不同版本输出布局不同</span><br>pred[..., <span class="hljs-number">0</span>:<span class="hljs-number">4</span>] ...<br></code></pre></td></tr></table></figure>
+<p>YOLO26 有 one-to-many 和 one-to-one 两个头；旧版有 objectness；YOLOv8 是 anchor-free；手工解码容易错。使用 <code>results[0].boxes</code> API。</p>
+<hr>
+<h2 id="13-导出代码"><a href="#13-导出代码" class="headerlink" title="13. 导出代码"></a>13. 导出代码</h2><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-keyword">from</span> ultralytics <span class="hljs-keyword">import</span> YOLO<br><br>model = YOLO(<span class="hljs-string">&quot;runs/train/banana_yolo26n/weights/best.pt&quot;</span>)<br><br>model.export(<br>    <span class="hljs-built_in">format</span>=<span class="hljs-string">&quot;onnx&quot;</span>,<br>    <span class="hljs-comment"># 导出 ONNX</span><br><br>    imgsz=<span class="hljs-number">640</span>,<br>    <span class="hljs-comment"># 输入尺寸</span><br><br>    opset=<span class="hljs-number">17</span>,<br>    <span class="hljs-comment"># ONNX opset</span><br><br>    simplify=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># 简化计算图</span><br><br>    dynamic=<span class="hljs-literal">False</span>,<br>    <span class="hljs-comment"># 固定输入形状；需要动态 batch 才设 True</span><br><br>    nms=<span class="hljs-literal">False</span><br>    <span class="hljs-comment"># YOLO26：导出 NMS-free one-to-one 头</span><br>    <span class="hljs-comment"># 默认 one-to-many + NMS；导出时按部署需求选</span><br>)<br><br>model.export(<br>    <span class="hljs-built_in">format</span>=<span class="hljs-string">&quot;engine&quot;</span>,<br>    <span class="hljs-comment"># TensorRT 引擎</span><br><br>    imgsz=<span class="hljs-number">640</span>,<br>    half=<span class="hljs-literal">True</span>,<br>    <span class="hljs-comment"># FP16</span><br><br>    device=<span class="hljs-number">0</span><br>)<br></code></pre></td></tr></table></figure>
+<p>代码解释：</p>
+<ul>
+<li><p><code>format=&quot;onnx&quot;</code> 导出 ONNX；</p>
+</li>
+<li><p><code>format=&quot;engine&quot;</code> 导出 TensorRT；</p>
+</li>
+<li><p><code>half=True</code> 用 FP16；</p>
+</li>
+<li><p><code>dynamic=True</code> 支持动态 shape，但可能降低性能；</p>
+</li>
+<li><p><code>nms=False</code> 只适用于支持 NMS-free 的模型；</p>
+</li>
+<li><p>部分导出格式对 NMS 支持不同；YOLO26 的 NMS-free 头支持更简单的部署；</p>
+</li>
+<li><p>导出后要在目标硬件上重新验证精度/延迟；</p>
+</li>
+<li><p>不能把 GPU TensorRT 引擎直接用于 CPU；</p>
+</li>
+<li><p>8GB 显存导出 TensorRT 可能受模型大小影响；先用 n/s；</p>
+</li>
+<li><p>导出格式不保证跨平台；ONNX 通用，TensorRT 快但绑定 NVIDIA；</p>
+</li>
+<li><p>Ultralytics 是 AGPL-3.0；训练出的模型默认也是 AGPL-3.0；闭源商业部署通常需要 Enterprise License。</p>
+</li>
+</ul>
+<hr>
+<h2 id="14-CLI-代码"><a href="#14-CLI-代码" class="headerlink" title="14. CLI 代码"></a>14. CLI 代码</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-comment"># 训练</span><br>yolo train \<br>  model=yolo26n.pt \<br>  data=D:/datasets/mydataset/data.yaml \<br>  epochs=100 \<br>  imgsz=640 \<br>  batch=8 \<br>  device=0<br><span class="hljs-comment"># 等同于 Python 的 model.train</span><br><br><span class="hljs-comment"># 验证</span><br>yolo val \<br>  model=runs/train/banana_yolo26n/weights/best.pt \<br>  data=D:/datasets/mydataset/data.yaml \<br>  imgsz=640 \<br>  batch=8<br><span class="hljs-comment"># 打印 mAP 等指标</span><br><br><span class="hljs-comment"># 预测</span><br>yolo predict \<br>  model=runs/train/banana_yolo26n/weights/best.pt \<br>  <span class="hljs-built_in">source</span>=test.jpg \<br>  imgsz=640 \<br>  conf=0.25<br><span class="hljs-comment"># 输出检测结果</span><br><br><span class="hljs-comment"># YOLO26 NMS-free 预测</span><br>yolo predict \<br>  model=yolo26n.pt \<br>  <span class="hljs-built_in">source</span>=test.jpg \<br>  nms=False<br><span class="hljs-comment"># one-to-one 头，不经过 NMS</span><br><br><span class="hljs-comment"># 导出</span><br>yolo <span class="hljs-built_in">export</span> \<br>  model=runs/train/banana_yolo26n/weights/best.pt \<br>  format=onnx \<br>  imgsz=640<br><span class="hljs-comment"># 导出 ONNX</span><br></code></pre></td></tr></table></figure>
+<p>CLI 注意：</p>
+<ul>
+<li><p>路径含空格要加引号；</p>
+</li>
+<li><p><code>device=0</code> 单卡；多卡用 <code>device=0,1</code>；</p>
+</li>
+<li><p><code>nms=False</code> 只用于 YOLO26/YOLOv10 等支持端到端的模型；</p>
+</li>
+<li><p>YOLO11/YOLOv8 不要乱传 <code>nms=False</code>；</p>
+</li>
+<li><p>CLI 参数字段与 Python API 大体对应；</p>
+</li>
+<li><p>版本不同参数可能变化，以当前包为准。</p>
+</li>
+</ul>
+<hr>
+<h2 id="15-注意"><a href="#15-注意" class="headerlink" title="15. 注意"></a>15. 注意</h2><ol>
+<li><p><strong>YOLO 版本不是单一谱系。</strong> v6、v7、v9、v10、v12 来自不同团队；Ultralytics 主线是 v5→v8→11→26，27 未发布。</p>
+</li>
+<li><p><strong>YOLO26 是当前官方最新。</strong> 2026-01 发布；YOLO27 预计 2027 初，尚无权重和代码。</p>
+</li>
+<li><p><strong>YOLO12 是社区模型。</strong> 官方明确不推荐生产；训练可能不稳定、内存高、CPU 慢；只有检测预训练权重。</p>
+</li>
+<li><p><strong>YOLO27 不能用。</strong> 不要照预发布文档写 <code>yolo27n.pt</code>；文档明确无权重。</p>
+</li>
+<li><p><strong>YOLOv7 不归 Ultralytics 原生训练。</strong> 当前 Ultralytics 主要支持导入其 ONNX/TensorRT；训练用上游仓库。</p>
+</li>
+<li><p><strong>原始 YOLOv5 与 Ultralytics 新包不兼容。</strong> 新包里的 YOLOv5u 是 anchor-free 版本；不要混用旧权重。</p>
+</li>
+<li><p><strong>YOLO26 的 NMS-free 是可选的。</strong> 默认 one-to-many + NMS 精度略高；<code>nms=False</code> 才走 one-to-one 端到端头。</p>
+</li>
+<li><p><strong>YOLO26 的两个头都训练。</strong> <code>nms</code> 是预测/验证/导出参数，不是训练时二选一。</p>
+</li>
+<li><p><strong>YOLO26 NMS-free 最多 1000 个检测。</strong> 密集场景要注意上限。</p>
+</li>
+<li><p><strong>YOLO26 的 E2E mAP 略低于默认头。</strong> 默认 40.9/48.6/…，E2E 40.1/47.8/…；精度和速度取舍。</p>
+</li>
+<li><p><strong>YOLO12 的注意力不等于全面更强。</strong> 同规模 YOLO26 通常更高；YOLO12 CPU 延迟明显偏高。</p>
+</li>
+<li><p><strong>不要把 COCO mAP 当自定义数据 mAP。</strong> 40.9 是 COCO 80 类；你的数据集类别、场景、标注质量不同。</p>
+</li>
+<li><p><strong>不要把官方延迟当自己的延迟。</strong> 官方是 RTX PRO 6000/EPYC 9655；RTX 5050 Laptop 8GB 要自己测。</p>
+</li>
+<li><p><strong>8GB 显存先跑 n/s。</strong> YOLO26n 2.4M；s 9.5M；m 20.4M；x 55.7M；大模型训练可能 OOM。</p>
+</li>
+<li><p><strong>batch=8 是起点。</strong> 8GB 可能只能 4~8；先降低 imgsz 到 512，再降 batch。</p>
+</li>
+<li><p><strong>图像标签必须归一化。</strong> YOLO txt 是 <code>class cx cy w h</code>，中心 + 宽高，0~1；不是 xyxy，不是像素，不是左上角。</p>
+</li>
+<li><p><strong>类别 id 从 0 开始。</strong> <code>data.yaml</code> 的 <code>names</code> 顺序必须和标签一致；错位会静默降 mAP。</p>
+</li>
+<li><p><strong>空图也要有标签文件。</strong> 推荐创建空 txt；否则可能被当作缺失标签或跳过。</p>
+</li>
+<li><p><strong><code>conf=0.001</code> 用于 mAP 评估。</strong> 预测显示常用 0.25；不要用 0.25 算 mAP。</p>
+</li>
+<li><p><strong><code>iou</code> 是 NMS/匹配阈值。</strong> <code>nms=False</code> 时 NMS 参数可能不起作用。</p>
+</li>
+<li><p><strong>不要手工解码 YOLO 输出。</strong> 版本多、布局多；用 <code>results.boxes</code>。</p>
+</li>
+<li><p><strong>导出后要重新验证。</strong> FP16/INT8/TensorRT 可能改变精度；导出格式对 NMS 支持不同。</p>
+</li>
+<li><p><strong>许可证。</strong> Ultralytics YOLO 是 AGPL-3.0；训练出的模型默认 AGPL；闭源商业使用通常需要 Enterprise License。</p>
+</li>
+<li><p><strong>数据划分。</strong> 先划分 train/val，再做增广；不要把验证图泄漏到训练；测试集只在最后用。</p>
+</li>
+<li><p><strong>验证集不是 COCO。</strong> 小数据集 mAP 波动大；看每类 AP、混淆矩阵、PR 曲线，不只看一个总数。</p>
+</li>
+<li><p><strong>YOLO 不是“没有后处理”。</strong> YOLO26 NMS-free 是可选；YOLO11/YOLOv8/YOLOv12 仍通常需要 NMS。</p>
+</li>
+<li><p><strong>NMS-free 不是绝对更好。</strong> 精度、速度、导出、平台支持都要看；默认头通常精度更高。</p>
+</li>
+<li><p><strong>YOLO26 的 DFL-free 不改“框回归”本质。</strong> 仍预测框；只是去掉 distribution focal loss；简化部署。</p>
+</li>
+<li><p><strong>MuSGD 是训练优化器。</strong> 不是模型结构；不影响推理。</p>
+</li>
+<li><p><strong>YOLO26 的 STAL/ProgLoss 是训练配方。</strong> 不需要在推理/导出时实现。</p>
+</li>
+</ol>
+<hr>
+<h2 id="16-常用模型对比"><a href="#16-常用模型对比" class="headerlink" title="16. 常用模型对比"></a>16. 常用模型对比</h2><h3 id="16-1-同规模-COCO-mAP（640，Ultralytics-官方）"><a href="#16-1-同规模-COCO-mAP（640，Ultralytics-官方）" class="headerlink" title="16.1 同规模 COCO mAP（640，Ultralytics 官方）"></a>16.1 同规模 COCO mAP（640，Ultralytics 官方）</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">n</th>
+<th style="text-align:right">s</th>
+<th style="text-align:right">m</th>
+<th style="text-align:right">l</th>
+<th style="text-align:right">x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>YOLOv8</td>
+<td style="text-align:right">37.3</td>
+<td style="text-align:right">44.9</td>
+<td style="text-align:right">50.2</td>
+<td style="text-align:right">52.9</td>
+<td style="text-align:right">53.9</td>
+</tr>
+<tr>
+<td>YOLOv10</td>
+<td style="text-align:right">38.5</td>
+<td style="text-align:right">46.3</td>
+<td style="text-align:right">51.1</td>
+<td style="text-align:right">53.2</td>
+<td style="text-align:right">54.4</td>
+</tr>
+<tr>
+<td>YOLO11</td>
+<td style="text-align:right">39.5</td>
+<td style="text-align:right">47.0</td>
+<td style="text-align:right">51.5</td>
+<td style="text-align:right">53.4</td>
+<td style="text-align:right">54.7</td>
+</tr>
+<tr>
+<td>YOLO12</td>
+<td style="text-align:right">40.6</td>
+<td style="text-align:right">48.0</td>
+<td style="text-align:right">52.5</td>
+<td style="text-align:right">53.7</td>
+<td style="text-align:right">55.2</td>
+</tr>
+<tr>
+<td>YOLO26</td>
+<td style="text-align:right">40.9</td>
+<td style="text-align:right">48.6</td>
+<td style="text-align:right">53.1</td>
+<td style="text-align:right">55.0</td>
+<td style="text-align:right">57.5</td>
+</tr>
+<tr>
+<td>YOLO27（预览）</td>
+<td style="text-align:right">42.6</td>
+<td style="text-align:right">50.1</td>
+<td style="text-align:right">56.4</td>
+<td style="text-align:right">60.5</td>
+<td style="text-align:right">—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>注意：</p>
+<ul>
+<li><p>这些是 COCO 数据、官方硬件、官方输入尺寸；</p>
+</li>
+<li><p>YOLO26 的 E2E NMS-free 数值略低；</p>
+</li>
+<li><p>YOLO27 是预发布，不可用；</p>
+</li>
+<li><p>自己的数据/硬件上排名可能不同。</p>
+</li>
+</ul>
+<h3 id="16-2-怎么选"><a href="#16-2-怎么选" class="headerlink" title="16.2 怎么选"></a>16.2 怎么选</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><code class="hljs text">新项目、要最新：YOLO26n / YOLO26s<br>要稳定、生态成熟：YOLO11n / YOLO11s<br>旧项目维护：YOLOv8n / YOLOv8s<br>NMS-free 部署：YOLO26 nms=False / YOLOv10<br>研究 attention：YOLO12<br>未来关注：YOLO27（2027）<br>边缘/CPU：优先 YOLO26n，或 YOLO11n<br>极限精度：YOLO26x（但需要显存/算力）<br>开放词汇：YOLOE / YOLO-World<br>Transformer：RT-DETR / DETR<br></code></pre></td></tr></table></figure>
+<h3 id="16-3-RTX-5050-Laptop-8GB"><a href="#16-3-RTX-5050-Laptop-8GB" class="headerlink" title="16.3 RTX 5050 Laptop 8GB"></a>16.3 RTX 5050 Laptop 8GB</h3><ul>
+<li><p>训练：YOLO26n / YOLO26s / YOLO11n / YOLOv8n；</p>
+</li>
+<li><p><code>imgsz=640</code>、<code>batch=8</code> 起步；</p>
+</li>
+<li><p>显存不够：<code>batch=4</code>、<code>imgsz=512</code>；</p>
+</li>
+<li><p>大模型 x 不适合训练；推理可试；</p>
+</li>
+<li><p>先跑 n，再 s；不要直接 x；</p>
+</li>
+<li><p><code>amp=True</code>；</p>
+</li>
+<li><p>单 GPU，<code>device=0</code>；</p>
+</li>
+<li><p>多卡 DDP 不适用；</p>
+</li>
+<li><p>训练前先 <code>model.info()</code> 看参数量；</p>
+</li>
+<li><p>用验证集 mAP 选模型，不只看 loss。</p>
+</li>
+</ul>
+<hr>
+<h2 id="17-现代-YOLO-的关键技术"><a href="#17-现代-YOLO-的关键技术" class="headerlink" title="17. 现代 YOLO 的关键技术"></a>17. 现代 YOLO 的关键技术</h2><h3 id="17-1-Anchor-based-vs-anchor-free"><a href="#17-1-Anchor-based-vs-anchor-free" class="headerlink" title="17.1 Anchor-based vs anchor-free"></a>17.1 Anchor-based vs anchor-free</h3><ul>
+<li><p>YOLOv5/v7：anchor-based，每位置多个预设框；输出 objectness + class + box；</p>
+</li>
+<li><p>YOLOv8/YOLO11：anchor-free split head，去掉 objectness，分类/框分离；</p>
+</li>
+<li><p>YOLOv10/YOLO26：双头 + NMS-free 选项；</p>
+</li>
+<li><p>YOLO12：attention-centric；</p>
+</li>
+<li><p>YOLO27 M/L：query-based Transformer。</p>
+</li>
+</ul>
+<h3 id="17-2-标签分配"><a href="#17-2-标签分配" class="headerlink" title="17.2 标签分配"></a>17.2 标签分配</h3><ul>
+<li><p>早期：基于 IoU 的静态分配；</p>
+</li>
+<li><p>YOLOv8：Task-Aligned Assigner（TAL），分类和框质量联合；</p>
+</li>
+<li><p>YOLOv10：一致双分配（one-to-many + one-to-one）；</p>
+</li>
+<li><p>YOLO26：STAL，小目标感知；</p>
+</li>
+<li><p>YOLO27：前景对齐监督；</p>
+</li>
+<li><p>动态分配对最终性能影响很大。</p>
+</li>
+</ul>
+<h3 id="17-3-损失"><a href="#17-3-损失" class="headerlink" title="17.3 损失"></a>17.3 损失</h3><ul>
+<li><p>分类：BCE / focal loss；</p>
+</li>
+<li><p>框：CIoU、DFL（YOLOv8/11）、L1；</p>
+</li>
+<li><p>YOLO26：去掉 DFL；</p>
+</li>
+<li><p>现代：分类和回归解耦，损失权重平衡；</p>
+</li>
+<li><p>训练小目标：STAL/多尺度/更高输入分辨率。</p>
+</li>
+</ul>
+<h3 id="17-4-数据增广"><a href="#17-4-数据增广" class="headerlink" title="17.4 数据增广"></a>17.4 数据增广</h3><ul>
+<li><p>Mosaic：四图拼接；</p>
+</li>
+<li><p>MixUp；</p>
+</li>
+<li><p>Copy-Paste；</p>
+</li>
+<li><p>RandomResizedCrop；</p>
+</li>
+<li><p>HSV 颜色抖动；</p>
+</li>
+<li><p>检测增广必须同步变换框；</p>
+</li>
+<li><p>Ultralytics 默认启用部分增广；可通过参数关闭。</p>
+</li>
+</ul>
+<h3 id="17-5-训练与部署"><a href="#17-5-训练与部署" class="headerlink" title="17.5 训练与部署"></a>17.5 训练与部署</h3><ul>
+<li><p>AMP；</p>
+</li>
+<li><p>DDP；</p>
+</li>
+<li><p>EMA（指数移动平均）；</p>
+</li>
+<li><p>余弦学习率；</p>
+</li>
+<li><p>早停；</p>
+</li>
+<li><p>ONNX/TensorRT/OpenVINO/CoreML/TFLite；</p>
+</li>
+<li><p>量化感知训练/INT8；</p>
+</li>
+<li><p>YOLO26 的 NMS-free 简化部署；</p>
+</li>
+<li><p>8GB GPU 先小模型。</p>
+</li>
+</ul>
+<hr>
+<h2 id="18-从-YOLOv1-到现代-YOLO-的代码形态"><a href="#18-从-YOLOv1-到现代-YOLO-的代码形态" class="headerlink" title="18. 从 YOLOv1 到现代 YOLO 的代码形态"></a>18. 从 YOLOv1 到现代 YOLO 的代码形态</h2><h3 id="18-1-YOLOv1-风格（教学）"><a href="#18-1-YOLOv1-风格（教学）" class="headerlink" title="18.1 YOLOv1 风格（教学）"></a>18.1 YOLOv1 风格（教学）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs text">输入：固定尺寸图像（如 448×448）<br>网格：S×S（如 7×7）<br>每个网格：<br>  B 个框：x, y, w, h, confidence<br>  C 个类别概率<br>输出：<br>  (B, S*S, B*5+C)<br></code></pre></td></tr></table></figure>
+<p>其中：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">x, y：框中心相对网格单元格的偏移，0~1<br>w, h：框宽高相对整图，0~1<br>confidence：框内有目标的置信度<br>class：C 类概率<br></code></pre></td></tr></table></figure>
+<p>YOLOv1 没有 anchor；每个网格只负责少数目标；对密集小目标很不利。</p>
+<h3 id="18-2-YOLOv5-v7（anchor-based）"><a href="#18-2-YOLOv5-v7（anchor-based）" class="headerlink" title="18.2 YOLOv5/v7（anchor-based）"></a>18.2 YOLOv5/v7（anchor-based）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">每个 anchor 输出：<br>  [x, y, w, h, objectness, class_1, ..., class_C]<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>多个 anchor；</p>
+</li>
+<li><p>多尺度；</p>
+</li>
+<li><p>NMS。</p>
+</li>
+</ul>
+<h3 id="18-3-YOLOv8-YOLO11（anchor-free-split-head）"><a href="#18-3-YOLOv8-YOLO11（anchor-free-split-head）" class="headerlink" title="18.3 YOLOv8/YOLO11（anchor-free split head）"></a>18.3 YOLOv8/YOLO11（anchor-free split head）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs text">分类分支：C 个类别分数<br>框分支：4 个坐标（或带 DFL 的分布）<br>无 objectness<br></code></pre></td></tr></table></figure>
+<ul>
+<li><p>标签分配决定正负；</p>
+</li>
+<li><p>分类/框解耦；</p>
+</li>
+<li><p>NMS 后处理。</p>
+</li>
+</ul>
+<h3 id="18-4-YOLO10-YOLO26（双头）"><a href="#18-4-YOLO10-YOLO26（双头）" class="headerlink" title="18.4 YOLO10/YOLO26（双头）"></a>18.4 YOLO10/YOLO26（双头）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">训练：one-to-many + one-to-one 两个头<br>推理：<br>  默认：one-to-many + NMS，精度略高<br>  nms=False：one-to-one，端到端无 NMS，速度更快<br></code></pre></td></tr></table></figure>
+<p>YOLO26 的 one-to-one 头输出 <code>(N,1000,6)</code>；默认头输出 <code>(N,nc+4,8400)</code>。</p>
+<h3 id="18-5-YOLO27（预览）"><a href="#18-5-YOLO27（预览）" class="headerlink" title="18.5 YOLO27（预览）"></a>18.5 YOLO27（预览）</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs text">N/S：CNN，双尺度检测，默认 one-to-many + NMS，nms=False 可走 NMS-free<br>M/L：query-based Transformer，直接输出检测，NMS-free<br></code></pre></td></tr></table></figure>
+<p>目前没有权重；不能运行。</p>
+<hr>
+<h2 id="19-练习"><a href="#19-练习" class="headerlink" title="19. 练习"></a>19. 练习</h2><h3 id="练习-1：把-13-6-香蕉数据集转成-YOLO-格式，训练-YOLO26n"><a href="#练习-1：把-13-6-香蕉数据集转成-YOLO-格式，训练-YOLO26n" class="headerlink" title="练习 1：把 13.6 香蕉数据集转成 YOLO 格式，训练 YOLO26n"></a>练习 1：把 13.6 香蕉数据集转成 YOLO 格式，训练 YOLO26n</h3><p>任务：</p>
+<ol>
+<li><p>读取 13.6 的 <code>bananas_train/label.csv</code>；</p>
+</li>
+<li><p>每行 <code>[class, x1, y1, x2, y2]</code>，类别 0，像素 256；</p>
+</li>
+<li><p>转成 <code>0 cx cy w h</code>；</p>
+</li>
+<li><p>建立 <code>images/train</code>、<code>labels/train</code>、<code>images/val</code>、<code>labels/val</code>；</p>
+</li>
+<li><p>写 <code>data.yaml</code>；</p>
+</li>
+<li><p>用 YOLO26n 训练；</p>
+</li>
+<li><p>验证 mAP；</p>
+</li>
+<li><p>预测并可视化；</p>
+</li>
+<li><p>对比 13.6 的 SSD。</p>
+</li>
+</ol>
+<p>注意：</p>
+<ul>
+<li><p>香蕉只有一类，mAP 很容易高；</p>
+</li>
+<li><p>1000 训练/100 验证很小，容易过拟合；</p>
+</li>
+<li><p>与 SSD 对比时，输入分辨率、epoch、预训练不同，不是公平比较；</p>
+</li>
+<li><p>YOLO26 预训练 COCO 可能已包含香蕉类；</p>
+</li>
+<li><p>不要只用 loss，使用 mAP；</p>
+</li>
+<li><p>香蕉数据集单目标单框，适合入门，不适合评估真实检测能力。</p>
+</li>
+</ul>
+<h3 id="练习-2：YOLO26-默认头与-NMS-free-头的取舍"><a href="#练习-2：YOLO26-默认头与-NMS-free-头的取舍" class="headerlink" title="练习 2：YOLO26 默认头与 NMS-free 头的取舍"></a>练习 2：YOLO26 默认头与 NMS-free 头的取舍</h3><p>做：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs python">model = YOLO(<span class="hljs-string">&quot;best.pt&quot;</span>)<br>metrics_default = model.val(data=<span class="hljs-string">&quot;data.yaml&quot;</span>, conf=<span class="hljs-number">0.001</span>, iou=<span class="hljs-number">0.7</span>)<br>metrics_e2e = model.val(data=<span class="hljs-string">&quot;data.yaml&quot;</span>, conf=<span class="hljs-number">0.001</span>, iou=<span class="hljs-number">0.7</span>, nms=<span class="hljs-literal">False</span>)<br></code></pre></td></tr></table></figure>
+<p>比较：</p>
+<ul>
+<li><p>mAP50-95；</p>
+</li>
+<li><p>mAP50；</p>
+</li>
+<li><p>每类 AP；</p>
+</li>
+<li><p>速度；</p>
+</li>
+<li><p>最大检测数；</p>
+</li>
+<li><p>导出支持；</p>
+</li>
+<li><p>密集场景是否超过 1000 个检测；</p>
+</li>
+<li><p>默认头 + NMS 通常精度略高；</p>
+</li>
+<li><p>NMS-free 部署更简单，但精度略低；</p>
+</li>
+<li><p>不要只看 COCO 数据，要看自己的场景。</p>
+</li>
+</ul>
+<h3 id="练习-3：YOLO11-vs-YOLO26-vs-YOLOv8-对比"><a href="#练习-3：YOLO11-vs-YOLO26-vs-YOLOv8-对比" class="headerlink" title="练习 3：YOLO11 vs YOLO26 vs YOLOv8 对比"></a>练习 3：YOLO11 vs YOLO26 vs YOLOv8 对比</h3><p>在同一数据集、同一输入尺寸、同一 epoch 下比较：</p>
+<ul>
+<li><p>参数量；</p>
+</li>
+<li><p>mAP；</p>
+</li>
+<li><p>推理延迟；</p>
+</li>
+<li><p>模型大小；</p>
+</li>
+<li><p>显存；</p>
+</li>
+<li><p>导出格式；</p>
+</li>
+<li><p>训练稳定性；</p>
+</li>
+<li><p>许可。</p>
+</li>
+</ul>
+<p>采用固定随机种子、同一 train/val、同一评估协议。不要用官方 COCO 数据代替自己的验证集。</p>
+<h3 id="练习-4：如果把输入图像调大，mAP-如何变化？"><a href="#练习-4：如果把输入图像调大，mAP-如何变化？" class="headerlink" title="练习 4：如果把输入图像调大，mAP 如何变化？"></a>练习 4：如果把输入图像调大，mAP 如何变化？</h3><ul>
+<li><p>小目标占更多像素，mAP 可能提升；</p>
+</li>
+<li><p>显存/延迟增加；</p>
+</li>
+<li><p>训练时间增加；</p>
+</li>
+<li><p>过拟合风险；</p>
+</li>
+<li><p>验证集评估要固定；</p>
+</li>
+<li><p>对比 640/800/1024；</p>
+</li>
+<li><p>注意 batch 显存；</p>
+</li>
+<li><p>目标太小时，提升输入分辨率比换模型更有效。</p>
+</li>
+</ul>
+<hr>
+<h2 id="20-小结"><a href="#20-小结" class="headerlink" title="20. 小结"></a>20. 小结</h2><ul>
+<li><p>YOLO 是一阶段检测器：一次前向直接预测类别和边界框；与 R-CNN 的 proposal/RoI 两阶段不同。</p>
+</li>
+<li><p>演进路线：YOLOv1 网格回归 → v2/v3 引入 anchor 和多尺度 → v4/v5 工程化 → v8/v11 anchor-free → v9 信息瓶颈 → v10 NMS-free → YOLO12 attention → YOLO26 NMS-free/DFL-free → YOLO27 query-based（未发布）。</p>
+</li>
+<li><p>当前官方最新是 YOLO26（2026-01）；推荐新项目使用 YOLO26n/s；YOLO11 稳定；YOLOv8 仍在广泛使用；YOLO12 社区研究；YOLO27 预计 2027 初，无权重，不能使用。</p>
+</li>
+<li><p>YOLO26 改进：NMS-free one-to-one 头、DFL-free、ProgLoss、STAL、MuSGD；默认 one-to-many + NMS 精度略高，<code>nms=False</code> 端到端更快。</p>
+</li>
+<li><p>自定义数据集：YOLO 格式为 <code>class cx cy w h</code>，0-based 类别，归一化；<code>data.yaml</code> 指定路径和类别名；图像/标签同名；空图标空 txt。</p>
+</li>
+<li><p>训练：<code>YOLO(&quot;yolo26n.pt&quot;)</code> + <code>model.train(data=..., epochs=..., imgsz=..., batch=..., device=0)</code>；8GB 先 n/s、batch 8；单卡不用 DataParallel。</p>
+</li>
+<li><p>评估：<code>model.val(conf=0.001, iou=0.7)</code>；看 mAP50-95、mAP50、每类 AP；不要用训练 loss 代替 mAP。</p>
+</li>
+<li><p>预测/导出：<code>results.boxes</code> 直接取框/置信度/类别；YOLO26 可选 <code>nms=False</code>；导出 ONNX/TensorRT 后要重新验证。</p>
+</li>
+<li><p>许可证：Ultralytics YOLO 为 AGPL-3.0；训练出的模型默认 AGPL；闭源商业使用通常需要 Enterprise License。</p>
+</li>
+</ul>
+<hr>
+<h2 id="21-参考资料"><a href="#21-参考资料" class="headerlink" title="21. 参考资料"></a>21. 参考资料</h2><ul>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolo26">Ultralytics YOLO26 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://www.ultralytics.com/news/ultralytics-redefines-state-of-the-art-vision-ai-with-yolo26">Ultralytics YOLO26 发布新闻（2026-01-14）</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolo27">Ultralytics YOLO27 预览</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolo12">Ultralytics YOLO12 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolo11">Ultralytics YOLO11 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolov8">Ultralytics YOLOv8 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolov10">Ultralytics YOLOv10 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolov9">Ultralytics YOLOv9 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolov7">Ultralytics YOLOv7 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://docs.ultralytics.com/models/yolov5">Ultralytics YOLOv5 文档</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2606.03748">YOLO26 论文 arXiv:2606.03748</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2405.14458">YOLOv10 论文</a></p>
+</li>
+<li><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2502.12524">YOLO12 论文 arXiv:2502.12524</a></p>
+</li>
+</ul>
+<h1 id="课件-——-yolo"><a href="#课件-——-yolo" class="headerlink" title="课件 —— yolo"></a>课件 —— yolo</h1 class='item-img' data-src='/2026/12/25/d2l-42/Snipaste_2026-12-28_16-36-49.png'><img src="/2026/12/25/d2l-42/Snipaste_2026-12-28_16-36-49.png" class="" title="yolo基本逻辑">
+<blockquote>
+<p>正方形的，预测多个锚框</p>
+</blockquote class='item-img' data-src='/2026/12/25/d2l-42/Snipaste_2026-12-28_16-38-08.png'><img src="/2026/12/25/d2l-42/Snipaste_2026-12-28_16-38-08.png" class="" title="效果图">
+<h1 id="目标检测综合QA"><a href="#目标检测综合QA" class="headerlink" title="目标检测综合QA"></a>目标检测综合QA</h1><h2 id="问题-1：测试时使用增强，这里的测试是指-prediction-吗"><a href="#问题-1：测试时使用增强，这里的测试是指-prediction-吗" class="headerlink" title="问题 1：测试时使用增强，这里的测试是指 prediction 吗"></a>问题 1：测试时使用增强，这里的测试是指 prediction 吗</h2><p>是，这里的“测试”泛指模型训练完成后的所有推理用途：对提交集（Kaggle test set）出预测、线上对新输入出结果、算验证集指标，都是同一类操作——模型权重已冻结，只有前向计算。</p>
+<p>普通的测试/预测流程是固定的、确定性的预处理（Resize → CenterCrop → Normalize），每张图只算一次；</p>
+<p>TTA（Test-Time Augmentation，测试时增强）是另一种做法——把同一张图做成多个增强版本（翻转、多尺度裁剪、色彩扰动），每个版本都过一遍网络，再把多个输出合并成一个答案。TTA 用推理时间换精度，比赛提分的标配，线上服务一般不用</p>
+<p>TTA 不是训练技术的延续，模型在测试时不做任何更新、不做 dropout（推理时关闭）；它是纯粹的“多问几遍取共识”。还有一词之差的“测试时训练”（test-time training, TTT）是另一个研究方向——用自监督任务在推理时临时更新模型参数以适应分布漂移，和 TTA 完全不同，不要混淆。</p>
+<h2 id="问题-2：测试数据增强做平均，是结果做平均还是概率做平均？还是看实际情况选择"><a href="#问题-2：测试数据增强做平均，是结果做平均还是概率做平均？还是看实际情况选择" class="headerlink" title="问题 2：测试数据增强做平均，是结果做平均还是概率做平均？还是看实际情况选择"></a>问题 2：测试数据增强做平均，是结果做平均还是概率做平均？还是看实际情况选择</h2><p>标准做法是概率（softmax 之后的类别概率）做平均，而不是对最终结果（argmax 后的类别标签）平均。原因：argmax 之后只剩一个整数标签，信息全丢了——“三个版本说猫、两个说狗”用标签投票只能数出 3 比 2；而概率平均保留置信度信息，“猫 0.9、猫 0.6、狗 0.4”平均后是猫 0.63，既表达了倾向又表达了不确定性，等价于软投票。数学上这近似了“增强分布下的期望预测”，是对模型在扰动下平均行为更准确的估计。</p>
+<p>还有变体：logit（softmax 之前）做平均——和概率平均效果接近，避免了饱和区信息损失，数值上更平滑， Kaggle 两者都常用；几何平均（log 域平均）相比算术平均会更贴近高置信度版本的意见，某些任务上略优。检测任务的“平均”另有一套：框不能平均标签，做法是合并所有增强版本的框（坐标变换回原图坐标系）再统一 NMS，即 WBF（weighted box fusion，比赛里比 NMS 更常用）是进阶选项。</p>
+<p>无论哪种平均，各增强版本要过相同的预处理（尤其 Normalize 参数），合并前确保所有版本的概率来自同一套类别顺序。TTA 平均的增益在“增强版本覆盖了模型犯错的扰动类型”时最大，所以挑增强方式不是越多越好，挑模型敏感的 3~5 种（翻转、两档尺度、轻微色彩）通常够用。</p>
+<h2 id="问题-3：多模型融合是不是性价比不高？对小样本数据呢"><a href="#问题-3：多模型融合是不是性价比不高？对小样本数据呢" class="headerlink" title="问题 3：多模型融合是不是性价比不高？对小样本数据呢"></a>问题 3：多模型融合是不是性价比不高？对小样本数据呢</h2><p>比赛里性价比其实很高：不同架构（ResNet + ViT + EfficientNet）的模型犯错的样本往往不重合，简单平均就能稳定提 1~3 个点，Kaggle 顶部方案几乎清一色是融合。代价是训练和推理成本翻倍再翻倍——但比赛只论名次不论成本。</p>
+<p>生产/研究：推理成本线性叠加、延迟上升、系统复杂度上升、调试困难（两个模型打架时无法归因），线上服务极少用大规模融合。工业上性价比的替代品是：蒸馏（把多个老师融成一个学生，训练时融合、推理时单一模型，兼得两世界）、EMA/权重平均（SWA、模型汤，把同一模型不同阶段的权重平均，近零成本拿一部分融合收益）。</p>
+<p>小样本数据是融合的例外场景，性价比反而高，理由：小样本上单模型方差大（换个种子结果差异明显），融合通过平均把方差压掉，方差主导误差时融合收益最大；小样本训练快、模型可以选小的，多个模型的训练成本绝对值低，推理负担也轻（数据少通常任务规模也小）。所以结论反转：大数据大模型时代融合性价比低（单模型已接近天花板，误差由偏差而非方差主导），小样本恰恰是融合最划算的场景。建议：小样本融合不要用不同架构重训 N 个模型，直接 K 折交叉验证训练 N 个 fold 模型（训练数据反正都要切成 K 份，每份的模型顺手就都有了）做 ensemble，一鱼多吃；再配 TTA。桀桀桀（预训练 + TTA + fold ensemble）。</p>
+<blockquote>
+<p>不好发论文</p>
+</blockquote>
+<h2 id="问题-4：老师请问-RoI-会不会把图片压变形？这样的话对预测有影响吗"><a href="#问题-4：老师请问-RoI-会不会把图片压变形？这样的话对预测有影响吗" class="headerlink" title="问题 4：老师请问 RoI 会不会把图片压变形？这样的话对预测有影响吗"></a>问题 4：老师请问 RoI 会不会把图片压变形？这样的话对预测有影响吗</h2><p>会变形，标准 RoI Pooling 确实压变形，这个问题问到的是检测器的一个设计缺陷。</p>
+<p>复习：RoI Pooling 把任意大小的候选区域（如 337×221）硬性划分成 k×k 网格（如 7×7），每格 max pooling 出一个值。区域宽高和 k×k 不整除时格子边界要做量化取整，区域宽高比与 7×7 不一致时空间被压扁或拉长——一个竖长的人形区域被压进正方形网格，形变真实存在。</p>
+<p>影响：精度上确实有损，形变扭曲了目标内部的长宽比信息（对依赖形状的任务有害，行人检测这类竖长目标吃亏），量化取整还造成 RoI 和特征错位（对小目标尤其，偏 1 个特征格对应原图十几像素）。但网络有相当的适应能力：训练时候选区域同样是被压变形的，网络学到的特征是在“压变形之后的分布”上的，相当于模型学会了在变形域里做分类——所以系统整体能用，这个设计沿用了多年。</p>
+<p>改进：RoIAlign（Mask R-CNN 引入）取消量化取整，用双线性插值在每个格子里均匀采样，边界对齐到浮点精度，掩码任务和小目标的提升立竿见影（掩码是像素级任务，错位 1 格就不可接受）——这是现代实现的事实标准，torchvision 的 fasterrcnn 系列默认就用 RoIAlign；保留比例的变通是对非正方形候选按比例设池化网格，但实现麻烦收益有限，RoIAlign 出现后就没人这么做了。</p>
+<h2 id="问题-5：锚框的位置怎么在训练过程中越来越接近目标框"><a href="#问题-5：锚框的位置怎么在训练过程中越来越接近目标框" class="headerlink" title="问题 5：锚框的位置怎么在训练过程中越来越接近目标框"></a>问题 5：锚框的位置怎么在训练过程中越来越接近目标框</h2><p>锚框本身在训练过程中是不动的——它是预设的先验常量，位置和大小从训练开始到结束完全不变（multibox_prior 生成一次就用到底）。变的是网络对“偏移量”的预测。训练的也是这个偏移量</p>
+<p>训练：每个正样本锚框有监督信号（真实框相对它的偏移 t，有公式算），网络预测 t̂，损失 (t̂ − t)² 反传更新网络权重。随着权重更新，t̂ 逐渐逼近 t，逆变换后“锚框 + t̂”还原出的预测框就逐渐贴近真实框。所以“越来越接近目标框”的是预测框，锚框只是保持不动的跳板。</p>
+<p>锚框是“参照物/起跑线”，网络学的是“从参照物到目标的位移向量”。参照物永不移动，位移的估计越来越准。</p>
+<p>为什么锚框设计要贴近目标分布（参照物离目标越近，要学的位移越小、越好学）；<br>为什么训练后每个锚框位置的预测偏移不同但锚框相同（位移按位置和内容而异）；<br>以及 anchor-free 方法的动机——既然位移才是学出来的主角，为什么还要固定参照物？于是 FCOS 干脆以像素自身为参照（t = 0 处直接回归到四边的距离），DETR 连参照都不要，让 query 直接出框。</p>
+<p>答案都是计算偏移</p>
+<h2 id="问题-6：SSD-中对密集小目标检测，即便第一个-featuremap-上先验框的-stride-映射回原图时都远大于小目标之间的距离（比如文本行框），该怎么设置网络"><a href="#问题-6：SSD-中对密集小目标检测，即便第一个-featuremap-上先验框的-stride-映射回原图时都远大于小目标之间的距离（比如文本行框），该怎么设置网络" class="headerlink" title="问题 6：SSD 中对密集小目标检测，即便第一个 featuremap 上先验框的 stride 映射回原图时都远大于小目标之间的距离（比如文本行框），该怎么设置网络"></a>问题 6：SSD 中对密集小目标检测，即便第一个 featuremap 上先验框的 stride 映射回原图时都远大于小目标之间的距离（比如文本行框），该怎么设置网络</h2><blockquote>
+<p>分辨率放大</p>
+</blockquote>
+<p>“把 stride 降下来”和“绕开单层检测”。</p>
+<p>本质：第一个预测层的 stride 是 8（或 4），意味着特征图相邻两个格子映射回原图相距 8（或 4）像素。小目标之间的间距小于 stride 时会出现两重问题：一个格子里挤进多个目标（只有一个锚框组，注定漏检）、以及小目标在深层特征图上响应不足（下采样多次后仅剩不到 1 个像素的响应，信号被抹掉）。</p>
+<blockquote>
+<p>这个可能比较难想像，就是特征图的两个格子映射回原图的时候，由于特征图是pool过的，按比例映射回去可能会使<strong>一个格子里挤进多个目标</strong></p>
+</blockquote>
+<p>网络设置：</p>
+<p>降低输入分辨率的 stride——改网络头部而不是主干：把第一个预测层放在更浅的特征（conv34 而不是 conv43），stride 从 8 降到 4；或者干脆在输入上先放大图像（2 倍上采样再进网络，等价于所有 stride 减半，代价是计算量 4 倍）。文本检测领域（IC15 等基准）普遍用大分辨率输入就是被迫如此。</p>
+<p>改用 FPN 式多层融合：SSD 的各层是独立的（浅层没有深层语义辅助），FPN 用横向连接把深层语义注入浅层，浅层特征“既看得清又有语义”，小目标召回显著提升——这是 SSD → FPN 的标准升级，也是后来检测器的标配。</p>
+<p>换成 anchor-free 密集预测：文本行这类密集目标，检测范式的“每目标一个框”先天不合适（框之间天然重叠，NMS 会互相误删），分割范式更合适——对每个像素做文本/非文本二分类（DBNet、PSENet 是文本检测的主流，本质是语义分割 + 后处理聚类出文本行），彻底绕开 stride 和锚框密度问题。</p>
+<p>极小目标还有专门手段：切图（把大图切成带重叠的小块分别检测再合并，卫星图/细胞检测的标准操作）、以及高分辨率分支（HRNet 保持整网高分辨率特征）。</p>
+<h2 id="问题-7：对于带有方向的-box-预测时，有啥速度快精度高的网络模型吗"><a href="#问题-7：对于带有方向的-box-预测时，有啥速度快精度高的网络模型吗" class="headerlink" title="问题 7：对于带有方向的 box 预测时，有啥速度快精度高的网络模型吗"></a>问题 7：对于带有方向的 box 预测时，有啥速度快精度高的网络模型吗</h2><p>旋转框检测（oriented object detection）是一个专门的子领域，遥感图像（船、车、机场都是任意朝向）是主要的。：</p>
+<p>高精度档：RoI Transformer（旋转框领域的奠基工作，在 RPN 后加一个旋转对齐层再做二次回归，两个阶段都旋转感知）、ReDet（用旋转等变网络提特征，旋转目标的特征不再随角度变化，精度高）。遥感榜单（DOTA）上这类方法精度最高，速度一般。</p>
+<p>速度-精度平衡档（最实用）：Oriented R-CNN（把旋转框参数化成中点偏移表示，RPN 直接出旋转候选，结构简洁精度高速度也不差，当前遥感领域的常用基线）、S2A-Net（单阶段，对齐卷积处理旋转，速度精度都好）、R3Det（单阶段旋转，SSD 风格改造，速度快）。</p>
+<p>轻量实时档：YOLO 系的旋转版——YOLOv5/v8 的 OBB 变体（ultralytics 官方支持，加一个角度回归头 + 旋转 NMS，工程最省心）、PP-YOLOE 的旋转版本。要“快”就是这条线，单阶段 + 角度头，精度够工程用。</p>
+<p>选型：角度回归有边界问题——角度是周期量，179° 和 -179° 只差 2° 但数值回归会学成“绕远路”，标准解法是角度编码（CSL：把角度编成环形高斯编码）、或改成预测向量 (cosθ, sinθ)、或 GWD/KLD 损失（把旋转框建模成高斯分布，度量分布距离，彻底规避角度周期性，这几年的主流做法）。旋转 NMS 也要换算法（多边形 IoU 计算，比轴对齐 IoU 贵）。</p>
+<p>建议：有算力要精度用 Oriented R-CNN（MMRotate 框架一行配置，它是旋转检测的标准工具库）；要实时用 ultralytics 的 OBB 模式；从零搭不推荐，旋转检测的坑（角度编码、旋转 NMS、数据集标注格式 DOTA 的四点表示）MMRotate 都处理好了。</p>
+<h2 id="问题-8：深度学习与统计学系的关系"><a href="#问题-8：深度学习与统计学系的关系" class="headerlink" title="问题 8：深度学习与统计学系的关系"></a>问题 8：深度学习与统计学系的关系</h2><p>深度学习是统计学习的延续和特化</p>
+<p>经典统计学习（SVM、逻辑回归）的模式是“理论先行”：先有凸优化保证、泛化界、核技巧的数学证明，再有算法，模型是统计学家设计好的、特征是手工提取的。深度学习是“实验先行”：结构来自直觉和实验验证，理论（为什么 SGD 能找到泛化好的解、为什么过参数化反而泛化更好）大量是事后追认，至今没有完备解释。统计学习关心“这个估计量的一致性”，深度学习关心“这个 trick 在 benchmark 上涨了几个点”。</p>
+<p>对待概率的角度也不同：统计学习把模型视为概率分布的估计（生成模型显式建模 P(x,y)），深度学习主流是判别式的（直接学 P(y|x) 的函数逼近），神经网络被当作万能函数拟合器用，概率解释退居幕后（贝叶斯神经网络是想把两者结合的流派，算力代价大，小众而重要）。</p>
+<h2 id="问题-9：目前这种非锚框实现的有经典论文推荐吗？想去看一下"><a href="#问题-9：目前这种非锚框实现的有经典论文推荐吗？想去看一下" class="headerlink" title="问题 9：目前这种非锚框实现的有经典论文推荐吗？想去看一下"></a>问题 9：目前这种非锚框实现的有经典论文推荐吗？想去看一下</h2><p>关键点派起点：CornerNet（ECCV 2018）——anchor-free 的开山之作之一，用左上/右下两个角点对拼出框，首次证明“预设锚框不是必需的”。看点是其角点池化和角点匹配的距离 embedding 设计。</p>
+<p>中心点派集大成：CenterNet（Objects as Points，2019）——把目标建模成中心点，heatmap + 宽高回归，结构极简、思想清晰，是理解 anchor-free 最值得精读的一篇（注意有两篇都叫 CenterNet，另一篇是两阶段的 ExtreNet 派生，看 Objects as Points 这篇）。工业落地多，衍生多。</p>
+<p>逐像素回归派：FCOS（Fully Convolutional One-Stage, CVPR 2019）——每个像素直接回归 (l, t, r, b)，centerness 分支解决模糊样本。看点是“正负样本分配”的处理方式，这是 anchor-free 的真核心问题。</p>
+<p>端到端集合预测：DETR（2020）——transformer + object query + 匈牙利匹配，不需要 NMS 和锚框。看点是集合预测的范式革命，但更推荐读它的改进版 Deformable DETR（收敛慢问题的解决）。</p>
+<p>终点：YOLOX（2021）——decoupled head（分类和回归分头）+ anchor-free + SimOTA 样本分配，工业界实际转 anchor-free 的推动者。看完它再看 YOLOv8/RT-DETR 的文档就能无障碍理解现代检测器的全部组件。</p>
+<p>FCOS → CenterNet → DETR，这三篇分别代表“逐像素回归、关键点、查询匹配”三条路线的代表作，读完对 anchor-free 的理解就完整了。配套代码，FCOS 和 CenterNet 都有 mmdetection 实现，detectron2 也有，对着论文看配置文件收获最大。</p>
+<h2 id="问题-10：yolo-的锚框是在每个网格的中心进行预测吗"><a href="#问题-10：yolo-的锚框是在每个网格的中心进行预测吗" class="headerlink" title="问题 10：yolo 的锚框是在每个网格的中心进行预测吗"></a>问题 10：yolo 的锚框是在每个网格的中心进行预测吗</h2><p>精妙的偏移设计，v2 之后中心预测经过了演化：</p>
+<p>YOLOv2/v3 的机制：把图分成 S×S 网格，每个网格单元负责“中心点落在其中的目标”，预测时在网格单元内不是直接输出绝对坐标，而是输出相对格子左上角的偏移并用 sigmoid 压到 0~1：bx = (σ(tx) + cx) / S（cx 是格子左上角坐标）。效果：预测中心被强制落在自己负责的格子里——这是 YOLO 的核心设计，避免了“预测中心飘到别的格子”导致的不稳定和重复预测，每个目标只可能由它所在的格子负责，天然地限制了候选。</p>
+<p>v5 及之后：沿用这个“格子内偏移”机制，锚框的宽高按聚类得到的先验缩放。所以“在每个网格中心预测”更准确的表述是：在每个网格内预测，位置被约束在格子附近（0~1 个格子范围内），锚框中心就是格子中心加上 sigmoid 偏移。</p>
+<p>到 anchor-free 时代（YOLOX/v8）：不再有锚框，但“网格负责中心落在其中的目标”这个分配逻辑保留，每个格子的预测头直接回归到目标框四条边的距离（v8）或中心点（v5-af），预测位置的约束从“格子内”放宽到“以格子为参考点”。所以整个 YOLO 家族的共同基因是：空间划分为网格，每个格子对落在其中的目标负责——这个从 v1 就确定的原则没变过，变的是每个格子里的预测形式（锚框偏移 → 直接回归）。</p>
+<p>对比：Faster R-CNN 的锚框也是锚定在格子（滑动窗口位置）上，但它是“锚框在，目标可能不属于它”（按 IoU 分配），YOLO 是“目标中心在哪个格子哪个格子负责”（按中心分配），后者分配更清晰也是它快的来源之一。</p>
+<h2 id="问题-11：不同尺度特征图上的锚框预测怎么回到原图"><a href="#问题-11：不同尺度特征图上的锚框预测怎么回到原图" class="headerlink" title="问题 11：不同尺度特征图上的锚框预测怎么回到原图"></a>问题 11：不同尺度特征图上的锚框预测怎么回到原图</h2><p>锚框在生成时已经映射到网络输入图像坐标系；预测头回归的是<strong>相对锚框的偏移</strong>，解码后再做一次从网络输入图像到原图的逆 resize 或逆 letterbox。不同尺度的特征图不需要各自再乘一个“scale”。</p>
+<p><strong>锚框坐标</strong>：第 <code>i, j</code> 个格子中心在输入图像上的位置是 <code>(j+0.5)×s_x, (i+0.5)×s_y</code>，<code>s_x = W_in/W_f</code>，<code>s_y = H_in/H_f</code>。每层放不同大小、不同宽高比的锚框，小目标用浅层小锚框，大目标用深层大锚框。尺度信息已经体现在锚框的宽高和步长里。</p>
+<p><strong>解码</strong>：以 RPN 风格为例：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs text">cx = a_cx + dx × a_w<br>cy = a_cy + dy × a_h<br>w  = a_w × exp(dw)<br>h  = a_h × exp(dh)<br></code></pre></td></tr></table></figure>
+<p>SSD 或 d2l 可能带 variance，例如 <code>dx×a_w/10</code>、<code>exp(dw/5)×a_w</code>；YOLO 系列使用网格或 DFL，不能套用上式。如果模型直接输出归一化坐标，先乘输入宽高。</p>
+<p><strong>回到原图</strong>：普通 resize 用 <code>x_orig = x_in × W_orig / W_in</code>；letterbox 用 <code>x_orig = (x_in - pad_left) / r</code>，其中 <code>r = min(W_in/W_orig, H_in/H_orig)</code>。映射后裁剪到原图范围，再按类别做 NMS。训练时方向相反：GT 先做同样的预处理，再相对锚框编码；GT 不需要解码。</p>
+<p><strong>多尺度合并</strong>：每层用自己的锚框解码，拼在一起统一做 NMS，不要每层单独乘一个缩放系数。只有网络直接输出“特征图坐标的绝对框”时，才需要乘 stride。</p>
+<p><strong>现代做法</strong>：anchor-free 的 FCOS、YOLOv8/YOLO11，以及 DETR/RT-DETR 已很常见；DETR 类直接回归归一化框，通常不需要 NMS。SSD、YOLOv3 作为新项目首选已经偏旧，但 anchor-based 并没有完全淘汰。</p>
+<p><strong>注意</strong>：<code>xyxy</code> 和 <code>cxcywh</code>、归一化坐标和像素坐标不能混用；anchor generator 与 decode 的参数化必须配套；训练和推理的 stride 约定要一致；letterbox 的 padding 区域不是真实图像，先逆变换再裁剪更稳。李沐课程里强调 anchor 的生成、匹配、解码要能手写一遍，实际项目先跑 baseline 再做误差分析。</p>
+<hr>
+<h2 id="问题-12：视频里物体很小，用-CNN-分类还是目标检测"><a href="#问题-12：视频里物体很小，用-CNN-分类还是目标检测" class="headerlink" title="问题 12：视频里物体很小，用 CNN 分类还是目标检测"></a>问题 12：视频里物体很小，用 CNN 分类还是目标检测</h2><p>目标检测包含定位和分类，CNN 是分类器和检测器都可能使用的骨干网络。真正要决定的是：需不需要先找到物体。</p>
+<p><strong>本质</strong>：物体在画面里占比小，整帧 resize 到 <code>224/384</code> 后只剩很少像素，全局池化又会让背景主导，模型容易学到背景捷径。检测或跟踪定位后裁剪 ROI，等于把有效分辨率提高数倍。</p>
+<p><strong>选型</strong>：</p>
+<ul>
+<li><p>物体占满画面、背景干净：直接分类更简单。</p>
+</li>
+<li><p>物体小、背景复杂、位置变化：检测或跟踪、裁剪、分类。</p>
+</li>
+<li><p>物体很大但判别部位很小：检测框不够，需要高分辨率裁剪、注意力、细粒度分类、分割或部件定位。</p>
+</li>
+<li><p>视频里类别只依赖静态外观：抽帧分类加多帧投票即可，不必上 3D 视频模型。</p>
+</li>
+<li><p>类别依赖动作或状态变化：才需要 VideoMAE、InternVideo2 这类视频模型，且仍应先裁剪目标。</p>
+</li>
+<li><p>单物体且始终存在：固定 ROI 或单目标跟踪；多物体才需要多目标跟踪。</p>
+</li>
+</ul>
+<p><strong>现代做法</strong>：YOLO11、RT-DETR、D-FINE 做检测；SAM 2 做视频分割和跟踪；Grounding DINO 做开放词汇检测；CLIP/SigLIP 做粗分类；DINOv2 特征加线性分类器适合小数据。整帧 CNN 全局池化硬解小目标、手工特征加 SVM、C3D 这类早期视频 CNN 已经偏旧；I3D、SlowFast 仍是视频基线，但不再是唯一选择。</p>
+<p><strong>注意</strong>：检测漏检会直接导致分类失败；框抖动会让分类输入不稳定；固定摄像头要防止背景作弊；训练集和测试集按视频切分，不能按帧切分；裁剪后不要再次缩得过小。先做误差分析：是没找到物体，还是找到了但分错，再决定上检测、跟踪还是换分类器。</p>
+<hr>
+<h2 id="问题-13：车牌识别用什么模型和技术综合较好"><a href="#问题-13：车牌识别用什么模型和技术综合较好" class="headerlink" title="问题 13：车牌识别用什么模型和技术综合较好"></a>问题 13：车牌识别用什么模型和技术综合较好</h2><blockquote>
+<p>直接搜索</p>
+</blockquote>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">检测/定位 -&gt; 四角点校正 -&gt; 字符识别 -&gt; 规则后处理 -&gt; 多帧融合 -&gt; 部署优化<br></code></pre></td></tr></table></figure>
+<p><strong>推荐组合</strong>：</p>
+<ul>
+<li><p>边缘实时：<code>YOLO11n/s + 四角点 + LPRNet</code>，轻量、CTC、部署简单。</p>
+</li>
+<li><p>高精度服务器：<code>RT-DETR 或 D-FINE + 四角点 + SVTR/PARSeq</code>。</p>
+</li>
+<li><p>快速落地：<code>PaddleOCR PP-OCRv4/v5 + 车牌数据微调</code>，中文和工具链成熟。</p>
+</li>
+<li><p>研究或自动标注：Grounding DINO 加 SAM 2，适合开放词汇和分割，延迟和域差大，一般不作为生产首选。</p>
+</li>
+</ul>
+<p><strong>检测</strong>：YOLO11、YOLOv8 适合边缘；RT-DETR、D-FINE 精度高、端到端；PaddleDetection 配合 PP-OCR 顺；Faster R-CNN 仍适合高精度场景。YOLOv5 能用但已偏旧，SSD、YOLOv3 作为新项目首选不推荐，CTPN、EAST 是通用文本检测，不是车牌专用。</p>
+<p><strong>识别</strong>：LPRNet 是轻量 CNN 加 CTC，输入裁剪校正后的车牌，至今仍实用；CRNN 是经典基线；SVTR、PARSeq、ABINet 精度更高但更重；PP-OCR 适合快速落地，但要用车牌数据微调；TrOCR 较重，适合研究或高精度场景。</p>
+<p><strong>后处理</strong>：普通蓝牌 7 位、新能源 8 位、双层黄牌两行，字符集和最大长度必须匹配；标准牌通常不用 <code>I/O</code>，但不要过度硬编码；CTC 解码要去 blank 和重复字符；视频场景用跟踪加多帧投票，低置信度复核。合成数据覆盖省份、字体、透视、光照、模糊、污损，再用真实数据微调。</p>
+<p><strong>现代与偏旧</strong>：YOLO11、RT-DETR、D-FINE、SVTR、PARSeq、PP-OCRv4/v5、ByteTrack、SAM 2、TensorRT、INT8 是当前主流方向。基于颜色、边缘、模板匹配的传统定位，先字符分割再逐字分类，HOG/SVM，以及把 SSD、CTPN、EAST、YOLOv5 当新项目首选，都已经偏旧。LPRNet、CRNN、Faster R-CNN、anchor-based YOLO 仍可用，不算淘汰。</p>
+<p><strong>注意</strong>：LPRNet、CRNN 的输入是裁剪后的车牌，不是整图；检测召回优先于识别精度；四点顺序必须固定；双层牌要分行处理；生成式超分可能伪造字符，谨慎使用；量化后要重新验证小字符；商用注意 YOLO 的 AGPL/商用许可和车牌数据的隐私合规。李沐式的做法是先跑 baseline、按错误类型迭代，数据、检测召回和后处理往往比换更大的模型更关键。</p>
+<h2 id="问题-14：模型结构不只是卷积、激活、池化、全连接的排列"><a href="#问题-14：模型结构不只是卷积、激活、池化、全连接的排列" class="headerlink" title="问题 14：模型结构不只是卷积、激活、池化、全连接的排列"></a>问题 14：模型结构不只是卷积、激活、池化、全连接的排列</h2><blockquote>
+<p>问题14：最近也看了几个模型的结构，我的理解是卷积，激活函数，池化，全连接等的组合，不知道这样理解对不对，为什么不同的组合会有不同的效果呢，具体和什么有关系呢？</p>
+</blockquote>
+<p>更准确地说，<strong>模型结构是一张算子连接图</strong>，卷积、激活、池化、全连接只是其中最基础的几种；现代网络还包括归一化、残差、注意力、多分支等。结构决定模型能表达哪些函数、信息如何流动、优化起来有多困难，并不只是把几种算子简单堆叠起来。</p>
+<p><strong>各算子的作用</strong></p>
+<ul>
+<li><p>卷积：提取局部特征，权重共享，带来平移等变性；kernel、stride、padding、通道数决定感受野和特征分辨率。</p>
+</li>
+<li><p>激活：引入非线性；没有激活，多层卷积仍然等价于一个线性变换。现代常用 GELU、SiLU 替代一部分 ReLU。</p>
+</li>
+<li><p>池化：降采样、扩大感受野、提供一定平移不变性；池化不是必需的，stride 卷积、attention、token merging 也能降采样。</p>
+</li>
+<li><p>全连接：做全局聚合；现代常用全局平均池化加线性层替代，甚至直接使用全卷积网络。</p>
+</li>
+<li><p>归一化：BN、LN、RMSNorm 用来稳定特征分布，让网络能更深、用更大学习率。</p>
+</li>
+<li><p>残差、多分支、注意力：改变信息流和建模范围。注意力能建立全局的内容交互，但归纳偏置更弱，更依赖数据和预训练。</p>
+</li>
+</ul>
+<p><strong>不同组合效果不同的原因</strong></p>
+<ol>
+<li><p><strong>归纳偏置不同</strong>：CNN 偏局部、平移等变；ViT 偏全局；RNN 偏时序；attention 偏内容相关。任务和数据规模不同，适配度不同。</p>
+</li>
+<li><p><strong>表达能力不同</strong>：深度、宽度、感受野、非线性决定能拟合多复杂的函数。模型太小会欠拟合，太大则难优化、也容易过拟合。</p>
+</li>
+<li><p><strong>优化难度不同</strong>：深层 plain CNN 容易出现梯度难传、训练不稳；残差连接、归一化、合理初始化让深层网络变得可训练。</p>
+</li>
+<li><p><strong>计算与内存不同</strong>：depthwise separable 卷积、bottleneck、输入分辨率、通道数决定速度、显存和功耗；同样精度下成本可能差很多。</p>
+</li>
+<li><p><strong>任务结构不同</strong>：分类、检测、分割需要的输出结构不一样；检测和分割还要 FPN、skip connection、ROI、mask head 等。</p>
+</li>
+<li><p><strong>数据与训练配方不同</strong>：同一结构换数据集、数据增强、损失函数、优化器、正则化，效果也会明显变化。小数据更依赖 CNN 先验或预训练，大数据上 ViT 可能更好。</p>
+</li>
+</ol>
+<p>同一组算子，顺序和连接方式不同，效果也会不同。例如 <code>Conv-BN-ReLU</code> 和 <code>Conv-ReLU-BN</code>、plain 堆叠和 residual 连接，参数数量可能接近，但梯度路径和优化难度不同。</p>
+<p><strong>现代与偏旧</strong></p>
+<p>LeNet、AlexNet、VGG 式“卷积-激活-池化-全连接”堆叠仍然可以作为基线，但已经不能代表完整的模型图景。ResNet 代表残差、Inception 代表多分支、DenseNet 代表特征复用、MobileNet 代表轻量化、ConvNeXt 代表现代 CNN、ViT 和 Swin 代表全局或层级注意力、MLP-Mixer 代表另一种 token 混合思路。</p>
+<p>“池化必须每层都有”“最后必须接全连接”“网络越深越好”“参数越多越好”“只有 CNN 才算模型”这些说法都偏旧。经典堆叠没有淘汰，只是实际效果往往要用归一化、残差、注意力和训练配方来配套。</p>
+<p><strong>注意</strong></p>
+<ul>
+<li><p>比较不同结构时，要在相同数据、训练预算、输入分辨率下做消融实验，不要直接比较论文里不同训练条件下的 top-1 准确率。</p>
+</li>
+<li><p>同样的参数量，连接方式和感受野不同，效果可能差很多；不要只用参数量判断模型能力。</p>
+</li>
+<li><p>深层网络并不必然更好，感受野和输出分辨率要和目标尺度匹配。</p>
+</li>
+<li><p>架构只是模型的一部分，数据质量、数据增强、损失函数和训练策略经常更关键。</p>
+</li>
+<li><p>李沐课程里反复强调动手实现、做消融和误差分析。结构服务于数据和任务，并不是越复杂越好。</p>
+</li>
+</ul>
+<div id="paginator"></div></div><div id="post-footer"><div id="pages"><div class="footer-link" style="width: 50%;text-align:right;border-right:1px #fe2 solid"><a href="/2026/12/25/d2l-43/">← 下一篇 多尺度目标检测</a></div><div class="footer-link" style="width: 50%;right:1px;border-left:1px #fe2 solid"><a href="/2026/12/25/d2l-41/">单发多框检测（SSD） 上一篇 →</a></div></div></div><div id="comments"><div id="giscus"></div></div></div><div class="bottom-btn"><div><a class="i-top" id="to-top" onClick="scrolls.scrolltop();" title="回到顶部" style="opacity: 0; display: none;">∧ </a><a class="i-index" id="to-index" onClick="tocControl.change()" title="文章目录"><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span><span class="tocBtnIconBar"></span></a><a class="i-color" id="color-mode" onClick="colorMode.change()" title="切换主题"></a><a onclick="BgmControl()"><svg id="bgm-control" viewBox="0 0 30 34" fill="#18d1ff" style="width: 24px; transition: transform .3s;margin-top: 4px"><path d="M25.998 23.422V11.29h3.999v12.132h-3.999zM19.497 6.234h4.001v22.243h-4.001V6.234zM12.998.867h4v32.978h-4V.867zm-6.5 5.367h4.001v22.243H6.498V6.234zm-6.5 5.056h4v12.132h-4V11.29z"></path></svg><audio id="bgm" src="/audio/bgm.mp3" autoplay loop crossorigin="anonymous"> </audio></a></div></div></article><aside><div id="about"><a href="/" id="logo"><img src="https://ak.hypergryph.com/assets/index/images/ak/pc/faction/1.png" alt="juicer的工坊" style="margin:0;border-radius:0;"></a><h1 id="Dr"><a href="/">Juicer</a></h1><div id="description"><p>这是 Juicer 的个人博客，存储一些笔记，实现一些奇怪的想法。</p></div><div id="social-links"><a class="social" target="_blank" rel="noopener" href="https://github.com/juicer0801"><i class="fab fa-github" alt="GitHub"></i></a></div></div><div id="aside-block"><div id="toc-div"><h1>目录</h1><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#13-8-%E8%A1%A5%E5%85%85%EF%BC%9AYOLO-%E7%B3%BB%E5%88%97"><span class="toc-number">1.</span> <span class="toc-text">13.8 补充：YOLO 系列</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-YOLO-%E7%9A%84%E6%A0%B8%E5%BF%83%E6%80%9D%E6%83%B3"><span class="toc-number">1.1.</span> <span class="toc-text">1. YOLO 的核心思想</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%89%88%E6%9C%AC%E6%BC%94%E8%BF%9B"><span class="toc-number">1.2.</span> <span class="toc-text">2. 版本演进</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E6%97%A9%E6%9C%9F"><span class="toc-number">1.2.1.</span> <span class="toc-text">2.1 早期</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E5%B8%B8%E7%94%A8%E4%B8%8E%E5%89%8D%E6%B2%BF"><span class="toc-number">1.2.2.</span> <span class="toc-text">2.2 常用与前沿</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E5%BD%93%E5%89%8D%E9%80%89%E6%8B%A9%E5%BB%BA%E8%AE%AE"><span class="toc-number">1.2.3.</span> <span class="toc-text">2.3 当前选择建议</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-YOLO26"><span class="toc-number">1.3.</span> <span class="toc-text">3. YOLO26</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%85%B3%E9%94%AE%E5%8F%98%E5%8C%96"><span class="toc-number">1.3.1.</span> <span class="toc-text">3.1 关键变化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-YOLO26-%E7%9A%84-COCO-%E6%A3%80%E6%B5%8B%E7%BB%93%E6%9E%9C"><span class="toc-number">1.3.2.</span> <span class="toc-text">3.2 YOLO26 的 COCO 检测结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E8%BE%93%E5%87%BA%E5%BD%A2%E7%8A%B6"><span class="toc-number">1.3.3.</span> <span class="toc-text">3.3 输出形状</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-YOLO12"><span class="toc-number">1.4.</span> <span class="toc-text">4. YOLO12</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-YOLO27"><span class="toc-number">1.5.</span> <span class="toc-text">5. YOLO27</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-YOLO-%E4%B8%8E%E5%85%B6%E4%BB%96%E5%89%8D%E6%B2%BF%E6%A3%80%E6%B5%8B%E5%99%A8"><span class="toc-number">1.6.</span> <span class="toc-text">6. YOLO 与其他前沿检测器</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E7%8E%B0%E4%BB%A3-YOLO-%E7%9A%84%E8%BE%93%E5%87%BA%E5%B8%83%E5%B1%80"><span class="toc-number">1.7.</span> <span class="toc-text">7. 现代 YOLO 的输出布局</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E6%97%A9%E6%9C%9F-anchor-based"><span class="toc-number">1.7.1.</span> <span class="toc-text">7.1 早期 anchor-based</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-YOLOv8-YOLO11"><span class="toc-number">1.7.2.</span> <span class="toc-text">7.2 YOLOv8 &#x2F; YOLO11</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-YOLO26"><span class="toc-number">1.7.3.</span> <span class="toc-text">7.3 YOLO26</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E8%87%AA%E5%AE%9A%E4%B9%89%E6%95%B0%E6%8D%AE%E9%9B%86%E7%9A%84-YOLO-%E6%A0%BC%E5%BC%8F"><span class="toc-number">1.8.</span> <span class="toc-text">8. 自定义数据集的 YOLO 格式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E7%9B%AE%E5%BD%95"><span class="toc-number">1.8.1.</span> <span class="toc-text">8.1 目录</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-data-yaml"><span class="toc-number">1.8.2.</span> <span class="toc-text">8.2 data.yaml</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%A0%87%E7%AD%BE%E6%A0%BC%E5%BC%8F"><span class="toc-number">1.8.3.</span> <span class="toc-text">8.3 标签格式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%A0%87%E7%AD%BE%E8%BD%AC%E6%8D%A2%E4%BB%A3%E7%A0%81"><span class="toc-number">1.9.</span> <span class="toc-text">9. 标签转换代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-xyxy-%E2%86%92-YOLO"><span class="toc-number">1.9.1.</span> <span class="toc-text">9.1 xyxy → YOLO</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-COCO-bbox-%E2%86%92-YOLO"><span class="toc-number">1.9.2.</span> <span class="toc-text">9.2 COCO bbox → YOLO</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-3-Pascal-VOC-%E2%86%92-YOLO"><span class="toc-number">1.9.3.</span> <span class="toc-text">9.3 Pascal VOC → YOLO</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-4-%E5%86%99%E5%85%A5%E6%A0%87%E7%AD%BE%E6%96%87%E4%BB%B6"><span class="toc-number">1.9.4.</span> <span class="toc-text">9.4 写入标签文件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-5-%E4%BD%BF%E7%94%A8-13-6-%E9%A6%99%E8%95%89%E6%95%B0%E6%8D%AE"><span class="toc-number">1.9.5.</span> <span class="toc-text">9.5 使用 13.6 香蕉数据</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E8%AE%AD%E7%BB%83%E4%BB%A3%E7%A0%81"><span class="toc-number">1.10.</span> <span class="toc-text">10. 训练代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#10-1-%E5%AE%89%E8%A3%85"><span class="toc-number">1.10.1.</span> <span class="toc-text">10.1 安装</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-2-Python-%E8%AE%AD%E7%BB%83"><span class="toc-number">1.10.2.</span> <span class="toc-text">10.2 Python 训练</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#10-3-%E6%96%AD%E7%82%B9%E7%BB%AD%E8%AE%AD"><span class="toc-number">1.10.3.</span> <span class="toc-text">10.3 断点续训</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E9%AA%8C%E8%AF%81%E4%BB%A3%E7%A0%81"><span class="toc-number">1.11.</span> <span class="toc-text">11. 验证代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E9%A2%84%E6%B5%8B%E4%BB%A3%E7%A0%81"><span class="toc-number">1.12.</span> <span class="toc-text">12. 预测代码</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#12-1-%E4%B8%8D%E7%94%A8%E6%89%8B%E5%8A%A8%E8%A7%A3%E7%A0%81"><span class="toc-number">1.12.1.</span> <span class="toc-text">12.1 不用手动解码</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E5%AF%BC%E5%87%BA%E4%BB%A3%E7%A0%81"><span class="toc-number">1.13.</span> <span class="toc-text">13. 导出代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#14-CLI-%E4%BB%A3%E7%A0%81"><span class="toc-number">1.14.</span> <span class="toc-text">14. CLI 代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#15-%E6%B3%A8%E6%84%8F"><span class="toc-number">1.15.</span> <span class="toc-text">15. 注意</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#16-%E5%B8%B8%E7%94%A8%E6%A8%A1%E5%9E%8B%E5%AF%B9%E6%AF%94"><span class="toc-number">1.16.</span> <span class="toc-text">16. 常用模型对比</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#16-1-%E5%90%8C%E8%A7%84%E6%A8%A1-COCO-mAP%EF%BC%88640%EF%BC%8CUltralytics-%E5%AE%98%E6%96%B9%EF%BC%89"><span class="toc-number">1.16.1.</span> <span class="toc-text">16.1 同规模 COCO mAP（640，Ultralytics 官方）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#16-2-%E6%80%8E%E4%B9%88%E9%80%89"><span class="toc-number">1.16.2.</span> <span class="toc-text">16.2 怎么选</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#16-3-RTX-5050-Laptop-8GB"><span class="toc-number">1.16.3.</span> <span class="toc-text">16.3 RTX 5050 Laptop 8GB</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#17-%E7%8E%B0%E4%BB%A3-YOLO-%E7%9A%84%E5%85%B3%E9%94%AE%E6%8A%80%E6%9C%AF"><span class="toc-number">1.17.</span> <span class="toc-text">17. 现代 YOLO 的关键技术</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#17-1-Anchor-based-vs-anchor-free"><span class="toc-number">1.17.1.</span> <span class="toc-text">17.1 Anchor-based vs anchor-free</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#17-2-%E6%A0%87%E7%AD%BE%E5%88%86%E9%85%8D"><span class="toc-number">1.17.2.</span> <span class="toc-text">17.2 标签分配</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#17-3-%E6%8D%9F%E5%A4%B1"><span class="toc-number">1.17.3.</span> <span class="toc-text">17.3 损失</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#17-4-%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%B9%BF"><span class="toc-number">1.17.4.</span> <span class="toc-text">17.4 数据增广</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#17-5-%E8%AE%AD%E7%BB%83%E4%B8%8E%E9%83%A8%E7%BD%B2"><span class="toc-number">1.17.5.</span> <span class="toc-text">17.5 训练与部署</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#18-%E4%BB%8E-YOLOv1-%E5%88%B0%E7%8E%B0%E4%BB%A3-YOLO-%E7%9A%84%E4%BB%A3%E7%A0%81%E5%BD%A2%E6%80%81"><span class="toc-number">1.18.</span> <span class="toc-text">18. 从 YOLOv1 到现代 YOLO 的代码形态</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#18-1-YOLOv1-%E9%A3%8E%E6%A0%BC%EF%BC%88%E6%95%99%E5%AD%A6%EF%BC%89"><span class="toc-number">1.18.1.</span> <span class="toc-text">18.1 YOLOv1 风格（教学）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#18-2-YOLOv5-v7%EF%BC%88anchor-based%EF%BC%89"><span class="toc-number">1.18.2.</span> <span class="toc-text">18.2 YOLOv5&#x2F;v7（anchor-based）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#18-3-YOLOv8-YOLO11%EF%BC%88anchor-free-split-head%EF%BC%89"><span class="toc-number">1.18.3.</span> <span class="toc-text">18.3 YOLOv8&#x2F;YOLO11（anchor-free split head）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#18-4-YOLO10-YOLO26%EF%BC%88%E5%8F%8C%E5%A4%B4%EF%BC%89"><span class="toc-number">1.18.4.</span> <span class="toc-text">18.4 YOLO10&#x2F;YOLO26（双头）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#18-5-YOLO27%EF%BC%88%E9%A2%84%E8%A7%88%EF%BC%89"><span class="toc-number">1.18.5.</span> <span class="toc-text">18.5 YOLO27（预览）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#19-%E7%BB%83%E4%B9%A0"><span class="toc-number">1.19.</span> <span class="toc-text">19. 练习</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-1%EF%BC%9A%E6%8A%8A-13-6-%E9%A6%99%E8%95%89%E6%95%B0%E6%8D%AE%E9%9B%86%E8%BD%AC%E6%88%90-YOLO-%E6%A0%BC%E5%BC%8F%EF%BC%8C%E8%AE%AD%E7%BB%83-YOLO26n"><span class="toc-number">1.19.1.</span> <span class="toc-text">练习 1：把 13.6 香蕉数据集转成 YOLO 格式，训练 YOLO26n</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-2%EF%BC%9AYOLO26-%E9%BB%98%E8%AE%A4%E5%A4%B4%E4%B8%8E-NMS-free-%E5%A4%B4%E7%9A%84%E5%8F%96%E8%88%8D"><span class="toc-number">1.19.2.</span> <span class="toc-text">练习 2：YOLO26 默认头与 NMS-free 头的取舍</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-3%EF%BC%9AYOLO11-vs-YOLO26-vs-YOLOv8-%E5%AF%B9%E6%AF%94"><span class="toc-number">1.19.3.</span> <span class="toc-text">练习 3：YOLO11 vs YOLO26 vs YOLOv8 对比</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%83%E4%B9%A0-4%EF%BC%9A%E5%A6%82%E6%9E%9C%E6%8A%8A%E8%BE%93%E5%85%A5%E5%9B%BE%E5%83%8F%E8%B0%83%E5%A4%A7%EF%BC%8CmAP-%E5%A6%82%E4%BD%95%E5%8F%98%E5%8C%96%EF%BC%9F"><span class="toc-number">1.19.4.</span> <span class="toc-text">练习 4：如果把输入图像调大，mAP 如何变化？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#20-%E5%B0%8F%E7%BB%93"><span class="toc-number">1.20.</span> <span class="toc-text">20. 小结</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#21-%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99"><span class="toc-number">1.21.</span> <span class="toc-text">21. 参考资料</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%BE%E4%BB%B6-%E2%80%94%E2%80%94-yolo"><span class="toc-number">2.</span> <span class="toc-text">课件 —— yolo</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%E7%BB%BC%E5%90%88QA"><span class="toc-number">3.</span> <span class="toc-text">目标检测综合QA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-1%EF%BC%9A%E6%B5%8B%E8%AF%95%E6%97%B6%E4%BD%BF%E7%94%A8%E5%A2%9E%E5%BC%BA%EF%BC%8C%E8%BF%99%E9%87%8C%E7%9A%84%E6%B5%8B%E8%AF%95%E6%98%AF%E6%8C%87-prediction-%E5%90%97"><span class="toc-number">3.1.</span> <span class="toc-text">问题 1：测试时使用增强，这里的测试是指 prediction 吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-2%EF%BC%9A%E6%B5%8B%E8%AF%95%E6%95%B0%E6%8D%AE%E5%A2%9E%E5%BC%BA%E5%81%9A%E5%B9%B3%E5%9D%87%EF%BC%8C%E6%98%AF%E7%BB%93%E6%9E%9C%E5%81%9A%E5%B9%B3%E5%9D%87%E8%BF%98%E6%98%AF%E6%A6%82%E7%8E%87%E5%81%9A%E5%B9%B3%E5%9D%87%EF%BC%9F%E8%BF%98%E6%98%AF%E7%9C%8B%E5%AE%9E%E9%99%85%E6%83%85%E5%86%B5%E9%80%89%E6%8B%A9"><span class="toc-number">3.2.</span> <span class="toc-text">问题 2：测试数据增强做平均，是结果做平均还是概率做平均？还是看实际情况选择</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-3%EF%BC%9A%E5%A4%9A%E6%A8%A1%E5%9E%8B%E8%9E%8D%E5%90%88%E6%98%AF%E4%B8%8D%E6%98%AF%E6%80%A7%E4%BB%B7%E6%AF%94%E4%B8%8D%E9%AB%98%EF%BC%9F%E5%AF%B9%E5%B0%8F%E6%A0%B7%E6%9C%AC%E6%95%B0%E6%8D%AE%E5%91%A2"><span class="toc-number">3.3.</span> <span class="toc-text">问题 3：多模型融合是不是性价比不高？对小样本数据呢</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-4%EF%BC%9A%E8%80%81%E5%B8%88%E8%AF%B7%E9%97%AE-RoI-%E4%BC%9A%E4%B8%8D%E4%BC%9A%E6%8A%8A%E5%9B%BE%E7%89%87%E5%8E%8B%E5%8F%98%E5%BD%A2%EF%BC%9F%E8%BF%99%E6%A0%B7%E7%9A%84%E8%AF%9D%E5%AF%B9%E9%A2%84%E6%B5%8B%E6%9C%89%E5%BD%B1%E5%93%8D%E5%90%97"><span class="toc-number">3.4.</span> <span class="toc-text">问题 4：老师请问 RoI 会不会把图片压变形？这样的话对预测有影响吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-5%EF%BC%9A%E9%94%9A%E6%A1%86%E7%9A%84%E4%BD%8D%E7%BD%AE%E6%80%8E%E4%B9%88%E5%9C%A8%E8%AE%AD%E7%BB%83%E8%BF%87%E7%A8%8B%E4%B8%AD%E8%B6%8A%E6%9D%A5%E8%B6%8A%E6%8E%A5%E8%BF%91%E7%9B%AE%E6%A0%87%E6%A1%86"><span class="toc-number">3.5.</span> <span class="toc-text">问题 5：锚框的位置怎么在训练过程中越来越接近目标框</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-6%EF%BC%9ASSD-%E4%B8%AD%E5%AF%B9%E5%AF%86%E9%9B%86%E5%B0%8F%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B%EF%BC%8C%E5%8D%B3%E4%BE%BF%E7%AC%AC%E4%B8%80%E4%B8%AA-featuremap-%E4%B8%8A%E5%85%88%E9%AA%8C%E6%A1%86%E7%9A%84-stride-%E6%98%A0%E5%B0%84%E5%9B%9E%E5%8E%9F%E5%9B%BE%E6%97%B6%E9%83%BD%E8%BF%9C%E5%A4%A7%E4%BA%8E%E5%B0%8F%E7%9B%AE%E6%A0%87%E4%B9%8B%E9%97%B4%E7%9A%84%E8%B7%9D%E7%A6%BB%EF%BC%88%E6%AF%94%E5%A6%82%E6%96%87%E6%9C%AC%E8%A1%8C%E6%A1%86%EF%BC%89%EF%BC%8C%E8%AF%A5%E6%80%8E%E4%B9%88%E8%AE%BE%E7%BD%AE%E7%BD%91%E7%BB%9C"><span class="toc-number">3.6.</span> <span class="toc-text">问题 6：SSD 中对密集小目标检测，即便第一个 featuremap 上先验框的 stride 映射回原图时都远大于小目标之间的距离（比如文本行框），该怎么设置网络</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-7%EF%BC%9A%E5%AF%B9%E4%BA%8E%E5%B8%A6%E6%9C%89%E6%96%B9%E5%90%91%E7%9A%84-box-%E9%A2%84%E6%B5%8B%E6%97%B6%EF%BC%8C%E6%9C%89%E5%95%A5%E9%80%9F%E5%BA%A6%E5%BF%AB%E7%B2%BE%E5%BA%A6%E9%AB%98%E7%9A%84%E7%BD%91%E7%BB%9C%E6%A8%A1%E5%9E%8B%E5%90%97"><span class="toc-number">3.7.</span> <span class="toc-text">问题 7：对于带有方向的 box 预测时，有啥速度快精度高的网络模型吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-8%EF%BC%9A%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E4%B8%8E%E7%BB%9F%E8%AE%A1%E5%AD%A6%E7%B3%BB%E7%9A%84%E5%85%B3%E7%B3%BB"><span class="toc-number">3.8.</span> <span class="toc-text">问题 8：深度学习与统计学系的关系</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-9%EF%BC%9A%E7%9B%AE%E5%89%8D%E8%BF%99%E7%A7%8D%E9%9D%9E%E9%94%9A%E6%A1%86%E5%AE%9E%E7%8E%B0%E7%9A%84%E6%9C%89%E7%BB%8F%E5%85%B8%E8%AE%BA%E6%96%87%E6%8E%A8%E8%8D%90%E5%90%97%EF%BC%9F%E6%83%B3%E5%8E%BB%E7%9C%8B%E4%B8%80%E4%B8%8B"><span class="toc-number">3.9.</span> <span class="toc-text">问题 9：目前这种非锚框实现的有经典论文推荐吗？想去看一下</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-10%EF%BC%9Ayolo-%E7%9A%84%E9%94%9A%E6%A1%86%E6%98%AF%E5%9C%A8%E6%AF%8F%E4%B8%AA%E7%BD%91%E6%A0%BC%E7%9A%84%E4%B8%AD%E5%BF%83%E8%BF%9B%E8%A1%8C%E9%A2%84%E6%B5%8B%E5%90%97"><span class="toc-number">3.10.</span> <span class="toc-text">问题 10：yolo 的锚框是在每个网格的中心进行预测吗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-11%EF%BC%9A%E4%B8%8D%E5%90%8C%E5%B0%BA%E5%BA%A6%E7%89%B9%E5%BE%81%E5%9B%BE%E4%B8%8A%E7%9A%84%E9%94%9A%E6%A1%86%E9%A2%84%E6%B5%8B%E6%80%8E%E4%B9%88%E5%9B%9E%E5%88%B0%E5%8E%9F%E5%9B%BE"><span class="toc-number">3.11.</span> <span class="toc-text">问题 11：不同尺度特征图上的锚框预测怎么回到原图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-12%EF%BC%9A%E8%A7%86%E9%A2%91%E9%87%8C%E7%89%A9%E4%BD%93%E5%BE%88%E5%B0%8F%EF%BC%8C%E7%94%A8-CNN-%E5%88%86%E7%B1%BB%E8%BF%98%E6%98%AF%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B"><span class="toc-number">3.12.</span> <span class="toc-text">问题 12：视频里物体很小，用 CNN 分类还是目标检测</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-13%EF%BC%9A%E8%BD%A6%E7%89%8C%E8%AF%86%E5%88%AB%E7%94%A8%E4%BB%80%E4%B9%88%E6%A8%A1%E5%9E%8B%E5%92%8C%E6%8A%80%E6%9C%AF%E7%BB%BC%E5%90%88%E8%BE%83%E5%A5%BD"><span class="toc-number">3.13.</span> <span class="toc-text">问题 13：车牌识别用什么模型和技术综合较好</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E9%A2%98-14%EF%BC%9A%E6%A8%A1%E5%9E%8B%E7%BB%93%E6%9E%84%E4%B8%8D%E5%8F%AA%E6%98%AF%E5%8D%B7%E7%A7%AF%E3%80%81%E6%BF%80%E6%B4%BB%E3%80%81%E6%B1%A0%E5%8C%96%E3%80%81%E5%85%A8%E8%BF%9E%E6%8E%A5%E7%9A%84%E6%8E%92%E5%88%97"><span class="toc-number">3.14.</span> <span class="toc-text">问题 14：模型结构不只是卷积、激活、池化、全连接的排列</span></a></li></ol></li></ol></div></div><footer><nobr>构建自 <a target="_blank" rel="noopener" href="http://hexo.io">Hexo</a></nobr><wbr><nobr> 使用主题 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus/hexo-theme-arknights">Arknights</a></nobr><wbr><nobr> 主题作者 <a target="_blank" rel="noopener" href="https://github.com/Yue-plus">Yue_plus</a></nobr></footer></aside></main><canvas id="canvas-dust"></canvas></body></html>
